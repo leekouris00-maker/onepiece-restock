@@ -299,7 +299,7 @@ function Cell({ value, onSave, w, prefix }) {
 function TableRow({ o, sel, toggle, onMenu, active }) {
   const d = useData(), c = useTheme(), act = useOwnedActions();
   const card = d.card(o.card), q = Number(o.qty) || 1, each = d.unitAt(o, 0), soldIt = o.status === 'sold';
-  const save = ch => d.saveOwned({ ...o, ...ch }).then(() => toast('Saved'), e => toast(e.message || String(e)));
+  const save = ch => { const was = { ...o }; return d.saveOwned({ ...o, ...ch }).then(() => toast('Saved', { action: { label: 'Undo', onPress: () => d.saveOwned(was).catch(e => toast(e.message || String(e))) } }), e => toast(e.message || String(e))); };
   const num = s => { const n = parseFloat(String(s).replace(',', '.')); return isNaN(n) ? null : n; };
   return (
     <View nativeID={'own-' + o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: c.line,

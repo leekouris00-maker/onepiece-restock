@@ -11,7 +11,13 @@ import { toast } from '../src/toast';
 export default function Deals() {
   const d = useData();
   const { list, err, reload, setList } = useDeals();
-  const dismiss = async x => { try { await d.dismissDeal(x.item_id); setList(l => l.filter(y => y.item_id !== x.item_id)); } catch (e) { toast(e.message); } };
+  // Deals can't be put back once deleted (only the server adds them), so hide it now and delete it after the Undo has passed
+  const dismiss = x => {
+    let undone = false;
+    setList(l => l.filter(y => y.item_id !== x.item_id));
+    toast('Deal dismissed', { action: { label: 'Undo', onPress: () => { undone = true; setList(l => (l.some(y => y.item_id === x.item_id) ? l : [x, ...l])); } } });
+    setTimeout(() => { if (!undone) d.dismissDeal(x.item_id).catch(e => toast(e.message)); }, 30500);
+  };
   const n = d.favs.filter(f => f.deal_below != null).length;
   return (
     <Screen max={820} onRefresh={reload}>

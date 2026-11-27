@@ -414,12 +414,14 @@ function Review({ tray, setTray, onDone }) {
         else out.push({ id: newId(), card: t.k, name: clean(x.n), qty: t.qty, kind: x.t === 'sealed' ? 'Sealed' : x.t === 'don' ? 'DON!!' : 'Card', cond, lang, group: g,
           paid: isNaN(p) ? null : p, value: null, notes: '', status: 'owned', soldFor: null, added: today() });
       }
+      const was = out.filter(o => d.owned.some(x => x.id === o.id)).map(o => ({ ...d.owned.find(x => x.id === o.id) }));
+      const made = out.filter(o => !d.owned.some(x => x.id === o.id)).map(o => o.id);
       await d.saveMany(out);
       setPref('lastAdd', { group: g, cond, lang });
       setPref('didScan', true);
       track('scan_add');
       haptic('success');
-      toast(`Added ${n} ${n === 1 ? 'card' : 'cards'} to ${g}`);
+      toast(`Added ${n} ${n === 1 ? 'card' : 'cards'} to ${g}`, { action: { label: 'Undo', onPress: async () => { try { await d.removeMany(made); await d.saveMany(was); toast('Taken back out'); } catch (e) { toast(e.message || String(e)); } } } });
       setTray([]); onDone();
     } catch (e) { toast(e.message || String(e)); } finally { setBusy(false); }
   };

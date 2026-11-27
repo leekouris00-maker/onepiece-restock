@@ -61,11 +61,14 @@ export default function Import() {
       }
       // the same entry may appear twice in out after merging: keep the last
       const byId = new Map(out.map(o => [o.id, o]));
+      const was = d.owned.filter(o => byId.has(o.id)).map(o => ({ ...o }));      // entries the import added to
+      const made = [...byId.keys()].filter(id => !d.owned.some(o => o.id === id));
       await d.saveMany([...byId.values()]);
       setPref('didImport', true);
       track('import');
       haptic('success');
-      toast(`Imported ${preview.length - skipped} rows${merged ? ` (${merged} added to cards you had)` : ''}${skipped ? `, skipped ${skipped}` : ''}`);
+      toast(`Imported ${preview.length - skipped} rows${merged ? ` (${merged} added to cards you had)` : ''}${skipped ? `, skipped ${skipped}` : ''}`,
+        { ms: 10000, action: { label: 'Undo', onPress: async () => { try { await d.removeMany(made); await d.saveMany(was); toast('Import undone'); } catch (e) { toast(e.message || String(e)); } } } });
       router.back();
     } catch (e) { setErr(e.message || String(e)); } finally { setBusy(false); }
   };

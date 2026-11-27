@@ -70,7 +70,9 @@ export default function BinderScreen() {
     while (arr.length <= Math.max(i, sel)) arr.push(null);
     [arr[i], arr[sel]] = [arr[sel], arr[i]];
     setSel(null);
+    const was = { slots: b.slots || [], sort: b.sort };
     update(cur => ({ slots: [...arr, ...hiddenOf(cur)], sort: kind === 'pick' ? cur.sort : 'custom' }));
+    toast(p ? 'Swapped' : 'Moved', { action: { label: 'Undo', onPress: () => update(was) } });
   };
   // Take one card out of the binder (never out of the collection), with Undo
   function removePocket(i) {
@@ -85,13 +87,13 @@ export default function BinderScreen() {
     else if (p.card) router.push({ pathname: '/card/[k]', params: { k: p.card.k } });
   };
   const addOwned = o => {
-    const k = 'o:' + o.id, base = keysNow();
+    const k = 'o:' + o.id, base = keysNow(), was = { slots: b.slots || [], sort: b.sort };
     update(cur => {
       const hid = hiddenOf(cur).filter(x => x !== 'x:' + k);            // adding a removed card brings it back
       const from = kind === 'pick' ? (cur.slots || []).filter(x => x !== 'x:' + k) : [...base, ...hid];
       return from.includes(k) ? { slots: from } : { slots: kind === 'pick' ? [...from, k] : [...base, k, ...hid], sort: kind === 'pick' ? cur.sort : 'custom' };
     });
-    toast(`Added ${clean(o.name)}`);
+    toast(`Added ${clean(o.name)}`, { action: { label: 'Undo', onPress: () => update(was) } });
   };
 
   const col = colorOf(b.color);
@@ -229,7 +231,7 @@ function CustomiseSheet({ open, onClose, b, update }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           <Choice label="Prices under cards" value={b.showPrices !== false} onChange={v => set({ showPrices: v })} options={[[true, 'Show'], [false, 'Hide']]} />
         </View>
-        {hiddenOf(b).length ? <Button ghost icon="refresh" onPress={() => set(cur => ({ slots: (cur.slots || []).filter(k => !(typeof k === 'string' && k.startsWith('x:'))) }))}>
+        {hiddenOf(b).length ? <Button ghost icon="refresh" onPress={() => { const was = b.slots || [], n = hiddenOf(b).length; set(cur => ({ slots: (cur.slots || []).filter(k => !(typeof k === 'string' && k.startsWith('x:'))) })); toast(`Brought back ${n} ${n === 1 ? 'card' : 'cards'}`, { action: { label: 'Undo', onPress: () => set({ slots: was }) } }); }}>
           {`Bring back ${hiddenOf(b).length} removed ${hiddenOf(b).length === 1 ? 'card' : 'cards'}`}</Button> : null}
         <T mute size={12}>To delete or copy this binder, use ⋯ next to its name.</T>
       </View>

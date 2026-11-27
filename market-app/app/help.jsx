@@ -16,7 +16,7 @@ const GESTURES = [
   ['arrow-down-outline', 'Pull down from the top', 'Refresh prices and your collection'],
   ['analytics-outline', 'Drag across a chart', 'Read the value on any day'],
   ['layers-outline', 'Stack mode in the scanner', 'Keep scanning; review the pile and add it all at once'],
-  ['arrow-undo-outline', 'Undo on the message at the bottom', 'Every remove, sold, +1 and move can be taken back for a few seconds'],
+  ['arrow-undo-outline', 'Undo on the message at the bottom', 'Every change (remove, sold, +1, move, edit, import, scan, trade, binder, alert, watchlist) can be taken back for a few seconds, or with Ctrl/⌘ Z for 30. Trades can also be undone later from Trade history.'],
 ];
 
 export default function Help() {

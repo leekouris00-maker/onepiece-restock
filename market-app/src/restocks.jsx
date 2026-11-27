@@ -187,18 +187,28 @@ function RestockCard({ p, onVote, onMenu }) {
 function PostMenu({ p, owner, onClose, onDone }) {
   const d = useData();
   const go = f => async () => { onClose(); try { await f(); } catch (e) { toast(nice(e)); } };
-  const rpc = async (fn, args, msg) => { const r = await supabase.rpc(fn, args); if (r.error) throw r.error; toast(msg); onDone(); };
+  const rpc = async (fn, args, msg, undo) => {
+    const r = await supabase.rpc(fn, args); if (r.error) throw r.error; onDone();
+    toast(msg, undo ? { action: { label: 'Undo', onPress: async () => { const u = await supabase.rpc(undo[0], undo[1]); if (u.error) toast(/reopen_restock/.test(u.error.message || '') ? 'Undo needs one database step (supabase/2026-11-28-trades-undo.sql)' : nice(u.error)); else { toast('Undone'); onDone(); } } } } : {});
+  };
+  // Delete = sold out now, really deleted once the Undo has passed (a deleted post can't come back)
+  const del = async () => {
+    let undone = false;
+    const r = await supabase.rpc('close_restock', { pid: p.id, remove: false }); if (r.error) throw r.error; onDone();
+    toast('Post deleted', { action: { label: 'Undo', onPress: async () => { undone = true; const u = await supabase.rpc('reopen_restock', { pid: p.id }); if (u.error) toast('Can’t undo yet: run supabase/2026-11-28-trades-undo.sql. The post stays sold out.'); else { toast('Post back'); onDone(); } } } });
+    setTimeout(() => { if (!undone) supabase.rpc('close_restock', { pid: p.id, remove: true }).then(() => {}, () => {}); }, 30500);
+  };
   return (
     <Sheet open onClose={onClose} title={p.title}>
       {p.url ? <MenuItem icon="open-outline" label={`Open ${p.store}`} onPress={go(() => Linking.openURL(p.url))} /> : null}
       {p.photo ? <MenuItem icon="image-outline" label="See the photo" onPress={go(() => Linking.openURL(photoUrl(p.photo)))} /> : null}
       {p.k ? <MenuItem icon="pricetags-outline" label="Market price" onPress={go(() => router.push({ pathname: '/card/[k]', params: { k: p.k } }))} /> : null}
       {p.mine ? <>
-        <MenuItem icon="close-circle-outline" label="Sold out" sub="Take it off the feed" onPress={go(() => rpc('close_restock', { pid: p.id, remove: false }, 'Marked sold out'))} />
-        <MenuItem icon="trash-outline" label="Delete my post" danger onPress={go(() => rpc('close_restock', { pid: p.id, remove: true }, 'Post deleted'))} />
+        <MenuItem icon="close-circle-outline" label="Sold out" sub="Take it off the feed" onPress={go(() => rpc('close_restock', { pid: p.id, remove: false }, 'Marked sold out', ['reopen_restock', { pid: p.id }]))} />
+        <MenuItem icon="trash-outline" label="Delete my post" danger onPress={go(del)} />
       </> : d.session ? <MenuItem icon="flag-outline" label="Report this post" sub="Fake, wrong, resale or not One Piece" onPress={go(() => rpc('report_restock', { pid: p.id, reason: 'reported' }, 'Reported. Thanks.'))} /> : null}
       {owner ? <>
-        <MenuItem icon="eye-off-outline" label="Owner: hide this post" danger onPress={go(() => rpc('owner_restock', { pid: p.id, action: 'hide' }, 'Hidden'))} />
+        <MenuItem icon="eye-off-outline" label="Owner: hide this post" danger onPress={go(() => rpc('owner_restock', { pid: p.id, action: 'hide' }, 'Hidden', ['owner_restock', { pid: p.id, action: 'show' }]))} />
         {p.source === 'sighting' && !p.mine ? <MenuItem icon="ban-outline" label="Owner: ban this poster" sub="Hides all their posts" danger onPress={go(() => rpc('owner_restock', { pid: p.id, action: 'ban' }, 'Poster banned'))} /> : null}
       </> : null}
     </Sheet>

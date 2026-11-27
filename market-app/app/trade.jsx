@@ -1,5 +1,5 @@
 // Trade calculator: what you give vs what you get, at today's prices. Optionally applies the trade to
-// your collection (your cards out, theirs in, with Undo).
+// your collection (your cards out, theirs in, with Undo). Done trades are kept in Trade history and can be undone any time.
 import React, { useMemo, useState } from 'react';
 import { Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
@@ -8,6 +8,7 @@ import { clean, newId, today, useData, useTrack } from '../src/data';
 import { F, useTheme } from '../src/theme';
 import { Button, CardArt, Chip, Panel, SearchBar, Sheet, T } from '../src/ui';
 import { binderPockets, colorOf, useBinders } from '../src/binders';
+import { revert, undoTrade, useTrades } from '../src/trades';
 import { Screen } from '../src/screen';
 import { searchCards, versionTag } from '../src/find';
 import { usePref } from '../src/prefs';
@@ -16,6 +17,7 @@ import { haptic } from '../src/haptic';
 import { Progress } from '../src/progress';
 
 const EMPTY = { give: [], get: [], pct: 100 };
+const sumOf = list => Math.round(list.reduce((n, l) => n + (l.each || 0) * l.qty, 0) * 100) / 100;
 
 export default function Trade() {
   useTrack('trade');
@@ -23,6 +25,7 @@ export default function Trade() {
   const [t, setT] = usePref('trade', EMPTY);
   const tr = t || EMPTY;
   const [busy, setBusy] = useState(false);
+  const th = useTrades();
   const each = l => {
     if (l.over != null && l.over !== '') return Number(l.over) || 0;
     const o = l.owned ? d.owned.find(x => x.id === l.owned) : null;
@@ -37,28 +40,51 @@ export default function Trade() {
   const apply = async () => {
     setBusy(true);
     try {
-      const before = [], changed = [], removed = [], added = [];
+      const changed = [], removed = [], added = [], give = [], get = [];
       for (const l of tr.give) {
         const o = l.owned ? d.owned.find(x => x.id === l.owned) : d.owned.find(x => x.card === l.k && x.status !== 'sold');
         if (!o) continue;
-        before.push({ ...o });
-        const q = (Number(o.qty) || 1) - l.qty;
+        const n = Math.min(l.qty, Number(o.qty) || 1), q = (Number(o.qty) || 1) - n;
         if (q > 0) changed.push({ ...o, qty: q }); else removed.push(o.id);
+        give.push({ owned: o.id, k: o.card || l.k || null, name: l.name, qty: n, each: Math.round(each(l) * 100) / 100, row: { ...o } });
       }
       for (const l of tr.get) {
         const x = d.card(l.k); if (!x) continue;
-        added.push({ id: newId(), card: x.k, name: clean(x.n), qty: l.qty, kind: x.t === 'sealed' ? 'Sealed' : x.t === 'don' ? 'DON!!' : 'Card', cond: x.t === 'sealed' ? 'Sealed' : 'Raw',
-          lang: 'EN', group: 'Trades', paid: Math.round(each(l) * (tr.pct || 100)) / 100, value: null, notes: `Traded ${today()}`, status: 'owned', soldFor: null, added: today() });
+        const paid = Math.round(each(l) * (tr.pct || 100)) / 100;
+        const id = newId();
+        added.push({ id, card: x.k, name: clean(x.n), qty: l.qty, kind: x.t === 'sealed' ? 'Sealed' : x.t === 'don' ? 'DON!!' : 'Card', cond: x.t === 'sealed' ? 'Sealed' : 'Raw',
+          lang: 'EN', group: 'Trades', paid, value: null, notes: `Traded ${today()}`, status: 'owned', soldFor: null, added: today() });
+        get.push({ owned: id, k: x.k, name: clean(x.n), qty: l.qty, each: paid });
       }
       await d.saveMany([...changed, ...added]);
       await d.removeMany(removed);
       haptic('success');
       const saved = tr;
       setT(EMPTY);
-      toast(`Trade done: ${before.length} out, ${added.length} in (group Trades)`, { action: { label: 'Undo', onPress: async () => {
-        try { await d.removeMany(added.map(a => a.id)); await d.saveMany(before); setT(saved); } catch (e) { toast(e.message); }
+      // kept in Trade history, so it can be undone later too
+      let rec = null;
+      try { rec = await th.record({ pct: tr.pct || 100, give, get, giveTotal: sumOf(give), getTotal: sumOf(get) }); } catch (e) { /* history is a bonus: the trade itself is saved */ }
+      toast(`Trade done: ${give.length} out, ${added.length} in (group Trades)`, { action: { label: 'Undo', onPress: async () => {
+        try {
+          if (rec) await undoOne(rec, { quiet: true });
+          else { await d.removeMany(added.map(a => a.id)); await d.saveMany(give.map(g => g.row)); }
+          setT(saved); toast('Trade undone. Your cards are back.');
+        } catch (e) { toast(e.message || String(e)); }
       } } });
     } catch (e) { toast(e.message || String(e)); } finally { setBusy(false); }
+  };
+
+  // Undo a trade from the history (any time later). Instant, with its own Undo, like everything else.
+  const undoOne = async (rec, { quiet } = {}) => {
+    const r = await undoTrade(d, rec);
+    await th.mark(rec.id, { undone: new Date().toISOString() });
+    haptic('warn');
+    if (quiet) return r;
+    const bits = [r.back ? `${r.back} back` : null, r.out ? `${r.out} out` : null].filter(Boolean).join(', ');
+    toast(`Trade undone${bits ? `: ${bits}` : ''}${r.missing ? ` (${r.missing} already gone)` : ''}`, { action: { label: 'Undo', onPress: async () => {
+      try { await revert(d, r); await th.mark(rec.id, { undone: null }); toast('Trade put back'); } catch (e) { toast(e.message || String(e)); }
+    } } });
+    return r;
   };
 
   return (
@@ -88,8 +114,10 @@ export default function Trade() {
       <View style={{ gap: 10, marginTop: 16 }}>
         {d.session ? <Button disabled={busy || (!tr.give.length && !tr.get.length)} onPress={apply} icon="swap-horizontal">{busy ? 'Saving…' : 'Do this trade in my collection'}</Button> : null}
         <Button ghost onPress={() => setT(EMPTY)}>Clear</Button>
-        {d.session ? <T mute size={12}>Doing the trade takes your cards out of your collection and adds theirs to a “Trades” group, with today’s value as the price paid.</T> : null}
+        {d.session ? <T mute size={12}>Doing the trade takes your cards out of your collection and adds theirs to a “Trades” group, with today’s value as the price paid. It’s kept in Trade history below, where you can undo it any time.</T> : null}
       </View>
+
+      {d.session && th.trades.length ? <History trades={th.trades} onUndo={rec => undoOne(rec).catch(e => toast(e.message || String(e)))} /> : null}
     </Screen>
   );
 }
@@ -168,6 +196,60 @@ function Side({ title, side, lines, upd, each, mineFirst }) {
           </Pressable>
         );
       })}
+    </Panel>
+  );
+}
+
+// Trades done in the collection, newest first. Tap one to see the cards; Undo puts your cards back and takes theirs out.
+function History({ trades, onUndo }) {
+  const d = useData(), c = useTheme();
+  const [open, setOpen] = useState(null);
+  const [all, setAll] = useState(false);
+  const [busy, setBusy] = useState(null);
+  const list = all ? trades : trades.slice(0, 5);
+  const when = iso => { const t = new Date(iso); return t.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) + ', ' + t.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase(); };
+  const names = ls => ls.map(l => `${l.name}${l.qty > 1 ? ` ×${l.qty}` : ''}`).join(', ') || 'nothing';
+  const undo = async rec => { setBusy(rec.id); try { await onUndo(rec); } finally { setBusy(null); } };
+  return (
+    <Panel title="Trade history" right={<T mute size={12.5}>{trades.length} {trades.length === 1 ? 'trade' : 'trades'}</T>} style={{ marginTop: 18, gap: 4 }}>
+      {list.map(t => {
+        const isOpen = open === t.id, done = !!t.undone, diff = (t.getTotal || 0) - (t.giveTotal || 0);
+        return (
+          <View key={t.id} style={{ borderRadius: 12, backgroundColor: isOpen ? c.soft : 'transparent', opacity: done ? 0.55 : 1 }}>
+            <Pressable onPress={() => setOpen(isOpen ? null : t.id)} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} accessibilityLabel={`Trade ${when(t.at)}`}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, minHeight: 56 }}>
+              <Ionicons name={done ? 'arrow-undo-outline' : 'swap-horizontal'} size={20} color={done ? c.mute : c.accent} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T w="semi" size={14} numberOfLines={1}>{`Gave ${d.aud(t.giveTotal || 0)} · Got ${d.aud(t.getTotal || 0)}`}</T>
+                <T mute size={12} numberOfLines={1}>{done ? `${when(t.at)} · undone ${when(t.undone)}` : `${when(t.at)} · ${names(t.give)} → ${names(t.get)}`}</T>
+              </View>
+              {!done ? <T size={12.5} w="semi" style={{ color: Math.abs(diff) < Math.max(t.giveTotal || 0, t.getTotal || 0) * 0.05 ? c.accent : diff > 0 ? c.up : c.down }}>{diff >= 0 ? '+' : '−'}{d.aud(Math.abs(diff))}</T> : null}
+              <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={16} color={c.mute} />
+            </Pressable>
+            {isOpen ? (
+              <View style={{ paddingHorizontal: 10, paddingBottom: 10, gap: 8 }}>
+                {[['You gave', t.give], ['You got', t.get]].map(([label, ls]) => (
+                  <View key={label} style={{ gap: 4 }}>
+                    <T mute size={12} w="semi">{label}</T>
+                    {!ls.length ? <T mute size={13}>Nothing</T> : ls.map((l, i) => (
+                      <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                        <CardArt k={l.k} photo={l.row ? d.ownPhoto(l.row) : d.photoOf(l.k)} num={d.card(l.k)?.num || l.row?.num} width={26} />
+                        <T size={13} style={{ flex: 1 }} numberOfLines={1}>{l.name}{l.qty > 1 ? ` ×${l.qty}` : ''}</T>
+                        <T size={13} w="semi">{d.aud((l.each || 0) * l.qty)}</T>
+                      </View>
+                    ))}
+                  </View>
+                ))}
+                {t.pct && t.pct !== 100 ? <T mute size={12}>{`Their cards valued at ${t.pct}%`}</T> : null}
+                {done ? <T mute size={12.5}>Undone. Your cards went back and theirs came out.</T>
+                  : <Button ghost icon="arrow-undo" disabled={busy === t.id} onPress={() => undo(t)}>{busy === t.id ? 'Undoing…' : 'Undo this trade'}</Button>}
+                {!done ? <T mute size={11.5}>Undo uses your collection as it is now: cards you gave come back, and what you got comes out (anything already sold or removed is left alone).</T> : null}
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
+      {trades.length > 5 ? <Pressable onPress={() => setAll(!all)} hitSlop={6} style={{ padding: 8 }}><T w="semi" size={13.5} style={{ color: c.accent }}>{all ? 'Show fewer' : `Show all ${trades.length}`}</T></Pressable> : null}
     </Panel>
   );
 }

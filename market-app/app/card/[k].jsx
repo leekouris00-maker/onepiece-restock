@@ -48,7 +48,10 @@ export default function CardScreen() {
   if (!card) return <Empty>{d.cat ? 'Card not found.' : 'Loading…'}</Empty>;
   const versions = (d.byNum.get(String(card.num || '').toUpperCase()) || []).filter(x => x.k !== card.k).sort((a, b) => (b.m ?? -1) - (a.m ?? -1));
   const ref = d.refPrice(card), fav = d.favs.find(f => f.card === card.k);
-  const star = () => run(async () => { if (fav) { await d.unFav(card.k); toast('Removed from watchlist'); } else { await d.setFav(card.k, {}); haptic(); toast('Added to watchlist'); } });
+  const star = () => run(async () => {
+    if (fav) { const f = fav; await d.unFav(card.k); toast('Removed from watchlist', { action: { label: 'Undo', onPress: () => d.setFav(card.k, f).catch(e => toast(e.message)) } }); }
+    else { await d.setFav(card.k, {}); haptic(); toast('Added to watchlist', { action: { label: 'Undo', onPress: () => d.unFav(card.k).catch(e => toast(e.message)) } }); }
+  });
 
   const set = card.mine ? card.setName : d.cat?.byId[card.g]?.name || '';
   const sl = d.salesOf(card.k), raw = sl.filter(s => (s.grade || 'Raw') === 'Raw').map(s => d.toUsd(s.price, s.cur));
@@ -153,7 +156,7 @@ export default function CardScreen() {
         </View>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
           <Button onPress={() => run(() => d.setTrack(card.k, { q: q.trim(), lang: lang || null, graded: graded === 'any' ? null : graded === 'true' }), w ? 'Search saved' : 'Tracking this card')}>{w ? 'Save search' : 'Track eBay sold prices'}</Button>
-          {w ? <Button ghost onPress={() => run(() => d.untrack(card.k), 'Stopped tracking')}>Stop tracking</Button> : null}
+          {w ? <Button ghost onPress={() => run(async () => { const was = w; await d.untrack(card.k); toast('Stopped tracking', { action: { label: 'Undo', onPress: () => d.setTrack(card.k, was).catch(e => toast(e.message)) } }); })}>Stop tracking</Button> : null}
         </View>
       </Section>
 
@@ -176,14 +179,19 @@ export default function CardScreen() {
         </View>
         <Button onPress={() => run(async () => {
           const p = Number(sale.price); if (!(p > 0)) throw new Error('Enter the price it sold for');
-          await d.addSale({ card: card.k, price: p, cur: sale.cur, date: sale.date || today(), grade: sale.grade, link: sale.link.trim() || null, note: sale.note || null });
+          const row = await d.addSale({ card: card.k, price: p, cur: sale.cur, date: sale.date || today(), grade: sale.grade, link: sale.link.trim() || null, note: sale.note || null });
           setSale({ ...sale, price: '', link: '' });
-        }, 'Sale added')}>Add sale</Button>
+          toast('Sale added', { action: { label: 'Undo', onPress: () => d.removeSale(row.id).catch(e => toast(e.message)) } });
+        })}>Add sale</Button>
       </Section>
 
       {card.mine ? <Section title="This card">
         {card.note ? <T size={14}>{card.note}</T> : null}
-        <Button ghost onPress={() => run(async () => { await d.removeCard(card.id); router.back(); })}>Delete this card</Button>
+        <Button ghost onPress={() => run(async () => {
+          const was = { id: card.id, lang: card.lang, num: card.num, name: card.n, set: card.setName, rar: card.r, note: card.note };
+          await d.removeCard(card.id); router.back();
+          toast(`Deleted ${was.name}`, { action: { label: 'Undo', onPress: () => d.addCard(was).catch(e => toast(e.message)) } });
+        })}>Delete this card</Button>
       </Section> : null}
     </ScrollView>
   );
@@ -263,7 +271,11 @@ function AlertBox({ card, fav, refA, src, run }) {
       {!card.mine ? <T mute size={12}>{cols.deal ? 'Deal alerts check eBay AU Buy It Now listings every 2 hours (raw cards, matching this card number).' : 'Deal alerts switch on once eBay is connected (see Profile → Deal alerts).'}</T> : null}
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
         <Button onPress={() => run(async () => { await d.setFav(card.k, { below: num(below), above: num(above), ...(cols.deal ? { deal_below: num(deal) } : {}) }); haptic('success'); toast('Alert saved'); })}>{has ? 'Update alert' : 'Set alert'}</Button>
-        {has ? <Button ghost onPress={() => run(async () => { await d.setFav(card.k, { below: null, above: null, ...(cols.deal ? { deal_below: null } : {}) }); setBelow(''); setAbove(''); setDeal(''); toast('Alert removed'); })}>Remove alert</Button> : null}
+        {has ? <Button ghost onPress={() => run(async () => {
+          const was = { below: fav.below ?? null, above: fav.above ?? null, ...(cols.deal ? { deal_below: fav.deal_below ?? null } : {}) };
+          await d.setFav(card.k, { below: null, above: null, ...(cols.deal ? { deal_below: null } : {}) }); setBelow(''); setAbove(''); setDeal('');
+          toast('Alert removed', { action: { label: 'Undo', onPress: () => d.setFav(card.k, was).then(() => { setBelow(was.below == null ? '' : String(was.below)); setAbove(was.above == null ? '' : String(was.above)); setDeal(was.deal_below == null ? '' : String(was.deal_below)); }, e => toast(e.message)) } });
+        })}>Remove alert</Button> : null}
       </View>
       {d.favLocal ? <T mute size={12}>Saved on this device only for now.</T> : null}
     </Section>

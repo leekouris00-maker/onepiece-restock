@@ -91,6 +91,8 @@ export function DataProvider({ children }) {
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(!supabase);
   const [owned, setOwned] = useState([]);
+  // latest collection, for Undo buttons that run long after the screen that offered them
+  const ownedRef = useRef(owned); ownedRef.current = owned;
   const [sales, setSales] = useState([]);
   const [cards, setCards] = useState([]);
   const [watch, setWatch] = useState([]);
@@ -214,6 +216,7 @@ export function DataProvider({ children }) {
   const check = r => { if (r.error) throw new Error(r.error.message); return r; };
 
   const api = {
+    ownedNow() { return ownedRef.current; },
     async saveOwned(o) { need(); const row = toOwned(o); const isNew = !owned.some(x => x.id === o.id); check(await supabase.from('owned').upsert(row)); if (isNew) track('card_add'); setOwned(a => [...a.filter(x => x.id !== o.id), fromOwned(row)]); },
     // several at once (bulk edits, scanned stacks, imports): one request
     async saveMany(list) {
@@ -245,9 +248,9 @@ export function DataProvider({ children }) {
       else await AsyncStorage.setItem('favs:' + (uid || 'guest'), JSON.stringify(next));
       setFavs(next);
     },
-    async addSale(s) { need(); const row = { id: newId(), ...s }; check(await supabase.from('sales').insert(row)); setSales(a => [...a, row]); },
+    async addSale(s) { need(); const row = { id: newId(), ...s }; check(await supabase.from('sales').insert(row)); setSales(a => [...a, row]); return row; },
     async removeSale(id) { need(); check(await supabase.from('sales').delete().eq('id', id)); setSales(a => a.filter(x => x.id !== id)); },
-    async addCard(c) { need(); const row = { id: newId(), lang: c.lang, num: c.num, name: c.name, set_name: c.set, rar: c.rar, note: c.note }; check(await supabase.from('cards').insert(row)); const card = fromCard(row); setCards(a => [...a, card]); return card; },
+    async addCard(c) { need(); const row = { id: c.id || newId(), lang: c.lang, num: c.num, name: c.name, set_name: c.set, rar: c.rar, note: c.note }; check(await supabase.from('cards').insert(row)); const card = fromCard(row); setCards(a => [...a, card]); return card; },
     async removeCard(id) { need(); check(await supabase.from('cards').delete().eq('id', id)); setCards(a => a.filter(x => x.id !== id)); },
     async setTrack(card, w) { need(); const row = { card, q: w.q, lang: w.lang || null, graded: w.graded ?? null, updated_at: new Date().toISOString() }; check(await supabase.from('watch').upsert(row, { onConflict: 'user_id,card' })); setWatch(a => [...a.filter(x => x.card !== card), row]); },
     // Delete the account: photo files first (only the app can remove those), then the login, which takes
@@ -299,6 +302,7 @@ export function DataProvider({ children }) {
       return id;
     },
     async removeShare(id) { need(); check(await supabase.from('shares').delete().eq('id', id)); },
+    async restoreShare(row) { need(); check(await supabase.from('shares').upsert(row)); },
     // Phone notifications
     async savePushSub(sub, device) { need(); const j = sub.toJSON ? sub.toJSON() : sub; const r = await supabase.from('push_subs').upsert({ endpoint: j.endpoint, sub: j, device }); if (r.error) throw new Error(/push_subs|schema cache/i.test(r.error.message) ? 'NOT_SET_UP' : r.error.message); },
     async listDeals() { if (!supabase || !session) return []; const r = await supabase.from('deals').select('*').order('found_at', { ascending: false }).limit(100); if (r.error) throw new Error(/deals|schema cache/i.test(r.error.message) ? 'NOT_SET_UP' : r.error.message); return r.data || []; },

@@ -28,7 +28,14 @@ export function ShareSheet({ open, onClose }) {
     try { const id = await d.createShare(g); haptic('success'); await load(); sendLink(shareUrl(id), g); }
     catch (e) { setErr(e.message); }
   };
-  const stop = async id => { try { await d.removeShare(id); toast('Link switched off'); load(); } catch (e) { toast(e.message); } };
+  // the same link works again after Undo (the row goes back with the same id)
+  const stop = async id => {
+    try {
+      const row = (shares || []).find(s => s.id === id);
+      await d.removeShare(id); load();
+      toast('Link switched off', row ? { action: { label: 'Undo', onPress: () => d.restoreShare(row).then(() => { toast('Link back on'); load(); }, e => toast(e.message)) } } : {});
+    } catch (e) { toast(e.message); }
+  };
   return (
     <Sheet open={open} onClose={onClose} title="Share a group">
       {err === 'NOT_SET_UP' ? <Note tone="warn" title="One database step first">Run supabase/2026-11-24.sql in Supabase (SQL Editor) to switch sharing on.</Note>

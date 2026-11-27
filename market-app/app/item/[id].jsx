@@ -52,12 +52,14 @@ export default function ItemScreen() {
   const run = async (fn, ok) => { try { setMsg(''); await fn(); if (ok) setMsg(ok); } catch (e) { setMsg(e.message || String(e)); } };
   const save = () => run(async () => {
     if (!f.name.trim()) throw new Error('Give it a name');
-    await d.saveOwned({ ...(existing || {}), id: existing?.id || newId(), card: card?.k || existing?.card || null, name: f.name.trim(), qty: Math.max(1, parseInt(f.qty, 10) || 1),
+    const was = existing ? { ...existing } : null, id = existing?.id || newId();
+    await d.saveOwned({ ...(existing || {}), id, card: card?.k || existing?.card || null, name: f.name.trim(), qty: Math.max(1, parseInt(f.qty, 10) || 1),
       kind: f.kind, cond: f.cond, lang: f.lang, group: f.group.trim() || 'Other', paid: num(f.paid), value: num(f.value), notes: f.notes.trim(),
       status: f.status, soldFor: num(f.soldFor), added: existing?.added || today() });
     if (!existing) setPref('lastAdd', { group: f.group.trim(), cond: f.cond, lang: f.lang });
     haptic('success');
-    toast(existing ? 'Saved' : `Added ${f.name.trim()}${parseInt(f.qty, 10) > 1 ? ' ×' + parseInt(f.qty, 10) : ''}`);
+    toast(existing ? 'Saved' : `Added ${f.name.trim()}${parseInt(f.qty, 10) > 1 ? ' ×' + parseInt(f.qty, 10) : ''}`,
+      { action: { label: 'Undo', onPress: () => (was ? d.saveOwned(was) : d.removeOwned(id)).catch(e => toast(e.message || String(e))) } });
     if (router.canGoBack()) router.back(); else router.replace('/portfolio');
   });
   saveRef.current = save;
