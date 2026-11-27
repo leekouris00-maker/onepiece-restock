@@ -1,12 +1,13 @@
 // Trade calculator: what you give vs what you get, at today's prices. Optionally applies the trade to
 // your collection (your cards out, theirs in, with Undo).
 import React, { useMemo, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, newId, today, useData, useTrack } from '../src/data';
 import { F, useTheme } from '../src/theme';
-import { Button, CardArt, Chip, Panel, SearchBar, T } from '../src/ui';
+import { Button, CardArt, Chip, Panel, SearchBar, Sheet, T } from '../src/ui';
+import { binderPockets, colorOf, useBinders } from '../src/binders';
 import { Screen } from '../src/screen';
 import { searchCards, versionTag } from '../src/find';
 import { usePref } from '../src/prefs';
@@ -112,6 +113,13 @@ function Side({ title, side, lines, upd, each, mineFirst }) {
     });
     haptic(); setQ('');
   };
+  // From the binder picker: tap a card to put it in the trade, tap again to take it out
+  const [picking, setPicking] = useState(false);
+  const toggle = o => {
+    upd(side, l => (l.some(y => y.owned === o.id) ? l.filter(y => y.owned !== o.id)
+      : [...l, { id: newId(), k: o.card, owned: o.id, name: clean(o.name), qty: 1 }]));
+    haptic();
+  };
   return (
     <Panel title={title} right={<T w="bold" size={15}>{d.aud(lines.reduce((n, l) => n + each(l) * l.qty, 0))}</T>} style={{ marginTop: 14, gap: 8 }}>
       {lines.map(l => {
@@ -139,6 +147,14 @@ function Side({ title, side, lines, upd, each, mineFirst }) {
         );
       })}
       <SearchBar value={q} onChangeText={setQ} placeholder={mineFirst ? 'Add from your collection or any card' : 'Add a card: name or number'} />
+      {mineFirst && d.session ? (
+        <Pressable onPress={() => setPicking(true)} accessibilityRole="button"
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, borderRadius: 12, backgroundColor: pressed ? c.raise : c.soft })}>
+          <Ionicons name="book-outline" size={18} color={c.accent} />
+          <T w="semi" size={14}>Pick from a binder or group</T>
+        </Pressable>
+      ) : null}
+      {mineFirst ? <PickSheet open={picking} onClose={() => setPicking(false)} lines={lines} toggle={toggle} /> : null}
       {hits.map((h, i) => {
         const x = h.x || d.card(h.o.card);
         return (
@@ -153,6 +169,112 @@ function Side({ title, side, lines, upd, each, mineFirst }) {
         );
       })}
     </Panel>
+  );
+}
+
+// Pick what to give by browsing: your binders (page order), collection groups, or everything you own.
+// Cards show as a binder-style grid; tapped ones get a lime tick and go straight into "You give".
+function PickSheet({ open, onClose, lines, toggle }) {
+  const d = useData(), c = useTheme();
+  const { binders } = useBinders();
+  const [src, setSrc] = useState(null);           // null = choose | { kind: 'binder', id } | { kind: 'group', name } | { kind: 'all' }
+  const [q, setQ] = useState('');
+  const { width } = useWindowDimensions();
+  const live = (d.owned || []).filter(o => o.status !== 'sold');
+  const groups = useMemo(() => {
+    const m = new Map();
+    for (const o of live) { const g = o.group || 'Other'; const e = m.get(g) || { name: g, n: 0, v: 0, peek: [] }; e.n += 1; e.v += (d.unitAt(o, 0) || 0) * (Number(o.qty) || 1); if (e.peek.length < 3) e.peek.push(o); m.set(g, e); }
+    return [...m.values()].sort((a, b) => b.v - a.v);
+  }, [d.owned]);
+  const binder = src?.kind === 'binder' ? binders.find(b => b.id === src.id) : null;
+  const cards = useMemo(() => {
+    if (!src) return [];
+    let list;
+    if (binder) list = binderPockets(d, binder).filter(p => p && p.have && p.own).map(p => p.own);
+    else if (src.kind === 'group') list = live.filter(o => (o.group || 'Other') === src.name).sort((a, b) => (d.unitAt(b, 0) || 0) - (d.unitAt(a, 0) || 0));
+    else list = [...live].sort((a, b) => (d.unitAt(b, 0) || 0) - (d.unitAt(a, 0) || 0));
+    const s = q.trim().toLowerCase();
+    return s ? list.filter(o => `${clean(o.name)} ${o.num || d.card(o.card)?.num || ''}`.toLowerCase().includes(s)) : list;
+  }, [src, binder, d.owned, q]);
+  const picked = new Map(lines.filter(l => l.owned).map(l => [l.owned, l.qty]));
+  const nPicked = cards.filter(o => picked.has(o.id)).length;
+  const close = () => { setSrc(null); setQ(''); onClose(); };
+  const back = () => { setSrc(null); setQ(''); };
+  // three across, like a binder page
+  const inner = Math.min(width, 560) - 36, gap = 10, cw = Math.floor((inner - gap * 2) / 3);
+  const title = !src ? 'Pick what to give' : binder ? binder.name : src.kind === 'group' ? src.name : 'Everything you own';
+
+  const Row = ({ color, icon, name, sub, peek, onPress }) => (
+    <Pressable onPress={onPress} accessibilityRole="button"
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, padding: 8, borderRadius: 14, backgroundColor: pressed ? c.raise : c.soft })}>
+      <View style={{ width: 5, alignSelf: 'stretch', borderRadius: 3, backgroundColor: color || c.raise }} />
+      {icon ? <Ionicons name={icon} size={20} color={color || c.ink} /> : null}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T w="semi" size={15} numberOfLines={1}>{name}</T>
+        <T mute size={12.5} numberOfLines={1}>{sub}</T>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 3 }}>
+        {peek.map(o => <CardArt key={o.id} k={o.card} photo={d.ownPhoto(o)} num={o.num} width={26} />)}
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={c.mute} />
+    </Pressable>
+  );
+
+  return (
+    <Sheet open={open} onClose={close} title={title}>
+      {!src ? (
+        <View style={{ gap: 8 }}>
+          {binders.length ? <T mute size={12.5} w="semi">YOUR BINDERS</T> : null}
+          {binders.map(b => {
+            const own = binderPockets(d, b).filter(p => p && p.have && p.own);
+            const v = own.reduce((n, p) => n + (p.price || 0) * (Number(p.own.qty) || 1), 0);
+            return <Row key={b.id} color={colorOf(b.color)} name={b.name} sub={`${own.length} card${own.length === 1 ? '' : 's'} · ${d.aud(v)}`}
+              peek={own.slice(0, 3).map(p => p.own)} onPress={() => setSrc({ kind: 'binder', id: b.id })} />;
+          })}
+          {!binders.length ? (
+            <Pressable onPress={() => { close(); router.push('/binders'); }} accessibilityRole="button">
+              <T mute size={13}>No binders yet. <T size={13} w="semi" style={{ color: c.accent }}>Make one</T> to keep trade bait together.</T>
+            </Pressable>
+          ) : null}
+          <T mute size={12.5} w="semi" style={{ marginTop: 8 }}>COLLECTION GROUPS</T>
+          {groups.map(g => <Row key={g.name} icon="folder-outline" name={g.name} sub={`${g.n} item${g.n === 1 ? '' : 's'} · ${d.aud(g.v)}`} peek={g.peek} onPress={() => setSrc({ kind: 'group', name: g.name })} />)}
+          <Row icon="albums-outline" name="Everything you own" sub={`${live.length} items, most valuable first`} peek={[]} onPress={() => setSrc({ kind: 'all' })} />
+        </View>
+      ) : (
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Pressable onPress={back} hitSlop={8} accessibilityRole="button" accessibilityLabel="Back" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Ionicons name="chevron-back" size={18} color={c.accent} /><T w="semi" size={14} style={{ color: c.accent }}>Back</T>
+            </Pressable>
+            <View style={{ flex: 1 }} />
+            <T mute size={12.5}>{nPicked ? `${nPicked} picked` : 'Tap cards to add'}</T>
+          </View>
+          {cards.length > 9 || q ? <SearchBar value={q} onChangeText={setQ} placeholder="Search in here" /> : null}
+          {!cards.length ? <T mute size={13.5}>{q ? 'Nothing here matches.' : 'Nothing from your collection in here yet.'}</T> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
+            {cards.map(o => {
+              const on = picked.has(o.id), x = o.card ? d.card(o.card) : null;
+              return (
+                <Pressable key={o.id} onPress={() => toggle(o)} accessibilityRole="button" accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${clean(o.name)}${on ? ', in the trade' : ''}`} style={{ width: cw, gap: 4 }}>
+                  <View style={{ borderRadius: 8, borderWidth: 2, borderColor: on ? c.accent : 'transparent', padding: 2 }}>
+                    <CardArt k={o.card} photo={d.ownPhoto(o)} num={o.num || x?.num} width={cw - 8} qty={Number(o.qty) || 1} />
+                    {on ? (
+                      <View style={{ position: 'absolute', top: 6, left: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+                        <Ionicons name="checkmark" size={16} color={c.onAccent} />
+                      </View>
+                    ) : null}
+                  </View>
+                  <T size={12} w="semi" numberOfLines={1}>{clean(o.name)}</T>
+                  <T mute size={11.5} numberOfLines={1}>{[o.num || x?.num, d.aud(d.unitAt(o, 0))].filter(Boolean).join(' · ')}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Button onPress={close} icon="checkmark">{nPicked ? `Done · ${nPicked} in the trade` : 'Done'}</Button>
+        </View>
+      )}
+    </Sheet>
   );
 }
 
