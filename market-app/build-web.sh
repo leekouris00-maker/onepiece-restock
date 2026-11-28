@@ -17,7 +17,7 @@ tags=('<meta name="apple-mobile-web-app-capable" content="yes">'
  '<link rel="manifest" href="/onepiece-restock/manifest.json">'
  '<style>html,body{background:#0a0d0b}</style>')
 s=s.replace('</head>', tags+'</head>',1)
-s=s.replace('content="width=device-width, initial-scale=1, shrink-to-fit=no"','content="width=device-width, initial-scale=1, viewport-fit=cover"')
+s=s.replace('content="width=device-width, initial-scale=1, shrink-to-fit=no"','content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"')
 open(p,'w').write(s); open('web-dist/404.html','w').write(s); open('web-dist/.nojekyll','w').write('')
 PY
 # Card scanner: the text reader (tesseract.js) runs on the phone; ship its files with the site so

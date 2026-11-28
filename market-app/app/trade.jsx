@@ -269,21 +269,26 @@ function PickSheet({ open, onClose, lines, toggle }) {
     return [...m.values()].sort((a, b) => b.v - a.v);
   }, [d.owned]);
   const binder = src?.kind === 'binder' ? binders.find(b => b.id === src.id) : null;
-  const cards = useMemo(() => {
+  const all = useMemo(() => {
     if (!src) return [];
     let list;
     if (binder) list = binderPockets(d, binder).filter(p => p && p.have && p.own).map(p => p.own);
     else if (src.kind === 'group') list = live.filter(o => (o.group || 'Other') === src.name).sort((a, b) => (d.unitAt(b, 0) || 0) - (d.unitAt(a, 0) || 0));
     else list = [...live].sort((a, b) => (d.unitAt(b, 0) || 0) - (d.unitAt(a, 0) || 0));
+    return list;
+  }, [src, binder, d.owned]);
+  const cards = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return s ? list.filter(o => `${clean(o.name)} ${o.num || d.card(o.card)?.num || ''}`.toLowerCase().includes(s)) : list;
-  }, [src, binder, d.owned, q]);
+    return s ? all.filter(o => `${clean(o.name)} ${o.num || d.card(o.card)?.num || ''}`.toLowerCase().includes(s)) : all;
+  }, [all, q]);
+  const total = all.length;
   const picked = new Map(lines.filter(l => l.owned).map(l => [l.owned, l.qty]));
-  const nPicked = cards.filter(o => picked.has(o.id)).length;
+  const nPicked = all.filter(o => picked.has(o.id)).length;
   const close = () => { setSrc(null); setQ(''); onClose(); };
   const back = () => { setSrc(null); setQ(''); };
   // three across, like a binder page
-  const inner = Math.min(width, 560) - 36, gap = 10, cw = Math.floor((inner - gap * 2) / 3);
+  const [gridW, setGridW] = useState(0);
+  const inner = gridW || Math.min(width, 560) - 36, gap = 10, cw = Math.floor((inner - gap * 2) / 3);
   const title = !src ? 'Pick what to give' : binder ? binder.name : src.kind === 'group' ? src.name : 'Everything you own';
 
   const Row = ({ color, icon, name, sub, peek, onPress }) => (
@@ -303,7 +308,20 @@ function PickSheet({ open, onClose, lines, toggle }) {
   );
 
   return (
-    <Sheet open={open} onClose={close} title={title}>
+    <Sheet open={open} onClose={close} title={title}
+      header={src ? (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Pressable onPress={back} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 }}>
+              <Ionicons name="chevron-back" size={18} color={c.accent} /><T w="semi" size={14} style={{ color: c.accent }}>Back</T>
+            </Pressable>
+            <View style={{ flex: 1 }} />
+            <T mute size={12.5} numberOfLines={1}>{nPicked ? `${nPicked} picked` : 'Tap cards to add'}</T>
+          </View>
+          {total > 9 || q ? <SearchBar value={q} onChangeText={setQ} placeholder="Search in here" /> : null}
+        </>
+      ) : null}
+      footer={src ? <Button onPress={close} icon="checkmark">{nPicked ? `Done · ${nPicked} in the trade` : 'Done'}</Button> : null}>
       {!src ? (
         <View style={{ gap: 8 }}>
           {binders.length ? <T mute size={12.5} w="semi">YOUR BINDERS</T> : null}
@@ -323,15 +341,7 @@ function PickSheet({ open, onClose, lines, toggle }) {
           <Row icon="albums-outline" name="Everything you own" sub={`${live.length} items, most valuable first`} peek={[]} onPress={() => setSrc({ kind: 'all' })} />
         </View>
       ) : (
-        <View style={{ gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Pressable onPress={back} hitSlop={8} accessibilityRole="button" accessibilityLabel="Back" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Ionicons name="chevron-back" size={18} color={c.accent} /><T w="semi" size={14} style={{ color: c.accent }}>Back</T>
-            </Pressable>
-            <View style={{ flex: 1 }} />
-            <T mute size={12.5}>{nPicked ? `${nPicked} picked` : 'Tap cards to add'}</T>
-          </View>
-          {cards.length > 9 || q ? <SearchBar value={q} onChangeText={setQ} placeholder="Search in here" /> : null}
+        <View style={{ gap: 10 }} onLayout={e => setGridW(Math.round(e.nativeEvent.layout.width))}>
           {!cards.length ? <T mute size={13.5}>{q ? 'Nothing here matches.' : 'Nothing from your collection in here yet.'}</T> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
             {cards.map(o => {
@@ -353,7 +363,6 @@ function PickSheet({ open, onClose, lines, toggle }) {
               );
             })}
           </View>
-          <Button onPress={close} icon="checkmark">{nPicked ? `Done · ${nPicked} in the trade` : 'Done'}</Button>
         </View>
       )}
     </Sheet>

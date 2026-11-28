@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, ScrollView, Text, TextInput, View, StyleSheet } from 'react-native';
+import { Animated, Modal, PanResponder, Pressable, ScrollView, Text, TextInput, View, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg, { Path, Circle, Line, Defs, LinearGradient, RadialGradient, Stop, Rect } from 'react-native-svg';
@@ -287,23 +287,45 @@ export function SkelRows({ n = 5, art = 40 }) {
 }
 
 // Bottom sheet for menus and small forms
-export function Sheet({ open, onClose, title, children, maxWidth = 560 }) {
+// Bottom sheet. The list inside scrolls on its own; drag the top bar (handle + title) down, or tap outside, to close.
+// `header` stays put above the scrolling part (e.g. Back + search), `footer` stays put below it (e.g. Done).
+export function Sheet({ open, onClose, title, children, maxWidth = 560, header, footer }) {
   const c = useTheme();
   // ignore touches for a moment after opening, so the finger that long-pressed to open it can't tap an item by lifting
   const [armed, setArmed] = useState(false);
+  const drag = useRef(new Animated.Value(0)).current;
   useModalPause(!!open);
-  useEffect(() => { if (!open) { setArmed(false); return undefined; } const t = setTimeout(() => setArmed(true), 450); return () => clearTimeout(t); }, [open]);
+  useEffect(() => { drag.setValue(0); if (!open) { setArmed(false); return undefined; } const t = setTimeout(() => setArmed(true), 450); return () => clearTimeout(t); }, [open]);
+  const closeRef = useRef(onClose); closeRef.current = onClose;
+  const pan = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 4,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderMove: (_, g) => drag.setValue(Math.max(0, g.dy)),
+    onPanResponderRelease: (_, g) => {
+      if (g.dy > 90 || (g.dy > 30 && g.vy > 0.6)) Animated.timing(drag, { toValue: 900, duration: 160, useNativeDriver: false }).start(() => closeRef.current && closeRef.current());
+      else Animated.spring(drag, { toValue: 0, useNativeDriver: false, bounciness: 4 }).start();
+    },
+    onPanResponderTerminate: () => Animated.spring(drag, { toValue: 0, useNativeDriver: false }).start(),
+  })).current;
   return (
     <Modal visible={!!open} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable onPress={() => armed && onClose()} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }} accessibilityLabel="Close">
-        <Pressable style={{ backgroundColor: c.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 12, paddingBottom: 30, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '88%' }}>
-          <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: c.raise, alignSelf: 'center', marginBottom: 10 }} />
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 18, gap: 10 }} keyboardShouldPersistTaps="handled" pointerEvents={armed ? 'auto' : 'none'}>
-            {title ? <T w="bold" size={17} style={{ marginBottom: 2 }}>{title}</T> : null}
+      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+        {/* the dimmed backdrop is its own layer, so it never sits between your finger and the list */}
+        <Pressable onPress={() => armed && onClose()} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)' }]} accessibilityLabel="Close" />
+        <Animated.View style={{ backgroundColor: c.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: footer ? 0 : 30, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '88%', overflow: 'hidden', transform: [{ translateY: drag }] }}>
+          <View {...pan.panHandlers} style={{ paddingTop: 10, paddingBottom: title ? 6 : 8, paddingHorizontal: 18, touchAction: 'none', cursor: 'grab' }}>
+            <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: c.raise, alignSelf: 'center', marginBottom: 10 }} />
+            {title ? <T w="bold" size={17}>{title}</T> : null}
+          </View>
+          {header ? <View style={{ paddingHorizontal: 18, paddingBottom: 10, gap: 10 }}>{header}</View> : null}
+          <ScrollView style={{ flexGrow: 0, flexShrink: 1, overscrollBehavior: 'contain' }} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 2, paddingBottom: footer ? 12 : 0, gap: 10 }}
+            keyboardShouldPersistTaps="handled" pointerEvents={armed ? 'auto' : 'none'}>
             {children}
           </ScrollView>
-        </Pressable>
-      </Pressable>
+          {footer ? <View style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: 26, borderTopWidth: 1, borderTopColor: c.soft }}>{footer}</View> : null}
+        </Animated.View>
+      </View>
     </Modal>
   );
 }
