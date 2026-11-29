@@ -9,6 +9,7 @@ import { toast, lastUndo } from './toast';
 import { exportCollection } from './csv';
 import { siteBase } from './ocr';
 import { modalOpen } from './modal';
+import { ownerNow } from './earn';
 
 export const web = Platform.OS === 'web' && typeof window !== 'undefined';
 export const mac = web && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
@@ -17,7 +18,7 @@ const tab = p => () => router.navigate(p);
 const page = p => () => router.push(p);
 
 // group order on the All functions page
-export const GROUPS = ['Go to', 'Add cards', 'Your collection', 'Prices and alerts', 'Money tools', 'Rewards', 'Settings', 'Help'];
+export const GROUPS = ['Go to', 'Add cards', 'Your collection', 'Prices and alerts', 'Money tools', 'Store', 'Rewards', 'Settings', 'Help'];
 
 // keys: shortcut ('n', 'g h', 'mod+k'); where: how to find it by tapping; need: 'session' = signed in only;
 // tile: shown in the Profile tools grid; info: explains a function that lives on a page (no direct action)
@@ -69,6 +70,10 @@ export const COMMANDS = [
   { id: 'rewards', group: 'Rewards', label: 'Rewards', sub: 'Daily check-in, weekly bounties, sets and milestones: fixed points, no chance', icon: 'gift-outline', keys: ['g y'], run: page('/rewards') },
   { id: 'restocks', group: 'Prices and alerts', label: 'Restocks', sub: 'Live retail restocks across Australia: sightings, shops and our watcher', icon: 'storefront-outline', keys: ['g n'], where: 'Market → Restocks', run: () => router.navigate({ pathname: '/market', params: { tab: 'restocks' } }), tile: true },
   { id: 'poster', group: 'Rewards', label: 'Your bounty poster', sub: 'Your rank and bounty, ready to share', icon: 'document-text-outline', keys: ['g u'], run: page('/poster') },
+  { id: 'store', group: 'Store', label: 'Our store', sub: 'Cards and sealed for sale from our own collection', icon: 'storefront-outline', keys: ['g z'], run: page('/store'), tile: true },
+  { id: 'pro', group: 'Store', label: 'Pro', sub: 'Restocks sooner, eBay deal alerts, unlimited price alerts', icon: 'flash-outline', run: page('/pro') },
+  { id: 'selling', group: 'Store', label: 'Store manager', sub: 'Owner: buy requests and your listings', icon: 'create-outline', run: page('/selling'), need: 'owner' },
+  { id: 'earn', group: 'Store', label: 'Earn settings', sub: 'Owner: affiliate IDs, Pro price and payment links', icon: 'cash-outline', run: page('/earn'), need: 'owner' },
   { id: 'shop', group: 'Rewards', label: 'Points shop (preview)', sub: 'Swap points for store credit, packs and singles', icon: 'sparkles-outline', keys: ['g o'], run: page('/shop') },
 
   { id: 'palette', group: 'Help', label: 'Search all functions', sub: 'Type what you want to do, or a card name', icon: 'flash-outline', keys: ['mod+k'], run: () => emit('palette') },
@@ -98,8 +103,10 @@ export function keyParts(k) {
   }[p] || (p.length === 1 ? p.toUpperCase() : p))).join(mac ? '' : ' '));
 }
 
+// may this person use it? ('session' = signed in, 'owner' = the owner's account)
+export const allowed = (x, d) => (x.need === 'owner' ? !!(d && d.session) && ownerNow() : x.need !== 'session' || !!(d && d.session));
 export function commandsFor(d) {
-  return COMMANDS.filter(x => x.need !== 'session' || (d && d.session));
+  return COMMANDS.filter(x => allowed(x, d));
 }
 
 // ---------- the keyboard ----------

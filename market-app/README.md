@@ -97,6 +97,13 @@ Supabase → SQL Editor → New query → paste `supabase/2026-11-24.sql` → Ru
 - **Long price history:** card charts 1M / 3M / 6M / 1Y / All, back to Feb 2024 once the "Long price history" workflow has been run with backfill; 90-day high/low signals on card pages and "Price signals" on Home.
 - **eBay deal alerts:** see step 7; deals show on Home, in Profile → Tools → eBay deals, and as notifications.
 
+## 8. Making money: buy links, your store, Pro (29 Nov 2026)
+Everything stays off until you switch it on, and the app works the same before you do.
+1. Supabase → SQL Editor → paste `supabase/2026-11-29-earn.sql` → Run. Then Profile → **Earn settings** (owner only).
+2. **Buy links:** sign up free at partnernetwork.ebay.com (eBay Partner Network) and TCGplayer's affiliate programme (Impact). Paste the eBay campaign ID and your TCGplayer link (with `{url}`) in Earn settings. Also add the campaign ID as the GitHub secret `EBAY_CAMPAIGN_ID` so deal-alert links earn too.
+3. **Your store:** open any collection item → **Sell this in your store**. Optional: a Stripe payment link per listing for “Buy now” (turn on “Collect shipping address” in the link).
+4. **Pro:** in Stripe make a monthly subscription product and a payment link, plus the no-code customer portal link. Paste both in Earn settings with the price, then switch Pro on. Add the GitHub secret `STRIPE_SECRET_KEY` (a restricted key, read-only on Checkout Sessions, Subscriptions, Customers) so the **Stripe sync** job matches payments to accounts every 30 minutes. Gift Pro to testers from Earn settings.
+
 ## Publishing on the App Store for everyone (later)
 
 TestFlight is enough for you (and up to 100 people you invite). A public App Store listing also needs App Review, screenshots, a privacy policy page, and the rights to show the card pictures: they're TCGplayer's photos of Bandai's card art. For a public release, switch the pictures to your own photos only (`tcgImage` in `src/data.js`).

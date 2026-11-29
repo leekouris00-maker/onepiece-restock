@@ -18,6 +18,8 @@ import { usePref } from '../../src/prefs';
 import { useKeys } from '../../src/keys';
 import { banInfo, banText, useGame } from '../../src/game';
 import { on, emit } from '../../src/bus';
+import { BuyBox, ProNote } from '../../src/buy';
+import { openBuy, usePlan, FREE_ALERTS } from '../../src/earn';
 
 export default function CardScreen() {
   const { k } = useLocalSearchParams();
@@ -66,8 +68,8 @@ export default function CardScreen() {
   const step = by => { if (ring.length < 2) return; const i = ring.findIndex(x => x.k === card.k); const x = ring[(i + by + ring.length) % ring.length]; router.replace({ pathname: '/card/[k]', params: { k: x.k } }); };
   kb.current = {
     star, addEN: () => add('EN'), addJP: () => add('JP'), next: () => step(1), prev: () => step(-1),
-    tcg: () => !card.mine && Linking.openURL(`https://www.tcgplayer.com/product/${card.k.slice(2)}`),
-    ebay: () => Linking.openURL(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`),
+    tcg: () => !card.mine && openBuy(`https://www.tcgplayer.com/product/${card.k.slice(2)}`),
+    ebay: () => openBuy(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k),
   };
 
   return (
@@ -113,6 +115,7 @@ export default function CardScreen() {
         <Stat label="Your logged sales, raw median" value={raw.length ? d.money(median(raw)) : '–'} />
       </View>
       {!card.mine && d.cat ? <T mute size={12} style={{ marginTop: 8 }}>{`TCGplayer prices updated ${agoDay(d.cat.meta.updated)} (${d.cat.meta.updated}) · US$1 = A$${d.cat.meta.fx}`}</T> : null}
+      <BuyBox card={card} search={search} />
       <LastSold key={card.k} card={card} cp={cp} w={w} search={search}
         onTrack={() => run(() => d.setTrack(card.k, { q: (w?.q || q).trim(), lang: w ? w.lang || null : lang || null, graded: w ? w.graded ?? null : graded === 'any' ? null : graded === 'true' }))} />
       {!card.mine ? <>
@@ -120,9 +123,9 @@ export default function CardScreen() {
         <PriceHistory card={card} width={Math.min(width, 820) - 40} />
       </> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 12 }}>
-        {!card.mine && <T style={{ color: c.link }} onPress={() => Linking.openURL(`https://www.tcgplayer.com/product/${card.k.slice(2)}`)}>Open on TCGplayer</T>}
-        <T style={{ color: c.link }} onPress={() => Linking.openURL(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`)}>eBay AU sold</T>
-        <T style={{ color: c.link }} onPress={() => Linking.openURL(`https://www.ebay.com/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`)}>eBay US sold</T>
+        {!card.mine && <T style={{ color: c.link }} onPress={() => openBuy(`https://www.tcgplayer.com/product/${card.k.slice(2)}`)}>Open on TCGplayer</T>}
+        <T style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>eBay AU sold</T>
+        <T style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>eBay US sold</T>
       </View>
 
       <Tools card={card} ref_={ref} fav={fav} run={run} />
@@ -230,7 +233,7 @@ function LastSold({ card, cp, w, search, onTrack }) {
         ? <T size={13} style={{ color: c.down }}>Very different from TCGplayer ({d.money(card.m)}): the eBay search may be catching another version of this card. Adjust it under "eBay sold prices: search settings" below.</T> : null}
       {has ? <>
         {cp.sales.slice(0, 5).map((x, i) => (
-          <Pressable key={i} onPress={() => x.url && Linking.openURL(x.url)} accessibilityRole="link"
+          <Pressable key={i} onPress={() => x.url && openBuy(x.url, card.k)} accessibilityRole="link"
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}>
             <T w="bold" size={16} style={{ width: 96 }}>{d.money(x.price)}</T>
             <View style={{ flex: 1 }}>
@@ -244,8 +247,8 @@ function LastSold({ card, cp, w, search, onTrack }) {
       <Button onPress={press} ghost={queued} disabled={queued && !!d.session} icon={queued ? 'time-outline' : has ? 'refresh' : 'pricetags-outline'}>{label}</Button>
       {queued && d.session ? <T mute size={12}>Looked up each morning at 8:47am, 3 cards a day on the free plan; cards you asked for go first.</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-        <T size={13.5} w="semi" style={{ color: c.link }} onPress={() => Linking.openURL(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`)}>See sold on eBay AU now</T>
-        <T size={13.5} w="semi" style={{ color: c.link }} onPress={() => Linking.openURL(`https://www.ebay.com/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`)}>eBay US</T>
+        <T size={13.5} w="semi" style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>See sold on eBay AU now</T>
+        <T size={13.5} w="semi" style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>eBay US</T>
       </View>
     </View>
   );
@@ -260,17 +263,24 @@ function AlertBox({ card, fav, refA, src, run }) {
   if (refA == null) return null;
   const num = v => { const x = parseFloat(String(v).replace(',', '.')); return isNaN(x) ? null : x; };
   const has = fav && (fav.below != null || fav.above != null || fav.deal_below != null);
+  // with Pro switched on: deal alerts are Pro, and free accounts keep up to FREE_ALERTS price alerts
+  const plan = usePlan(d.session), free = plan.live && !plan.pro;
+  const dealOk = cols.deal && !free;
+  const others = d.favs.filter(f => f.card !== card.k && (f.below != null || f.above != null)).length;
+  const full = free && others >= FREE_ALERTS && !(fav && (fav.below != null || fav.above != null));
   return (
     <Section title="Price alert" right={<Ionicons name={has ? 'notifications' : 'notifications-outline'} size={18} color={has ? c.accent : c.mute} />}>
       <T mute size={13.5}>Now {d.aud(refA)} ({src}). When it passes your price, it shows at the top of Home and in your watchlist.</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <Field label="Tell me if it drops to (A$)" value={below} onChangeText={setBelow} keyboardType="decimal-pad" placeholder={(refA * 0.85).toFixed(0)} />
         <Field label="Or rises to (A$)" value={above} onChangeText={setAbove} keyboardType="decimal-pad" placeholder={(refA * 1.2).toFixed(0)} />
-        {!card.mine ? <Field label="Deal alert: someone lists it on eBay AU for (A$, with postage) or less" value={deal} onChangeText={setDeal} keyboardType="decimal-pad" placeholder={(refA * 0.8).toFixed(0)} style={{ flexBasis: '100%' }} /> : null}
+        {!card.mine && !free ? <Field label="Deal alert: someone lists it on eBay AU for (A$, with postage) or less" value={deal} onChangeText={setDeal} keyboardType="decimal-pad" placeholder={(refA * 0.8).toFixed(0)} style={{ flexBasis: '100%' }} /> : null}
       </View>
-      {!card.mine ? <T mute size={12}>{cols.deal ? 'Deal alerts check eBay AU Buy It Now listings every 2 hours (raw cards, matching this card number).' : 'Deal alerts switch on once eBay is connected (see Profile → Deal alerts).'}</T> : null}
+      {full ? <ProNote>{`You have ${others} price alerts, the free limit. Pro has unlimited alerts.`}</ProNote> : null}
+      {!card.mine && free ? <ProNote>eBay deal alerts: get told when someone lists this card under your price.</ProNote> : null}
+      {!card.mine && !free ? <T mute size={12}>{cols.deal ? 'Deal alerts check eBay AU Buy It Now listings every 2 hours (raw cards, matching this card number).' : 'Deal alerts switch on once eBay is connected (see Profile → Deal alerts).'}</T> : null}
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-        <Button onPress={() => run(async () => { await d.setFav(card.k, { below: num(below), above: num(above), ...(cols.deal ? { deal_below: num(deal) } : {}) }); haptic('success'); toast('Alert saved'); })}>{has ? 'Update alert' : 'Set alert'}</Button>
+        <Button disabled={full && (num(below) != null || num(above) != null)} onPress={() => run(async () => { await d.setFav(card.k, { below: full ? null : num(below), above: full ? null : num(above), ...(dealOk ? { deal_below: num(deal) } : {}) }); haptic('success'); toast('Alert saved'); })}>{has ? 'Update alert' : 'Set alert'}</Button>
         {has ? <Button ghost onPress={() => run(async () => {
           const was = { below: fav.below ?? null, above: fav.above ?? null, ...(cols.deal ? { deal_below: fav.deal_below ?? null } : {}) };
           await d.setFav(card.k, { below: null, above: null, ...(cols.deal ? { deal_below: null } : {}) }); setBelow(''); setAbove(''); setDeal('');

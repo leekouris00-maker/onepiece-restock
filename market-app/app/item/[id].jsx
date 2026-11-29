@@ -13,6 +13,9 @@ import { haptic } from '../../src/haptic';
 import { toast } from '../../src/toast';
 import { versionTag } from '../../src/find';
 import { useKeys, mac } from '../../src/keys';
+import { usePlan } from '../../src/earn';
+import { useListings } from '../../src/store';
+import { listingPrice } from '../../src/buy';
 
 const num = v => (v === '' || v == null ? null : Number(String(v).replace(',', '.')));
 
@@ -34,6 +37,9 @@ export default function ItemScreen() {
   });
   const [msg, setMsg] = useState('');
   const act = useOwnedActions();
+  const plan = usePlan(d.session);
+  const { all: listings } = useListings();
+  const listed = existing ? listings.find(x => x.owned_id === existing.id && x.status !== 'sold') : null;
   // new items start from your last choices (group, condition, language)
   useEffect(() => {
     if (existing) return;
@@ -101,6 +107,9 @@ export default function ItemScreen() {
         ? <Note tone="info" title="Sign in to save this" action="Sign in" onAction={() => router.push({ pathname: '/account', params: { back: '1' } })}>Your collection is saved to your account so it’s on your phone and computer. Your details here stay filled in.</Note>
         : <Button onPress={save}>{(existing ? 'Save' : 'Add to my collection') + (width >= 1000 ? (mac ? '  ⌘S' : '  Ctrl S') : '')}</Button>}
       {existing ? <Button ghost onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/portfolio'); act.remove(existing); }}>Remove from collection</Button> : null}
+      {existing && existing.status !== 'sold' && plan.owner ? (listed
+        ? <Note tone="info" title={`${listed.status === 'live' ? 'On sale' : 'Draft'} in your store · ${listingPrice(listed.price)}`} action="Edit" onAction={() => router.push({ pathname: '/sell', params: { id: listed.id } })} />
+        : <Button ghost icon="storefront-outline" onPress={() => router.push({ pathname: '/sell', params: { id: 'new', owned: existing.id } })}>Sell this in your store</Button>) : null}
       {existing && existing.status !== 'sold' && v.a != null ? <SellCalc value={v.a} paid={existing.paid} qty={existing.qty} /> : null}
     </ScrollView>
   );

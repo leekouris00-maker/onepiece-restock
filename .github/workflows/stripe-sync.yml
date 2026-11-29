@@ -1,0 +1,41 @@
+# Stripe sync for the One Piece Market app (stripe_sync.py): matches Pro subscriptions and store "Buy now"
+# payments to the app. Needs the STRIPE_SECRET_KEY secret (a restricted, read-only key is best); does nothing
+# until it's added.
+name: Stripe sync
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"    # every 30 minutes
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "Only show what would change"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stripe-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - run: pip install --quiet pywebpush cryptography
+
+      - name: Sync Stripe
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python stripe_sync.py ${{ inputs.dry && '--dry' || '' }}

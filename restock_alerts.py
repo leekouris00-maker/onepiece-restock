@@ -43,8 +43,36 @@ def new_posts(now=None):
     return sb("GET", q) or []
 
 
-def run_once(pem, dry=False):
+def store_request_alerts(pem, dry=False):
+    """Phone notification to the owner for each new "ask to buy" in the store (once each)."""
+    try:
+        reqs = sb("GET", "store_requests?select=id,listing_id,offer,qty,message&status=eq.new&notified_at=is.null&order=created_at.asc&limit=20") or []
+    except RuntimeError:
+        return 0                              # store not set up in the database yet
+    if not reqs:
+        return 0
+    owners = [r["user_id"] for r in (sb("GET", "owners?select=user_id") or [])]
+    subs = (sb("GET", "push_subs?select=endpoint,user_id,sub&user_id=in.(" + ",".join(owners) + ")") or []) if owners else []
+    ids = ",".join(sorted({r["listing_id"] for r in reqs}))
+    titles = {x["id"]: x for x in (sb("GET", "store_listings?select=id,title,price&id=in.(" + ids + ")") or [])}
     sent = 0
+    for r in reqs:
+        x = titles.get(r["listing_id"]) or {}
+        offer = f"Offer A${float(r['offer']):,.0f}" if r.get("offer") else "Wants to buy"
+        payload = {"title": f"{offer}: {(x.get('title') or 'a listing')[:60]}",
+                   "body": (r.get("message") or "Open the Store manager to reply.")[:140], "url": SITE + "selling", "tag": "store-" + r["id"]}
+        if dry:
+            print("  store request", r["id"][:8], payload["title"])
+            continue
+        for s in subs:
+            if send(pem, s["sub"], payload) == "ok":
+                sent += 1
+        sb("PATCH", "store_requests?id=eq." + r["id"], {"notified_at": datetime.datetime.now(datetime.timezone.utc).isoformat()})
+    return sent
+
+
+def run_once(pem, dry=False):
+    sent = store_request_alerts(pem, dry)
     for p in new_posts():
         if dry:
             print("  post", p["id"][:8], p["title"])

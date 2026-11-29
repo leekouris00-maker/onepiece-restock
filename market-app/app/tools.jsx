@@ -4,12 +4,12 @@ import { router } from 'expo-router';
 import { useData } from '../src/data';
 import { MenuItem, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
-import { COMMANDS } from '../src/keys';
+import { COMMANDS, allowed } from '../src/keys';
 import { useTheme } from '../src/theme';
 
 export default function Tools() {
   const d = useData(), c = useTheme();
-  const tools = COMMANDS.filter(x => x.tile && (x.need !== 'session' || d.session));
+  const tools = COMMANDS.filter(x => x.tile && allowed(x, d));
   const add = COMMANDS.find(x => x.id === 'addcard');
   return (
     <Screen max={720}>

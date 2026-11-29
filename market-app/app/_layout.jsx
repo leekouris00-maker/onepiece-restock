@@ -72,6 +72,12 @@ function Nav() {
         <Stack.Screen name="sets" options={{ title: 'Set progress' }} />
         <Stack.Screen name="share/[id]" options={{ title: '' }} />
         <Stack.Screen name="help" options={{ title: 'All functions' }} />
+        <Stack.Screen name="store" options={{ title: '' }} />
+        <Stack.Screen name="listing/[id]" options={{ title: '', presentation: 'modal' }} />
+        <Stack.Screen name="sell" options={{ title: 'Sell in your store', presentation: 'modal' }} />
+        <Stack.Screen name="selling" options={{ title: '' }} />
+        <Stack.Screen name="pro" options={{ title: '' }} />
+        <Stack.Screen name="earn" options={{ title: '' }} />
       </Stack>
       <FeedbackButton />
       <Tour />

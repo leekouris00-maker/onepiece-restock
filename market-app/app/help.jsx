@@ -7,7 +7,7 @@ import { useTheme } from '../src/theme';
 import { Panel, SearchBar, T, Empty } from '../src/ui';
 import { Screen } from '../src/screen';
 import { useWide } from '../src/layout';
-import { COMMANDS, GROUPS, PAGE_KEYS } from '../src/keys';
+import { COMMANDS, GROUPS, PAGE_KEYS, allowed } from '../src/keys';
 import { Keys } from '../src/palette';
 
 const GESTURES = [
@@ -24,7 +24,7 @@ export default function Help() {
   const [q, setQ] = useState('');
   const s = q.trim().toLowerCase();
   const match = x => !s || `${x.label} ${x.sub} ${x.where || ''} ${x.group}`.toLowerCase().includes(s);
-  const list = COMMANDS.filter(match);
+  const list = COMMANDS.filter(x => match(x) && (x.need !== 'owner' || allowed(x, d)));
   return (
     <Screen max={980}>
       <T mute size={14} style={{ marginBottom: 12 }}>Everything the app does, where to find it and its shortcut. Tap one to use it.{wide ? ' Press Ctrl K (⌘K on a Mac) anywhere to search these.' : ''}</T>
@@ -37,7 +37,7 @@ export default function Help() {
           return (
             <Panel key={g} title={g} style={wide ? { flexBasis: '48%', flexGrow: 1 } : null}>
               {rows.map(x => {
-                const locked = x.need === 'session' && !d.session;
+                const locked = !allowed(x, d);
                 const can = x.run && !x.info && !locked;
                 return (
                   <Pressable key={x.id} disabled={!can} onPress={() => x.run(d)} accessibilityRole={can ? 'button' : undefined}

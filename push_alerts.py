@@ -58,6 +58,22 @@ def sb(method, path, body=None, prefer=None):
         raise RuntimeError(f"{method} {path}: {e.code} {e.read().decode()[:300]}")
 
 
+def pro_state():
+    """(pro_live, ids) from the app's Pro switch (market-app/supabase/2026-11-29-earn.sql). While Pro is off, or
+    before that update is run, live is False and everyone gets every feature. ids = members until now + owners."""
+    try:
+        s = sb("GET", "app_settings?select=value&key=eq.pro_live") or []
+        live = bool(s) and s[0].get("value") is True
+        if not live:
+            return False, set()
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        ids = {r["user_id"] for r in (sb("GET", "members?select=user_id&until=gt." + urllib.parse.quote(now)) or [])}
+        ids |= {r["user_id"] for r in (sb("GET", "owners?select=user_id") or [])}
+        return True, ids
+    except RuntimeError:
+        return False, set()
+
+
 def keys():
     """VAPID key pair: (private PEM, public key for the app). Made once, kept in app_keys."""
     rows = sb("GET", "app_keys?select=name,value&name=in.(vapid_private,vapid_public)")

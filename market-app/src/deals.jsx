@@ -7,6 +7,7 @@ import { useData } from './data';
 import { useTheme } from './theme';
 import { Heading } from './screen';
 import { T, ago } from './ui';
+import { openBuy } from './earn';
 
 export function useDeals() {
   const d = useData();
@@ -21,7 +22,7 @@ export function DealRow({ x, onDismiss }) {
   const card = d.card(x.card);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
-      <Pressable onPress={() => x.url && Linking.openURL(x.url)} accessibilityRole="link" style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}>
+      <Pressable onPress={() => x.url && openBuy(x.url, x.card)} accessibilityRole="link" style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}>
         <View style={{ width: 44, height: 44, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise }}>
           {x.image ? <Image source={{ uri: x.image }} style={{ width: 44, height: 44 }} contentFit="cover" /> : null}
         </View>

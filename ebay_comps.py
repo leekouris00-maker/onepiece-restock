@@ -85,7 +85,7 @@ def supabase_watch():
     url, key = os.environ.get("SUPABASE_URL", "").rstrip("/"), os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
     if not (url and key):
         return []
-    req = urllib.request.Request(f"{url}/rest/v1/watch?select=card,q,lang,graded,updated_at",
+    req = urllib.request.Request(f"{url}/rest/v1/watch?select=card,q,lang,graded,updated_at,user_id",
                                  headers={"apikey": key, "Authorization": f"Bearer {key}", "User-Agent": UA, "Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
@@ -93,8 +93,25 @@ def supabase_watch():
     except Exception as e:  # noqa: BLE001
         print(f"  ! couldn't read tracked cards from the app's database: {e}")
         return []
-    return [{"id": x["card"], "q": x["q"], "lang": x.get("lang"), "graded": x.get("graded"), "asked": x.get("updated_at")}
-            for x in rows if x.get("card") and x.get("q")]
+    pro = pro_members(url, key)
+    return [{"id": x["card"], "q": x["q"], "lang": x.get("lang"), "graded": x.get("graded"), "asked": x.get("updated_at"),
+             "pro": x.get("user_id") in pro} for x in rows if x.get("card") and x.get("q")]
+
+
+def pro_members(url, key):
+    """While Pro is switched on in the app: the people with Pro (members + owners), whose tracked cards go first."""
+    def get(path):
+        req = urllib.request.Request(f"{url}/rest/v1/{path}", headers={"apikey": key, "Authorization": f"Bearer {key}", "User-Agent": UA, "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.loads(r.read().decode("utf-8"))
+    try:
+        s = get("app_settings?select=value&key=eq.pro_live")
+        if not (s and s[0].get("value") is True):
+            return set()
+        now = urllib.parse.quote(dt.datetime.now(dt.timezone.utc).isoformat())
+        return {r["user_id"] for r in get(f"members?select=user_id&until=gt.{now}")} | {r["user_id"] for r in get("owners?select=user_id")}
+    except Exception:  # noqa: BLE001  (Pro not set up: nobody goes first)
+        return set()
 
 
 AUTO_MAX = 15        # owned cards looked up automatically (most valuable first); the free plan covers ~20 a week
@@ -186,9 +203,10 @@ def main():
             return 10 ** 6
         return (now.date() - dt.date.fromisoformat(at[:10])).days
 
-    # cards someone pressed Track on come first, then owned cards (most valuable first), stalest first within each
+    # Pro members' tracked cards first (only while Pro is on), then other tracked cards, then owned cards
+    # (most valuable first), stalest first within each
     due = sorted((w for w in watch if w.get("id") and w.get("q") and age(w) >= REFRESH_DAYS),
-                 key=lambda w: (bool(w.get("auto")), -min(age(w), 10 ** 5), -w.get("value", 0)))
+                 key=lambda w: (not w.get("pro"), bool(w.get("auto")), -min(age(w), 10 ** 5), -w.get("value", 0)))
     n_auto = sum(1 for w in watch if w.get("auto"))
     print(f"{len(ids)} card(s): {len(ids) - n_auto} tracked + {n_auto} owned (automatic); {len(due)} due for a refresh")
     if not key:

@@ -77,6 +77,11 @@ def main():
     except RuntimeError as e:
         print(f"::notice::deal alerts not set up in the database yet (run market-app/supabase/2026-11-24b.sql): {e}")
         return 0
+    live, pro = P.pro_state()
+    if live:                                  # Pro is on: deal alerts are a Pro feature
+        before = len(rows)
+        rows = [r for r in rows if r["user_id"] in pro]
+        print(f"Pro is on: {len(rows)} of {before} deal prices belong to Pro members")
     if not rows:
         print("no deal prices set")
         return 0

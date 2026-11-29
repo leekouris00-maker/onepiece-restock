@@ -1,0 +1,109 @@
+// Making money (29 Nov 2026): the owner's public switches and IDs (app_settings), buy links that earn a
+// commission, and whether you have Pro. Database side: supabase/2026-11-29-earn.sql.
+// Everything here is harmless when nothing is set up: links open normally and Pro stays hidden.
+import { useEffect, useState } from 'react';
+import { Linking } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { supabase, track } from './data';
+
+// ---------- settings (anyone can read them) ----------
+let settings = null, settingsAt = 0, settingsP = null;
+const listeners = new Set();
+const tell = () => listeners.forEach(f => f(settings));
+AsyncStorage.getItem('earn:settings').then(t => { if (t && !settings) { try { settings = JSON.parse(t); tell(); } catch {} } }).catch(() => {});
+
+export function loadSettings(force) {
+  if (!supabase) return Promise.resolve({});
+  if (!force && settingsP) return settingsP;
+  if (!force && settings && Date.now() - settingsAt < 10 * 60000) return Promise.resolve(settings);
+  settingsP = supabase.from('app_settings').select('key,value').then(r => {
+    if (r.error) return settings || {};                    // not set up in the database yet: nothing switched on
+    settings = Object.fromEntries((r.data || []).map(x => [x.key, x.value])); settingsAt = Date.now();
+    AsyncStorage.setItem('earn:settings', JSON.stringify(settings)).catch(() => {});
+    tell(); return settings;
+  }, () => settings || {}).finally(() => { settingsP = null; });
+  return settingsP;
+}
+export function useSettings() {
+  const [s, setS] = useState(settings || {});
+  useEffect(() => { listeners.add(setS); loadSettings(); return () => listeners.delete(setS); }, []);
+  return s || {};
+}
+export const getSettings = () => settings || {};
+
+// ---------- buy links ----------
+// eBay Partner Network: adds the tracking to any eBay AU / US address (listings, searches, sold searches)
+const EPN = { 'www.ebay.com.au': ['705-53470-19255-0', '15'], 'www.ebay.com': ['711-53200-19255-0', '0'] };
+export function ebayLink(url, s = getSettings(), tag = '') {
+  const camp = s.ebay_campid;
+  if (!camp || !url) return url;
+  try {
+    const u = new URL(url), site = EPN[u.hostname];
+    if (!site || u.searchParams.has('campid')) return url;
+    u.searchParams.set('mkcid', '1'); u.searchParams.set('mkrid', site[0]); u.searchParams.set('siteid', site[1]);
+    u.searchParams.set('campid', String(camp)); if (tag) u.searchParams.set('customid', tag.slice(0, 256));
+    u.searchParams.set('toolid', '10001'); u.searchParams.set('mkevt', '1');
+    return u.toString();
+  } catch { return url; }
+}
+// TCGplayer (through Impact): the owner pastes their link with {url} where the page goes
+export function tcgLink(url, s = getSettings()) {
+  const t = s.tcg_link;
+  if (!t || !url || !/^https:\/\/(www\.)?tcgplayer\.com\//.test(url)) return url;
+  return String(t).replace('{url}', encodeURIComponent(url));
+}
+export const earns = (s = getSettings()) => !!(s.ebay_campid || s.tcg_link);
+export const tcgProduct = k => (k && k.startsWith('t:') ? `https://www.tcgplayer.com/product/${k.slice(2)}` : null);
+export const ebaySearch = (q, { sold, us } = {}) =>
+  `https://www.ebay.${us ? 'com' : 'com.au'}/sch/i.html?_nkw=${encodeURIComponent(q)}${sold ? '&LH_Sold=1&LH_Complete=1' : '&LH_BIN=1&_sop=15'}`;
+
+// open a shop page through the right affiliate link and count the click
+export function openBuy(url, tag) {
+  if (!url) return;
+  const s = getSettings();
+  const isEbay = /\/\/www\.ebay\.com(\.au)?\//.test(url), isTcg = /\/\/(www\.)?tcgplayer\.com\//.test(url);
+  if (isEbay) track('buy_ebay'); else if (isTcg) track('buy_tcg');
+  Linking.openURL(isEbay ? ebayLink(url, s, tag) : isTcg ? tcgLink(url, s) : url);
+}
+
+// ---------- Pro ----------
+let plan = null, planUid = null, planP = null;
+export const ownerNow = () => !!(plan && plan.owner);   // for menus that only the owner should see
+const planListeners = new Set();
+export function loadPlan(uid, force) {
+  if (!supabase || !uid) { plan = null; planUid = null; planListeners.forEach(f => f(null)); return Promise.resolve(null); }
+  if (!force && planUid === uid && plan) return Promise.resolve(plan);
+  if (!force && planP) return planP;
+  planP = supabase.rpc('my_plan').then(r => {
+    plan = r.error ? null : r.data; planUid = uid; planListeners.forEach(f => f(plan)); return plan;
+  }, () => null).finally(() => { planP = null; });
+  return planP;
+}
+// { live, pro, member, owner, until, source } — pro = gets Pro features (always true while Pro is switched off)
+export function usePlan(session) {
+  const uid = session?.user?.id || null;
+  const s = useSettings();
+  const [p, setP] = useState(planUid === uid ? plan : null);
+  useEffect(() => { planListeners.add(setP); loadPlan(uid); return () => planListeners.delete(setP); }, [uid]);
+  const live = !!s.pro_live;
+  const member = !!(p && (p.member || p.owner));
+  return { live, member, pro: !live || member, owner: !!p?.owner, until: p?.until || null, source: p?.source || null, status: p?.status || null,
+    price: s.pro_price || null, link: s.pro_link || null, portal: s.pro_portal || null, reload: () => loadPlan(uid, true) };
+}
+// Stripe payment link with your account attached, so the payment is matched to you (stripe_sync.py)
+export function proCheckout(link, session) {
+  if (!link) return null;
+  try {
+    const u = new URL(link);
+    if (session?.user?.id) u.searchParams.set('client_reference_id', session.user.id);
+    if (session?.user?.email) u.searchParams.set('prefilled_email', session.user.email);
+    return u.toString();
+  } catch { return link; }
+}
+export const FREE_ALERTS = 5;              // price alerts without Pro (only while Pro is switched on)
+export const PRO_PERKS = [
+  ['flash-outline', 'Restocks 10 minutes sooner', 'Shop and watcher restocks reach you first, on the feed and as phone alerts'],
+  ['pricetag-outline', 'eBay deal alerts', 'Live eBay listings under the price you set, checked every 2 hours'],
+  ['notifications-outline', 'Unlimited price alerts', `Free accounts get ${FREE_ALERTS}`],
+  ['pricetags-outline', 'eBay sold prices first', 'Your tracked cards go to the front of the daily lookups'],
+];

@@ -7,7 +7,7 @@ import { router, usePathname } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData } from './data';
 import { useTheme } from './theme';
-import { COMMANDS } from './keys';
+import { COMMANDS, allowed } from './keys';
 import { getPref, setPref, usePref } from './prefs';
 import { Button, Sheet, T } from './ui';
 import { haptic } from './haptic';
@@ -16,13 +16,13 @@ import { haptic } from './haptic';
 const SHORT = {
   trade: 'Trade', scan: 'Scan', binders: 'Binders', restocks: 'Restocks', deck: 'Deck price', watchlist: 'Watchlist',
   sets: 'Sets', deals: 'eBay deals', movers: 'Movers', promos: 'Promos', meta: 'Meta', sales: 'Sales', import: 'Import',
-  add: 'Add item', addcard: 'Own card', rewards: 'Rewards', open: 'Open or keep', share: 'Share', export: 'Export', poster: 'Poster',
+  add: 'Add item', addcard: 'Own card', rewards: 'Rewards', open: 'Open or keep', share: 'Share', export: 'Export', poster: 'Poster', store: 'Store', selling: 'Selling',
 };
 const DEFAULTS = ['trade', 'scan', 'binders', 'restocks', 'deck', 'watchlist', 'sets', 'deals'];
 const SHOW = 8;
 // pages that count as using a tool when you open them (however you got there)
 const PATHS = { '/trade': 'trade', '/scan': 'scan', '/binders': 'binders', '/deck': 'deck', '/watchlist': 'watchlist', '/sets': 'sets',
-  '/deals': 'deals', '/movers': 'movers', '/sales': 'sales', '/import': 'import', '/item/new': 'add', '/addcard': 'addcard', '/rewards': 'rewards', '/poster': 'poster' };
+  '/deals': 'deals', '/movers': 'movers', '/sales': 'sales', '/import': 'import', '/item/new': 'add', '/addcard': 'addcard', '/rewards': 'rewards', '/poster': 'poster', '/store': 'store', '/selling': 'selling' };
 
 const byId = Object.fromEntries(COMMANDS.map(x => [x.id, x]));
 
@@ -41,7 +41,7 @@ export function useToolUseCounter() {
 
 function available(d, id) {
   const x = byId[id];
-  return !!(x && SHORT[id] && x.run && (x.need !== 'session' || d.session));
+  return !!(x && SHORT[id] && x.run && allowed(x, d));
 }
 
 export function Shortcuts({ style }) {

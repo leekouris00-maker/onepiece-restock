@@ -23,10 +23,10 @@
 <main>
   <a class="back" href="./">← One Piece Market</a>
   <h1>Privacy policy</h1>
-  <p class="muted">Last updated 25 November 2026</p>
+  <p class="muted">Last updated 29 November 2026</p>
 
   <div class="box">
-    <p><strong>In short:</strong> the app keeps only what you put into it, so your collection follows you between devices. There are no ads, no outside analytics or tracking companies, and nothing is sold or shared for marketing. To run Rewards and see whether the app is useful, it keeps a simple count of a few things signed-in people do (explained below), in its own database only. Card scans are read on your phone and never uploaded. You can delete your account and everything in it from the app at any time.</p>
+    <p><strong>In short:</strong> the app keeps only what you put into it, so your collection follows you between devices. There are no ads, no outside analytics or tracking companies, and nothing is sold or shared for marketing. Some TCGplayer and eBay links are affiliate links, and the store and Pro are paid through Stripe (all explained below). To run Rewards and see whether the app is useful, it keeps a simple count of a few things signed-in people do (explained below), in its own database only. Card scans are read on your phone and never uploaded. You can delete your account and everything in it from the app at any time.</p>
   </div>
 
   <h2>Who runs this</h2>
@@ -45,6 +45,10 @@
     <li><strong>Restocks, if you post or vote.</strong> A restock you post (the product, price, shop, suburb, state, your note and your shelf photo) is shown to everyone in the app, without your name or email; the photo is public to anyone with its link. We keep who posted it, who marked it "still there" or "gone", and any reports, so confirmations, bounty and moderation work. Posts drop off the feed after 12–48 hours. Your restock alert choices (what, price, states) are kept so alerts reach you. Don't include people's faces in photos.</li>
     <li><strong>A daily count of a few things you do in the app.</strong> For each day: whether you opened the app, and how many times you searched, added to your collection, scanned and added a card, set a price alert, imported or exported a CSV, or opened the trade calculator, deck price, set progress, sales report, watchlist, binders, restocks, top movers, Ban &amp; Meta, promos, Rewards, your bounty poster or the points shop. Only those counts are kept, not what you searched for, which pages you scrolled, your location or anything about your device. It's used only to see whether the app (and Rewards) is working: how many people come back, and which features are used. It's not used for ads and isn't shared.</li>
     <li><strong>The app's owner can see totals and swaps.</strong> The owner sees overall numbers (sign-ups, how many people came back, points given out and owed, feature counts) and, for swaps, the email address of the person asking so the swap can be arranged. Nobody else can see another person's points, check-ins or counts.</li>
+    <li><strong>Store requests, if you ask to buy something.</strong> Your message, any offer and quantity, and your account email go to the seller (the app's owner) so they can reply. Kept for 120 days, then no longer shown.</li>
+    <li><strong>Store purchases ("Buy now").</strong> Payment is handled by Stripe; the app never sees your card. Stripe passes on your name, email, the amount and the shipping address you give, so the order can be posted. Kept for 180 days.</li>
+    <li><strong>Pro membership.</strong> Paid through Stripe with your account id attached, so the payment is matched to your account. The app stores whether you have Pro, until when, and Stripe's subscription and customer ids. Your card details stay with Stripe.</li>
+    <li><strong>Buy-link taps.</strong> The daily count above includes how often you tapped a TCGplayer or eBay buy link, or viewed the store or the Pro page.</li>
   </ul>
   <p><strong>Feedback you send</strong> (signed in or not): your message, the page you were on, your device type and screen size, a screenshot if you attach one (signed-in only), and your email address if you're signed in. It's only used to fix problems and improve the app.</p>
   <p>Without an account you can browse prices, search and scan; nothing about you is stored on our side unless you send feedback.</p>
@@ -62,6 +66,8 @@
     <li><strong>TCGplayer's image server</strong> supplies card pictures, so it sees requests for them from your device.</li>
     <li><strong>CompsAPI</strong> receives the eBay search text for tracked cards and cards people own (for example "one piece OP13-120 Sabo") to look up recent sold prices. It receives no personal details.</li>
     <li><strong>GitHub Actions</strong> runs the morning jobs: it reads tracked cards, watchlists, price alerts and notification addresses from the database to look up eBay prices and send alerts. Nothing is kept there after a job finishes, apart from the public price files.</li>
+    <li><strong>Stripe</strong> takes payments for Pro and for store purchases. It sees what you enter on its payment page (name, email, card, shipping address). See stripe.com/privacy.</li>
+    <li><strong>TCGplayer, eBay and their affiliate partners (Impact, eBay Partner Network).</strong> Some links to TCGplayer and eBay are affiliate links: if you buy after tapping one, the app may earn a commission, at no extra cost to you. Those sites may set their own cookies to credit the sale; the app shares nothing else with them.</li>
     <li><strong>Apple, Google or Mozilla's notification services</strong> deliver phone notifications. The notification text (a card name and price) is encrypted on its way to your device.</li>
   </ul>
 

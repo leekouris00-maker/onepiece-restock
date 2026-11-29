@@ -17,6 +17,7 @@ import { haptic } from './haptic';
 import { pickPhoto } from './photo';
 import { currentSub, pushState, turnOn } from './push';
 import { berries, rankOf } from './points';
+import { ProNote } from './buy';
 
 export const STATES = ['VIC', 'NSW', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
 export const KINDS = [['box', 'Booster boxes'], ['pack', 'Packs'], ['case', 'Cases'], ['deck', 'Starter decks'], ['promo', 'Promos'], ['other', 'Other']];
@@ -58,6 +59,7 @@ export function RestocksView() {
   const [menu, setMenu] = useState(null);
   const [owner, setOwner] = useState(false);
   const [spotters, setSpotters] = useState([]);
+  const [held, setHeld] = useState(0);         // newer shop/watcher posts that Pro members already see
 
   const load = useCallback(async () => {
     if (!supabase) { setList([]); return; }
@@ -65,6 +67,7 @@ export function RestocksView() {
     if (r.error) { if (missing(r.error)) setNotSetUp(true); else setErr(r.error.message); setList(l => l || []); return; }
     setErr(''); setNotSetUp(false); setList(r.data || []);
     supabase.rpc('restock_top_spotters').then(x => !x.error && setSpotters(x.data || []), () => {});
+    supabase.rpc('restock_held', { st: state === 'ALL' ? null : state }).then(x => setHeld(x.error ? 0 : x.data || 0), () => {});
   }, [state]);
   useEffect(() => { load(); }, [load]);
   useFocusEffect(useCallback(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]));
@@ -98,6 +101,7 @@ export function RestocksView() {
         {KINDS.filter(([k]) => kindsHere.has(k) || kind === k).map(([k]) => <Chip key={k} on={kind === k} onPress={() => setKind(k)}>{KIND_SHORT[k]}</Chip>)}
       </ChipRow>
 
+      {held > 0 ? <ProNote>{`${held} newer ${held === 1 ? 'restock' : 'restocks'} from shops and our watcher. Pro members see them 10 minutes sooner.`}</ProNote> : null}
       {notSetUp ? <Note title="One database step first">Restocks switch on once supabase/2026-11-27-restocks.sql has been run in Supabase.</Note> : null}
       {err ? <Note tone="warn" title="Couldn’t load restocks">{err}</Note> : null}
       {list && !shown.length && !notSetUp ? <Panel>

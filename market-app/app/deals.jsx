@@ -7,6 +7,8 @@ import { Button, Empty, Note, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
 import { DealRow, useDeals } from '../src/deals';
 import { toast } from '../src/toast';
+import { usePlan } from '../src/earn';
+import { ProNote } from '../src/buy';
 
 export default function Deals() {
   const d = useData();
@@ -19,9 +21,11 @@ export default function Deals() {
     setTimeout(() => { if (!undone) d.dismissDeal(x.item_id).catch(e => toast(e.message)); }, 30500);
   };
   const n = d.favs.filter(f => f.deal_below != null).length;
+  const plan = usePlan(d.session);
   return (
     <Screen max={820} onRefresh={reload}>
       <T mute size={13.5}>Set a deal price on any card (its page → Price alert). Every 2 hours, live eBay AU Buy It Now listings at or below it show up here and on your phone.</T>
+      {plan.live && !plan.pro ? <ProNote style={{ marginTop: 12 }}>eBay deal alerts are part of Pro. Your deal prices are kept and start working when you join.</ProNote> : null}
       {err === 'NOT_SET_UP' ? <Note tone="warn" style={{ marginTop: 12 }} title="One database step first">Run supabase/2026-11-24b.sql in Supabase.</Note> : err ? <Note tone="warn" style={{ marginTop: 12 }}>{err}</Note> : null}
       <T size={13} w="semi" style={{ marginTop: 12 }}>{n ? `${n} card${n === 1 ? '' : 's'} with a deal price` : 'No deal prices set yet'}</T>
       {list && !list.length && !err ? <Empty>No deals found yet. They appear when someone lists a card at or under your price.</Empty> : null}

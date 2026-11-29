@@ -10,6 +10,8 @@ import { Button, Field, Panel, T } from '../../src/ui';
 import { Screen, Title } from '../../src/screen';
 import { toast } from '../../src/toast';
 import { usePoints } from '../../src/points';
+import { usePlan } from '../../src/earn';
+import { useListings } from '../../src/store';
 
 function Row({ icon, label, hint, onPress, last }) {
   const c = useTheme();
@@ -29,6 +31,8 @@ export default function Account() {
   const d = useData(), c = useTheme();
   const { back } = useLocalSearchParams();
   const pts = usePoints();
+  const plan = usePlan(d.session);
+  const { live } = useListings();
   const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [msg, setMsg] = useState(''); const [wait, setWait] = useState(false);
   const go = async up => {
     setMsg(''); setWait(true);
@@ -77,11 +81,15 @@ export default function Account() {
       <Panel style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
         <Row icon="construct-outline" label="Tools" hint="Trade, deck, sets, sales" onPress={() => router.push('/tools')} />
         <Row icon="gift-outline" label="Rewards" hint={ptsHint} onPress={() => router.push('/rewards')} />
+        {live.length || plan.owner ? <Row icon="storefront-outline" label="Our store" hint={live.length ? `${live.length} for sale` : 'Nothing listed yet'} onPress={() => router.push('/store')} /> : null}
+        {plan.live || plan.owner ? <Row icon="flash-outline" label="Pro" hint={plan.member ? 'You have Pro' : plan.live ? plan.price || 'See what’s in it' : 'Off for now'} onPress={() => router.push('/pro')} /> : null}
+        {plan.owner ? <Row icon="cash-outline" label="Earn settings" hint="Owner" onPress={() => router.push('/earn')} /> : null}
+        {plan.owner ? <Row icon="create-outline" label="Store manager" hint="Owner" onPress={() => router.push('/selling')} /> : null}
         <Row icon="settings-outline" label="Settings" hint="Currency, alerts" onPress={() => router.push('/settings')} />
         <Row icon="help-circle-outline" label="Help and privacy" onPress={() => router.push('/about')} last />
       </Panel>
       {d.favLocal && d.session ? <T mute size={12}>Watchlist is kept on this device for now (run supabase/watchlist.sql to save it to your account).</T> : null}
-      <T mute size={11.5} style={{ textAlign: 'center', marginTop: 10 }}>Version 26 Nov</T>
+      <T mute size={11.5} style={{ textAlign: 'center', marginTop: 10 }}>Version 29 Nov</T>
     </View></Screen>
   );
 }

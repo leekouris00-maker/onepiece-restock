@@ -15,6 +15,7 @@ import { CardRow } from '../../src/rows';
 import { emit } from '../../src/bus';
 import { HomeRewardsCard } from '../../src/bounty';
 import { Shortcuts } from '../../src/shortcuts';
+import { StoreRail } from '../../src/buy';
 
 const CardRowLite = ({ card }) => <View style={{ marginHorizontal: -16 }}><CardRow card={card} /></View>;
 
@@ -148,6 +149,8 @@ export default function Home() {
           </View>
         </>
       )}
+
+      <StoreRail />
 
       {hot.length ? <>
         <Heading style={{ marginTop: 26 }} onMore={() => router.push('/market')} more="Market">Rising this week</Heading>
