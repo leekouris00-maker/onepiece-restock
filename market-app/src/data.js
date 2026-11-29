@@ -152,12 +152,34 @@ export function DataProvider({ children }) {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Photo links: kept on the phone and reused until a day before they run out. A new link every time the app
+  // opened meant the phone could never reuse a photo it had already downloaded.
+  const signedKey = session?.user?.id ? 'signed:' + session.user.id : null;
+  const signed = useRef({});                         // path -> { u: link, x: expires (ms) }
+  useEffect(() => {
+    signed.current = {};
+    if (!signedKey) return;
+    AsyncStorage.getItem(signedKey).then(t => {
+      const m = t ? JSON.parse(t) : {}, now = Date.now(), ok = {};
+      for (const [p, v] of Object.entries(m)) if (v && v.x > now) ok[p] = v;
+      signed.current = { ...ok, ...signed.current };
+      setUrls(u => ({ ...Object.fromEntries(Object.entries(ok).map(([p, v]) => [p, v.u])), ...u }));
+    }).catch(() => {});
+  }, [signedKey]);
   const signUrls = useCallback(async paths => {
-    const need = paths.filter(Boolean);
+    const all = [...new Set(paths.filter(Boolean))], soon = Date.now() + 86400000;
+    const known = all.filter(p => signed.current[p] && signed.current[p].x > soon);
+    if (known.length) setUrls(u => (known.every(p => u[p] === signed.current[p].u) ? u : { ...u, ...Object.fromEntries(known.map(p => [p, signed.current[p].u])) }));
+    const need = all.filter(p => !known.includes(p));
     if (!supabase || !need.length) return;
-    const { data } = await supabase.storage.from('photos').createSignedUrls(need, 60 * 60 * 24 * 7);
-    if (data) setUrls(u => ({ ...u, ...Object.fromEntries(data.filter(d => d.signedUrl).map(d => [d.path, d.signedUrl])) }));
-  }, []);
+    const life = 60 * 60 * 24 * 7;
+    const { data } = await supabase.storage.from('photos').createSignedUrls(need, life);
+    if (!data) return;
+    const got = data.filter(d => d.signedUrl), x = Date.now() + life * 1000 - 60000;
+    for (const d of got) signed.current[d.path] = { u: d.signedUrl, x };
+    if (signedKey) AsyncStorage.setItem(signedKey, JSON.stringify(signed.current)).catch(() => {});
+    setUrls(u => ({ ...u, ...Object.fromEntries(got.map(d => [d.path, d.signedUrl])) }));
+  }, [signedKey]);
 
   const lastLoad = useRef(0);
   const [loadError, setLoadError] = useState('');
@@ -347,7 +369,7 @@ export function DataProvider({ children }) {
       const small = await manipulateAsync(uri, [{ resize: { width: 1200 } }], { compress: 0.85, format: SaveFormat.JPEG });
       const body = await (await fetch(small.uri)).arrayBuffer();
       const path = `${session.user.id}/${newId()}.jpg`;
-      check(await supabase.storage.from('photos').upload(path, body, { contentType: 'image/jpeg', upsert: false }));
+      check(await supabase.storage.from('photos').upload(path, body, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' }));
       if (target.card) {
         check(await supabase.from('photos').upsert({ card: target.card, path, updated_at: new Date().toISOString() }, { onConflict: 'user_id,card' }));
         setPhotos(p => ({ ...p, [target.card]: path }));

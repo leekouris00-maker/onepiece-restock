@@ -141,7 +141,8 @@ export function CardArt({ k, photo, num, label, width, qty, big }) {
   return (
     <View style={{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.raise,
       alignItems: 'center', justifyContent: 'center', padding: 6 }}>
-      {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} onError={() => setFailed(true)} />
+      {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" transition={big ? 120 : 0} onError={() => setFailed(true)}
+          loading="eager" priority={big ? 'high' : 'normal'} />
         : width >= 80 ? <>
             <T head size={big ? Math.min(20, width / 7) : Math.min(15, width / 7)} style={{ textAlign: 'center', color: c.mute }} numberOfLines={2}>{num || '★'}</T>
             {label ? <T size={11} mute style={{ textAlign: 'center', marginTop: 4 }}>{label}</T> : null}

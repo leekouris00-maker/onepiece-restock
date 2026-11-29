@@ -2,17 +2,31 @@
 // Pages: the saved copy straight away (no waiting on the network to open), with a fresh copy saved behind it for next time;
 // network first only for the reload onto a new version (?v=…, from src/update.js) or when nothing is saved yet.
 // Built files (names change every build): saved copy first.
-// Prices, your collection and card pictures come from other sites and are not touched here.
+// Prices, your collection and TCGplayer card pictures come from other sites and are not touched here (your own photos are, below).
 const CACHE = 'opm-v1';   // change to clear every phone's saved copy
+const PHOTOS = 'opm-photos-v1';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== CACHE && k !== PHOTOS) await caches.delete(k);
     await self.clients.claim();
   })());
 });
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
+  // Your own photos (database storage, opened with a signed link): each file name is new per photo and never changes,
+  // so keep the first download and reuse it, whatever the link's token is. Works offline too.
+  if (r.method === 'GET' && u.hostname.endsWith('.supabase.co') && u.pathname.includes('/storage/v1/object/sign/photos/')) {
+    e.respondWith((async () => {
+      const c = await caches.open(PHOTOS), key = u.origin + u.pathname;
+      const hit = await c.match(key);
+      if (hit) return hit;
+      const res = await fetch(r.url, { mode: 'cors', credentials: 'omit' }).catch(() => null);
+      if (res && res.ok) { c.put(key, res.clone()); return res; }
+      return res || fetch(r);
+    })());
+    return;
+  }
   if (r.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
   if (u.searchParams.has('check')) return;                       // the app's own "is there a newer version?" check
   const isPage = r.mode === 'navigate' || r.destination === 'document';
