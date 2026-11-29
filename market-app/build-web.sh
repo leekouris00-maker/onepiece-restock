@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the website version into ./web-dist, ready for GitHub Pages at /onepiece-restock/
+# Builds the website version into ./web-dist, ready for GitHub Pages at https://onemate.au/
 set -e
 # Public connection details (safe to publish: the publishable key only allows what the row rules allow)
 export EXPO_PUBLIC_SUPABASE_URL="${EXPO_PUBLIC_SUPABASE_URL:-https://drcrswtieglukyfgotgj.supabase.co}"
@@ -13,10 +13,10 @@ tags=('<meta name="apple-mobile-web-app-capable" content="yes">'
  '<meta name="apple-mobile-web-app-status-bar-style" content="black">'
  '<meta name="apple-mobile-web-app-title" content="OneMate">'
  '<meta name="theme-color" content="#0a0d0b">'
- '<link rel="apple-touch-icon" href="/onepiece-restock/apple-touch-icon.png">'
- '<link rel="icon" href="/onepiece-restock/favicon.ico" sizes="any">'
- '<link rel="icon" type="image/png" sizes="192x192" href="/onepiece-restock/icon-192.png">'
- '<link rel="manifest" href="/onepiece-restock/manifest.json">'
+ '<link rel="apple-touch-icon" href="/apple-touch-icon.png">'
+ '<link rel="icon" href="/favicon.ico" sizes="any">'
+ '<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">'
+ '<link rel="manifest" href="/manifest.json">'
  '<style>html,body{background:#0a0d0b}</style>')
 import glob, os
 # Fonts the app waits for before it draws: ask for them straight away, alongside the app's code
@@ -24,10 +24,10 @@ fonts=sorted(glob.glob('web-dist/assets/**/Manrope_[45678]00*.ttf', recursive=Tr
 # Open the connections to the card-picture server and the database while the app's code loads
 import os as _os
 tags+='<link rel="preconnect" href="https://tcgplayer-cdn.tcgplayer.com"><link rel="preconnect" href="'+_os.environ['EXPO_PUBLIC_SUPABASE_URL']+'" crossorigin>'
-tags+=''.join('<link rel="preload" as="font" type="font/ttf" crossorigin href="/onepiece-restock/'+os.path.relpath(f,'web-dist').replace(os.sep,'/')+'">' for f in fonts)
+tags+=''.join('<link rel="preload" as="font" type="font/ttf" crossorigin href="/'+os.path.relpath(f,'web-dist').replace(os.sep,'/')+'">' for f in fonts)
 s=s.replace('</head>', tags+'</head>',1)
 s=s.replace('content="width=device-width, initial-scale=1, shrink-to-fit=no"','content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"')
-open(p,'w').write(s); open('web-dist/404.html','w').write(s); open('web-dist/.nojekyll','w').write('')
+open(p,'w').write(s); open('web-dist/404.html','w').write(s); open('web-dist/.nojekyll','w').write(''); open('web-dist/CNAME','w').write('onemate.au\n')
 PY
 # Card scanner: the text reader (tesseract.js) runs on the phone; ship its files with the site so
 # nothing depends on another website. Only the LSTM engines are used (no legacy engine).

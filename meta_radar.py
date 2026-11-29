@@ -28,7 +28,7 @@ MIN_PLAYERS, TOP, WINDOW, MAX_EVENTS = 16, 8, 14, 30
 
 
 def get(path):
-    req = urllib.request.Request(API + path, headers={"User-Agent": "OnePieceMarket/1.0 (+https://leekouris00-maker.github.io/onepiece-restock/)", "Accept": "application/json"})
+    req = urllib.request.Request(API + path, headers={"User-Agent": "OnePieceMarket/1.0 (+https://onemate.au/)", "Accept": "application/json"})
     if os.environ.get("LIMITLESS_KEY"):
         req.add_header("X-Access-Key", os.environ["LIMITLESS_KEY"].strip())
     with urllib.request.urlopen(req, timeout=30) as r:

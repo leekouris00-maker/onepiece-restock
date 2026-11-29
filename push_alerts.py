@@ -21,7 +21,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-SITE = "https://leekouris00-maker.github.io/onepiece-restock/"
+SITE = "https://onemate.au/"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -118,7 +118,7 @@ def send(pem, sub, payload):
     from py_vapid import Vapid
     from pywebpush import WebPushException, webpush
     try:
-        webpush(subscription_info=sub, data=json.dumps(payload), vapid_private_key=Vapid.from_pem(pem.encode()), vapid_claims={"sub": "https://leekouris00-maker.github.io"}, ttl=86400)
+        webpush(subscription_info=sub, data=json.dumps(payload), vapid_private_key=Vapid.from_pem(pem.encode()), vapid_claims={"sub": "https://onemate.au"}, ttl=86400)
         return "ok"
     except WebPushException as e:
         code = getattr(e.response, "status_code", None)
