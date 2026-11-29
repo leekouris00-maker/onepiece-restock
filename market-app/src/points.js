@@ -3,11 +3,16 @@
 // counting and checks the rules: one check-in per Melbourne day, milestones really done, enough points to swap.
 // Until that SQL has been run, points fall back to this device (the old preview) so nothing breaks.
 // No chance anywhere: every reward is fixed and known in advance. Points are only ever earned (never bought,
-// sold or transferred), have no cash value, and paid members earn exactly the same as everyone else.
+// sold or transferred) and have no cash value. Once Pro is switched on, Pro members earn more of every reward
+// than free accounts (rates set by the owner in Earn settings; the database scales each one as it's written).
+// The amounts below are the normal (100%) amounts; pts.e(x) gives what this person actually gets.
 import { useCallback, useEffect, useState } from 'react';
 import { supabase, useData } from './data';
 import { usePref } from './prefs';
 
+// what someone on `pct` % actually gets for a normal amount (same rounding as the database: nearest, at least 1)
+export const earnAt = (base, pct = 100) => (base > 0 ? Math.max(1, Math.floor((base * pct + 50) / 100)) : base);
+const RATE100 = { pct: 100, live: false, free: 100, pro: 100 };
 export const POINT_AUD = 0.01;          // 100 points = A$1 of shop value
 export const CHECKIN = 10;              // one check-in a day
 export const WEEK_BONUS = 50;           // every 7th day in a row
@@ -222,8 +227,9 @@ export function usePoints() {
   const mode = !uid || !supabase ? 'signedout' : !mine || c.status === 'loading' || c.status === 'idle' ? 'loading' : c.status === 'missing' ? 'device' : 'server';
   if (mode === 'server' && c.data) {
     const s = c.data;
+    const rate = s.rate || RATE100;
     return {
-      mode, error: null, reload,
+      mode, error: null, reload, rate, e: x => earnAt(x, rate.pct),
       pts: s.pts || 0, days: s.days || [], log: s.log || [], ms: s.ms || {}, swaps: s.swaps || [],
       checkedIn: !!s.checked_in, streak: s.streak || 0, freezeLeft: s.freeze_left !== false,
       checkIn: async () => { const r = await call('check_in'); return { already: !!r.already, bonus: r.bonus || 0, streak: r.streak }; },
@@ -241,6 +247,7 @@ export function usePoints() {
   const v = dev.v, st = streakInfo(v.days);
   return {
     mode: mode === 'server' ? (c.status === 'error' ? 'error' : 'loading') : mode, error: mine && c.status === 'error' ? c.error : null, reload,
+    rate: RATE100, e: x => x,
     pts: v.pts, days: v.days, log: v.log, ms: v.ms, swaps: v.swaps,
     checkedIn: v.days.includes(dayKey()), streak: st.n, freezeLeft: st.freezeLeft,
     checkIn: dev.checkIn, claim: dev.claim, redeem: dev.redeem, cancel: dev.cancel,

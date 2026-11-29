@@ -7,19 +7,20 @@ import { supabase, useData } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Button, Chip, Empty, Field, Note, Panel, Stat, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
-import { loadSettings, usePlan, useSettings } from '../src/earn';
+import { EARN_FREE, EARN_PRO, earnRates, loadSettings, timesMore, usePlan, useSettings } from '../src/earn';
 import { listingPrice } from '../src/buy';
 import { toast } from '../src/toast';
 
 const str = v => (v == null ? '' : typeof v === 'string' ? v : String(v));
-const nice = e => (/owner_set_setting|schema cache|function public\./i.test(e?.message || '') ? 'Needs one database step first: run supabase/2026-11-29-earn.sql' : e?.message || String(e));
+const nice = e => (/Unknown setting/.test(e?.message || '') ? 'Needs one database step first: run supabase/2026-11-29-earn-rates.sql'
+  : /owner_set_setting|schema cache|function public\./i.test(e?.message || '') ? 'Needs one database step first: run supabase/2026-11-29-earn.sql' : e?.message || String(e));
 
 export default function Earn() {
   const d = useData(), c = useTheme(), s = useSettings(), plan = usePlan(d.session);
   const [f, setF] = useState({});
   const [stats, setStats] = useState(null), [members, setMembers] = useState([]), [gift, setGift] = useState({ email: '', days: '30' });
-  useEffect(() => { setF({ ebay_campid: str(s.ebay_campid), tcg_link: str(s.tcg_link), store_note: str(s.store_note), pro_price: str(s.pro_price), pro_link: str(s.pro_link), pro_portal: str(s.pro_portal) }); },
-    [s.ebay_campid, s.tcg_link, s.store_note, s.pro_price, s.pro_link, s.pro_portal]);
+  useEffect(() => { setF({ ebay_campid: str(s.ebay_campid), tcg_link: str(s.tcg_link), store_note: str(s.store_note), pro_price: str(s.pro_price), pro_link: str(s.pro_link), pro_portal: str(s.pro_portal), earn_free: str(s.earn_free), earn_pro: str(s.earn_pro) }); },
+    [s.ebay_campid, s.tcg_link, s.store_note, s.pro_price, s.pro_link, s.pro_portal, s.earn_free, s.earn_pro]);
   const load = () => {
     supabase.rpc('owner_earn_stats').then(r => setStats(r.error ? { error: nice(r.error) } : r.data), () => {});
     supabase.rpc('owner_members').then(r => !r.error && setMembers(r.data || []), () => {});
@@ -33,7 +34,9 @@ export default function Earn() {
       for (const k of keys) {
         const v = f[k].trim();
         if (v === str(s[k])) continue;
-        const r = await supabase.rpc('owner_set_setting', { k, v: v ? v : null });
+        const num = k === 'earn_free' || k === 'earn_pro';
+        if (num && v && !(/^\d+$/.test(v) && +v >= 10 && +v <= 1000)) throw new Error('Points rates are a whole percent from 10 to 1000');
+        const r = await supabase.rpc('owner_set_setting', { k, v: v ? (num ? Number(v) : v) : null });
         if (r.error) throw r.error;
       }
       await loadSettings(true); toast(ok);
@@ -95,6 +98,16 @@ export default function Earn() {
           <Chip on={!s.pro_live} onPress={() => proSwitch(false)}>Off</Chip>
         </View>
         <T mute size={12}>Payments are matched to accounts by the “Stripe sync” job on GitHub every 30 minutes. It needs the STRIPE_SECRET_KEY secret (a restricted key, read-only on Checkout Sessions, Subscriptions and Customers).</T>
+      </Panel>
+
+      <Panel title="Points rates" style={{ marginTop: 14 }}>
+        <T mute size={13}>{`How much of every check-in, streak bonus, milestone and weekly bounty each plan earns. Only while Pro is on; with Pro off everyone earns 100%. Now: Pro ${earnRates(s).pro}%, free ${earnRates(s).free}% (Pro earns ${timesMore(earnRates(s))}). Bounty and ranks always count the full amount. Points already earned never change.`}</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <Field label="Free accounts, %" value={f.earn_free || ''} onChangeText={x => set('earn_free', x)} keyboardType="number-pad" placeholder={String(EARN_FREE)} style={{ flexBasis: 140 }} />
+          <Field label="Pro members, %" value={f.earn_pro || ''} onChangeText={x => set('earn_pro', x)} keyboardType="number-pad" placeholder={String(EARN_PRO)} style={{ flexBasis: 140 }} />
+        </View>
+        <T mute size={12}>Leave empty for the defaults. The cost of each rate is on Rewards › What this would cost you. Tell people before you lower a rate (the Rewards terms promise 30 days’ notice).</T>
+        <Button onPress={() => save(['earn_free', 'earn_pro'], 'Points rates saved')}>Save points rates</Button>
       </Panel>
 
       <Panel title="Gift Pro" style={{ marginTop: 14 }}>

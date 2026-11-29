@@ -16,13 +16,36 @@ import { haptic } from '../src/haptic';
 import { affected, eventsNow, cardsFor, myNums, newsWithin, niceDate, useGame } from '../src/game';
 import { CHECKIN, MILESTONES, MILESTONE_TOTAL, MONTH_BONUS, POINT_AUD, QUEST_ALL, QUEST_PTS, WEEK_BONUS, dayKey, nextBonus, usePoints } from '../src/points';
 import { BountyCard, ReminderRow, SetBounties, WeeklyBounties } from '../src/bounty';
+import { earnRates, timesMore, useSettings } from '../src/earn';
+import { earnAt } from '../src/points';
 
 const WEEKDAY = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const MAX_MONTH = 30 * CHECKIN + 4 * WEEK_BONUS + MONTH_BONUS + 4 * (3 * QUEST_PTS + QUEST_ALL);
+// the same month at a rate, rounding each reward the way the database does
+const monthAt = p => 30 * earnAt(CHECKIN, p) + 4 * earnAt(WEEK_BONUS, p) + earnAt(MONTH_BONUS, p) + 4 * (3 * earnAt(QUEST_PTS, p) + earnAt(QUEST_ALL, p));
+
+// once Pro is on: what rate you're on, and (free accounts) what Pro would earn instead
+function PlanNote({ pts }) {
+  const c = useTheme(), r = pts.rate;
+  if (pts.mode !== 'server' || !r.live) return null;
+  const pro = r.pct >= r.pro;
+  return (
+    <Pressable onPress={() => router.push('/pro')} accessibilityRole="button" accessibilityLabel={pro ? 'Pro points rate' : 'See Pro'}
+      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, backgroundColor: pressed || hovered ? c.raise : c.soft })}>
+      <Ionicons name="sparkles" size={20} color={c.accent} />
+      <View style={{ flex: 1 }}>
+        <T w="semi" size={14}>{pro ? `Pro: you earn ${r.pct}% points` : `Free account: you earn ${r.pct}% points`}</T>
+        <T mute size={12.5}>{pro ? `${timesMore(r)} what free accounts get, on every check-in, streak, milestone and weekly bounty.`
+          : `Pro earns ${r.pro}%: ${timesMore(r)} the points on everything. A check-in is +${earnAt(CHECKIN, r.pct)} free, +${earnAt(CHECKIN, r.pro)} with Pro.`}</T>
+      </View>
+      {!pro ? <T w="semi" size={13.5} style={{ color: c.accent }}>Pro ›</T> : null}
+    </Pressable>
+  );
+}
 
 export default function Rewards() {
   const d = useData(), c = useTheme();
-  const pts = usePoints();
+  const pts = usePoints(), e = pts.e, rates = earnRates(useSettings());
   useTrack('rewards');
   useFocusEffect(useCallback(() => { pts.reload(); }, [pts.reload]));
   const [busy, setBusy] = useState(false);
@@ -59,10 +82,10 @@ export default function Rewards() {
     const r = await pts.checkIn();
     if (!r || r.already) { toast('Already checked in today'); return; }
     haptic('success');
-    toast(r.bonus ? `Checked in: +${CHECKIN} points, and +${r.bonus} for ${r.streak} days in a row` : `Checked in: +${CHECKIN} points · ${r.streak}-day streak`);
+    toast(r.bonus ? `Checked in: +${e(CHECKIN)} points, and +${e(r.bonus)} for ${r.streak} days in a row` : `Checked in: +${e(CHECKIN)} points · ${r.streak}-day streak`);
   });
-  const claim = m => run(async () => { if (await pts.claim(m)) { haptic('success'); toast(`+${m.pts} points: ${m.label}`); } });
-  const claimAll = () => run(async () => { let n = 0; for (const m of claimable) { try { if (await pts.claim(m)) n += m.pts; } catch {} } toast(n ? `+${n} points from milestones` : 'Nothing new to claim yet'); });
+  const claim = m => run(async () => { if (await pts.claim(m)) { haptic('success'); toast(`+${e(m.pts)} points: ${m.label}`); } });
+  const claimAll = () => run(async () => { let n = 0; for (const m of claimable) { try { if (await pts.claim(m)) n += e(m.pts); } catch {} } toast(n ? `+${n} points from milestones` : 'Nothing new to claim yet'); });
 
   // the last 7 days: checked in / covered by the monthly freeze / missed / today
   const week = Array.from({ length: 7 }, (_, i) => { const t = new Date(); t.setDate(t.getDate() - (6 - i)); return t; });
@@ -74,7 +97,7 @@ export default function Rewards() {
       </View>
       <View style={{ gap: 4 }}>
         <T w="bold" size={30}>Rewards</T>
-        <T mute size={14.5}>Earn points for using the app and swap them in the points shop. Every reward is fixed: no chance, no purchase.</T>
+        <T mute size={14.5}>Earn points for using the app and swap them in the points shop. Every reward is fixed: nothing is left to chance.</T>
       </View>
 
       {pts.mode === 'signedout' ? <Panel>
@@ -89,6 +112,7 @@ export default function Rewards() {
       {can ? <>
       {/* bounty + points */}
       <BountyCard pts={pts} />
+      <PlanNote pts={pts} />
       {pts.mode === 'server' && pts.bounty == null ? <T size={12.5} style={{ color: c.mute }}>Bounties, weekly bounties and set rewards switch on once the database update (supabase/2026-11-27-bounty.sql) has been run.</T> : null}
 
       {/* daily check-in */}
@@ -114,12 +138,12 @@ export default function Rewards() {
             );
           })}
         </View>
-        <T mute size={12.5}>{`+${CHECKIN} a day · ${nb.inDays} more ${nb.inDays === 1 ? 'day' : 'days'} in a row for +${nb.pts} · ${pts.freezeLeft ? 'one missed day this month is covered' : 'this month’s missed-day cover is used'}`}</T>
+        <T mute size={12.5}>{`+${e(CHECKIN)} a day · ${nb.inDays} more ${nb.inDays === 1 ? 'day' : 'days'} in a row for +${e(nb.pts)} · ${pts.freezeLeft ? 'one missed day this month is covered' : 'this month’s missed-day cover is used'}`}</T>
         {pts.checkedIn ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
             <Ionicons name="checkmark-circle" size={20} color={c.accent} />
-            <T w="semi" size={14.5}>Today’s log is open below. Come back tomorrow for +{CHECKIN}.</T>
+            <T w="semi" size={14.5}>Today’s log is open below. Come back tomorrow for +{e(CHECKIN)}.</T>
           </View>
-          : <Button icon="newspaper-outline" disabled={busy} onPress={checkIn}>{`Open today’s Morning Log · +${CHECKIN} points`}</Button>}
+          : <Button icon="newspaper-outline" disabled={busy} onPress={checkIn}>{`Open today’s Morning Log · +${e(CHECKIN)} points`}</Button>}
         {!pts.checkedIn ? <T mute size={12.5}>Your cards’ moves, anything that affects you, and what’s on this week.</T> : null}
         <ReminderRow pts={pts} />
       </Panel>
@@ -162,7 +186,7 @@ export default function Rewards() {
       <SetBounties pts={pts} busy={busy} run={run} />
 
       {/* milestones */}
-      <Panel title="Milestones" right={<T mute size={12.5}>{`${Object.keys(pts.ms).length} of ${MILESTONES.length} · up to ${MILESTONE_TOTAL} pts`}</T>}>
+      <Panel title="Milestones" right={<T mute size={12.5}>{`${Object.keys(pts.ms).length} of ${MILESTONES.length} · up to ${MILESTONES.reduce((t, m) => t + e(m.pts), 0)} pts`}</T>}>
         <T mute size={12.5}>One-off rewards for setting up your collection. Each pays once.</T>
         {MILESTONES.map(m => {
           const got = !!pts.ms[m.id], ready = !got && m.done(state);
@@ -175,19 +199,19 @@ export default function Rewards() {
                 <T w="semi" size={14} style={got ? { color: c.mute } : null}>{m.label}</T>
                 <T mute size={12}>{got ? 'Done' : m.sub}</T>
               </View>
-              {got ? <T w="semi" size={13.5} mute>+{m.pts}</T>
-                : ready ? <Pressable disabled={busy} onPress={() => claim(m)} accessibilityRole="button" accessibilityLabel={`Claim ${m.pts} points`}
+              {got ? <T w="semi" size={13.5} mute>+{e(m.pts)}</T>
+                : ready ? <Pressable disabled={busy} onPress={() => claim(m)} accessibilityRole="button" accessibilityLabel={`Claim ${e(m.pts)} points`}
                     style={({ pressed }) => ({ paddingHorizontal: 14, minHeight: 36, borderRadius: 18, justifyContent: 'center', backgroundColor: pressed ? c.accentDim : c.accent })}>
-                    <T w="bold" size={13.5} style={{ color: c.onAccent }}>Claim +{m.pts}</T>
+                    <T w="bold" size={13.5} style={{ color: c.onAccent }}>Claim +{e(m.pts)}</T>
                   </Pressable>
                 : <Pressable onPress={() => router.push(m.go)} hitSlop={8} accessibilityRole="button" accessibilityLabel={m.label}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <T w="semi" size={13.5} mute>+{m.pts}</T><Ionicons name="chevron-forward" size={15} color={c.mute} />
+                    <T w="semi" size={13.5} mute>+{e(m.pts)}</T><Ionicons name="chevron-forward" size={15} color={c.mute} />
                   </Pressable>}
             </View>
           );
         })}
-        {claimable.length > 1 ? <Button ghost disabled={busy} onPress={claimAll}>{`Claim all (+${claimable.reduce((s, m) => s + m.pts, 0)})`}</Button> : null}
+        {claimable.length > 1 ? <Button ghost disabled={busy} onPress={claimAll}>{`Claim all (+${claimable.reduce((s, m) => s + e(m.pts), 0)})`}</Button> : null}
       </Panel>
 
       {/* history */}
@@ -205,8 +229,9 @@ export default function Rewards() {
 
       <Panel title="How points work (draft)">
         <T size={13.5} mute>{`Check in once a day for +${CHECKIN}. Every 7th day in a row adds +${WEEK_BONUS}, and day 30 adds +${MONTH_BONUS}. One missed day a month doesn’t break your streak. Milestones pay once each. Weekly bounties: three tasks a week, +${QUEST_PTS} each and +${QUEST_ALL} for all three.`}</T>
-        <T size={13.5} mute>Your bounty is every point you’ve ever earned plus set-completion bounty, shown in berries (1 point = ฿1,000,000). Spending points never lowers it. Ranks: Rookie, Supernova (฿500M), Warlord (฿2B), Emperor (฿5B), Pirate King (฿10B). Set completion adds bounty only, not points.</T>
-        <T size={13.5} mute>Points are free and fixed: nothing is left to chance and nothing can be bought. They have no cash value, can’t be sold or moved to another account, and paid members earn exactly the same. One account per person; points from extra accounts or automation are removed. Swaps open once your account is 30 days old (you earn from day one). Changes to how points work get at least 30 days’ notice, with a chance to use your points first. Points expire after 12 months without signing in. To run Rewards, the app records your check-ins, points and swaps, plus a daily count of a few things you do in the app (see the privacy policy).</T>
+        <T size={13.5} mute>{pts.rate.live ? `Those are the full amounts. Pro members earn ${rates.pro}% of them and free accounts ${rates.free}% (rounded, never less than 1 point). Points you already have never change.` : `Those are the amounts for everyone right now. Once Pro membership starts, Pro members will earn ${rates.pro}% of them and free accounts ${rates.free}%, with notice first.`}</T>
+        <T size={13.5} mute>Your bounty is every point you’ve ever earned plus set-completion bounty, shown in berries (1 point = ฿1,000,000). Spending points never lowers it, and it counts the full amounts whatever your plan. Ranks: Rookie, Supernova (฿500M), Warlord (฿2B), Emperor (฿5B), Pirate King (฿10B). Set completion adds bounty only, not points.</T>
+        <T size={13.5} mute>Points are fixed: nothing is left to chance. Points themselves can’t be bought, have no cash value, and can’t be sold or moved to another account. One account per person; points from extra accounts or automation are removed. Swaps open once your account is 30 days old (you earn from day one). Changes to how points work get at least 30 days’ notice, with a chance to use your points first. Points expire after 12 months without signing in. To run Rewards, the app records your check-ins, points and swaps, plus a daily count of a few things you do in the app (see the privacy policy).</T>
       </Panel>
 
       {/* owner numbers */}
@@ -215,10 +240,13 @@ export default function Rewards() {
         <T w="semi" size={14} mute>What this would cost you</T>
       </Pressable>
       {owner ? <Panel>
-        <Row label="Most one person can earn in a month (every day, bonuses, all weekly bounties)" value={`${MAX_MONTH.toLocaleString()} pts · A$${(MAX_MONTH * POINT_AUD).toFixed(2)}`} />
-        <Row label="Milestones, once per new person" value={`${MILESTONE_TOTAL} pts · A$${(MILESTONE_TOTAL * POINT_AUD).toFixed(2)}`} />
+        <Row label="Most one person can earn in a month at 100% (every day, bonuses, all weekly bounties)" value={`${MAX_MONTH.toLocaleString()} pts · A$${(MAX_MONTH * POINT_AUD).toFixed(2)}`} />
+        <Row label={`Same, free account (${rates.free}%)`} value={`${monthAt(rates.free).toLocaleString()} pts · A$${(monthAt(rates.free) * POINT_AUD).toFixed(2)}`} />
+        <Row label={`Same, Pro member (${rates.pro}%)`} value={`${monthAt(rates.pro).toLocaleString()} pts · A$${(monthAt(rates.pro) * POINT_AUD).toFixed(2)}`} />
+        <Row label="Milestones, once per new person (100%)" value={`${MILESTONE_TOTAL} pts · A$${(MILESTONE_TOTAL * POINT_AUD).toFixed(2)}`} />
         <View style={{ height: 1, backgroundColor: c.line }} />
-        <Row label="100 people doing everything, every day, per month (if every point is spent)" value={`A$${Math.round(MAX_MONTH * POINT_AUD * 100).toLocaleString()}`} bold />
+        <Row label="100 people doing everything, every day, per month (if every point is spent)" value={`A$${Math.round(MAX_MONTH * POINT_AUD * 100).toLocaleString()} now · A$${Math.round(monthAt(rates.free) * POINT_AUD * 100).toLocaleString()} free · A$${Math.round(monthAt(rates.pro) * POINT_AUD * 100).toLocaleString()} Pro`} bold />
+        <T mute size={12}>{`Compare the Pro line with your Pro price: a Pro member who does everything every day gets A$${(monthAt(rates.pro) * POINT_AUD).toFixed(2)} of shop value a month. Change the rates in Earn settings.`}</T>
         <T mute size={12}>Set completion and ranks cost nothing: they only raise bounty. That’s the ceiling: most people skip days, and points only cost you when they’re swapped. Store credit costs you less than its face value, and packs cost what you paid for them.</T>
       </Panel> : null}
     </ScrollView>

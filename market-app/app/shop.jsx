@@ -62,7 +62,7 @@ export default function Shop() {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Ionicons name="flame-outline" size={17} color={pts.streak ? c.accent : c.mute} />
-          <T size={13.5} style={{ flex: 1 }}>{pts.streak ? `${pts.streak}-day streak. ` : 'No streak yet. '}{`${nb.inDays} more ${nb.inDays === 1 ? 'day' : 'days'} in a row for +${nb.pts} points.`}</T>
+          <T size={13.5} style={{ flex: 1 }}>{pts.streak ? `${pts.streak}-day streak. ` : 'No streak yet. '}{`${nb.inDays} more ${nb.inDays === 1 ? 'day' : 'days'} in a row for +${pts.e(nb.pts)} points.`}</T>
         </View>
         {opens && can ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: c.soft }}>
           <Ionicons name="time-outline" size={18} color={c.accent} />
@@ -123,7 +123,7 @@ export default function Shop() {
       </Panel> : null}
 
       <Panel title="How points work (draft)">
-        <T size={13.5} mute>Earn points with the daily check-in, streak bonuses and milestones in Rewards. Every reward is fixed: nothing is left to chance. Points can’t be bought, sold or moved to another account, have no cash value, and members earn exactly the same as everyone else. Swaps open once your account is 30 days old. Swapping is free, postage included.</T>
+        <T size={13.5} mute>Earn points with the daily check-in, streak bonuses and milestones in Rewards. Every reward is fixed: nothing is left to chance. Points can’t be bought, sold or moved to another account, have no cash value. Once Pro membership starts, Pro members earn more points than free accounts (see Rewards). Swaps open once your account is 30 days old. Swapping is free, postage included.</T>
       </Panel>
 
       <Sheet open={!!pick} onClose={() => setPick(null)} title={pick ? pick.label : ''}>

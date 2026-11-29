@@ -100,8 +100,14 @@ export function proCheckout(link, session) {
     return u.toString();
   } catch { return link; }
 }
+// Points earn rates (29 Nov 2026, supabase/2026-11-29-earn-rates.sql). Only while Pro is on: Pro members earn
+// earn_pro % of every check-in, streak bonus, milestone and weekly bounty, free accounts earn_free %. Pro off = 100% for all.
+export const EARN_FREE = 25, EARN_PRO = 150;
+export const earnRates = (s = getSettings()) => ({ free: Number(s.earn_free) || EARN_FREE, pro: Number(s.earn_pro) || EARN_PRO });
+export const timesMore = r => { const x = r.pro / r.free; return (x >= 10 || Number.isInteger(x) ? Math.round(x) : x.toFixed(1)) + '×'; };
 export const FREE_ALERTS = 5;              // price alerts without Pro (only while Pro is switched on)
 export const PRO_PERKS = [
+  ['sparkles-outline', 'More points on everything', 'Check-ins, streaks, milestones and weekly bounties all pay more'],
   ['flash-outline', 'Restocks 10 minutes sooner', 'Shop and watcher restocks reach you first, on the feed and as phone alerts'],
   ['pricetag-outline', 'eBay deal alerts', 'Live eBay listings under the price you set, checked every 2 hours'],
   ['notifications-outline', 'Unlimited price alerts', `Free accounts get ${FREE_ALERTS}`],

@@ -103,6 +103,7 @@ Everything stays off until you switch it on, and the app works the same before y
 2. **Buy links:** sign up free at partnernetwork.ebay.com (eBay Partner Network) and TCGplayer's affiliate programme (Impact). Paste the eBay campaign ID and your TCGplayer link (with `{url}`) in Earn settings. Also add the campaign ID as the GitHub secret `EBAY_CAMPAIGN_ID` so deal-alert links earn too.
 3. **Your store:** open any collection item → **Sell this in your store**. Optional: a Stripe payment link per listing for “Buy now” (turn on “Collect shipping address” in the link).
 4. **Pro:** in Stripe make a monthly subscription product and a payment link, plus the no-code customer portal link. Paste both in Earn settings with the price, then switch Pro on. Add the GitHub secret `STRIPE_SECRET_KEY` (a restricted key, read-only on Checkout Sessions, Subscriptions, Customers) so the **Stripe sync** job matches payments to accounts every 30 minutes. Gift Pro to testers from Earn settings.
+5. **Points rates:** paste `supabase/2026-11-29-earn-rates.sql` → Run. Once Pro is on, Pro members earn 150% of every check-in, streak bonus, milestone and weekly bounty and free accounts 25% (change both in Earn settings › Points rates). With Pro off everyone earns 100%. Bounty and ranks always count the full amount.
 
 ## Publishing on the App Store for everyone (later)
 

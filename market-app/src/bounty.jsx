@@ -85,7 +85,7 @@ export function HomeRewardsCard() {
   const nr = nextReward(pts.pts), r = pts.bounty != null ? rankOf(pts.bounty) : null;
   const left = (pts.quests || []).filter(q => !q.claimed).length;
   const ready = (pts.quests || []).filter(q => q.done && !q.claimed).length;
-  const line = !pts.checkedIn ? `${pts.streak ? `${pts.streak}-day streak · ` : ''}Your movers, ban news and events · +${CHECKIN} points`
+  const line = !pts.checkedIn ? `${pts.streak ? `${pts.streak}-day streak · ` : ''}Your movers, ban news and events · +${pts.e(CHECKIN)} points`
     : ready ? `${ready} weekly ${ready === 1 ? 'bounty' : 'bounties'} ready to claim`
     : left ? `${left} weekly ${left === 1 ? 'bounty' : 'bounties'} left this week`
     : 'All weekly bounties done. New ones on Monday.';
@@ -130,12 +130,12 @@ export function WeeklyBounties({ pts, busy, run }) {
     if (await pts.claimQuest(q.id)) {
       haptic('success');
       const all = qs.filter(x => x.claimed || x.id === q.id).length === qs.length;
-      toast(all ? `+${QUEST_PTS} points, and +${QUEST_ALL} for finishing all three this week` : `+${QUEST_PTS} points: ${q.label}`);
+      toast(all ? `+${pts.e(QUEST_PTS)} points, and +${pts.e(QUEST_ALL)} for finishing all three this week` : `+${pts.e(QUEST_PTS)} points: ${q.label}`);
     }
   });
   return (
     <Panel title="Weekly bounties" right={<T mute size={12.5}>{`${n} of ${qs.length} done`}</T>}>
-      <T mute size={12.5}>{`+${QUEST_PTS} each, +${QUEST_ALL} more for all three. ${weekEnds()}.`}</T>
+      <T mute size={12.5}>{`+${pts.e(QUEST_PTS)} each, +${pts.e(QUEST_ALL)} more for all three. ${weekEnds()}.`}</T>
       {qs.map(q => {
         const m = QUESTS[q.id] || { icon: 'flag-outline', go: '/rewards', sub: '' };
         return (
@@ -147,8 +147,8 @@ export function WeeklyBounties({ pts, busy, run }) {
               <T w="semi" size={14} style={q.claimed ? { color: c.mute } : null}>{q.label}</T>
               <T mute size={12}>{q.claimed ? 'Done' : q.done ? 'Done: claim your points' : m.sub}</T>
             </View>
-            {q.claimed ? <T w="semi" size={13.5} mute>+{QUEST_PTS}</T>
-              : q.done ? <Claim label={`Claim +${QUEST_PTS}`} disabled={busy} onPress={() => claim(q)} />
+            {q.claimed ? <T w="semi" size={13.5} mute>+{pts.e(QUEST_PTS)}</T>
+              : q.done ? <Claim label={`Claim +${pts.e(QUEST_PTS)}`} disabled={busy} onPress={() => claim(q)} />
               : <Pressable onPress={() => router.push(m.go)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Go: ${q.label}`}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36 }}>
                   <T w="semi" size={13.5} style={{ color: c.accent }}>Go</T><Ionicons name="chevron-forward" size={15} color={c.accent} />
