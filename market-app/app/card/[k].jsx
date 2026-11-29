@@ -32,7 +32,7 @@ export default function CardScreen() {
   const card = d.card(k);
   const [msg, setMsg] = useState('');
   const w = d.watchOf(k), cp = d.comps[k];
-  const [q, setQ] = useState(w?.q || (card ? `one piece ${card.num} ${clean(card.n).replace(/[\[\]()!]/g, ' ')}`.replace(/\s+/g, ' ').trim() : ''));
+  const [q, setQ] = useState(w?.q || (card ? jpQuery(card) || `one piece ${card.num} ${clean(card.n).replace(/[\[\]()!]/g, ' ')}`.replace(/\s+/g, ' ').trim() : ''));
   const [lang, setLang] = useState(w ? w.lang || '' : card?.lang === 'JP' ? 'ja' : '');
   const [graded, setGraded] = useState(w ? (w.graded == null ? 'any' : String(w.graded)) : 'false');
   const [sale, setSale] = useState({ price: '', cur: d.cur, date: today(), grade: 'Raw', link: '', note: '' });
@@ -51,7 +51,12 @@ export default function CardScreen() {
     { keys: ['e'], label: 'eBay AU sold listings', run: call('ebay') },
   ]);
   if (!card) return <Empty>{d.cat ? 'Card not found.' : 'Loading…'}</Empty>;
-  const versions = (d.byNum.get(String(card.num || '').toUpperCase()) || []).filter(x => x.k !== card.k).sort((a, b) => (b.m ?? -1) - (a.m ?? -1));
+  // English versions first, then Japanese, each most valuable first
+  const numU = String(card.num || '').toUpperCase();
+  const versions = [...(d.byNum.get(numU) || []), ...(d.jpByNum.get(numU) || [])].filter(x => x.k !== card.k)
+    .sort((a, b) => (a.jp ? 1 : 0) - (b.jp ? 1 : 0) || (b.m ?? -1) - (a.m ?? -1));
+  const enOf = card.jp && card.en ? d.card(card.en) : null;      // the English card this Japanese one is priced from
+  const jpTwin = d.jpOf(card);                                    // the Japanese regular print of this English card
   const ref = d.refPrice(card), fav = d.favs.find(f => f.card === card.k);
   const star = () => run(async () => {
     if (fav) { const f = fav; await d.unFav(card.k); toast('Removed from watchlist', { action: { label: 'Undo', onPress: () => d.setFav(card.k, f).catch(e => toast(e.message)) } }); }
@@ -66,16 +71,17 @@ export default function CardScreen() {
   const title = clean(card.n), textW = Math.min(width, 820) - 40 - artW - 18;
   const longest = Math.max(...title.split(/[\s.]+/).map(w => w.length + 1));
   const tSize = Math.max(18, Math.min(title.length > 38 ? 21 : 27, Math.floor(textW / (longest * 0.66))));
-  const search = encodeURIComponent(`one piece ${card.num} ${clean(card.n).replace(/\[.*?\]/g, '')} ${card.lang === 'JP' ? 'japanese' : ''}`.trim());
+  const search = encodeURIComponent(`one piece ${card.num} ${clean(card.n).replace(/\[.*?\]/g, '')} ${card.lang === 'JP' ? 'japanese' : ''}`.replace(/\s+/g, ' ').trim());
   const run = async (f, ok) => { try { setMsg(''); await f(); if (ok) setMsg(ok); } catch (e) { setMsg(e.message || String(e)); } };
   const fx = d.fx;
   const lab = v => (d.cur === 'AUD' ? 'A$' + Math.round(v * fx).toLocaleString() : 'US$' + Math.round(v).toLocaleString());
-  const add = lang => router.push({ pathname: '/item/[id]', params: { id: 'new', card: card.k, ...(card.mine ? {} : { lang }) } });
+  // a Japanese copy of an English card goes in as the Japanese card itself when the list has it
+  const add = lang => router.push({ pathname: '/item/[id]', params: { id: 'new', card: lang === 'JP' && jpTwin ? jpTwin.k : card.k, ...(card.mine ? {} : { lang: card.jp ? 'JP' : lang }) } });
   const ring = [card, ...versions].sort((a, b) => (b.m ?? -1) - (a.m ?? -1));
   const step = by => { if (ring.length < 2) return; const i = ring.findIndex(x => x.k === card.k); const x = ring[(i + by + ring.length) % ring.length]; router.replace({ pathname: '/card/[k]', params: { k: x.k } }); };
   kb.current = {
-    star, addEN: () => add('EN'), addJP: () => add('JP'), next: () => step(1), prev: () => step(-1),
-    tcg: () => !card.mine && openBuy(`https://www.tcgplayer.com/product/${card.k.slice(2)}`),
+    star, addEN: () => add(card.jp ? 'JP' : 'EN'), addJP: () => add('JP'), next: () => step(1), prev: () => step(-1),
+    tcg: () => !card.mine && !card.jp && openBuy(`https://www.tcgplayer.com/product/${card.k.slice(2)}`),
     ebay: () => openBuy(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k),
   };
 
@@ -89,6 +95,7 @@ export default function CardScreen() {
         <View style={{ flex: 1, gap: 6 }}>
           <T mute size={13}>{[card.num, set, card.r, card.lang].filter(Boolean).join(' · ')}</T>
           <T serif size={tSize} style={{ lineHeight: Math.round(tSize * 1.16) }} accessibilityRole="header">{breakable(title)}</T>
+          {card.jp && card.jn && card.jn !== title ? <T mute size={14}>{card.jn}</T> : null}
           <T size={13} w="semi" style={{ color: c.accent }}>{versionTag(d.cat, card)}</T>
           {banInfo(game, card.num) ? <Pressable onPress={() => router.push('/meta')} style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(255,91,91,0.12)' }}>
             <T size={12.5} w="semi" style={{ color: c.down }}>{banText(banInfo(game, card.num))} ›</T>
@@ -108,29 +115,32 @@ export default function CardScreen() {
               <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={28} />
               <View style={{ flexShrink: 1 }}>
                 <T size={12.5} w="semi" numberOfLines={1}>{versionTag(d.cat, x)}</T>
-                <T size={12} mute>{x.mine ? 'Your card' : d.money(x.m)}</T>
+                <T size={12} mute>{x.mine ? 'Your card' : d.money(x.m) + (x.jp && x.ms === 'en' ? ' guide' : '')}</T>
               </View>
             </Pressable>
           ))}
         </ChipRow>
       </View> : null}
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 18 }}>
-        {!card.mine && <Stat label="TCGplayer market" value={d.money(card.m)} />}
-        {!card.mine && <Stat label="Lowest listing" value={d.money(card.l)} />}
-        {!card.mine && <Stat label="7-day change" value={mv == null ? '–' : `${mv > 0 ? '▲' : mv < 0 ? '▼' : ''}${Math.abs(mv).toFixed(1)}%`} tone={mv > 0.05 ? c.up : mv < -0.05 ? c.down : null} />}
+      {card.jp ? <JpPrices card={card} enOf={enOf} cp={cp} /> : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: card.jp ? 10 : 18 }}>
+        {!card.mine && !card.jp && <Stat label="TCGplayer market" value={d.money(card.m)} />}
+        {!card.mine && !card.jp && <Stat label="Lowest listing" value={d.money(card.l)} />}
+        {!card.mine && !card.jp && <Stat label="7-day change" value={mv == null ? '–' : `${mv > 0 ? '▲' : mv < 0 ? '▼' : ''}${Math.abs(mv).toFixed(1)}%`} tone={mv > 0.05 ? c.up : mv < -0.05 ? c.down : null} />}
         {raw.length || card.mine ? <Stat label="Your logged sales, raw median" value={raw.length ? d.money(median(raw)) : '–'} /> : null}
       </View>
-      {!card.mine && d.cat ? <T mute size={12} style={{ marginTop: 8 }}>{`TCGplayer prices updated ${agoDay(d.cat.meta.updated)} (${d.cat.meta.updated}) · US$1 = A$${d.cat.meta.fx}`}</T> : null}
+      {!card.mine && !card.jp && d.cat ? <T mute size={12} style={{ marginTop: 8 }}>{`TCGplayer prices updated ${agoDay(d.cat.meta.updated)} (${d.cat.meta.updated}) · US$1 = A$${d.cat.meta.fx}`}</T> : null}
       <BuyBox card={card} search={search} />
       <LastSold key={card.k} card={card} cp={cp} w={w} search={search}
         onTrack={() => run(() => d.setTrack(card.k, { q: (w?.q || q).trim(), lang: w ? w.lang || null : lang || null, graded: w ? w.graded ?? null : graded === 'any' ? null : graded === 'true' }))} />
-      {!card.mine ? <>
+      {!card.mine && !card.jp ? <>
         <SignalLine card={card} />
         <PriceHistory card={card} width={Math.min(width, 820) - 40} />
       </> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 12 }}>
-        {!card.mine && <T style={{ color: c.link }} onPress={() => openBuy(`https://www.tcgplayer.com/product/${card.k.slice(2)}`)}>Open on TCGplayer</T>}
+        {!card.mine && !card.jp && <T style={{ color: c.link }} onPress={() => openBuy(`https://www.tcgplayer.com/product/${card.k.slice(2)}`)}>Open on TCGplayer</T>}
+        {enOf ? <T style={{ color: c.link }} onPress={() => router.push({ pathname: '/card/[k]', params: { k: enOf.k } })}>English version</T> : null}
+        {jpTwin ? <T style={{ color: c.link }} onPress={() => router.push({ pathname: '/card/[k]', params: { k: jpTwin.k } })}>Japanese version</T> : null}
         <T style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>eBay AU sold</T>
         <T style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>eBay US sold</T>
       </View>
@@ -140,8 +150,8 @@ export default function CardScreen() {
       <Section title="My collection">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {mine.map(o => <Chip key={o.id} onPress={() => router.push({ pathname: '/item/[id]', params: { id: o.id } })}>{(o.group || 'Other') + ' ×' + (o.qty || 1) + ' · ' + (o.lang || 'EN')}</Chip>)}
-          {card.mine
-            ? <Chip on onPress={() => router.push({ pathname: '/item/[id]', params: { id: 'new', card: card.k } })}>{n ? 'Add more' : 'Add to my collection'}</Chip>
+          {card.mine || card.jp
+            ? <Chip on onPress={() => router.push({ pathname: '/item/[id]', params: { id: 'new', card: card.k, ...(card.jp ? { lang: 'JP' } : {}) } })}>{(n ? 'Add more' : 'Add to my collection') + (card.jp && wide ? '  · A' : '')}</Chip>
             : [['EN', 'English'], ['JP', 'Japanese']].map(([v, l]) => (
               <Chip key={v} on onPress={() => router.push({ pathname: '/item/[id]', params: { id: 'new', card: card.k, lang: v } })}>{`Add ${l} copy${wide ? (v === 'EN' ? '  · A' : '  · J') : ''}`}</Chip>))}
         </View>
@@ -236,7 +246,7 @@ function LastSold({ card, cp, w, search, onTrack }) {
         {has && cp.median != null ? <T mute size={12.5}>Median {d.money(cp.median)} from {cp.count} sales in the last 90 days · checked {agoDay(String(cp.at).slice(0, 10))}</T> : null}
         {has && cp.median != null ? <View style={{ marginTop: 4 }}><Confidence n={cp.count} /></View> : null}
       </View>
-      {has && cp.median != null && card.m != null && card.m >= 3 && (cp.median < card.m / 4 || cp.median > card.m * 4)
+      {has && !card.jp && cp.median != null && card.m != null && card.m >= 3 && (cp.median < card.m / 4 || cp.median > card.m * 4)
         ? <T size={13} style={{ color: c.down }}>Very different from TCGplayer ({d.money(card.m)}): the eBay search may be catching another version of this card. Adjust it under "eBay sold prices: search settings" below.</T> : null}
       {has ? <>
         {cp.sales.slice(0, 5).map((x, i) => (
@@ -320,6 +330,35 @@ function Tools({ card, ref_: ref, fav, run }) {
         : t === 'open' ? <BoxEV setId={card.g} />
         : t === 'grade' ? <GradeCalc card={card} raw={a} />
         : <AlertBox card={card} fav={fav} refA={a} src={ref.src} run={run} />}
+    </View>
+  );
+}
+
+// eBay search for a Japanese card: number, English name, "japanese", and "parallel" for parallels
+function jpQuery(card) {
+  if (!card.jp) return '';
+  const name = clean(card.n).replace(/[\[\]()!]/g, ' ');
+  return `one piece ${card.num} ${name} japanese${/parallel/i.test(card.ver || '') ? ' parallel' : ''}`.replace(/\s+/g, ' ').trim();
+}
+
+// Japanese card prices: eBay sold (Japanese listings only) when looked up, else the English price as a guide
+function JpPrices({ card, enOf, cp }) {
+  const d = useData(), c = useTheme();
+  const has = cp && !cp.none && cp.median != null;
+  const why = card.eg === 2 ? 'matched by price order, so it may be the other version' : card.eg === 1 ? 'the matching English version' : 'the same card in English';
+  return (
+    <View style={{ marginTop: 18, padding: 16, borderRadius: 16, backgroundColor: c.panel, gap: 10 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        <Stat label="eBay sold, Japanese" value={has ? d.money(cp.median) : '–'} />
+        <Stat label="English price (guide)" value={enOf && enOf.m != null ? d.money(enOf.m) : '–'} />
+      </View>
+      <T mute size={12.5}>{has
+        ? `Median of ${cp.count} Japanese sales in the last 90 days${cp.count < 3 ? ' (under 3 sales, so the English price is used for value)' : ''}.`
+        : 'No Japanese eBay sold price yet. Tap “Get eBay sold prices” below and it’s looked up in the morning.'}</T>
+      {enOf ? <T mute size={12.5} onPress={() => router.push({ pathname: '/card/[k]', params: { k: enOf.k } })}>
+        {`English guide: ${clean(enOf.n)} (${why}). Japanese copies often sell for less. `}<T size={12.5} style={{ color: c.link }}>Open it</T></T>
+        : <T mute size={12.5}>No English version to use as a guide.</T>}
+      <T mute size={11.5}>Picture and card list from Bandai’s official Japanese card list.</T>
     </View>
   );
 }

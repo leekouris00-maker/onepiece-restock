@@ -10,6 +10,10 @@ eBay sold prices (comps) for the cards Lee tracks on the OneMate app, from Comps
 - Each run refreshes at most --max cards (default 3): never-fetched ones first, then the stalest,
   and only those older than REFRESH_DAYS. It checks the month's remaining quota first (that call is
   free) and keeps RESERVE searches spare. Prices from CompsAPI are USD.
+- Japanese cards (jp_catalog.json, keys "j:<Bandai id>") are searched with Japanese listings only.
+  Order: tracked cards, then owned cards (weekly), then every other Japanese card worth about A$20+
+  (every JP_VALUABLE_DAYS), then the rest (every JP_CHEAP_DAYS). The sweep of other cards only runs
+  on a paid plan (more than 150 searches left); set the repo variable COMPS_PER_RUN to use it.
 """
 import argparse
 import datetime as dt
@@ -26,6 +30,10 @@ API = "https://api.compsapi.com/v1"
 UA = "onepiece-market/1.0 (personal price tracker)"
 REFRESH_DAYS = 7
 RESERVE = 5
+JP_VALUABLE = 13          # US$ (about A$20): Japanese cards whose English guide price is this or more
+JP_VALUABLE_DAYS = 18
+JP_CHEAP_DAYS = 90
+SWEEP_SALES = 5           # sales kept for sweep lookups (keeps ebay_comps.json small enough for phones)
 WATCH, OUT = "ebay_comps_watch.json", "ebay_comps.json"
 
 
@@ -123,7 +131,7 @@ def supabase_owned():
     url, key = os.environ.get("SUPABASE_URL", "").rstrip("/"), os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
     if not (url and key):
         return []
-    req = urllib.request.Request(f"{url}/rest/v1/owned?select=card,lang,qty&status=eq.owned&card=like.t%3A*",
+    req = urllib.request.Request(f"{url}/rest/v1/owned?select=card,lang,qty&status=eq.owned&or=(card.like.t%3A*,card.like.j%3A*)",
                                  headers={"apikey": key, "Authorization": f"Bearer {key}", "User-Agent": UA, "Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
@@ -133,8 +141,36 @@ def supabase_owned():
         return []
 
 
-def auto_watch(owned, catalog, skip):
+def jp_cards(jp, catalog):
+    """Japanese cards -> {"j:<id>": (number, English name, version, guide price US$ or None)}."""
+    en = {str(c[0]): c[6] for c in (catalog.get("cards") or [])}
+    out = {}
+    for r in jp.get("cards") or []:
+        cid, _g, num, name, _r, _jn, enid, _eg, ver = (list(r) + [None] * 9)[:9]
+        out["j:" + str(cid)] = (num or "", name or "", ver or "", en.get(str(enid)) if enid else None)
+    return out
+
+
+def jp_query(num, name, ver):
+    q = re.sub(r"[\[\]()!]", " ", f"one piece {num} {name} japanese" + (" parallel" if str(ver).startswith("Parallel") else ""))
+    return re.sub(r"\s+", " ", q).strip()
+
+
+def jp_sweep(jpc, skip):
+    """Every Japanese card nobody owns or tracks, valuable ones refreshed more often. Lowest priority."""
+    out = []
+    for k, (num, name, ver, m) in jpc.items():
+        if k in skip or not num:
+            continue
+        rich = (m or 0) >= JP_VALUABLE or (m is None and ver)      # parallels with no English guide: likely worth a look
+        out.append({"id": k, "q": jp_query(num, name, ver), "lang": "ja", "graded": False, "auto": True, "sweep": True,
+                    "refresh": JP_VALUABLE_DAYS if rich else JP_CHEAP_DAYS, "tier": 2 if rich else 3, "value": m or 0})
+    return out
+
+
+def auto_watch(owned, catalog, skip, jpc=None):
     """[{id, q, lang, graded, auto}] for the most valuable owned cards nobody tracks yet."""
+    jpc = jpc or {}
     cards = {"t:" + str(c[0]): c for c in (catalog.get("cards") or [])}
     sets = {}
     for g in catalog.get("sets") or []:
@@ -142,7 +178,14 @@ def auto_watch(owned, catalog, skip):
             sets[str(g.get("id"))] = g.get("name") or ""
         elif isinstance(g, (list, tuple)) and len(g) > 1:
             sets[str(g[0])] = str(g[1])
-    by = {}
+    by, out = {}, []
+    for k in sorted({o.get("card") for o in owned if str(o.get("card") or "").startswith("j:")}):
+        if k in skip or k not in jpc:
+            continue
+        num, name, ver, m = jpc[k]
+        q = sum(int(o.get("qty") or 1) for o in owned if o.get("card") == k)
+        out.append({"id": k, "q": jp_query(num, name, ver), "lang": "ja", "graded": False, "auto": True,
+                    "value": max(m or 0, 5) * q})   # no English guide: still worth a search
     for o in owned:
         c = cards.get(o.get("card"))
         if not c or o["card"] in skip:
@@ -150,7 +193,6 @@ def auto_watch(owned, catalog, skip):
         e = by.setdefault(o["card"], {"qty": 0, "langs": set(), "c": c})
         e["qty"] += int(o.get("qty") or 1)
         e["langs"].add((o.get("lang") or "EN").upper())
-    out = []
     for k, e in by.items():
         pid, _g, num, name, _r, kind, m = e["c"][:7]
         if (m or 0) < 1:                      # under US$1: not worth a search
@@ -185,7 +227,10 @@ def main():
     watch = load(WATCH, [])
     seen = {w.get("id") for w in watch}
     watch += [w for w in supabase_watch() if w["id"] not in seen]   # the app's tracked cards
-    watch += auto_watch(supabase_owned(), load("market_catalog.json", {}), {w["id"] for w in watch})
+    catalog = load("market_catalog.json", {})
+    jpc = jp_cards(load("jp_catalog.json", {}), catalog)
+    watch += auto_watch(supabase_owned(), catalog, {w["id"] for w in watch}, jpc)
+    watch += jp_sweep(jpc, {w["id"] for w in watch})
     out = load(OUT, {"items": {}})
     items = out.setdefault("items", {})
     ids = {w["id"] for w in watch if w.get("id") and w.get("q")}
@@ -205,10 +250,13 @@ def main():
 
     # Pro members' tracked cards first (only while Pro is on), then other tracked cards, then owned cards
     # (most valuable first), stalest first within each
-    due = sorted((w for w in watch if w.get("id") and w.get("q") and age(w) >= REFRESH_DAYS),
-                 key=lambda w: (not w.get("pro"), bool(w.get("auto")), -min(age(w), 10 ** 5), -w.get("value", 0)))
-    n_auto = sum(1 for w in watch if w.get("auto"))
-    print(f"{len(ids)} card(s): {len(ids) - n_auto} tracked + {n_auto} owned (automatic); {len(due)} due for a refresh")
+    # (sweep: every Japanese card, valuable ones before cheap ones)
+    due = sorted((w for w in watch if w.get("id") and w.get("q") and age(w) >= w.get("refresh", REFRESH_DAYS)),
+                 key=lambda w: (not w.get("pro"), w.get("tier", 1 if w.get("auto") else 0), -min(age(w), 10 ** 5), -w.get("value", 0)))
+    n_sweep = sum(1 for w in watch if w.get("sweep"))
+    n_auto = sum(1 for w in watch if w.get("auto")) - n_sweep
+    print(f"{len(ids)} card(s): {len(ids) - n_auto - n_sweep} tracked + {n_auto} owned (automatic) + {n_sweep} other Japanese cards; "
+          f"{len(due)} due for a refresh ({sum(1 for w in due if w.get('sweep'))} of them other Japanese cards)")
     if not key:
         print("::notice::COMPSAPI_KEY isn't set, so no eBay prices were fetched. Add it under Settings > Secrets > Actions.")
         return 0
@@ -218,6 +266,9 @@ def main():
     left = remaining(usage)
     out["usage"] = {k: v for k, v in usage.items() if k not in ("ok",)} if usage.get("ok", True) else {"error": usage.get("error")}
     budget = a.max if left is None else max(0, min(a.max, left - RESERVE))
+    paid = left is not None and left > 150      # more than the free plan's 100 a month: paid plans allow 120 a minute
+    if not paid:                                # free plan: only tracked and owned cards (the sweep needs a paid plan)
+        due = [w for w in due if not w.get("sweep")]
     print(f"searches left this month: {left if left is not None else 'unknown'}; using up to {budget}")
     for w in due[:budget]:
         params = {"q": w["q"][:300], "days": 90, "exclude": "junk", "best_offer": 1}   # accepted-offer prices
@@ -234,8 +285,10 @@ def main():
             continue
         items[w["id"]] = {"q": w["q"], "at": now.isoformat(timespec="minutes"), **({"auto": True} if w.get("auto") else {}), **slim(resp)}
         r = items[w["id"]]
+        if w.get("sweep"):
+            r["sales"] = r["sales"][:SWEEP_SALES]
         print(f"  {w['q']}: {r['count']} sales, median US${r['median']}")
-        time.sleep(7)                         # free tier: 10 searches a minute
+        time.sleep(0.6 if paid else 7)        # free tier: 10 searches a minute; paid: 120
     out["updated"] = today
     if not a.dry_run:
         with open(OUT, "w", encoding="utf-8") as f:

@@ -24,13 +24,14 @@ export default function SetScreen() {
   const [master, setMaster] = usePref('masterSet', false);
   const mine = String(id).startsWith('mine:');
   const set = mine ? { name: String(id).slice(5), code: '' } : d.cat?.byId[id];
-  const all = useMemo(() => (mine ? d.custom.filter(x => x.g === id) : (d.cat?.list || []).filter(x => x.g === id)), [d.cat, d.custom, id]);
+  const jp = String(id).startsWith('jp');
+  const all = useMemo(() => (mine ? d.custom.filter(x => x.g === id) : d.cat ? d.cat.inSet(id) : []), [d.cat, d.custom, id]);
   const prog = useMemo(() => (mine || !d.cat ? null : setProgress(d, id, master)), [d.cat, d.owned, id, master]);
   const list = useMemo(() => {
     let l = all;
     if (missingOnly && prog) { const miss = new Set(prog.missing.map(x => x.k)); l = master ? l.filter(x => miss.has(x.k)) : prog.missing; }
     else if (ebay) l = l.filter(x => d.salesOf(x.k).length || d.compOf(x.k));
-    else if (!mine) l = l.filter(x => x.t === type);
+    else if (!mine && !jp) l = l.filter(x => x.t === type);
     const by = { price: (a, b) => (b.m ?? -1) - (a.m ?? -1), num: (a, b) => a.num.localeCompare(b.num, undefined, { numeric: true }), move: (a, b) => Math.abs(d.move(b) ?? 0) - Math.abs(d.move(a) ?? 0) };
     return [...l].sort(by[sort]);
   }, [all, type, ebay, sort, d.sales, d.watch, d.comps, missingOnly, prog, master]);
@@ -38,7 +39,7 @@ export default function SetScreen() {
   const top = list.filter(x => x.m != null).reduce((a, x) => (!a || x.m > a.m ? x : a), null);
   return (
     <>
-      <Stack.Screen options={{ title: set.code || 'My cards' }} />
+      <Stack.Screen options={{ title: jp ? `${set.code} JP` : set.code || 'My cards' }} />
       <FlatList key={wide ? 'wide' : 'phone'} numColumns={wide ? 2 : 1} columnWrapperStyle={wide ? { paddingHorizontal: 14, gap: 12 } : undefined}
         data={list} keyExtractor={x => x.k} initialNumToRender={20} windowSize={9}
         style={{ width: '100%', maxWidth: wide ? 1100 : undefined, alignSelf: 'center' }}
@@ -51,15 +52,16 @@ export default function SetScreen() {
               <T w="bold" size={15} style={{ color: c.accent }}>{Math.round((prog.have / prog.total) * 100)}%</T>
             </View>
             <Progress v={prog.have / prog.total} />
-            <T mute size={12.5}>{prog.missing.length ? `${prog.missing.length} to go · about ${d.money(prog.cost)} to finish at TCGplayer prices${master ? '' : ', cheapest version of each'}${prog.unpriced ? ` (${prog.unpriced} without a price)` : ''}` : 'Complete!'}</T>
+            <T mute size={12.5}>{prog.missing.length ? `${prog.missing.length} to go · about ${d.money(prog.cost)} to finish at ${jp ? 'today’s prices' : 'TCGplayer prices'}${master ? '' : ', cheapest version of each'}${prog.unpriced ? ` (${prog.unpriced} without a price)` : ''}` : 'Complete!'}</T>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               <Chip on={missingOnly} onPress={() => { setMissingOnly(!missingOnly); setEbay(false); setType('card'); }}>{`Missing ${prog.missing.length}`}</Chip>
               <Chip on={!!master} onPress={() => setMaster(!master)}>Count every version</Chip>
             </View>
           </View> : null}
-          {!mine && d.cat ? <BoxEV setId={id} compact /> : null}
+          {jp ? <T mute size={12.5}>{set.jname ? set.jname + ' · ' : ''}Bandai’s Japanese card list. Prices are Japanese eBay sold medians once a card has been looked up; until then the English price is shown as a guide (EN guide).</T> : null}
+          {!mine && !jp && d.cat ? <BoxEV setId={id} compact /> : null}
           <ChipRow style={{ paddingVertical: 4 }}>
-            {!mine && [['card', 'Cards'], ['don', 'DON!!'], ['sealed', 'Sealed']].map(([v, l]) => <Chip key={v} on={!ebay && !missingOnly && type === v} onPress={() => { setEbay(false); setMissingOnly(false); setType(v); }}>{l}</Chip>)}
+            {!mine && !jp && [['card', 'Cards'], ['don', 'DON!!'], ['sealed', 'Sealed']].map(([v, l]) => <Chip key={v} on={!ebay && !missingOnly && type === v} onPress={() => { setEbay(false); setMissingOnly(false); setType(v); }}>{l}</Chip>)}
             <Chip on={ebay} onPress={() => { setEbay(!ebay); setMissingOnly(false); }}>Has eBay prices</Chip>
           </ChipRow>
           <ChipRow>

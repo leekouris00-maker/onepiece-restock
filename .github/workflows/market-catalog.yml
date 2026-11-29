@@ -34,11 +34,14 @@ jobs:
       - name: Build market_catalog.json
         run: python market_catalog.py tcgplayer_prices.json market_catalog.json
 
+      - name: Build jp_catalog.json (Japanese cards from Bandai's card list)
+        run: python jp_catalog.py market_catalog.json jp_catalog.json
+
       - name: Save
         run: |
           git config user.name "market-data"
           git config user.email "restock-bot@users.noreply.github.com"
-          git add tcgplayer_prices.json market_catalog.json
+          git add tcgplayer_prices.json market_catalog.json jp_catalog.json
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git commit -m "Update market data prices"
           for i in 1 2 3 4 5; do

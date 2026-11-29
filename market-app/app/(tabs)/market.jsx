@@ -11,6 +11,7 @@ import { CardTile } from '../../src/tiles';
 import { PromosView } from '../../src/promosview';
 import { MetaView } from '../../src/metaview';
 import { RestocksView } from '../../src/restocks';
+import { usePref } from '../../src/prefs';
 
 const TABS = [['prices', 'Prices'], ['restocks', 'Restocks'], ['promos', 'Promos'], ['meta', 'Meta']];
 
@@ -47,6 +48,9 @@ export default function Market() {
   React.useEffect(() => { if (TABS.some(([v]) => v === tabParam)) setTabState(tabParam); }, [tabParam]);
   const setTab = v => { setTabState(v); router.setParams({ tab: v }); };
   const [kind, setKind] = useState('booster');
+  const [lang, setLang] = usePref('marketLang', 'en');           // which sets the Sets list shows: English or Japanese
+  const jpOn = lang === 'jp' && !!d.cat?.jpSets?.length;
+  const langSets = d.cat ? (jpOn ? d.cat.jpSets : d.cat.sets) : [];
   const r = useMemo(() => {
     if (!d.cat) return null;
     const cards = d.cat.list.filter(x => x.t === 'card' && x.m != null);
@@ -63,18 +67,18 @@ export default function Market() {
   }, [d.cat]);
   const kinds = useMemo(() => {
     const order = ['booster', 'extra', 'premium', 'starter', 'promo', 'event', 'pre-release', 'other'];
-    const k = d.cat ? KINDS.filter(([v]) => d.cat.sets.some(s => s.kind === v)).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])) : [];
+    const k = d.cat ? KINDS.filter(([v]) => langSets.some(s => s.kind === v)).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])) : [];
     return d.custom.length ? [...k, ['mine', 'My cards']] : k;
-  }, [d.cat, d.custom]);
+  }, [d.cat, d.custom, jpOn]);
   const counts = useMemo(() => {
     const n = {};
-    for (const st of d.cat ? d.cat.sets : []) n[st.kind] = (n[st.kind] || 0) + 1;
+    for (const st of langSets) n[st.kind] = (n[st.kind] || 0) + 1;
     n.mine = new Set(d.custom.map(x => x.setName || 'Other')).size;
     return n;
-  }, [d.cat, d.custom]);
+  }, [d.cat, d.custom, jpOn]);
   const sets = !d.cat ? [] : kind === 'mine'
     ? [...new Set(d.custom.map(x => x.setName || 'Other'))].sort().map(n => ({ id: 'mine:' + n, code: '★', name: n }))
-    : d.cat.sets.filter(s => s.kind === kind).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    : langSets.filter(s => s.kind === kind).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
   if (!d.cat) return <Screen><Title>Market</Title>{d.catError ? <Empty>{d.catError}</Empty> : <View style={{ gap: 14, marginTop: 10 }}>
     <Skel h={48} r={14} />{[0, 1].map(i => <View key={i} style={{ gap: 10, marginTop: 14 }}><Skel w={140} h={16} />
@@ -88,7 +92,7 @@ export default function Market() {
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 14, backgroundColor: c.soft, paddingHorizontal: 14, marginTop: 10 }}>
         <Ionicons name="search" size={19} color={c.mute} />
-        <T mute size={15.5} w="medium">Search {d.cat.list.length.toLocaleString()} cards</T>
+        <T mute size={15.5} w="medium">Search {(d.cat.list.length + d.cat.jpList.length).toLocaleString()} cards</T>
       </Pressable>
 
       <Rail title="Your watchlist" cards={favCards} onMore={() => router.push('/watchlist')} />
@@ -98,6 +102,9 @@ export default function Market() {
       {r.newest ? <Rail title={`Newest: ${r.newest.code || r.newest.name}`} cards={r.newestTop} onMore={() => router.push({ pathname: '/set/[id]', params: { id: r.newest.id } })} /> : null}
 
       <Heading style={{ marginTop: 28 }}>Sets</Heading>
+      {d.cat.jpSets.length ? <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+        {[['en', 'English'], ['jp', 'Japanese']].map(([v, l]) => <Chip key={v} on={(jpOn ? 'jp' : 'en') === v} onPress={() => { setLang(v); if (kind !== 'mine' && !(v === 'jp' ? d.cat.jpSets : d.cat.sets).some(st => st.kind === kind)) setKind('booster'); }}>{l}</Chip>)}
+      </View> : null}
       <ChipRow pad={wide ? 0 : 18} style={wide ? { marginVertical: 12 } : { marginHorizontal: -18, paddingVertical: 12 }}>
         {kinds.map(([v, l]) => <Chip key={v} on={kind === v} onPress={() => setKind(v)}>{`${l} ${counts[v] || 0}`}</Chip>)}
       </ChipRow>

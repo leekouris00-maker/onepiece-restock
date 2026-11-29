@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg, { Path, Circle, Line, Defs, LinearGradient, RadialGradient, Stop, Rect } from 'react-native-svg';
 import { F, useTheme } from './theme';
-import { tcgImage } from './data';
+import { jpImage, tcgImage } from './data';
 import { useModalPause } from './modal';
 
 // Text. head = extra-bold for titles and big figures.
@@ -134,15 +134,18 @@ export function Choice({ label, value, options, onChange, style }) {
   );
 }
 
-// The card's picture: your photo, else TCGplayer's image, else the card number.
+// The card's picture: your photo, else TCGplayer's image (Bandai's for Japanese cards), else the card number.
+// A Japanese thumbnail that won't load through the resizer is tried straight from Bandai once.
 export function CardArt({ k, photo, num, label, width, qty, big }) {
   const c = useTheme();
-  const [failed, setFailed] = useState(false);
-  const src = photo || (!failed && tcgImage(k, big ? 400 : 200));
+  const [failed, setFailed] = useState(0);
+  useEffect(() => { setFailed(0); }, [k]);
+  const jp = !!k && k.startsWith('j:');
+  const src = photo || (failed === 0 ? tcgImage(k, big ? 400 : 200) : failed === 1 && jp && !big ? jpImage(k, 200, true) : null);
   return (
     <View style={{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.raise,
       alignItems: 'center', justifyContent: 'center', padding: 6 }}>
-      {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" transition={big ? 120 : 0} onError={() => setFailed(true)}
+      {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" transition={big ? 120 : 0} onError={() => setFailed(f => f + 1)}
           loading="eager" priority={big ? 'high' : 'normal'} />
         : width >= 80 ? <>
             <T head size={big ? Math.min(20, width / 7) : Math.min(15, width / 7)} style={{ textAlign: 'center', color: c.mute }} numberOfLines={2}>{num || '★'}</T>

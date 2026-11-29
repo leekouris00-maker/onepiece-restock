@@ -9,8 +9,8 @@ on:
   workflow_dispatch:
     inputs:
       max:
-        description: "Cards to look up this run (free plan: 100 a month)"
-        default: "3"
+        description: "Cards to look up this run (free plan: 100 a month; leave blank for the COMPS_PER_RUN variable)"
+        default: ""
 
 permissions:
   contents: write
@@ -22,7 +22,7 @@ concurrency:
 jobs:
   comps:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
 
@@ -35,7 +35,9 @@ jobs:
           COMPSAPI_KEY: ${{ secrets.COMPSAPI_KEY || secrets.COMPSAPI_API }}   # either name works
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}                  # optional: the iPhone app's database
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}  # optional: its service_role key (secret)
-        run: python ebay_comps.py --max "${{ inputs.max || '3' }}"
+        # COMPS_PER_RUN (Settings > Variables > Actions): lookups per day. Free plan 3; Starter (5,000 a
+        # month) about 160; Growth (25,000) about 800.
+        run: python ebay_comps.py --max "${{ inputs.max || vars.COMPS_PER_RUN || '3' }}"
 
       - name: Save
         run: |

@@ -36,7 +36,13 @@ export const newId = () => Date.now().toString(36) + Math.random().toString(36).
 // Today's date where you are (not UTC: before 11am in Melbourne, UTC is still yesterday)
 export const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 export const clean = n => String(n || '').replace(/\s*\((?:\d{3})\)/, '');
-export const tcgImage = (k, size = 200) => (k && k.startsWith('t:') ? `https://tcgplayer-cdn.tcgplayer.com/product/${k.slice(2)}_${size}w.jpg` : null);
+export const tcgImage = (k, size = 200) => (k && k.startsWith('t:') ? `https://tcgplayer-cdn.tcgplayer.com/product/${k.slice(2)}_${size}w.jpg` : k && k.startsWith('j:') ? jpImage(k, size) : null);
+// Japanese cards: Bandai's own picture from its official card list. Small sizes go through an image
+// resizer (wsrv.nl) so lists don't download full-size pictures; full size straight from Bandai.
+const BANDAI_IMG = 'www.onepiece-cardgame.com/images/cardlist/card/';
+export const jpImage = (k, size = 200, direct = false) => (size >= 400 || direct
+  ? `https://${BANDAI_IMG}${k.slice(2)}.png`
+  : `https://wsrv.nl/?url=${encodeURIComponent(BANDAI_IMG + k.slice(2) + '.png')}&w=${size}&output=webp`);
 // Number formatters made once: building one per price (toLocaleString with options) was a big share of drawing time
 const NF0 = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 const NF2 = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -96,7 +102,8 @@ const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 export const useData = () => useContext(Ctx);
 
 export function DataProvider({ children }) {
-  const [cat, setCat] = useState(null);
+  const [base, setCat] = useState(null);            // English cards (TCGplayer)
+  const [jpRaw, setJpRaw] = useState(null);            // Japanese cards (jp_catalog.json), priced below
   const [comps, setComps] = useState({});
   const [catError, setCatError] = useState(null);
   const [cur, setCurState] = useState('AUD');
@@ -123,15 +130,16 @@ export function DataProvider({ children }) {
     setCat({ meta: c.meta, sets: c.sets, byId: Object.fromEntries(c.sets.map(s => [s.id, s])), list, byKey: Object.fromEntries(list.map(x => [x.k, x])) });
   }, []);
   const loadCatalog = useCallback(async fresh => {
-    const [[c, f1], [e, f2]] = await Promise.all([loadJSON('market_catalog.json', fresh), loadJSON('ebay_comps.json', fresh)]);
+    const [[c, f1], [e, f2], [j]] = await Promise.all([loadJSON('market_catalog.json', fresh), loadJSON('ebay_comps.json', fresh), loadJSON('jp_catalog.json', fresh)]);
     setStale(f1 || f2);
     if (!c) { setCatError('Prices could not load. Check your connection and pull down to try again.'); return; }
     setCatError(null);
     applyCat(c);
+    if (j && j.cards) setJpRaw(j);
     setComps((e && e.items) || {});
   }, [applyCat]);
   useEffect(() => {
-    onFresh = (name, t) => { try { const j = JSON.parse(t); if (name === 'market_catalog.json') applyCat(j); else setComps(j.items || {}); setStale(false); } catch {} };
+    onFresh = (name, t) => { try { const j = JSON.parse(t); if (name === 'market_catalog.json') applyCat(j); else if (name === 'jp_catalog.json') setJpRaw(j); else setComps(j.items || {}); setStale(false); } catch {} };
     return () => { onFresh = null; };
   }, [applyCat]);
   useEffect(() => {
@@ -142,6 +150,30 @@ export function DataProvider({ children }) {
   }, [loadCatalog]);
   useEffect(() => { loadCatalog(false); AsyncStorage.getItem('cur').then(v => v && setCurState(v)).catch(() => {}); }, [loadCatalog]);
   const setCur = v => { setCurState(v); AsyncStorage.setItem('cur', v).catch(() => {}); };
+
+  // Japanese cards join the catalogue as 'j:<Bandai id>' (OP18-119_p1). Their price: Japanese eBay sold
+  // median once looked up (3+ sales), else the matched English card's TCGplayer price as a guide (ms 'en').
+  // They stay out of cat.list and cat.sets (movers, promos, deck prices… are English); cat.jpList,
+  // cat.jpSets and cat.inSet(id) reach them.
+  const jpBase = useMemo(() => {
+    if (!base || !jpRaw) return null;
+    const list = jpRaw.cards.map(([id, g, num, n, r, jn, en, eg, ver]) => ({ k: 'j:' + id, g, num, n, r, jn, en: en ? 't:' + en : null, eg: eg || 0, ver: ver || '', t: 'card', l: null, h: [], jp: true, lang: 'JP' }));
+    return { meta: jpRaw.meta, sets: jpRaw.sets.map(x => ({ ...x, jp: true })), list };
+  }, [base, jpRaw]);
+  const cat = useMemo(() => {
+    if (!base) return null;
+    if (!jpBase) return { ...base, jpList: [], jpSets: [], jpMeta: null, inSet: id => base.list.filter(x => x.g === id) };
+    const jpList = jpBase.list.map(x => {
+      const e = comps[x.k], en = x.en ? base.byKey[x.en] : null;
+      if (e && !e.none && e.median != null && e.count >= 3) return { ...x, m: e.median, ms: 'ebay' };
+      return { ...x, m: en && en.m != null ? en.m : null, ms: en && en.m != null ? 'en' : null };
+    });
+    const byKey = { ...base.byKey }, byId = { ...base.byId }, bySet = new Map();
+    for (const x of jpList) { byKey[x.k] = x; (bySet.get(x.g) || bySet.set(x.g, []).get(x.g)).push(x); }
+    for (const st of jpBase.sets) byId[st.id] = st;
+    return { ...base, byKey, byId, jpList, jpSets: jpBase.sets, jpMeta: jpBase.meta,
+      inSet: id => (String(id).startsWith('jp') ? bySet.get(id) || [] : base.list.filter(x => x.g === id)) };
+  }, [base, jpBase, comps]);
 
   // account
   useEffect(() => {
@@ -399,6 +431,15 @@ export function DataProvider({ children }) {
     }
     return z.byNum;
   };
+  const getJpByNum = () => {
+    const z = lazy.current;
+    if (!z.jpByNum) {
+      const m = new Map();
+      for (const x of cat?.jpList || []) { const n = String(x.num || '').toUpperCase(); (m.get(n) || m.set(n, []).get(n)).push(x); }
+      z.jpByNum = m;
+    }
+    return z.jpByNum;
+  };
   // get the search index ready while the phone is idle, so the first search is quick
   useEffect(() => {
     if (!cat) return undefined;
@@ -406,7 +447,9 @@ export function DataProvider({ children }) {
     const t = setTimeout(() => idle(() => { if (lazy.current.cat === cat) getIndex(); }), 2500);
     return () => clearTimeout(t);
   }, [cat, custom]);
-  const getIndex = () => { const z = lazy.current; if (!z.index) z.index = cat ? buildIndex([...custom, ...cat.list], cat) : []; return z.index; };
+  const getIndex = () => { const z = lazy.current; if (!z.index) z.index = cat ? buildIndex([...custom, ...cat.list, ...cat.jpList], cat) : []; return z.index; };
+  // the Japanese regular print of an English card (for "Add Japanese copy")
+  const jpOf = c => (c && !c.jp && !c.mine ? (getJpByNum().get(String(c.num || '').toUpperCase()) || []).find(x => x.en === c.k && x.eg === 0) || null : null);
   const fx = cat?.meta?.fx || 1.5;
   const watchBy = useMemo(() => new Map(watch.map(w => [w.card, w])), [watch]);
   const salesBy = useMemo(() => {
@@ -430,6 +473,13 @@ export function DataProvider({ children }) {
   const ownVal = o => {
     if (o.value != null && o.value !== '') return { a: Number(o.value), src: 'your estimate' };
     const c = card(o.card); if (!c) return { a: null, src: 'no price yet' };
+    if (c.jp) {
+      const raw = salesOf(c.k).filter(s => (s.grade || 'Raw') === 'Raw').map(s => toUsd(s.price, s.cur));
+      if (c.ms === 'ebay') return { a: c.m * fx, src: 'eBay median, Japanese' };
+      if (raw.length) return { a: median(raw) * fx, src: 'your logged sales' };
+      if (c.m != null) return { a: c.m * fx, src: 'English price (TCGplayer) as a guide, no Japanese price yet' };
+      return { a: null, src: 'no price yet' };
+    }
     // TCGplayer only prices English cards; a Japanese copy uses Japanese-only eBay prices when the card is tracked that way
     const jp = (o.lang || 'EN') !== 'EN' && !c.mine, w = watchOf(c.k), jpSearch = w?.lang === 'ja';
     const cp = compOf(c.k); if (cp && jp === jpSearch) return { a: cp.median * fx, src: jp ? 'eBay median, Japanese' : 'eBay median' };
@@ -476,6 +526,8 @@ export function DataProvider({ children }) {
   const refPrice = c => {
     if (!c) return { usd: null, src: '', n: null };
     const e = comps[c.k];
+    if (c.jp) return c.ms === 'ebay' ? { usd: c.m, src: 'eBay sold median, Japanese', n: e.count }
+      : c.m != null ? { usd: c.m, src: 'English price as a guide', n: null } : { usd: null, src: '', n: null };
     // an eBay median 4× away from TCGplayer is nearly always a search catching another version: don't trust it
     const off = e && e.median != null && c.m != null && c.m >= 3 && (e.median < c.m / 4 || e.median > c.m * 4);
     if (e && !e.none && e.median != null && e.count >= 3 && !off) return { usd: e.median, src: 'eBay sold median', n: e.count };
@@ -507,6 +559,8 @@ export function DataProvider({ children }) {
     owned, sales, cards, watch, custom, card, fx, ownCount, watchOf, compOf, salesOf, toUsd, photoOf, ownPhoto, ownVal, money, aud, move, priceAt, unitAt, series, ...api,
   };
   Object.defineProperty(value, 'byNum', { get: getByNum, enumerable: true });
+  Object.defineProperty(value, 'jpByNum', { get: getJpByNum, enumerable: true });
+  value.jpOf = jpOf;
   Object.defineProperty(value, 'index', { get: getIndex, enumerable: true });
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

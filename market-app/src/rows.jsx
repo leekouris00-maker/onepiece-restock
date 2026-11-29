@@ -18,13 +18,14 @@ export function CardRow({ card, showSet, onOpen, active }) {
       <View style={{ flex: 1, gap: 2 }}>
         <T size={14.5} w="semi" numberOfLines={1}>{clean(card.n)}</T>
         <T size={12.5} mute numberOfLines={1}>
-          {[card.num, card.r, showSet ? (card.mine ? card.setName : d.cat?.byId[card.g]?.code) : null].filter(Boolean).join(' · ')}
+          {[card.num, card.r, card.jp ? (card.ver ? 'JP ' + card.ver : 'JP') : null, showSet ? (card.mine ? card.setName : d.cat?.byId[card.g]?.code) : null].filter(Boolean).join(' · ')}
           {own ? <T size={12.5} style={{ color: c.accent }}>{'  ·  You own ' + own}</T> : null}
         </T>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 2 }}>
         <T w="bold" size={14.5}>{card.mine ? (ebay || '–') : d.money(card.m)}</T>
-        {mv != null && Math.abs(mv) >= 0.05 ? <T size={12} w="semi" style={{ color: mv > 0 ? c.up : c.down }}>{mv > 0 ? '▲ ' : '▼ '}{Math.abs(mv).toFixed(2)}%</T>
+        {card.jp ? <T size={12} mute>{card.ms === 'ebay' ? 'eBay JP' : card.ms === 'en' ? 'EN guide' : 'no price yet'}</T>
+          : mv != null && Math.abs(mv) >= 0.05 ? <T size={12} w="semi" style={{ color: mv > 0 ? c.up : c.down }}>{mv > 0 ? '▲ ' : '▼ '}{Math.abs(mv).toFixed(2)}%</T>
           : !card.mine && ebay ? <T size={12} mute>eBay {ebay}</T> : null}
       </View>
     </Pressable>

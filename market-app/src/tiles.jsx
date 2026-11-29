@@ -129,7 +129,7 @@ export function CardTile({ card, width = 120 }) {
     <Pressable onPress={() => openCard(card.k)} accessibilityRole="button" style={({ pressed }) => ({ width, gap: 3, opacity: pressed ? 0.7 : 1 })}>
       <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={width} big />
       <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 6 }}>{clean(card.n)}</T>
-      <T size={12} mute numberOfLines={1}>{card.num}</T>
+      <T size={12} mute numberOfLines={1}>{card.jp ? `${card.num} · JP${card.ms === 'en' ? ' · EN guide' : ''}` : card.num}</T>
       <T w="bold" size={14}>{d.money(card.m)}</T>
       <Change now={now} then={then} aud={d.aud} size={11.5} pctOnly />
     </Pressable>

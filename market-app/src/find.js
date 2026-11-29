@@ -43,6 +43,15 @@ export function versionTag(cat, x) {
   if (!x) return '';
   if (x.mine) return x.setName || 'Your card';
   const set = cat?.byId[x.g], parts = [];
+  if (x.jp) {
+    // a parallel of an older card printed in a later set (an SP in EB05…): say which set
+    const pre = String(x.num || '').split('-')[0], code = set?.code || '';
+    parts.push('Japanese');
+    if (x.ver) parts.push(x.ver);
+    else if (set?.kind === 'promo') parts.push('Promo');
+    if (code && /^[A-Z]/.test(code) && code.replace('-', '') !== pre.replace('-', '') && !['P', 'LTD'].includes(code)) parts.push(code);
+    return parts.join(' · ');
+  }
   const paren = (clean(x.n).match(/\(([^)]*)\)/g) || []).map(p => p.slice(1, -1)).filter(p => !/^\d+$/.test(p) && !/^[A-Z]{1,3}\d{0,2}-\d{3}$/i.test(p));
   if (set?.kind === 'event') parts.push('Release Event');
   else if (set?.kind === 'pre-release') parts.push('Pre-release');
@@ -59,6 +68,7 @@ export function buildIndex(list, cat) {
     let extra = '';
     for (const [re, w] of VERSION_WORDS) if (re.test(name)) extra += ' ' + w;
     const num = String(x.num || '').toLowerCase();
+    if (x.jp) extra += ' japanese jp ' + (x.ver ? 'parallel alt aa ' + x.ver.toLowerCase() : '') + ' ' + (x.jn || '') + ' ' + (set?.jname || '');
     const hay = [name.toLowerCase(), num, num.replace('-', ''), (x.r || '').toLowerCase(), set ? `${set.code} ${set.name}`.toLowerCase() : (x.setName || '').toLowerCase(),
       set ? KIND_WORDS[set.kind] || '' : x.mine ? 'mine my card ' + (x.lang || '').toLowerCase() + (x.lang === 'JP' ? ' japanese jp' : '') : '', extra].join(' ');
     const words = [...new Set(hay.split(/[^a-z0-9-]+/).filter(Boolean))];
@@ -71,7 +81,7 @@ export function searchCards(index, q, limit = 300) {
   const s = normQuery(q);
   if (s.length < 2) return [];
   const toks = s.split(' ').filter(Boolean);
-  const out = [];
+  const out = [], wantJp = toks.some(t => t === 'jp' || t === 'japanese' || /[\u3040-\u30ff\u4e00-\u9fff]/.test(t));
   for (const e of index) {
     let score = 0, ok = true;
     for (const t of toks) {
@@ -81,7 +91,7 @@ export function searchCards(index, q, limit = 300) {
       if (t.length >= 4 && !/\d/.test(t) && e.words.some(w => w.length >= 3 && lev1(w, t))) { score += 0.5; continue; }
       ok = false; break;
     }
-    if (ok) out.push([score, e.x]);
+    if (ok) out.push([score - (e.x.jp && !wantJp ? 0.25 : 0), e.x]);
   }
   out.sort((a, b) => b[0] - a[0] || (b[1].m ?? -1) - (a[1].m ?? -1));
   return out.slice(0, limit).map(p => p[1]);

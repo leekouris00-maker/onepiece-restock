@@ -23,7 +23,7 @@ import glob, os
 fonts=sorted(glob.glob('web-dist/assets/**/Manrope_[45678]00*.ttf', recursive=True)+glob.glob('web-dist/assets/**/Ionicons.*.ttf', recursive=True))
 # Open the connections to the card-picture server and the database while the app's code loads
 import os as _os
-tags+='<link rel="preconnect" href="https://tcgplayer-cdn.tcgplayer.com"><link rel="preconnect" href="'+_os.environ['EXPO_PUBLIC_SUPABASE_URL']+'" crossorigin>'
+tags+='<link rel="preconnect" href="https://tcgplayer-cdn.tcgplayer.com"><link rel="preconnect" href="https://wsrv.nl"><link rel="preconnect" href="'+_os.environ['EXPO_PUBLIC_SUPABASE_URL']+'" crossorigin>'
 tags+=''.join('<link rel="preload" as="font" type="font/ttf" crossorigin href="/onepiece-restock/'+os.path.relpath(f,'web-dist').replace(os.sep,'/')+'">' for f in fonts)
 s=s.replace('</head>', tags+'</head>',1)
 s=s.replace('content="width=device-width, initial-scale=1, shrink-to-fit=no"','content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"')

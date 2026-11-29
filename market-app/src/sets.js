@@ -1,7 +1,7 @@
 // Set completion. Normal: each card number counts once (any version of it from this set).
 // Master set: every version counts separately (alt arts, SPs, manga…).
 export function setProgress(d, setId, master = false) {
-  const list = (d.cat?.list || []).filter(x => x.g === setId && x.t === 'card');
+  const list = (d.cat ? d.cat.inSet(setId) : []).filter(x => x.t === 'card');
   const mine = new Set(d.owned.filter(o => o.status !== 'sold' && o.card).map(o => o.card));
   if (master) {
     const missing = list.filter(x => !mine.has(x.k)).sort((a, b) => a.num.localeCompare(b.num, undefined, { numeric: true }));

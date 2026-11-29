@@ -13,7 +13,7 @@ import { router } from 'expo-router';
 import { useWide } from '../../src/layout';
 import { useKeys, web } from '../../src/keys';
 
-const ORDER = ['all', 'booster', 'extra', 'premium', 'starter', 'promo', 'event', 'pre-release', 'other', 'mine'];
+const ORDER = ['all', 'booster', 'extra', 'premium', 'starter', 'promo', 'event', 'pre-release', 'other', 'jp', 'mine'];
 
 export default function Search() {
   const d = useData(), top = useTop(), wide = useWide(), px = wide ? 32 : 18;
@@ -31,7 +31,8 @@ export default function Search() {
   useEffect(() => { if (!q.trim()) { setDq(q); return undefined; } const t = setTimeout(() => setDq(q), 140); return () => clearTimeout(t); }, [q]);
   const s = dq.trim().toLowerCase().replace(/\s+/g, ' ');
   const searching = s.length >= 2;
-  const kindOf = x => (x.mine ? 'mine' : d.cat?.byId[x.g]?.kind || 'other');
+  // Japanese cards and sets have a chip of their own
+  const kindOf = x => (x.mine ? 'mine' : x.jp ? 'jp' : d.cat?.byId[x.g]?.kind || 'other');
 
   // every match across all sets; the chips then narrow it to one kind of set
   const matches = useMemo(() => {
@@ -42,22 +43,24 @@ export default function Search() {
   const allSets = useMemo(() => {
     if (!d.cat) return [];
     const mine = [...new Set(d.custom.map(x => x.setName || 'Other'))].sort().map(n => ({ id: 'mine:' + n, code: '★', name: n, kind: 'mine' }));
-    return [...d.cat.sets].sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).concat(mine);
+    const byDate = l => [...l].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    return byDate(d.cat.sets).concat(byDate(d.cat.jpSets || []).map(x => ({ ...x, kind: 'jp' })), mine);
   }, [d.cat, d.custom]);
 
   const counts = useMemo(() => {
     const n = { all: searching ? matches.length : allSets.length };
     for (const x of searching ? matches : allSets) { const k = searching ? kindOf(x) : x.kind; n[k] = (n[k] || 0) + 1; }
+    if (!searching) n.all = allSets.filter(x => x.kind !== 'jp').length;
     return n;
   }, [searching, matches, allSets]);
 
   const chips = useMemo(() => {
-    const names = Object.fromEntries([['all', searching ? 'All sets' : 'All'], ...KINDS, ['mine', 'My cards']]);
+    const names = Object.fromEntries([['all', searching ? 'All sets' : 'All'], ...KINDS, ['jp', 'Japanese'], ['mine', 'My cards']]);
     return ORDER.filter(v => v === 'all' || v === kind || (allSets.some(x => x.kind === v) && (!searching || counts[v]))).map(v => [v, names[v] || v]);
   }, [allSets, searching, counts, kind]);
 
   const results = searching ? (kind === 'all' ? matches : matches.filter(x => kindOf(x) === kind)).slice(0, 300) : [];
-  const sets = searching ? [] : kind === 'all' ? allSets : allSets.filter(x => x.kind === kind);
+  const sets = searching ? [] : kind === 'all' ? allSets.filter(x => x.kind !== 'jp') : allSets.filter(x => x.kind === kind);
   const label = (chips.find(([v]) => v === kind) || [, ''])[1];
   const data = searching ? results : sets;
   useEffect(() => { setHi(-1); }, [s, kind]);
