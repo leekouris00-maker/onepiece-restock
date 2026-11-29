@@ -33,7 +33,7 @@
       "shortName": "OneMate",
       "themeColor": "#0a0d0b",
       "backgroundColor": "#0a0d0b",
-      "favicon": "./assets/icon.png"
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",

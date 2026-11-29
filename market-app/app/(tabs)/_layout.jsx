@@ -8,6 +8,7 @@ import { T } from '../../src/ui';
 import { SIDE, useWide } from '../../src/layout';
 import { emit } from '../../src/bus';
 import { keyParts } from '../../src/keys';
+import { Logo } from '../../src/logo';
 
 const ICONS = { index: 'home', search: 'search', market: 'compass', portfolio: 'albums', account: 'person' };
 
@@ -19,9 +20,7 @@ function Side({ state, descriptors }) {
   return (
     <View style={{ width: SIDE, backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.line, paddingTop: 26, paddingHorizontal: 14, gap: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, marginBottom: 22 }}>
-        <View style={{ width: 30, height: 30, borderRadius: 9, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="compass" size={19} color={c.onAccent} />
-        </View>
+        <Logo size={34} />
         <T head size={14} style={{ letterSpacing: 0.4 }}>ONEMATE</T>
       </View>
       <Pressable onPress={() => emit('palette')} accessibilityRole="button" accessibilityLabel="Search all functions and cards"

@@ -14,6 +14,8 @@ tags=('<meta name="apple-mobile-web-app-capable" content="yes">'
  '<meta name="apple-mobile-web-app-title" content="OneMate">'
  '<meta name="theme-color" content="#0a0d0b">'
  '<link rel="apple-touch-icon" href="/onepiece-restock/apple-touch-icon.png">'
+ '<link rel="icon" href="/onepiece-restock/favicon.ico" sizes="any">'
+ '<link rel="icon" type="image/png" sizes="192x192" href="/onepiece-restock/icon-192.png">'
  '<link rel="manifest" href="/onepiece-restock/manifest.json">'
  '<style>html,body{background:#0a0d0b}</style>')
 import glob, os
