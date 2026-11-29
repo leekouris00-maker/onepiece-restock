@@ -8,7 +8,7 @@ import { CardArt, T } from './ui';
 
 export function CardRow({ card, showSet, onOpen, active }) {
   const d = useData(), c = useTheme();
-  const sl = d.salesOf(card.k), last = sl[0], cp = d.compOf(card.k), mv = d.move(card), own = d.owned.filter(o => o.card === card.k && o.status !== 'sold').reduce((n, o) => n + (Number(o.qty) || 1), 0);
+  const sl = d.salesOf(card.k), last = sl[0], cp = d.compOf(card.k), mv = d.move(card), own = d.ownCount(card.k);
   const ebay = last ? d.money(d.toUsd(last.price, last.cur)) : cp ? d.money(cp.median) : null;
   return (
     <Pressable onPress={() => { onOpen && onOpen(); router.push({ pathname: '/card/[k]', params: { k: card.k } }); }} accessibilityRole="button"

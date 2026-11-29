@@ -99,7 +99,7 @@ function Palette({ open, onClose }) {
         run: () => router.push({ pathname: '/item/[id]', params: { id: o.id } }), head: i === 0 ? 'In your collection' : null }));
     }
     return out;
-  }, [open, q, d.index, d.owned, d.session, recent]);
+  }, [open, q, d.cat, d.custom, d.owned, d.session, recent]);
 
   useEffect(() => { setSel(0); }, [q]);
   const go = it => { if (!it) return; onClose(); setTimeout(() => it.run(), 30); };

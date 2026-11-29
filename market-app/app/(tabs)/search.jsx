@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { searchCards } from '../../src/find';
@@ -26,7 +26,9 @@ export default function Search() {
   useEffect(() => on('focus-search', () => input.current && input.current.focus()), []);
   useEffect(() => on('search-for', v => { setQ(v); setKind('all'); }), []);
   const remember = () => { const t = q.trim(); if (t.length >= 2) track('search'); if (t.length >= 2) setRecent(r => [t, ...(r || []).filter(x => x.toLowerCase() !== t.toLowerCase())].slice(0, 8)); };
-  const dq = useDeferredValue(q);
+  // search once typing pauses, not on every letter (clearing the box shows the sets straight away)
+  const [dq, setDq] = useState(q);
+  useEffect(() => { if (!q.trim()) { setDq(q); return undefined; } const t = setTimeout(() => setDq(q), 140); return () => clearTimeout(t); }, [q]);
   const s = dq.trim().toLowerCase().replace(/\s+/g, ' ');
   const searching = s.length >= 2;
   const kindOf = x => (x.mine ? 'mine' : d.cat?.byId[x.g]?.kind || 'other');
@@ -35,7 +37,7 @@ export default function Search() {
   const matches = useMemo(() => {
     if (!searching || !d.cat) return [];
     return searchCards(d.index, s, 1000);
-  }, [s, searching, d.index]);
+  }, [s, searching, d.cat, d.custom]);
 
   const allSets = useMemo(() => {
     if (!d.cat) return [];
@@ -81,7 +83,7 @@ export default function Search() {
 
   return (
     <FlatList key={wide ? 'wide' : 'phone'} numColumns={wide ? 2 : 1} columnWrapperStyle={wide ? { paddingHorizontal: 14, gap: 12 } : undefined}
-      data={data} keyExtractor={x => (searching ? x.k : 'set:' + x.id)} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+      data={data} keyExtractor={x => (searching ? x.k : 'set:' + x.id)} initialNumToRender={14} maxToRenderPerBatch={12} windowSize={7} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       style={{ width: '100%', maxWidth: wide ? 1100 : 900, alignSelf: 'center' }}
       ListHeaderComponent={<View style={{ paddingTop: top, paddingBottom: 6, gap: 10 }}>
         <View style={{ paddingHorizontal: px, gap: 10 }}>

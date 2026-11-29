@@ -39,7 +39,7 @@ export default function Home() {
   const [days, setDays] = useState(30);
   const [chartW, setChartW] = useState(0);
   const tiles = useTiles(), wide = tiles.wide;
-  useFocusEffect(useCallback(() => { if (d.session) d.refresh(); }, [d.session]));
+  useFocusEffect(useCallback(() => { if (d.session) d.refreshSoft(); }, [d.session, d.refreshSoft]));
   const live = d.owned.filter(o => o.status !== 'sold');
   const values = useMemo(() => (d.cat ? d.series(days) : []), [d.owned, d.cat, d.comps, d.sales, d.watch, days]);
   const tot = o => (d.unitAt(o, 0) || 0) * (Number(o.qty) || 1);

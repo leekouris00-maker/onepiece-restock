@@ -36,6 +36,9 @@ export const newId = () => Date.now().toString(36) + Math.random().toString(36).
 export const today = () => new Date().toISOString().slice(0, 10);
 export const clean = n => String(n || '').replace(/\s*\((?:\d{3})\)/, '');
 export const tcgImage = (k, size = 200) => (k && k.startsWith('t:') ? `https://tcgplayer-cdn.tcgplayer.com/product/${k.slice(2)}_${size}w.jpg` : null);
+// Number formatters made once: building one per price (toLocaleString with options) was a big share of drawing time
+const NF0 = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const NF2 = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 // Prices: the saved copy shows at once (and offline); a fresh copy is fetched behind it.
@@ -62,7 +65,12 @@ let onFresh = null;                       // set by the provider: swap in newer 
 function refreshLater(name) {
   if (pending[name]) return;
   pending[name] = fetch(RAW + name + '?h=' + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.text() : null))
-    .then(t => { if (t) { AsyncStorage.setItem('cache:' + name, t); onFresh && onFresh(name, t); } }).catch(() => {});
+    .then(async t => {
+      if (!t) return;
+      const old = await AsyncStorage.getItem('cache:' + name).catch(() => null);
+      if (t === old) return;                            // same prices as the saved copy: nothing to redo
+      AsyncStorage.setItem('cache:' + name, t); onFresh && onFresh(name, t);
+    }).catch(() => {});
 }
 
 const isOnline = () => (typeof navigator === 'undefined' || navigator.onLine !== false);
@@ -81,6 +89,9 @@ const toOwned = o => {
 const fromCard = r => ({ id: r.id, lang: r.lang, num: r.num, name: r.name, set: r.set_name, rar: r.rar, note: r.note });
 
 const Ctx = createContext(null);
+const moveMemo = new WeakMap();           // card -> 7-day move (a new price file brings new card objects)
+// same rows as before? (a reload that changed nothing shouldn't redraw the whole app)
+const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 export const useData = () => useContext(Ctx);
 
 export function DataProvider({ children }) {
@@ -134,8 +145,10 @@ export function DataProvider({ children }) {
   // account
   useEffect(() => {
     if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthReady(true); });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    // keep the same session object while it's the same person and token, so nothing reloads for no reason
+    const put = n => setSession(o => (o && n && o.user?.id === n.user?.id && o.access_token === n.access_token ? o : n));
+    supabase.auth.getSession().then(({ data }) => { put(data.session); setAuthReady(true); });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => put(s));
     return () => sub.subscription.unsubscribe();
   }, []);
 
@@ -157,10 +170,18 @@ export function DataProvider({ children }) {
     const r = await supabase.from('watchlist').select('*');
     if (r.error) return local();                       // table not created yet (run supabase/watchlist.sql)
     if (r.data && r.data[0]) { cols.notified = 'notified' in r.data[0]; cols.deal = 'deal_below' in r.data[0]; }
-    else if (!r.error) { const t = await supabase.from('watchlist').select('deal_below').limit(1); cols.deal = !t.error; const t2 = await supabase.from('watchlist').select('notified').limit(1); cols.notified = !t2.error; }
-    setFavLocal(false); setFavs(r.data || []);
+    else if (!r.error) {
+      const known = JSON.parse((await AsyncStorage.getItem('cols:watchlist').catch(() => null)) || '{}');
+      if (known.deal && known.notified) { cols.deal = true; cols.notified = true; }
+      else {
+        const [t, t2] = await Promise.all([supabase.from('watchlist').select('deal_below').limit(1), supabase.from('watchlist').select('notified').limit(1)]);
+        cols.deal = !t.error; cols.notified = !t2.error;
+      }
+    }
+    if (cols.deal && cols.notified) AsyncStorage.setItem('cols:watchlist', '{"deal":true,"notified":true}').catch(() => {});
+    setFavLocal(false); setFavs(f => (same(f, r.data || []) ? f : r.data || []));
   }, [session, uid]);
-  const refresh = useCallback(async () => {
+  const load = useCallback(async () => {
     if (!supabase || !session) return;
     setBusy(true);
     try {
@@ -174,9 +195,10 @@ export function DataProvider({ children }) {
       if (o.error) return;
       if (o.data && o.data[0]) cols.soldAt = 'sold_at' in o.data[0];
       const ow = (o.data || []).map(fromOwned);
-      setOwned(ow); setSales(s.data || []); setCards((c.data || []).map(fromCard)); setWatch(w.data || []);
+      const keep = next => cur => (same(cur, next) ? cur : next);
+      setOwned(keep(ow)); setSales(keep(s.data || [])); setCards(keep((c.data || []).map(fromCard))); setWatch(keep(w.data || []));
       const pm = Object.fromEntries((p.data || []).map(r => [r.card, r.path]));
-      setPhotos(pm); setCachedAt(null); setLoaded(true);
+      setPhotos(keep(pm)); setCachedAt(null); setLoaded(true);
       AsyncStorage.setItem(cacheKey, JSON.stringify({ at: new Date().toISOString(), o: o.data || [], s: s.data || [], c: c.data || [], w: w.data || [], p: p.data || [] })).catch(() => {});
       await signUrls([...Object.values(pm), ...ow.map(x => x.photo)]);
       loadFavs();
@@ -186,6 +208,16 @@ export function DataProvider({ children }) {
       else setLoadError(msg);
     } finally { setBusy(false); lastLoad.current = Date.now(); }
   }, [session, signUrls, cacheKey, loadFavs]);
+  const inFlight = useRef(null);
+  const refresh = useCallback(() => {
+    if (!supabase || !session) return Promise.resolve();
+    if (inFlight.current) return inFlight.current;         // already loading: share that load
+    inFlight.current = load().finally(() => { inFlight.current = null; });
+    return inFlight.current;
+  }, [session, load]);
+  // when a screen opens: skip it if the collection was loaded in the last 30 s (Reload buttons still load straight away)
+  const refreshSoft = useCallback(() => (inFlight.current || Date.now() - lastLoad.current >= 30000 ? refresh() : Promise.resolve()), [refresh]);
+  const refreshRef = useRef(refresh); refreshRef.current = refresh;
   // the saved copy first, so the collection shows instantly and works without signal
   useEffect(() => {
     if (!cacheKey) return;
@@ -198,8 +230,9 @@ export function DataProvider({ children }) {
       setCachedAt(m.at); setLoaded(true);
     }).catch(() => {});
   }, [cacheKey]);
-  useEffect(() => { if (session) track('open'); }, [session]);
-  useEffect(() => { if (session) refresh(); else { setOwned([]); setSales([]); setCards([]); setWatch([]); setPhotos({}); setLoadError(''); setLoaded(false); loadFavs(); } }, [session, refresh]);
+  useEffect(() => { if (uid) track('open'); }, [uid]);
+  // a new person signed in (or out): load their things. A renewed token for the same person doesn't reload.
+  useEffect(() => { if (uid) refreshRef.current(); else { setOwned([]); setSales([]); setCards([]); setWatch([]); setPhotos({}); setLoadError(''); setLoaded(false); loadFavs(); } }, [uid]);
   // reload whenever the app comes back to the front (pull-to-refresh doesn't exist in the web version)
   useEffect(() => {
     const sub = AppState.addEventListener('change', st => { if (st === 'active') track('open'); if (st === 'active' && Date.now() - lastLoad.current > 5000) refresh(); });
@@ -328,18 +361,46 @@ export function DataProvider({ children }) {
 
   // lookups
   const custom = useMemo(() => cards.map(c => ({ k: 'u:' + c.id, id: c.id, g: 'mine:' + (c.set || 'Other'), num: c.num || '', n: c.name || '', r: c.rar || '', t: 'card', m: null, l: null, h: [], lang: c.lang, note: c.note, mine: true, setName: c.set })), [cards]);
-  const card = k => (k && k.startsWith('u:') ? custom.find(c => c.k === k) : cat?.byKey[k]) || null;
+  const customBy = useMemo(() => new Map(custom.map(x => [x.k, x])), [custom]);
+  const card = k => (k && k.startsWith('u:') ? customBy.get(k) : cat?.byKey[k]) || null;
   // card number -> every version (TCGplayer + your own cards), and the search index
-  const byNum = useMemo(() => {
-    const m = new Map();
-    for (const x of [...(cat?.list || []), ...custom]) { const n = String(x.num || '').toUpperCase(); if (n) (m.get(n) || m.set(n, []).get(n)).push(x); }
-    return m;
+  // Built the first time something needs them (search, scanner, deck price…), not on every open of the app
+  const lazy = useRef({});
+  if (lazy.current.cat !== cat || lazy.current.custom !== custom) lazy.current = { cat, custom };
+  const getByNum = () => {
+    const z = lazy.current;
+    if (!z.byNum) {
+      const m = new Map();
+      for (const x of [...(cat?.list || []), ...custom]) { const n = String(x.num || '').toUpperCase(); if (n) (m.get(n) || m.set(n, []).get(n)).push(x); }
+      z.byNum = m;
+    }
+    return z.byNum;
+  };
+  // get the search index ready while the phone is idle, so the first search is quick
+  useEffect(() => {
+    if (!cat) return undefined;
+    const idle = typeof requestIdleCallback === 'function' ? cb => requestIdleCallback(cb, { timeout: 8000 }) : cb => setTimeout(cb, 3000);
+    const t = setTimeout(() => idle(() => { if (lazy.current.cat === cat) getIndex(); }), 2500);
+    return () => clearTimeout(t);
   }, [cat, custom]);
-  const index = useMemo(() => (cat ? buildIndex([...custom, ...cat.list], cat) : []), [cat, custom]);
+  const getIndex = () => { const z = lazy.current; if (!z.index) z.index = cat ? buildIndex([...custom, ...cat.list], cat) : []; return z.index; };
   const fx = cat?.meta?.fx || 1.5;
-  const watchOf = k => watch.find(w => w.card === k) || null;
+  const watchBy = useMemo(() => new Map(watch.map(w => [w.card, w])), [watch]);
+  const salesBy = useMemo(() => {
+    const m = new Map();
+    for (const x of sales) (m.get(x.card) || m.set(x.card, []).get(x.card)).push(x);
+    for (const l of m.values()) l.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    return m;
+  }, [sales]);
+  const watchOf = k => watchBy.get(k) || null;
+  const ownedQty = useMemo(() => {
+    const m = new Map();
+    for (const o of owned) if (o.card && o.status !== 'sold') m.set(o.card, (m.get(o.card) || 0) + (Number(o.qty) || 1));
+    return m;
+  }, [owned]);
+  const ownCount = k => ownedQty.get(k) || 0;
   const compOf = k => { const w = watchOf(k), c = comps[k]; return w && c && !c.none && c.median != null ? c : null; };
-  const salesOf = k => sales.filter(s => s.card === k).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const salesOf = k => [...(salesBy.get(k) || [])];
   const toUsd = (p, c) => (c === 'USD' ? Number(p) : Number(p) / fx);
   const photoOf = k => { const p = photos[k]; return p ? urls[p] || null : null; };
   const ownPhoto = o => (o.card && photoOf(o.card)) || (o.photo ? urls[o.photo] || null : null);
@@ -356,11 +417,16 @@ export function DataProvider({ children }) {
   };
   const money = usd => {
     if (usd == null || isNaN(usd)) return '–';
-    const v = cur === 'AUD' ? usd * fx : usd, d = Math.abs(v) >= 1000 ? 0 : 2;
-    return (cur === 'AUD' ? 'A$' : 'US$') + v.toLocaleString('en-AU', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const v = cur === 'AUD' ? usd * fx : usd;
+    return (cur === 'AUD' ? 'A$' : 'US$') + (Math.abs(v) >= 1000 ? NF0 : NF2).format(v);
   };
   const aud = a => (a == null ? '–' : money(a / fx));
-  const move = c => { let o = null; for (const [ago, p] of c.h) if (ago >= 7) o = p; return o && c.m != null ? ((c.m - o) / o) * 100 : null; };
+  const move = c => {
+    if (!c) return null;
+    let v = moveMemo.get(c);
+    if (v === undefined) { let o = null; for (const [ago, p] of c.h) if (ago >= 7) o = p; v = o && c.m != null ? ((c.m - o) / o) * 100 : null; moveMemo.set(c, v); }
+    return v;
+  };
   // TCGplayer price a given number of days ago (the last change on or before that day)
   const priceAt = (c, a) => { if (!c || a <= 0 || !c.h.length) return c?.m ?? null; let v = null; for (const [ago, p] of c.h) if (ago >= a) v = p; return v ?? c.h[0][1] ?? c.m; };
   // one item's A$ value each, a given number of days ago
@@ -370,8 +436,16 @@ export function DataProvider({ children }) {
   };
   // total collection value (A$) for each of the last `days` days, oldest first
   const series = days => {
-    const live = owned.filter(o => o.status !== 'sold'), out = [];
-    for (let a = days; a >= 0; a--) out.push(live.reduce((n, o) => n + (unitAt(o, a) || 0) * (Number(o.qty) || 1), 0));
+    const live = owned.filter(o => o.status !== 'sold').map(o => ({ o, now: ownVal(o), c: card(o.card), q: Number(o.qty) || 1 })), out = [];
+    for (let a = days; a >= 0; a--) {
+      let n = 0;
+      for (const { now, c, q } of live) {
+        let u = now.a;
+        if (a && now.src.startsWith('TCGplayer')) { const p = priceAt(c, a); if (p != null) u = p * fx; }
+        n += (u || 0) * q;
+      }
+      out.push(n);
+    }
     return out;
   };
 
@@ -405,9 +479,11 @@ export function DataProvider({ children }) {
   }).filter(Boolean), [favs, cat, comps, cards, fx]);
 
   const value = {
-    cat, catError, comps, loadCatalog, cur, setCur, session, authReady, configured: !!supabase, busy, refresh, loadError, loaded,
-    stale, offline, cachedAt, byNum, index, favs, favLocal, isFav, alerts, refPrice, valCount,
-    owned, sales, cards, watch, custom, card, fx, watchOf, compOf, salesOf, toUsd, photoOf, ownPhoto, ownVal, money, aud, move, priceAt, unitAt, series, ...api,
+    cat, catError, comps, loadCatalog, cur, setCur, session, authReady, configured: !!supabase, busy, refresh, refreshSoft, loadError, loaded,
+    stale, offline, cachedAt, favs, favLocal, isFav, alerts, refPrice, valCount,
+    owned, sales, cards, watch, custom, card, fx, ownCount, watchOf, compOf, salesOf, toUsd, photoOf, ownPhoto, ownVal, money, aud, move, priceAt, unitAt, series, ...api,
   };
+  Object.defineProperty(value, 'byNum', { get: getByNum, enumerable: true });
+  Object.defineProperty(value, 'index', { get: getIndex, enumerable: true });
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

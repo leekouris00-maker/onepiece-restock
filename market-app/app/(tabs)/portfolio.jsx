@@ -35,7 +35,7 @@ export default function Collection() {
   const searchRef = useRef(null);
   useEffect(() => on('collection-share', () => setShare(true)), []);
   const sold = show === 'sold';
-  useFocusEffect(useCallback(() => { if (d.session) d.refresh(); }, [d.session]));
+  useFocusEffect(useCallback(() => { if (d.session) d.refreshSoft(); }, [d.session, d.refreshSoft]));
   const { inner, wide } = useLayout(), avail = inner - 32, gap = 12;
   const cols = Math.max(3, Math.min(8, Math.floor((avail + gap) / (130 + gap))));
   const tileW = Math.floor((avail - gap * (cols - 1)) / cols);

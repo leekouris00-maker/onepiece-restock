@@ -16,6 +16,10 @@ tags=('<meta name="apple-mobile-web-app-capable" content="yes">'
  '<link rel="apple-touch-icon" href="/onepiece-restock/apple-touch-icon.png">'
  '<link rel="manifest" href="/onepiece-restock/manifest.json">'
  '<style>html,body{background:#0a0d0b}</style>')
+import glob, os
+# Fonts the app waits for before it draws: ask for them straight away, alongside the app's code
+fonts=sorted(glob.glob('web-dist/assets/**/Manrope_[45678]00*.ttf', recursive=True)+glob.glob('web-dist/assets/**/Ionicons.*.ttf', recursive=True))
+tags+=''.join('<link rel="preload" as="font" type="font/ttf" crossorigin href="/onepiece-restock/'+os.path.relpath(f,'web-dist').replace(os.sep,'/')+'">' for f in fonts)
 s=s.replace('</head>', tags+'</head>',1)
 s=s.replace('content="width=device-width, initial-scale=1, shrink-to-fit=no"','content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"')
 open(p,'w').write(s); open('web-dist/404.html','w').write(s); open('web-dist/.nojekyll','w').write('')

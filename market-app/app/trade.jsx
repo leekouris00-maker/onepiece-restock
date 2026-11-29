@@ -131,7 +131,7 @@ function Side({ title, side, lines, upd, each, mineFirst }) {
     const own = mineFirst ? d.owned.filter(o => o.status !== 'sold' && (clean(o.name) + ' ' + (d.card(o.card)?.num || o.num || '')).toLowerCase().includes(s)).slice(0, 4).map(o => ({ o })) : [];
     const cards = searchCards(d.index, q, 6).filter(x => !own.some(y => y.o.card === x.k)).slice(0, 6 - own.length).map(x => ({ x }));
     return [...own, ...cards];
-  }, [q, d.index, d.owned]);
+  }, [q, d.cat, d.custom, d.owned]);
   const add = h => {
     upd(side, l => {
       const key = h.o ? 'o:' + h.o.id : h.x.k;

@@ -1,5 +1,7 @@
 // One Piece Market: lets the home-screen app open without signal.
-// Pages: network first (so updates arrive), saved copy when offline. Built files (names change every build): saved copy first.
+// Pages: the saved copy straight away (no waiting on the network to open), with a fresh copy saved behind it for next time;
+// network first only for the reload onto a new version (?v=…, from src/update.js) or when nothing is saved yet.
+// Built files (names change every build): saved copy first.
 // Prices, your collection and card pictures come from other sites and are not touched here.
 const CACHE = 'opm-v1';   // change to clear every phone's saved copy
 self.addEventListener('install', e => { self.skipWaiting(); });
@@ -15,15 +17,15 @@ self.addEventListener('fetch', e => {
   if (u.searchParams.has('check')) return;                       // the app's own "is there a newer version?" check
   const isPage = r.mode === 'navigate' || r.destination === 'document';
   if (isPage) {
+    const key = new URL(self.registration.scope).href;
+    const fresh = fetch(r).then(async res => {
+      if (res.ok) { const c = await caches.open(CACHE); await c.put(key, res.clone()); }
+      return res;
+    });
     e.respondWith((async () => {
-      try {
-        const res = await fetch(r);
-        if (res.ok) { const c = await caches.open(CACHE); c.put(new URL(self.registration.scope).href, res.clone()); }
-        return res;
-      } catch {
-        const c = await caches.open(CACHE);
-        return (await c.match(new URL(self.registration.scope).href)) || Response.error();
-      }
+      const saved = u.searchParams.has('v') ? null : await (await caches.open(CACHE)).match(key);
+      if (saved) { e.waitUntil(fresh.catch(() => {})); return saved; }
+      try { return await fresh; } catch { return (await (await caches.open(CACHE)).match(key)) || Response.error(); }
     })());
     return;
   }
