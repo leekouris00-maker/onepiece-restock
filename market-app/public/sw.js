@@ -1,4 +1,4 @@
-// One Piece Market: lets the home-screen app open without signal.
+// OneMate: lets the home-screen app open without signal.
 // Pages: the saved copy straight away (no waiting on the network to open), with a fresh copy saved behind it for next time;
 // network first only for the reload onto a new version (?v=…, from src/update.js) or when nothing is saved yet.
 // Built files (names change every build): saved copy first.
@@ -56,9 +56,9 @@ self.addEventListener('fetch', e => {
 // Price-alert notifications (sent by push_alerts.py on GitHub each morning)
 self.addEventListener('push', e => {
   let m = {};
-  try { m = e.data ? e.data.json() : {}; } catch { m = { title: 'One Piece Market', body: e.data ? e.data.text() : '' }; }
+  try { m = e.data ? e.data.json() : {}; } catch { m = { title: 'OneMate', body: e.data ? e.data.text() : '' }; }
   const base = new URL(self.registration.scope).href;
-  e.waitUntil(self.registration.showNotification(m.title || 'One Piece Market', {
+  e.waitUntil(self.registration.showNotification(m.title || 'OneMate', {
     body: m.body || '', icon: base + 'apple-touch-icon.png', badge: base + 'apple-touch-icon.png', tag: m.tag, data: { url: m.url || base },
   }));
 });

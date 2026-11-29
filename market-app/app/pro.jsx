@@ -24,7 +24,7 @@ export default function Pro() {
   };
   return (
     <Screen max={720}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Title>One Piece Market</Title><ProTag /></View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Title>OneMate</Title><ProTag /></View>
       <T mute size={14.5} style={{ marginBottom: 14 }}>For collectors and sellers who want to be first to restocks and deals. Everything else in the app stays free.</T>
       {!plan.live ? <Note tone="info" title={plan.owner ? 'Pro is switched off' : 'Pro is coming soon'} action={plan.owner ? 'Set it up' : null} onAction={() => router.push('/earn')}>
         {plan.owner ? 'Everyone has every feature until you switch Pro on in Earn settings.' : 'For now everyone gets every feature free.'}</Note> : null}

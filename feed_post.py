@@ -1,4 +1,4 @@
-"""Send the restock bot's finds to the One Piece Market app's Restocks feed (27 Nov 2026).
+"""Send the restock bot's finds to the OneMate app's Restocks feed (27 Nov 2026).
 
 Only shop stock that anyone could buy goes out: booster boxes, sealed and new listings that are buyable,
 One Piece only. Never singles, deal-finder picks, watched links or anything to do with auto-buy, and never

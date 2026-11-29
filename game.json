@@ -1,6 +1,6 @@
 {
   "updated": "2026-11-25",
-  "about": "Hand-kept from Bandai's official pages (en.onepiece-cardgame.com). The One Piece Market app reads this file; push_alerts.py sends ban-list news to people who own affected cards. Add new entries to the top of 'news' and give each a new id.",
+  "about": "Hand-kept from Bandai's official pages (en.onepiece-cardgame.com). The OneMate app reads this file; push_alerts.py sends ban-list news to people who own affected cards. Add new entries to the top of 'news' and give each a new id.",
   "banlist_url": "https://en.onepiece-cardgame.com/rules/restriction.html",
   "banned": [
     { "num": "OP14-020", "name": "Dracule Mihawk", "since": "2026-10-12" },

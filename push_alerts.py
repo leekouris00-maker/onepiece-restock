@@ -1,4 +1,4 @@
-"""Price-alert phone notifications for the One Piece Market app.
+"""Price-alert phone notifications for the OneMate app.
 
 Runs on GitHub each morning after the price files update (.github/workflows/push-alerts.yml):
   1. makes the notification key pair once and keeps the private half in the app's database (table app_keys,

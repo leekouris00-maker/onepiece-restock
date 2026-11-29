@@ -1,4 +1,4 @@
-"""eBay deal alerts for the One Piece Market app.
+"""eBay deal alerts for the OneMate app.
 
 Every couple of hours (.github/workflows/deal-alerts.yml): for each card someone set a deal price on
 (watchlist.deal_below, A$), search eBay Australia's live Buy It Now listings with eBay's official Browse

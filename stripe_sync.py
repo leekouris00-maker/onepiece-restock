@@ -1,4 +1,4 @@
-"""Stripe sync for the One Piece Market app (29 Nov 2026).
+"""Stripe sync for the OneMate app (29 Nov 2026).
 
 Every 30 minutes (.github/workflows/stripe-sync.yml) this reads the owner's Stripe account and updates the app:
   * Pro: a finished checkout from the Pro payment link carries the buyer's account id (client_reference_id,

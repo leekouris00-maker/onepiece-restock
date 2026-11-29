@@ -1,4 +1,4 @@
-"""Evening streak reminder for the One Piece Market app (27 Nov 2026).
+"""Evening streak reminder for the OneMate app (27 Nov 2026).
 
 Runs once each evening (.github/workflows/streak-reminder.yml, ~7pm Melbourne in summer). Sends ONE phone
 notification to people who turned the reminder on in Rewards, checked in yesterday, haven't checked in today,

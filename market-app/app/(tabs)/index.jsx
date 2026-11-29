@@ -71,7 +71,7 @@ export default function Home() {
           <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="compass" size={18} color={c.onAccent} />
           </View>
-          <T head size={15} style={{ letterSpacing: 0.4 }}>ONE PIECE MARKET</T>
+          <T head size={15} style={{ letterSpacing: 0.4 }}>ONEMATE</T>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <IconBtn icon="flash-outline" label="Find anything" onPress={() => emit('palette')} />

@@ -1,4 +1,4 @@
-"""Long price history for the One Piece Market app (charts beyond 35 days, 90-day highs and lows).
+"""Long price history for the OneMate app (charts beyond 35 days, 90-day highs and lows).
 
     python long_history.py                 # daily: add today's prices from tcgplayer_prices.json
     python long_history.py --backfill      # once: weekly prices back to Feb 2024 from tcgcsv.com's archives

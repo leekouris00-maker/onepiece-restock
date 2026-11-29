@@ -22,7 +22,7 @@ function Side({ state, descriptors }) {
         <View style={{ width: 30, height: 30, borderRadius: 9, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="compass" size={19} color={c.onAccent} />
         </View>
-        <T head size={14} style={{ letterSpacing: 0.4 }}>ONE PIECE MARKET</T>
+        <T head size={14} style={{ letterSpacing: 0.4 }}>ONEMATE</T>
       </View>
       <Pressable onPress={() => emit('palette')} accessibilityRole="button" accessibilityLabel="Search all functions and cards"
         style={({ hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 42, paddingHorizontal: 12, borderRadius: 12, marginBottom: 14,

@@ -1,4 +1,4 @@
-# One Piece Market (iPhone app)
+# OneMate (iPhone app)
 
 Your One Piece price tracker and collection as a real iPhone app, built with Expo (React Native).
 

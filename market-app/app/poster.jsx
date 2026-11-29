@@ -68,7 +68,7 @@ export default function Poster() {
         <View style={{ height: 2, alignSelf: 'stretch', backgroundColor: INK, opacity: 0.5 }} />
         <T style={{ fontFamily: SERIF, fontSize: 18, fontWeight: '800', color: INK, letterSpacing: 3 }}>{r.label.toUpperCase()}</T>
         <T style={{ fontSize: 12.5, color: INK, opacity: 0.8, textAlign: 'center' }}>{stats}</T>
-        <T style={{ fontSize: 10.5, color: INK, opacity: 0.6 }}>One Piece Market</T>
+        <T style={{ fontSize: 10.5, color: INK, opacity: 0.6 }}>OneMate</T>
       </View>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -137,7 +137,7 @@ async function drawPoster({ name, bounty, rank, stats, img }) {
     g.fillRect(140, 1268, W - 280, 4);
     g.font = '800 54px Georgia, serif'; g.fillText(rank.toUpperCase().split('').join(String.fromCharCode(8202)), W / 2, 1345);
     g.globalAlpha = 0.85; fit(stats, 36, W - 160, '600'); g.fillText(stats, W / 2, 1410);
-    g.globalAlpha = 0.6; g.font = '600 28px Georgia, serif'; g.fillText('One Piece Market', W / 2, 1460); g.globalAlpha = 1;
+    g.globalAlpha = 0.6; g.font = '600 28px Georgia, serif'; g.fillText('OneMate', W / 2, 1460); g.globalAlpha = 1;
   };
   let pic = null;
   if (img) pic = await new Promise(res => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = img; setTimeout(() => res(null), 6000); });

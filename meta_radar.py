@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Meta Radar: what's winning in One Piece tournaments on Limitless TCG, for the One Piece Market app.
+"""Meta Radar: what's winning in One Piece tournaments on Limitless TCG, for the OneMate app.
 
 Reads recent One Piece (game=OP) tournaments from the Limitless TCG API, takes the top 8 decklists of each
 event with 16+ players, and compares the last 14 days with the 14 days before:

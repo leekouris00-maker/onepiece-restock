@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "One Piece Market",
+    "name": "OneMate",
     "slug": "onepiece-market",
     "scheme": "opmarket",
     "version": "1.0.0",
@@ -29,8 +29,8 @@
     "web": {
       "bundler": "metro",
       "output": "single",
-      "name": "One Piece Market",
-      "shortName": "OP Market",
+      "name": "OneMate",
+      "shortName": "OneMate",
       "themeColor": "#0a0d0b",
       "backgroundColor": "#0a0d0b",
       "favicon": "./assets/icon.png"

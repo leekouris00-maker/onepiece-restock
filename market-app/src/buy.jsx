@@ -49,7 +49,7 @@ export function BuyBox({ card, search }) {
       {tcg ? <BuyRow icon="cart-outline" label="TCGplayer" sub={card.l != null ? `Listings from ${d.money(card.l)} · ships from the US` : 'Ships from the US'}
         onPress={() => openBuy(tcg)} /> : null}
       <BuyRow icon="pricetag-outline" label="eBay Australia" sub="Buy It Now, cheapest first" onPress={() => openBuy(ebaySearch(q), card.k)} />
-      {earns(s) ? <T mute size={11.5}>Buying through these links can earn One Piece Market a small commission, at no extra cost to you.</T> : null}
+      {earns(s) ? <T mute size={11.5}>Buying through these links can earn OneMate a small commission, at no extra cost to you.</T> : null}
     </View>
   );
 }

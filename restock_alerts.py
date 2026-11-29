@@ -1,4 +1,4 @@
-"""Restock alerts for the One Piece Market app (27 Nov 2026).
+"""Restock alerts for the OneMate app (27 Nov 2026).
 
 Sends a phone notification for each new post on the Restocks feed (Market > Restocks) to the people whose
 restock alert choices match it (kind, top price, states, source). The database picks who and remembers who

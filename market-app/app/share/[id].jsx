@@ -28,7 +28,7 @@ export default function Shared() {
     <Screen max={900}>
       <Stack.Screen options={{ title: '' }} />
       {err ? <Empty>{err}</Empty> : !rows ? <View style={{ gap: 12 }}><Skel w={200} h={30} /><Skel w={140} h={14} /></View> : !rows.length ? <Empty>Nothing in this group right now, or the link was switched off.</Empty> : <>
-        <T mute size={13}>Shared from One Piece Market</T>
+        <T mute size={13}>Shared from OneMate</T>
         <T head size={28}>{title}</T>
         <T mute size={14} style={{ marginTop: 2 }}>{count} cards · worth about <T w="bold" size={14}>{d.cat ? d.aud(total) : '…'}</T> at today’s prices</T>
         <Panel style={{ marginTop: 16 }}>
@@ -43,7 +43,7 @@ export default function Shared() {
             ))}
           </View>
         </Panel>
-        <Button ghost icon="compass-outline" onPress={() => router.replace('/')} style={{ marginTop: 16 }}>Open One Piece Market</Button>
+        <Button ghost icon="compass-outline" onPress={() => router.replace('/')} style={{ marginTop: 16 }}>Open OneMate</Button>
       </>}
     </Screen>
   );

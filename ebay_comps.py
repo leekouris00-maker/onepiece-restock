@@ -1,5 +1,5 @@
 """
-eBay sold prices (comps) for the cards Lee tracks on the One Piece Market page, from CompsAPI
+eBay sold prices (comps) for the cards Lee tracks on the OneMate app, from CompsAPI
 (compsapi.com, free tier: 100 searches a month).
 
     COMPSAPI_KEY=... python ebay_comps.py [--max N] [--dry-run]
