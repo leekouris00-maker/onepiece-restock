@@ -120,7 +120,7 @@ export function SignalLine({ card }) {
 }
 
 // Home: cards you own that are at a high (time to sell?) and watched cards at a low (time to buy?)
-export function SignalsPanel() {
+export function SignalsPanel({ style }) {
   const d = useData(), c = useTheme(), s = useSignals();
   const rows = useMemo(() => {
     if (!s || !d.cat) return [];
@@ -140,7 +140,7 @@ export function SignalsPanel() {
   }, [s, d.cat, d.owned, d.favs]);
   if (!rows.length) return null;
   return (
-    <View style={{ borderRadius: 20, padding: 16, gap: 4, backgroundColor: c.panel, marginTop: 14 }}>
+    <View style={[{ borderRadius: 20, padding: 16, gap: 4, backgroundColor: c.panel, marginTop: 14 }, style]}>
       <T w="bold" size={16}>Price signals</T>
       <T mute size={12.5}>Cards you own at a high may be worth selling; watched cards at a low may be worth buying.</T>
       {rows.map(({ card, sg, why }) => (

@@ -205,9 +205,9 @@ export function GlowChart({ values, width, height = 230, fmt }) {
           <Circle cx={px} cy={py} r={9} fill={c.accent} fillOpacity={0.25} />
           <Circle cx={px} cy={py} r={4.5} fill={c.bg} stroke={c.accent} strokeWidth={2.5} />
         </Svg>
-        <View pointerEvents="none" style={{ position: 'absolute', left: tipX, top: tipY, width: tipW, backgroundColor: c.paper, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }}>
-          <T w="bold" size={13.5} style={{ color: c.paperInk }}>{fmt(values[i])}</T>
-          <T size={11.5} style={{ color: c.paperMute, marginTop: 1 }}>{i === n - 1 ? 'Today' : shortDate(when)}</T>
+        <View pointerEvents="none" style={{ position: 'absolute', left: tipX, top: tipY, width: tipW, backgroundColor: c.raise, borderWidth: 1, borderColor: 'rgba(198,244,50,0.35)', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }}>
+          <T w="bold" size={13.5}>{fmt(values[i])}</T>
+          <T size={11.5} mute style={{ marginTop: 1 }}>{i === n - 1 ? 'Today' : shortDate(when)}</T>
         </View>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>

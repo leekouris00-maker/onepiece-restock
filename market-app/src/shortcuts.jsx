@@ -8,6 +8,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData } from './data';
 import { useTheme } from './theme';
 import { COMMANDS, allowed } from './keys';
+import { useWide } from './layout';
 import { getPref, setPref, usePref } from './prefs';
 import { Button, Sheet, T } from './ui';
 import { haptic } from './haptic';
@@ -44,6 +45,13 @@ function available(d, id) {
   return !!(x && SHORT[id] && x.run && allowed(x, d));
 }
 
+// Phone: one row you swipe. Computer: everything shows, wrapping onto a second line if needed.
+function Row({ wide, children }) {
+  return wide
+    ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginHorizontal: -4 }}>{children}</View>
+    : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 4 }} style={{ marginHorizontal: -4 }}>{children}</ScrollView>;
+}
+
 export function Shortcuts({ style }) {
   const d = useData(), c = useTheme();
   const [mine, setMine] = usePref('shortcuts', null);   // null = automatic
@@ -55,6 +63,7 @@ export function Shortcuts({ style }) {
     return [...new Set([...used, ...DEFAULTS])].filter(id => available(d, id)).slice(0, SHOW);
   }, [mine, uses, d.session]);
   const go = id => { haptic(); noteUse(id); byId[id].run(d); };
+  const wide = useWide();
 
   return (
     <View style={[{ marginTop: 18, gap: 8 }, style]}>
@@ -64,7 +73,7 @@ export function Shortcuts({ style }) {
           <T size={13} w="semi" style={{ color: c.accent }}>Edit</T>
         </Pressable>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 4 }} style={{ marginHorizontal: -4 }}>
+      <Row wide={wide}>
         {[...list, 'all'].map(id => {
           const all = id === 'all', x = byId[id];
           return (
@@ -78,7 +87,7 @@ export function Shortcuts({ style }) {
             </Pressable>
           );
         })}
-      </ScrollView>
+      </Row>
       <EditSheet open={editing} onClose={() => setEditing(false)} list={list} custom={!!mine} setMine={setMine} />
     </View>
   );

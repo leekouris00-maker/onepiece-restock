@@ -40,7 +40,7 @@ export default function Home() {
   const { width } = useWindowDimensions();
   const [days, setDays] = useState(30);
   const [chartW, setChartW] = useState(0);
-  const tiles = useTiles(), wide = tiles.wide;
+  const tiles = useTiles(1440), wide = tiles.wide;
   useFocusEffect(useCallback(() => { if (d.session) d.refreshSoft(); }, [d.session, d.refreshSoft]));
   const live = d.owned.filter(o => o.status !== 'sold');
   const values = useMemo(() => (d.cat ? d.series(days) : []), [d.owned, d.cat, d.comps, d.sales, d.watch, days]);
@@ -59,7 +59,7 @@ export default function Home() {
   const signedOut = !d.configured || (d.authReady && !d.session);
 
   return (
-    <Screen onRefresh={() => { d.refresh(); d.loadCatalog(true); }} refreshing={d.busy}>
+    <Screen onRefresh={() => { d.refresh(); d.loadCatalog(true); }} refreshing={d.busy} max={wide ? 1440 : undefined}>
       {wide ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 5 }}>
         <T head size={28}>Home</T>
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -100,7 +100,7 @@ export default function Home() {
           <HomeRewardsCard />
           {d.alerts.length ? <View style={{ marginTop: 14 }}><AlertList max={4} /></View> : null}
           <DealsPanel />
-          <SignalsPanel />
+          {wide ? null : <SignalsPanel />}
           <View style={wide ? { flexDirection: 'row', gap: 28, alignItems: 'flex-start', marginTop: 8 } : null}>
           <View style={wide ? { flex: 1.35, minWidth: 0 } : null}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 18 }}>
@@ -123,6 +123,7 @@ export default function Home() {
 
           <Button icon="add" onPress={() => router.push('/item/new')} style={{ marginTop: 18 }}>Add to collection</Button>
           <Shortcuts />
+          {wide ? <SignalsPanel style={{ marginTop: 24 }} /> : null}
           </View>
           <View style={wide ? { flex: 1, minWidth: 0, marginTop: 18 } : null}>
 
@@ -146,6 +147,7 @@ export default function Home() {
           </Panel> : null}
           </View>
           </View>
+
         </>
       )}
 
