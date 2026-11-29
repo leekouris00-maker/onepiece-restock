@@ -6,6 +6,7 @@ import { haptic } from './haptic';
 import { useData, clean } from './data';
 import { useTheme } from './theme';
 import { CardArt, Change, T } from './ui';
+import { OwnedArt } from './slab';
 
 export function setNameOf(d, card, o) {
   if (card?.mine) return card.setName || 'My cards';
@@ -75,7 +76,7 @@ export function OwnedRow({ o, rank, swipe, actions, selecting, selected, onSelec
           style={({ pressed }) => ({ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 9, opacity: pressed ? 0.6 : 1 })}>
           {selecting ? <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={selected ? c.accent : c.mute} />
             : rank ? <T w="bold" size={13} mute style={{ width: 16, textAlign: 'center' }}>{rank}</T> : null}
-          <CardArt k={o.card} photo={d.ownPhoto(o)} num={card?.num || o.num} width={38} />
+          <OwnedArt o={o} d={d} card={card} k={o.card} photo={d.ownPhoto(o)} num={card?.num || o.num} width={38} />
           <View style={{ flex: 1, gap: 2 }}>
             <T w="semi" size={14.5} numberOfLines={1}>{clean(o.name)}</T>
             <T size={12.5} mute numberOfLines={1}>{sub || setNameOf(d, card, o)}</T>
@@ -109,7 +110,7 @@ export function OwnedTile({ o, width, selecting, selected, onSelect, onLong, act
     <Pressable onPress={() => (selecting ? onSelect(o) : openItem(o))} onLongPress={onLong ? () => { haptic(); onLong(o); } : undefined} delayLongPress={380}
       nativeID={'own-' + o.id} accessibilityRole="button" style={({ pressed }) => ({ width, gap: 3, opacity: pressed ? 0.7 : 1 })}>
       <View style={active ? { borderRadius: Math.max(4, width / 20) + 3, borderWidth: 3, borderColor: c.accent, margin: -3 } : null}>
-        <CardArt k={o.card} photo={d.ownPhoto(o)} num={card?.num || o.num || (o.kind === 'Sealed' ? 'Sealed' : '')} width={width} qty={q} big />
+        <OwnedArt o={o} d={d} card={card} k={o.card} photo={d.ownPhoto(o)} num={card?.num || o.num || (o.kind === 'Sealed' ? 'Sealed' : '')} width={width} qty={q} big />
         {selecting ? <View style={{ position: 'absolute', top: 6, left: 6, borderRadius: 14, backgroundColor: 'rgba(10,13,11,0.7)' }}>
           <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={selected ? c.accent : c.ink} /></View> : null}
       </View>

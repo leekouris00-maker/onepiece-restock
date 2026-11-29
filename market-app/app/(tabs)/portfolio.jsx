@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, clean } from '../../src/data';
 import { F, useTheme } from '../../src/theme';
+import { OwnedArt } from '../../src/slab';
 import { Button, CardArt, ChangePill, Change, Empty, MenuItem, Note, Panel, SearchBar, Select, Sheet, SkelRows, Skel, T } from '../../src/ui';
 import { IconBtn, Screen, Title } from '../../src/screen';
 import { OwnedRow, OwnedTile, PL, plOf } from '../../src/tiles';
@@ -308,7 +309,7 @@ function TableRow({ o, sel, toggle, onMenu, active }) {
         <Ionicons name={sel.has(o.id) ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={sel.has(o.id) ? c.accent : c.mute} /></Pressable> : null}
       <Pressable onPress={() => (sel ? toggle(o) : router.push({ pathname: '/item/[id]', params: { id: o.id } }))} accessibilityRole="link"
         style={({ hovered }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0, borderRadius: 8, padding: 2, backgroundColor: hovered ? c.soft : 'transparent' })}>
-        <CardArt k={o.card} photo={d.ownPhoto(o)} num={card?.num || o.num} width={30} />
+        <OwnedArt o={o} d={d} card={card} k={o.card} photo={d.ownPhoto(o)} num={card?.num || o.num} width={30} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <T w="semi" size={14} numberOfLines={1}>{clean(o.name)}</T>
           <T mute size={12} numberOfLines={1}>{[card?.num || o.num, o.cond !== 'Raw' ? o.cond : null, o.lang !== 'EN' ? o.lang : null].filter(Boolean).join(' · ')}</T>

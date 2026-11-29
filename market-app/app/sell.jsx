@@ -15,7 +15,7 @@ import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 
 const num = v => (v === '' || v == null ? null : Number(String(v).replace(',', '.').replace(/[^0-9.]/g, '')));
-const GRADED = /^(PSA|BGS|CGC|Other graded)/;
+const GRADED = /^(PSA|BGS|CGC|TAG|SGC|Other graded)/;
 
 export default function Sell() {
   const { id, owned: ownedId, card: cardKey } = useLocalSearchParams();

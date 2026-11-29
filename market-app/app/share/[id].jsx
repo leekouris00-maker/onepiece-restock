@@ -8,6 +8,7 @@ import { Button, CardArt, Empty, Panel, Skel, T } from '../../src/ui';
 import { Screen } from '../../src/screen';
 import { useLayout } from '../../src/layout';
 import { versionTag } from '../../src/find';
+import { OwnedArt } from '../../src/slab';
 
 export default function Shared() {
   const { id } = useLocalSearchParams();
@@ -35,7 +36,7 @@ export default function Shared() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, rowGap: 16 }}>
             {items.map(({ r, card, each }, i) => (
               <Pressable key={i} onPress={() => card && router.push({ pathname: '/card/[k]', params: { k: card.k } })} style={{ width: w, gap: 3 }}>
-                <CardArt k={r.card} num={card?.num || r.num} width={w} qty={r.qty} big />
+                <OwnedArt o={r} d={d} card={card} k={r.card} num={card?.num || r.num} width={w} qty={r.qty} big />
                 <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 6 }}>{clean(r.name)}</T>
                 <T mute size={11.5} numberOfLines={1}>{[card?.num || r.num, card ? versionTag(d.cat, card) : null, r.cond !== 'Raw' ? r.cond : null, r.lang !== 'EN' ? r.lang : null].filter(Boolean).join(' · ')}</T>
                 <T w="bold" size={14}>{each == null ? '–' : d.aud(each * r.qty)}</T>

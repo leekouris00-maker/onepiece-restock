@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { clean, newId, today, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { pickPhoto } from '../../src/photo';
-import { Button, CardArt, Chip, Choice, Confidence, Empty, Field, Note, T } from '../../src/ui';
+import { Button, CardArt, Chip, Choice, Confidence, Empty, Field, Note, Sheet, T } from '../../src/ui';
 import { getPref, setPref } from '../../src/prefs';
 import { useOwnedActions } from '../../src/ownact';
 import { SellCalc } from '../../src/money';
@@ -16,6 +16,7 @@ import { useKeys, mac } from '../../src/keys';
 import { usePlan } from '../../src/earn';
 import { useListings } from '../../src/store';
 import { listingPrice } from '../../src/buy';
+import { GRADERS, OwnedArt, gradeText, gradesFor, parseGrade } from '../../src/slab';
 
 const num = v => (v === '' || v == null ? null : Number(String(v).replace(',', '.')));
 
@@ -50,9 +51,13 @@ export default function ItemScreen() {
     });
   }, []);
   const saveRef = useRef(null);
+  const lastGrade = useRef('PSA 10');
+  const [zoom, setZoom] = useState(false);
   useKeys([{ keys: ['mod+s', 'mod+enter'], label: 'Save', typing: true, when: () => !!saveRef.current, run: () => saveRef.current() }]);
   if (id !== 'new' && !existing) return <Empty>{d.busy ? 'Loading…' : 'This item isn’t in your collection any more.'}</Empty>;
   const set = (k, v) => setF(x => ({ ...x, [k]: String(v) }));
+  const g = parseGrade(f.cond);
+  if (g) lastGrade.current = f.cond;
   const draft = { ...(existing || {}), card: card?.k || null, value: num(f.value), lang: f.lang };
   const v = d.ownVal(draft), photo = existing ? d.ownPhoto(existing) : card ? d.photoOf(card.k) : null, artW = Math.min(150, width * 0.32);
   const run = async (fn, ok) => { try { setMsg(''); await fn(); if (ok) setMsg(ok); } catch (e) { setMsg(e.message || String(e)); } };
@@ -74,7 +79,10 @@ export default function ItemScreen() {
       <Stack.Screen options={{ title: existing ? 'Edit item' : 'Add to collection' }} />
       <View style={{ flexDirection: 'row', gap: 18 }}>
         <View style={{ gap: 8, width: artW }}>
-          <CardArt k={card?.k} photo={photo} num={card?.num || existing?.num || (f.kind === 'Sealed' ? 'Sealed' : '')} width={artW} big />
+          <Pressable onPress={() => setZoom(true)} accessibilityRole="imagebutton" accessibilityLabel="See it bigger" style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
+            <OwnedArt o={{ ...(existing || {}), name: f.name, kind: f.kind, lang: f.lang }} cond={f.cond} d={d} card={card} k={card?.k} photo={photo}
+              num={card?.num || existing?.num || (f.kind === 'Sealed' ? 'Sealed' : '')} width={artW} fit={false} big />
+          </Pressable>
           {existing || card ? <Chip onPress={() => pickPhoto(uri => run(() => d.addPhoto(card ? { card: card.k } : { owned: existing.id }, uri), 'Photo saved'))}>{photo ? 'Change photo' : 'Add photo'}</Chip>
             : <T mute size={12.5}>Save first, then add a photo</T>}
         </View>
@@ -88,6 +96,12 @@ export default function ItemScreen() {
           {card ? <Chip onPress={() => router.push({ pathname: '/card/[k]', params: { k: card.k } })} style={{ alignSelf: 'flex-start' }}>Card prices</Chip> : null}
         </View>
       </View>
+      <Sheet open={zoom} onClose={() => setZoom(false)} title={f.cond && parseGrade(f.cond) ? f.cond : f.name} maxWidth={460}>
+        <Pressable onPress={() => setZoom(false)} style={{ alignItems: 'center', paddingVertical: 8 }}>
+          <OwnedArt o={{ ...(existing || {}), name: f.name, kind: f.kind, lang: f.lang }} cond={f.cond} d={d} card={card} k={card?.k} photo={photo}
+            num={card?.num || existing?.num || ''} width={Math.min(320, width - 80)} fit={false} big />
+        </Pressable>
+      </Sheet>
       {msg ? <T size={14} style={{ color: c.down }}>{msg}</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         <Field label="Name" value={f.name} onChangeText={x => set('name', x)} style={{ flexBasis: '100%' }} />
@@ -95,7 +109,12 @@ export default function ItemScreen() {
         <Field label="Group" value={f.group} onChangeText={x => set('group', x)} placeholder="Binder, Sabo deck…" />
         {groups.length ? <Choice label="Your groups" value={f.group} onChange={x => set('group', x)} options={groups} /> : null}
         <Choice label="Kind" value={f.kind} onChange={x => set('kind', x)} options={['Card', 'Promo', 'DON!!', 'Sealed', 'Other']} />
-        <Choice label="Condition" value={f.cond} onChange={x => set('cond', x)} options={['Raw', 'Sealed', 'PSA 10', 'PSA 9', 'Other graded', 'Opened']} />
+        <Choice label="Condition" value={g ? 'Graded' : f.cond} options={['Raw', 'Sealed', 'Graded', 'Opened']}
+          onChange={x => set('cond', x !== 'Graded' ? x : g ? f.cond : lastGrade.current)} />
+        {g ? <>
+          <Choice label="Graded by" value={g.by} options={GRADERS} onChange={by => set('cond', gradeText(by, gradesFor(by).includes(g.g) ? g.g : '10'))} />
+          <Choice label="Grade" value={g.g} options={gradesFor(g.by)} onChange={x => set('cond', gradeText(g.by, x))} />
+        </> : null}
         <Choice label="Language" value={f.lang} onChange={x => set('lang', x)} options={['EN', 'JP', 'CN', 'KR']} />
         <Field label="Paid each (A$)" value={String(f.paid)} onChangeText={x => set('paid', x)} keyboardType="decimal-pad" />
         <Field label="Your value each (A$)" value={String(f.value)} onChangeText={x => set('value', x)} keyboardType="decimal-pad" placeholder={card ? 'blank = automatic' : 'needed for a value'} />
