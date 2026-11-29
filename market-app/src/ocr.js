@@ -4,7 +4,7 @@
 let readerP = null;
 let progress = () => {};
 
-// The site's base address, e.g. https://onemate.au/
+// The site's base address, e.g. https://…github.io/onepiece-restock/
 export function siteBase() {
   if (typeof document === 'undefined') return '/';
   const s = [...document.scripts].map(x => x.src).find(x => x.includes('/_expo/static/js/'));
