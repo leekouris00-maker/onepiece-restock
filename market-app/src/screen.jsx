@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from './theme';
@@ -72,10 +72,12 @@ export function StatusNotes() {
 }
 
 export function Title({ children, right, sub }) {
+  const { width } = useWindowDimensions();
   return (
     <View style={{ marginBottom: 6 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, minHeight: 40 }}>
-        <T head size={28}>{children}</T>{right}
+        {/* small phones (iPhone SE / mini): a little smaller, so the title and its buttons fit on one line */}
+        <T head size={!right ? 28 : width < 370 ? 22 : width < 385 ? 24 : 28} numberOfLines={1} style={{ flexShrink: 1 }}>{children}</T>{right}
       </View>
       {sub ? <T mute size={13} style={{ marginTop: 2 }}>{sub}</T> : null}
     </View>
@@ -94,13 +96,13 @@ export function Heading({ children, right, style, onMore, more = 'See all' }) {
 
 // Plain round icon button for headers. On a computer, hovering shows its name and shortcut.
 export function IconBtn({ icon, onPress, label, on, keys }) {
-  const c = useTheme(), wide = useWide();
+  const c = useTheme(), wide = useWide(), { width } = useWindowDimensions(), sz = width < 385 ? 40 : 44;
   const [tip, setTip] = useState(false);
   return (
     <View style={{ zIndex: tip ? 60 : undefined }}>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}
         onHoverIn={wide ? () => setTip(true) : undefined} onHoverOut={wide ? () => setTip(false) : undefined}
-        style={({ pressed, hovered }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed || on ? c.raise : hovered ? c.raise : c.soft })}>
+        style={({ pressed, hovered }) => ({ width: sz, height: sz, borderRadius: sz / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed || on ? c.raise : hovered ? c.raise : c.soft })}>
         <Ionicons name={icon} size={20} color={on ? c.accent : c.ink} />
       </Pressable>
       {tip && label ? <View pointerEvents="none" style={{ position: 'absolute', top: 50, right: 0, zIndex: 60 }}>

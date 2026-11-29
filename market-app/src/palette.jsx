@@ -114,7 +114,7 @@ function Palette({ open, onClose }) {
     <Dialog open={open} onClose={onClose} label="Search all functions">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, minHeight: 58, borderBottomWidth: 1, borderBottomColor: c.line }}>
         <Ionicons name="flash" size={19} color={c.accent} />
-        <TextInput ref={input} value={q} onChangeText={setQ} placeholder="What do you want to do? Or a card name / number" placeholderTextColor={c.mute}
+        <TextInput ref={input} value={q} onChangeText={setQ} placeholder="Find a card, or something to do" placeholderTextColor={c.mute}
           autoCorrect={false} autoCapitalize="none" returnKeyType="go" keyboardAppearance="dark" accessibilityLabel="Search all functions and cards"
           onSubmitEditing={() => go(items[sel])}
           onKeyPress={e => {

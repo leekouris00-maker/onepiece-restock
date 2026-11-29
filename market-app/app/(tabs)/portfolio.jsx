@@ -129,7 +129,7 @@ export default function Collection() {
 
   return (
     <Screen onRefresh={async () => { d.loadCatalog(true); await d.refresh(); }} refreshing={d.busy} after={bottom}>
-      <Title right={<View style={{ flexDirection: 'row', gap: 8 }}>
+      <Title right={<View style={{ flexDirection: 'row', gap: wide ? 8 : 6 }}>
         {wide ? <IconBtn icon="refresh" label="Reload" keys="r" onPress={() => { d.refresh(); d.loadCatalog(true); }} /> : null}
         <IconBtn icon="book-outline" label="Binders" keys="b" onPress={() => router.push('/binders')} />
         <IconBtn icon={grid ? 'list' : 'grid-outline'} label={grid ? 'List view' : 'Grid view'} keys="v" onPress={() => setGrid(!grid)} />
@@ -281,18 +281,24 @@ function Table({ groups, sel, toggle, onMenu, sold, hi }) {
   ));
 }
 
-function Cell({ value, onSave, w, prefix }) {
+// Prices in the table read like the rest of it ("A$2,378") until you click in; then the exact number to edit
+const PAID_FMT = [new Intl.NumberFormat('en-AU', { maximumFractionDigits: 0 }), new Intl.NumberFormat('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })];
+const paidText = n => (Number(n) >= 1000 ? PAID_FMT[0] : PAID_FMT[1]).format(Number(n));
+
+function Cell({ value, onSave, w, prefix, money, label }) {
   const c = useTheme();
   const [v, setV] = useState(null);
   const [focus, setFocus] = useState(false);
-  const shown = v ?? (value == null ? '' : String(value));
+  const raw = value == null || value === '' ? '' : String(value);
+  const shown = v ?? (money && !focus && raw !== '' && !isNaN(Number(raw)) ? paidText(raw) : raw);
   const commit = () => { if (v != null && v !== String(value ?? '')) onSave(v); setV(null); };
   return (
-    <View style={{ width: w, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2, borderRadius: 8, borderWidth: 1, borderColor: focus ? c.accent : 'transparent', backgroundColor: focus ? c.soft : 'transparent', paddingHorizontal: 6 }}>
-      {prefix && shown !== '' ? <T mute size={13}>{prefix}</T> : null}
-      <TextInput value={shown} onChangeText={setV} onFocus={() => setFocus(true)} onBlur={() => { setFocus(false); commit(); }} onSubmitEditing={commit}
+    <View style={{ width: w, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 1, borderRadius: 8, borderWidth: 1, borderColor: focus ? c.accent : 'transparent', backgroundColor: focus ? c.soft : 'transparent', paddingHorizontal: 6 }}>
+      {prefix && shown !== '' ? <T mute={focus} size={14} style={focus ? null : { opacity: 0.9 }}>{prefix}</T> : null}
+      <TextInput value={shown} onChangeText={setV} onFocus={e => { setFocus(true); const el = e?.target; if (el && el.select) setTimeout(() => el.select && el.select(), 0); }}
+        onBlur={() => { setFocus(false); commit(); }} onSubmitEditing={commit} accessibilityLabel={label}
         placeholder="–" placeholderTextColor={c.mute} keyboardType="decimal-pad" selectTextOnFocus
-        style={{ flex: 1, minWidth: 0, height: 34, textAlign: 'right', color: c.ink, fontFamily: F.semi, fontSize: 14, outlineStyle: 'none' }} />
+        style={{ flex: 1, minWidth: 0, height: 34, textAlign: 'right', color: c.ink, fontFamily: F.text, fontSize: 14, outlineStyle: 'none' }} />
     </View>
   );
 }
@@ -315,8 +321,8 @@ function TableRow({ o, sel, toggle, onMenu, active }) {
           <T mute size={12} numberOfLines={1}>{[card?.num || o.num, o.cond !== 'Raw' ? o.cond : null, o.lang !== 'EN' ? o.lang : null].filter(Boolean).join(' · ')}</T>
         </View>
       </Pressable>
-      <Cell w={64} value={q} onSave={v => { const n = parseInt(v, 10); if (n > 0) save({ qty: n }); else if (n === 0) act.remove(o); }} />
-      <Cell w={96} prefix="A$" value={o.paid} onSave={v => save({ paid: num(v) })} />
+      <Cell w={64} value={q} label="Quantity" onSave={v => { const n = parseInt(v, 10); if (n > 0) save({ qty: n }); else if (n === 0) act.remove(o); }} />
+      <Cell w={96} prefix="A$" money value={o.paid} label="Paid each, A$" onSave={v => save({ paid: num(String(v).replace(/,(?=\d{3}(\D|$))/g, '')) })} />
       <T size={14} style={{ width: 96, textAlign: 'right' }}>{soldIt ? d.aud(Number(o.soldFor) || 0) : d.aud(each)}</T>
       <T size={14} w="bold" style={{ width: 104, textAlign: 'right' }}>{soldIt ? d.aud((Number(o.soldFor) || 0) * q) : d.aud(each == null ? null : each * q)}</T>
       <View style={{ width: 140, alignItems: 'flex-end' }}>{plOf(d, o) ? <PL v={plOf(d, o)} size={13} /> : <T mute size={13}>–</T>}</View>

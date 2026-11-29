@@ -100,7 +100,6 @@ export default function Home() {
           <HomeRewardsCard />
           {d.alerts.length ? <View style={{ marginTop: 14 }}><AlertList max={4} /></View> : null}
           <DealsPanel />
-          {wide ? null : <SignalsPanel />}
           <View style={wide ? { flexDirection: 'row', gap: 28, alignItems: 'flex-start', marginTop: 8 } : null}>
           <View style={wide ? { flex: 1.35, minWidth: 0 } : null}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 18 }}>
@@ -145,6 +144,8 @@ export default function Home() {
             <Heading onMore={() => router.push('/movers')}>Moved this week</Heading>
             {movers.map(o => <OwnedRow key={o.id} o={o} />)}
           </Panel> : null}
+          {/* phone: below your own cards, so the first thing you see is what your collection is worth */}
+          {wide ? null : <SignalsPanel max={4} />}
           </View>
           </View>
 

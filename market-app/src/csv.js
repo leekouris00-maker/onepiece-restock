@@ -148,7 +148,7 @@ export async function exportCollection(d) {
   track('export');
   try {
     if (!d.owned.length) { toast('Nothing in your collection to export yet'); return; }
-    const ok = await saveFile(`one-piece-collection-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(exportRows(d)));
+    const ok = await saveFile(`onemate-collection-${today()}.csv`, toCSV(exportRows(d)));
     if (ok) toast(`Exported ${d.owned.length} entries`);
   } catch (e) { toast(e.message || String(e)); }
 }

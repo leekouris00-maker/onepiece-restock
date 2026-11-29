@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData } from './data';
 import { useTheme } from './theme';
-import { Button, Panel, T } from './ui';
+import { Button, FitT, Panel, T } from './ui';
 import { toast } from './toast';
 import { haptic } from './haptic';
 import { CHECKIN, QUESTS, QUEST_ALL, QUEST_PTS, SET_STEPS, SHOP, berries, rankOf, setProgress, stepsReady, usePoints, weekEnds } from './points';
@@ -50,7 +50,7 @@ export function BountyCard({ pts }) {
           <RankBadge rank={r} />
           <View style={{ flex: 1, gap: 1 }}>
             <T mute size={12} w="semi">YOUR BOUNTY · {r.label.toUpperCase()}</T>
-            <T w="bold" size={24} numberOfLines={1} adjustsFontSizeToFit>{berries(b)}</T>
+            <FitT w="bold" size={24} min={16}>{berries(b)}</FitT>
           </View>
           <View style={{ alignItems: 'center' }}>
             <Ionicons name="document-text-outline" size={20} color={c.accent} />

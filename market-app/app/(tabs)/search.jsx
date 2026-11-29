@@ -101,12 +101,12 @@ export default function Search() {
         </ChipRow> : null}
         <T mute size={13} style={{ paddingHorizontal: px }}>
           {searching
-            ? `${results.length >= 300 ? 'First 300' : results.length} ${results.length === 1 ? 'match' : 'matches'}${kind === 'all' ? '' : ' in ' + label}, best match first${wide ? ' · ↓ ↑ and Enter to open' : ''}`
+            ? (!results.length ? 'No matches' : `${results.length >= 300 ? 'First 300' : results.length} ${results.length === 1 ? 'match' : 'matches'}${kind === 'all' ? '' : ' in ' + label}${results.length > 1 ? ', best match first' : ''}${wide ? ' · ↓ ↑ and Enter to open' : ''}`)
             : d.cat ? `${kind === 'all' ? 'Every set' : label} · ${sets.length} · tap a set to see its cards` : ''}
         </T>
       </View>}
       ListEmptyComponent={!d.cat ? (d.catError ? <Empty>{d.catError}</Empty> : <View style={{ paddingHorizontal: px }}><SkelRows n={8} /></View>)
-        : searching ? <Empty>{kind === 'all' ? `Nothing matches “${q}”.` : `Nothing in ${label} matches “${q}”. Try All sets.`}</Empty>
+        : searching ? <Empty>{kind === 'all' ? `Nothing matches “${q}”. Try a card number like OP05-119, part of a name, or fewer words.` : `Nothing in ${label} matches “${q}”. Try All sets.`}</Empty>
         : <Empty>No sets here yet.</Empty>}
       renderItem={({ item, index }) => {
         const row = searching ? <CardRow card={item} showSet onOpen={remember} active={index === hi} /> : <SetRow set={item} active={index === hi} />;

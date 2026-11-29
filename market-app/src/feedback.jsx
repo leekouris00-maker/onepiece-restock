@@ -1,7 +1,7 @@
 // "Report a problem" from any page (sent to the feedback table with the page and device), and the
 // three-screen intro for first-time users.
-import React, { useState } from 'react';
-import { Linking, Modal, Platform, Pressable, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Linking, Modal, Platform, Pressable, View } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -64,15 +64,27 @@ export function FeedbackButton() {
   const c = useTheme(), ins = useSafeAreaInsets(), wide = useWide(), path = usePathname();
   const [on] = usePref('fbButton', true);
   const [open, setOpen] = useState(false);
+  // On a phone it steps out of the way while you scroll (it sits over the page), and comes back when you stop
+  const fade = useRef(new Animated.Value(1)).current, [away, setAway] = useState(false);
+  useEffect(() => {
+    if (wide || Platform.OS !== 'web' || typeof document === 'undefined') return undefined;
+    let t = null, hidden = false;
+    const show = v => { if (hidden === !v) return; hidden = !v; setAway(!v); Animated.timing(fade, { toValue: v ? 1 : 0, duration: v ? 220 : 120, useNativeDriver: false }).start(); };
+    const onScroll = () => { show(false); clearTimeout(t); t = setTimeout(() => show(true), 900); };
+    document.addEventListener('scroll', onScroll, true);
+    return () => { document.removeEventListener('scroll', onScroll, true); clearTimeout(t); };
+  }, [wide]);
   if (!on || /^\/(scan|share)/.test(path)) return null;
   const tabs = ['/', '/search', '/market', '/portfolio', '/account'].includes(path);
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Report a problem"
-        style={({ pressed }) => ({ position: 'absolute', ...(wide ? { right: 22 } : { left: 12 }), bottom: wide ? 22 : ins.bottom + (tabs ? 74 : 16), width: 40, height: 40, borderRadius: 20,
-          alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.raise : 'rgba(35,42,37,0.92)', borderWidth: 1, borderColor: c.line, zIndex: 900 })}>
-        <Ionicons name="chatbubble-ellipses-outline" size={19} color={c.mute} />
-      </Pressable>
+      <Animated.View pointerEvents={away ? 'none' : 'box-none'} style={{ position: 'absolute', ...(wide ? { right: 22 } : { left: 12 }), bottom: wide ? 22 : ins.bottom + (tabs ? 74 : 16), zIndex: 900, opacity: fade }}>
+        <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Report a problem or idea"
+          style={({ pressed, hovered }) => ({ width: 40, height: 40, borderRadius: 20,
+            alignItems: 'center', justifyContent: 'center', backgroundColor: pressed || hovered ? c.raise : 'rgba(35,42,37,0.92)', borderWidth: 1, borderColor: c.line })}>
+          <Ionicons name="chatbubble-ellipses-outline" size={19} color={c.mute} />
+        </Pressable>
+      </Animated.View>
       <FeedbackSheet open={open} onClose={() => setOpen(false)} />
     </>
   );

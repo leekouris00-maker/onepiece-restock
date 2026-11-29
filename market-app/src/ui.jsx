@@ -29,11 +29,12 @@ export function Chip({ on, onPress, children, style }) {
 
 export function Button({ onPress, children, ghost, danger, style, disabled, icon }) {
   const c = useTheme();
-  const bg = ghost ? c.soft : danger ? c.down : c.accent, fg = ghost ? c.ink : c.onAccent;
+  // disabled: plain grey with grey text, so it reads as "not yet" rather than a faded version of the real button
+  const bg = disabled ? c.soft : ghost ? c.soft : danger ? c.down : c.accent, fg = disabled ? c.mute : ghost ? c.ink : c.onAccent;
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button"
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }}
       style={({ pressed }) => [{ minHeight: 52, paddingHorizontal: 22, borderRadius: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8,
-        backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }, style]}>
+        backgroundColor: bg, opacity: disabled ? 0.75 : pressed ? 0.85 : 1 }, style]}>
       <Text style={{ color: fg, fontFamily: F.bold, fontSize: 15.5 }}>{children}</Text>
       {icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
     </Pressable>
@@ -258,7 +259,20 @@ export function Stat({ label, value, tone }) {
   return (
     <View style={{ flexGrow: 1, flexBasis: 100, borderRadius: 16, padding: 14, backgroundColor: c.panel }}>
       <T size={12.5} mute>{label}</T>
-      <T w="bold" size={19} style={[{ marginTop: 3 }, tone ? { color: tone } : null]}>{value}</T>
+      <FitT w="bold" size={19} style={[{ marginTop: 3 }, tone ? { color: tone } : null]}>{value}</FitT>
+    </View>
+  );
+}
+
+// One line of text that gets smaller to fit its space instead of breaking a figure in two ("A$19,4 / 95").
+// (adjustsFontSizeToFit does nothing in the web version, so the size is worked out from the width.)
+export function FitT({ size = 15, min = 12, children, style, ...p }) {
+  const [w, setW] = useState(0);
+  const len = String(children ?? '').length || 1;
+  const fit = w ? Math.max(min, Math.min(size, Math.floor((w / (len * 0.62)) * 2) / 2)) : size;
+  return (
+    <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ alignSelf: 'stretch' }}>
+      <T {...p} size={fit} numberOfLines={1} style={style}>{children}</T>
     </View>
   );
 }
@@ -338,11 +352,11 @@ export function MenuItem({ icon, label, sub, onPress, danger, right }) {
   const c = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button"
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingHorizontal: 6, borderRadius: 12, backgroundColor: pressed ? c.soft : 'transparent' })}>
+      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingHorizontal: 6, paddingVertical: 8, borderRadius: 12, backgroundColor: pressed || hovered ? c.soft : 'transparent' })}>
       {icon ? <Ionicons name={icon} size={21} color={danger ? c.down : c.ink} /> : null}
       <View style={{ flex: 1 }}>
         <T w="semi" size={15.5} style={danger ? { color: c.down } : null}>{label}</T>
-        {sub ? <T mute size={12.5}>{sub}</T> : null}
+        {sub ? <T mute size={12.5} style={{ marginTop: 1 }}>{sub}</T> : null}
       </View>
       {right}
     </Pressable>

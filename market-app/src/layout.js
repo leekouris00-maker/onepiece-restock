@@ -25,3 +25,10 @@ export function useTiles(max = 1100, min = 128, gap = 18) {
   const cols = Math.max(2, Math.floor((inner + gap) / (min + gap)));
   return { wide, cols, width: Math.floor((inner - gap * (cols - 1)) / cols) };
 }
+
+// A phone or tablet with no mouse (and so, almost always, no keyboard): keyboard-shortcut hints are just noise there
+export function useTouchOnly() {
+  const wide = useWide();
+  if (wide || typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+}

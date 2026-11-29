@@ -15,6 +15,10 @@ import { useToolUseCounter } from '../src/shortcuts';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+// A page opened straight from a link (a shared card, a notification, the reload after an update) still has the
+// tabs underneath it, so its Back button works instead of leaving you stuck on that page.
+export const unstable_settings = { initialRouteName: '(tabs)' };
+
 export default function Root() {
   const [loaded] = useFonts({ Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
   useEffect(() => { if (loaded) SplashScreen.hideAsync().catch(() => {}); }, [loaded]);

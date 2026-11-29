@@ -21,6 +21,9 @@ import { on, emit } from '../../src/bus';
 import { BuyBox, ProNote } from '../../src/buy';
 import { openBuy, usePlan, FREE_ALERTS } from '../../src/earn';
 
+// Let long names wrap after the dots in "Monkey.D.Luffy" (an invisible break point) instead of mid-word
+const breakable = s => s.replace(/\.(?=\S)/g, '.​');
+
 export default function CardScreen() {
   const { k } = useLocalSearchParams();
   const d = useData(), c = useTheme();
@@ -59,6 +62,10 @@ export default function CardScreen() {
   const sl = d.salesOf(card.k), raw = sl.filter(s => (s.grade || 'Raw') === 'Raw').map(s => d.toUsd(s.price, s.cur));
   const mine = d.owned.filter(o => o.card === card.k && o.status !== 'sold'), n = mine.reduce((a, o) => a + (Number(o.qty) || 1), 0);
   const mv = d.move(card), artW = Math.min(170, width * 0.36);
+  // Title size: long names get smaller, and the longest word ("Rocks.D.Xebec") must fit on one line
+  const title = clean(card.n), textW = Math.min(width, 820) - 40 - artW - 18;
+  const longest = Math.max(...title.split(/[\s.]+/).map(w => w.length + 1));
+  const tSize = Math.max(18, Math.min(title.length > 38 ? 21 : 27, Math.floor(textW / (longest * 0.66))));
   const search = encodeURIComponent(`one piece ${card.num} ${clean(card.n).replace(/\[.*?\]/g, '')} ${card.lang === 'JP' ? 'japanese' : ''}`.trim());
   const run = async (f, ok) => { try { setMsg(''); await f(); if (ok) setMsg(ok); } catch (e) { setMsg(e.message || String(e)); } };
   const fx = d.fx;
@@ -81,7 +88,7 @@ export default function CardScreen() {
         </View>
         <View style={{ flex: 1, gap: 6 }}>
           <T mute size={13}>{[card.num, set, card.r, card.lang].filter(Boolean).join(' · ')}</T>
-          <T serif size={clean(card.n).length > 38 ? 21 : 27} style={{ lineHeight: clean(card.n).length > 38 ? 25 : 31 }}>{clean(card.n)}</T>
+          <T serif size={tSize} style={{ lineHeight: Math.round(tSize * 1.16) }} accessibilityRole="header">{breakable(title)}</T>
           <T size={13} w="semi" style={{ color: c.accent }}>{versionTag(d.cat, card)}</T>
           {banInfo(game, card.num) ? <Pressable onPress={() => router.push('/meta')} style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(255,91,91,0.12)' }}>
             <T size={12.5} w="semi" style={{ color: c.down }}>{banText(banInfo(game, card.num))} ›</T>
@@ -112,7 +119,7 @@ export default function CardScreen() {
         {!card.mine && <Stat label="TCGplayer market" value={d.money(card.m)} />}
         {!card.mine && <Stat label="Lowest listing" value={d.money(card.l)} />}
         {!card.mine && <Stat label="7-day change" value={mv == null ? '–' : `${mv > 0 ? '▲' : mv < 0 ? '▼' : ''}${Math.abs(mv).toFixed(1)}%`} tone={mv > 0.05 ? c.up : mv < -0.05 ? c.down : null} />}
-        <Stat label="Your logged sales, raw median" value={raw.length ? d.money(median(raw)) : '–'} />
+        {raw.length || card.mine ? <Stat label="Your logged sales, raw median" value={raw.length ? d.money(median(raw)) : '–'} /> : null}
       </View>
       {!card.mine && d.cat ? <T mute size={12} style={{ marginTop: 8 }}>{`TCGplayer prices updated ${agoDay(d.cat.meta.updated)} (${d.cat.meta.updated}) · US$1 = A$${d.cat.meta.fx}`}</T> : null}
       <BuyBox card={card} search={search} />

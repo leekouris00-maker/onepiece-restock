@@ -12,6 +12,7 @@ import { toast } from '../../src/toast';
 import { usePoints } from '../../src/points';
 import { usePlan } from '../../src/earn';
 import { useListings } from '../../src/store';
+import { VERSION } from '../../src/version';
 
 function Row({ icon, label, hint, onPress, last }) {
   const c = useTheme();
@@ -90,7 +91,7 @@ export default function Account() {
         <Row icon="help-circle-outline" label="Help and privacy" onPress={() => router.push('/about')} last />
       </Panel>
       {d.favLocal && d.session ? <T mute size={12}>Watchlist is kept on this device for now (run supabase/watchlist.sql to save it to your account).</T> : null}
-      <T mute size={11.5} style={{ textAlign: 'center', marginTop: 10 }}>Version 30 Nov</T>
+      <T mute size={11.5} style={{ textAlign: 'center', marginTop: 10 }}>Version {VERSION}</T>
     </View></Screen>
   );
 }

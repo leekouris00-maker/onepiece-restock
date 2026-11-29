@@ -6,7 +6,7 @@ import { useData } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Panel, SearchBar, T, Empty } from '../src/ui';
 import { Screen } from '../src/screen';
-import { useWide } from '../src/layout';
+import { useTouchOnly, useWide } from '../src/layout';
 import { COMMANDS, GROUPS, PAGE_KEYS, allowed } from '../src/keys';
 import { Keys } from '../src/palette';
 
@@ -20,14 +20,24 @@ const GESTURES = [
 ];
 
 export default function Help() {
-  const d = useData(), c = useTheme(), wide = useWide();
+  const d = useData(), c = useTheme(), wide = useWide(), touch = useTouchOnly();
   const [q, setQ] = useState('');
   const s = q.trim().toLowerCase();
   const match = x => !s || `${x.label} ${x.sub} ${x.where || ''} ${x.group}`.toLowerCase().includes(s);
   const list = COMMANDS.filter(x => match(x) && (x.need !== 'owner' || allowed(x, d)));
+  const gestures = (
+    <Panel title="On your phone" style={{ marginTop: touch ? 26 : 14 }}>
+      {GESTURES.map(([icon, a, b]) => (
+        <View key={a} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <Ionicons name={icon} size={19} color={c.accent} />
+          <View style={{ flex: 1 }}><T w="semi" size={14}>{a}</T><T mute size={12.5}>{b}</T></View>
+        </View>
+      ))}
+    </Panel>
+  );
   return (
     <Screen max={980}>
-      <T mute size={14} style={{ marginBottom: 12 }}>Everything the app does, where to find it and its shortcut. Tap one to use it.{wide ? ' Press Ctrl K (⌘K on a Mac) anywhere to search these.' : ''}</T>
+      <T mute size={14} style={{ marginBottom: 12 }}>{touch ? 'Everything the app does and where to find it.' : 'Everything the app does, where to find it and its shortcut.'} Tap one to use it.{wide ? ' Press Ctrl K (⌘K on a Mac) anywhere to search these.' : ''}</T>
       <SearchBar value={q} onChangeText={setQ} placeholder="Find a function: sell, alert, export, grade…" />
       {!list.length ? <Empty>{`No function matches “${q}”.`}</Empty> : null}
       <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 14 } : { gap: 14, marginTop: 14 }}>
@@ -50,7 +60,7 @@ export default function Help() {
                       <T w="semi" size={14.5}>{x.label}</T>
                       <T mute size={12.5}>{x.sub}</T>
                       {x.where || locked ? <T size={12} style={{ color: locked ? c.down : c.mute }}>{locked ? 'Sign in to use this' : `Where: ${x.where}`}</T> : null}
-                      {!wide && x.keys ? <View style={{ marginTop: 4 }}><Keys k={x.keys} small /></View> : null}
+                      {!wide && !touch && x.keys ? <View style={{ marginTop: 4 }}><Keys k={x.keys} small /></View> : null}
                     </View>
                     {wide && x.keys ? <Keys k={x.keys} small /> : can ? <Ionicons name="chevron-forward" size={16} color={c.mute} style={{ marginTop: 8 }} /> : null}
                   </Pressable>
@@ -62,6 +72,7 @@ export default function Help() {
       </View>
 
       {!s ? <>
+        {touch ? gestures : <>
         <T w="bold" size={17} style={{ marginTop: 26, marginBottom: 4 }}>Keyboard shortcuts on each page</T>
         <T mute size={13} style={{ marginBottom: 12 }}>On a computer, or an iPad with a keyboard. Press ? on any page to see its keys. They pause while you’re typing; Esc leaves the box.</T>
         <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 14 } : { gap: 14 }}>
@@ -75,14 +86,8 @@ export default function Help() {
             </Panel>
           ))}
         </View>
-        <Panel title="On your phone" style={{ marginTop: 14 }}>
-          {GESTURES.map(([icon, a, b]) => (
-            <View key={a} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              <Ionicons name={icon} size={19} color={c.accent} />
-              <View style={{ flex: 1 }}><T w="semi" size={14}>{a}</T><T mute size={12.5}>{b}</T></View>
-            </View>
-          ))}
-        </Panel>
+        {gestures}
+        </>}
       </> : null}
     </Screen>
   );

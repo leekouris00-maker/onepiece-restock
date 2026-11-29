@@ -10,6 +10,7 @@ import { useWide } from '../src/layout';
 import { siteBase } from '../src/ocr';
 import { emit } from '../src/bus';
 import { Keys } from '../src/palette';
+import { VERSION } from '../src/version';
 
 export default function About() {
   const d = useData(), c = useTheme(), wide = useWide();
@@ -41,7 +42,7 @@ export default function About() {
         </> : null}
         {delMsg ? <T size={13.5} style={{ color: /deleted/.test(delMsg) ? c.accent : c.down }}>{delMsg}</T> : null}
       </Section>
-      <T mute size={11.5} style={{ textAlign: 'center', marginTop: 10 }}>Version 27 Nov</T>
+      <T mute size={11.5} style={{ textAlign: 'center', marginTop: 10 }}>Version {VERSION}</T>
     </View></Screen>
   );
 }

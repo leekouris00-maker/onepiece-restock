@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { clean, cols, useData, useTrack } from '../src/data';
+import { clean, cols, today, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Button, CardArt, Chip, Empty, Note, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
@@ -21,7 +21,7 @@ export default function Sales() {
   const sold = d.owned.filter(o => o.status === 'sold');
   const yearOf = o => { const day = soldDay(o); return day ? (mode === 'fy' ? fyOf(day) : Number(day.slice(0, 4))) : null; };
   const years = [...new Set(sold.map(yearOf).filter(Boolean))].sort((a, b) => b - a);
-  const now = mode === 'fy' ? fyOf(new Date().toISOString().slice(0, 10)) : new Date().getFullYear();
+  const now = mode === 'fy' ? fyOf(today()) : new Date().getFullYear();
   const [year, setYear] = useState(null);
   const y = year ?? years[0] ?? now;
   const label = v => (mode === 'fy' ? `FY ${v - 1}–${String(v).slice(2)}` : String(v));

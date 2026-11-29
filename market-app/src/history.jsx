@@ -120,7 +120,7 @@ export function SignalLine({ card }) {
 }
 
 // Home: cards you own that are at a high (time to sell?) and watched cards at a low (time to buy?)
-export function SignalsPanel({ style }) {
+export function SignalsPanel({ style, max = 6 }) {
   const d = useData(), c = useTheme(), s = useSignals();
   const rows = useMemo(() => {
     if (!s || !d.cat) return [];
@@ -129,15 +129,15 @@ export function SignalsPanel({ style }) {
       if (o.status === 'sold' || !o.card || !o.card.startsWith('t:') || seen.has(o.card)) continue;
       const card = d.card(o.card); if (!card || card.m == null || card.m * d.fx < 10) continue;
       const sg = signalOf(s.items[o.card.slice(2)], card.m);
-      if (sg && sg.tone === 'up') { out.push({ card, sg, why: 'You own it' }); seen.add(o.card); }
+      if (sg && sg.tone === 'up') { out.push({ card, sg, why: '' }); seen.add(o.card); }   // the row already says "You own N"
     }
     for (const f of d.favs) {
       const card = d.card(f.card); if (!card || card.mine || card.m == null || seen.has(card.k)) continue;
       const sg = signalOf(s.items[card.k.slice(2)], card.m);
       if (sg && sg.tone === 'down') { out.push({ card, sg, why: 'On your watchlist' }); seen.add(card.k); }
     }
-    return out.slice(0, 6);
-  }, [s, d.cat, d.owned, d.favs]);
+    return out.slice(0, max);
+  }, [s, d.cat, d.owned, d.favs, max]);
   if (!rows.length) return null;
   return (
     <View style={[{ borderRadius: 20, padding: 16, gap: 4, backgroundColor: c.panel, marginTop: 14 }, style]}>
@@ -146,7 +146,7 @@ export function SignalsPanel({ style }) {
       {rows.map(({ card, sg, why }) => (
         <View key={card.k} style={{ marginHorizontal: -16 }}>
           <CardRow card={card} />
-          <T size={12} w="semi" style={{ marginTop: -6, marginBottom: 4, paddingLeft: 70, color: sg.tone === 'up' ? c.up : c.down }}>{sg.tone === 'up' ? '▲' : '▼'} {sg.text} · {why}</T>
+          <T size={12} w="semi" style={{ marginTop: -6, marginBottom: 4, paddingLeft: 70, color: sg.tone === 'up' ? c.up : c.down }}>{sg.tone === 'up' ? '▲' : '▼'} {sg.text}{why ? ` · ${why}` : ''}</T>
         </View>
       ))}
     </View>

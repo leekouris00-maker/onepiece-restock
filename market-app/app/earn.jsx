@@ -15,6 +15,9 @@ const str = v => (v == null ? '' : typeof v === 'string' ? v : String(v));
 const nice = e => (/Unknown setting/.test(e?.message || '') ? 'Needs one database step first: run supabase/2026-11-29-earn-rates.sql'
   : /owner_set_setting|schema cache|function public\./i.test(e?.message || '') ? 'Needs one database step first: run supabase/2026-11-29-earn.sql' : e?.message || String(e));
 
+// a Field stacked in a column (not side by side in a row) should only be as tall as its box
+const COL = { flexBasis: 'auto', flexGrow: 0 };
+
 export default function Earn() {
   const d = useData(), c = useTheme(), s = useSettings(), plan = usePlan(d.session);
   const [f, setF] = useState({});
@@ -68,9 +71,9 @@ export default function Earn() {
 
       <Panel title="1 · Buy links" style={{ marginTop: 16 }}>
         <T mute size={13}>Every card page gets “Buy this card” with TCGplayer and eBay. Fill these in and those links (and eBay sold searches, last-sold listings and deal alerts) earn you a commission.</T>
-        <Field label="eBay Partner Network campaign ID (10 digits)" value={f.ebay_campid || ''} onChangeText={x => set('ebay_campid', x)} keyboardType="number-pad" placeholder="5339xxxxxx" />
+        <Field style={COL} label="eBay Partner Network campaign ID (10 digits)" value={f.ebay_campid || ''} onChangeText={x => set('ebay_campid', x)} keyboardType="number-pad" placeholder="5339xxxxxx" />
         <T mute size={12}>Sign up free at partnernetwork.ebay.com → Campaigns → copy the Campaign ID. Also add it as the EBAY_CAMPAIGN_ID secret on GitHub so deal-alert links earn too.</T>
-        <Field label="TCGplayer affiliate link, with {url} where the page goes" value={f.tcg_link || ''} onChangeText={x => set('tcg_link', x)} autoCapitalize="none"
+        <Field style={COL} label="TCGplayer affiliate link, with {url} where the page goes" value={f.tcg_link || ''} onChangeText={x => set('tcg_link', x)} autoCapitalize="none"
           placeholder="https://tcgplayer.pxf.io/c/1234567/1830156/21018?u={url}" />
         <T mute size={12}>Apply at TCGplayer’s affiliate programme (run through Impact). In Impact make a tracking link, then replace the address part after u= with {'{url}'}.</T>
         <Button onPress={() => save(['ebay_campid', 'tcg_link'], 'Buy links saved')}>Save buy links</Button>
@@ -78,7 +81,7 @@ export default function Earn() {
 
       <Panel title="2 · Your store" style={{ marginTop: 14 }}>
         <T mute size={13}>List cards from any collection item (“Sell this in your store”) or from the Store manager. Live listings show on Home, on matching card pages, and in Our store.</T>
-        <Field label="Store tagline" value={f.store_note || ''} onChangeText={x => set('store_note', x)} multiline
+        <Field style={COL} label="Store tagline" value={f.store_note || ''} onChangeText={x => set('store_note', x)} multiline
           placeholder="Cards and sealed from our own collection, shipped tracked from Melbourne. Pickup in the east." />
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <Button onPress={() => save(['store_note'], 'Saved')} style={{ flexGrow: 1 }}>Save</Button>
@@ -88,9 +91,9 @@ export default function Earn() {
 
       <Panel title="3 · Pro membership" style={{ marginTop: 14 }}>
         <T mute size={13}>{s.pro_live ? 'Pro is ON. Free accounts see shop and watcher restocks 10 minutes late, get no eBay deal alerts and up to 5 price alerts.' : 'Pro is OFF: everyone has every feature, nobody sees a price. Fill in the payment link, then switch it on.'}</T>
-        <Field label="Price as shown" value={f.pro_price || ''} onChangeText={x => set('pro_price', x)} placeholder="A$4.99 a month" />
-        <Field label="Stripe payment link (monthly subscription)" value={f.pro_link || ''} onChangeText={x => set('pro_link', x)} autoCapitalize="none" placeholder="https://buy.stripe.com/…" />
-        <Field label="Stripe customer portal link (manage or cancel)" value={f.pro_portal || ''} onChangeText={x => set('pro_portal', x)} autoCapitalize="none" placeholder="https://billing.stripe.com/p/login/…" />
+        <Field style={COL} label="Price as shown" value={f.pro_price || ''} onChangeText={x => set('pro_price', x)} placeholder="A$4.99 a month" />
+        <Field style={COL} label="Stripe payment link (monthly subscription)" value={f.pro_link || ''} onChangeText={x => set('pro_link', x)} autoCapitalize="none" placeholder="https://buy.stripe.com/…" />
+        <Field style={COL} label="Stripe customer portal link (manage or cancel)" value={f.pro_portal || ''} onChangeText={x => set('pro_portal', x)} autoCapitalize="none" placeholder="https://billing.stripe.com/p/login/…" />
         <Button onPress={() => save(['pro_price', 'pro_link', 'pro_portal'], 'Pro details saved')}>Save Pro details</Button>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <T w="semi" style={{ flex: 1 }}>Pro is {s.pro_live ? 'on' : 'off'}</T>

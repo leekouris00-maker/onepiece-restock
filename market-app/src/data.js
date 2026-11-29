@@ -33,7 +33,8 @@ export function track(what) {
 export function useTrack(what) { useEffect(() => { track(what); }, []); }
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-export const today = () => new Date().toISOString().slice(0, 10);
+// Today's date where you are (not UTC: before 11am in Melbourne, UTC is still yesterday)
+export const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 export const clean = n => String(n || '').replace(/\s*\((?:\d{3})\)/, '');
 export const tcgImage = (k, size = 200) => (k && k.startsWith('t:') ? `https://tcgplayer-cdn.tcgplayer.com/product/${k.slice(2)}_${size}w.jpg` : null);
 // Number formatters made once: building one per price (toLocaleString with options) was a big share of drawing time
