@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { ToastHost } from './toast';
 import { Animated, Modal, PanResponder, Pressable, ScrollView, Text, TextInput, View, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -325,6 +326,7 @@ export function Sheet({ open, onClose, title, children, maxWidth = 560, header, 
           </ScrollView>
           {footer ? <View style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: 26, borderTopWidth: 1, borderTopColor: c.soft }}>{footer}</View> : null}
         </Animated.View>
+        {open ? <ToastHost inSheet /> : null}
       </View>
     </Modal>
   );

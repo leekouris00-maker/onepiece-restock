@@ -11,6 +11,7 @@ import { watchForUpdates } from '../src/update';
 import { ToastHost } from '../src/toast';
 import { FeedbackButton, Tour, useTourStart } from '../src/feedback';
 import { KeyHost } from '../src/palette';
+import { useToolUseCounter } from '../src/shortcuts';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -35,6 +36,7 @@ function registerOffline() {
 function Nav() {
   const c = useTheme();
   useTourStart();
+  useToolUseCounter();
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style="light" />

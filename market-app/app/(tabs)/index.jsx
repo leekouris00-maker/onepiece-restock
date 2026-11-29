@@ -14,6 +14,7 @@ import { CardTile, OwnedRow } from '../../src/tiles';
 import { CardRow } from '../../src/rows';
 import { emit } from '../../src/bus';
 import { HomeRewardsCard } from '../../src/bounty';
+import { Shortcuts } from '../../src/shortcuts';
 
 const CardRowLite = ({ card }) => <View style={{ marginHorizontal: -16 }}><CardRow card={card} /></View>;
 
@@ -121,6 +122,7 @@ export default function Home() {
           </View>
 
           <Button icon="add" onPress={() => router.push('/item/new')} style={{ marginTop: 18 }}>Add to collection</Button>
+          <Shortcuts />
           </View>
           <View style={wide ? { flex: 1, minWidth: 0, marginTop: 18 } : null}>
 
