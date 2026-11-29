@@ -46,7 +46,7 @@ export function Field({ label, style, ...p }) {
   return (
     <View style={[{ gap: 6, flexGrow: 1, flexBasis: 140 }, style]}>
       <T size={12.5} mute>{label}</T>
-      <TextInput placeholderTextColor={c.mute} keyboardAppearance="dark" accessibilityLabel={label} {...p} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+      <TextInput placeholderTextColor={c.mute} keyboardAppearance="dark" accessibilityLabel={label} {...p} onFocus={e => { setFocus(true); p.onFocus?.(e); }} onBlur={e => { setFocus(false); p.onBlur?.(e); }}
         style={{ minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: focus ? c.accent : 'transparent',
           backgroundColor: c.soft, color: c.ink, fontFamily: F.medium, fontSize: 16, outlineStyle: 'none' }} />
     </View>

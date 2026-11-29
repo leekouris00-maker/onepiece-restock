@@ -81,6 +81,7 @@ export default function Account() {
       <Panel style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
         <Row icon="construct-outline" label="Tools" hint="Trade, deck, sets, sales" onPress={() => router.push('/tools')} />
         <Row icon="gift-outline" label="Rewards" hint={ptsHint} onPress={() => router.push('/rewards')} />
+        {d.session ? <Row icon="qr-code-outline" label="My trade QR" hint="Let people scan your trade list" onPress={() => router.push('/tradeqr')} /> : null}
         {live.length || plan.owner ? <Row icon="storefront-outline" label="Our store" hint={live.length ? `${live.length} for sale` : 'Nothing listed yet'} onPress={() => router.push('/store')} /> : null}
         {plan.live || plan.owner ? <Row icon="flash-outline" label="Pro" hint={plan.member ? 'You have Pro' : plan.live ? plan.price || 'See what’s in it' : 'Off for now'} onPress={() => router.push('/pro')} /> : null}
         {plan.owner ? <Row icon="cash-outline" label="Earn settings" hint="Owner" onPress={() => router.push('/earn')} /> : null}
@@ -89,7 +90,7 @@ export default function Account() {
         <Row icon="help-circle-outline" label="Help and privacy" onPress={() => router.push('/about')} last />
       </Panel>
       {d.favLocal && d.session ? <T mute size={12}>Watchlist is kept on this device for now (run supabase/watchlist.sql to save it to your account).</T> : null}
-      <T mute size={11.5} style={{ textAlign: 'center', marginTop: 10 }}>Version 29 Nov</T>
+      <T mute size={11.5} style={{ textAlign: 'center', marginTop: 10 }}>Version 30 Nov</T>
     </View></Screen>
   );
 }

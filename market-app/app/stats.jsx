@@ -10,7 +10,7 @@ import { Button, Panel, T } from '../src/ui';
 import { toast } from '../src/toast';
 import { POINT_AUD } from '../src/points';
 
-const FEATURE = { open: 'Opened the app', checkin: 'Daily check-in', search: 'Searched', card_add: 'Added to collection', scan_add: 'Scanned and added', alert_set: 'Set a price alert',
+const FEATURE = { open: 'Opened the app', checkin: 'Daily check-in', search: 'Searched', card_add: 'Added to collection', scan_add: 'Scanned and added', trade_qr: 'Opened trade QR', trade_list: 'Viewed a trade list', alert_set: 'Set a price alert',
   import: 'Imported a CSV', export: 'Exported a CSV', trade: 'Trade calculator', deck: 'Deck price', sets: 'Set progress', sales: 'Sales report', watchlist: 'Watchlist',
   rewards: 'Rewards page', shop: 'Points shop', share: 'Shared a group', meta: 'Ban & Meta Radar', promos: 'Promos & prize events', binders: 'Binders' };
 const pct = ([r, e]) => (e ? `${Math.round((r / e) * 100)}%` : '–');

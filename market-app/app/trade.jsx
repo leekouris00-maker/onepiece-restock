@@ -89,6 +89,15 @@ export default function Trade() {
 
   return (
     <Screen max={900}>
+      <Pressable onPress={() => router.push(d.session ? '/tradeqr' : { pathname: '/account', params: { back: '1' } })} accessibilityRole="button" accessibilityLabel="My trade QR"
+        style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 12, borderRadius: 14, backgroundColor: pressed || hovered ? c.raise : c.soft })}>
+        <Ionicons name="qr-code-outline" size={22} color={c.accent} />
+        <View style={{ flex: 1 }}>
+          <T w="semi" size={14.5}>My trade QR</T>
+          <T mute size={12.5}>They scan it, see your trade list and pick what they want</T>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={c.mute} />
+      </Pressable>
       <Panel style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <View><T mute size={12.5}>You give</T><T w="bold" size={20}>{d.aud(give)}</T></View>

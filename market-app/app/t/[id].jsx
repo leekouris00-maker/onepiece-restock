@@ -1,0 +1,139 @@
+// Someone's trade list (opened from their QR code): the cards they're happy to trade, at today's prices.
+// No sign-in needed. Tap the cards you want, then send them to the trade calculator as "You get".
+// The owner sees the same page with an eye on each card to keep it off the list.
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { clean, newId, supabase, useData, useTrack } from '../../src/data';
+import { useTheme } from '../../src/theme';
+import { Button, CardArt, Chip, Empty, Panel, SearchBar, Skel, T } from '../../src/ui';
+import { Screen } from '../../src/screen';
+import { useLayout } from '../../src/layout';
+import { versionTag } from '../../src/find';
+import { usePref } from '../../src/prefs';
+import { useTradeList } from '../../src/tradelist';
+import { toast } from '../../src/toast';
+import { haptic } from '../../src/haptic';
+
+const SORTS = [['price', 'Price'], ['num', 'Number'], ['name', 'Name']];
+
+export default function TradeList() {
+  useTrack('trade_list');
+  const { id } = useLocalSearchParams();
+  const d = useData(), c = useTheme();
+  const [list, setList] = useState(null), [err, setErr] = useState('');
+  const [q, setQ] = useState(''), [sort, setSort] = useState('price');
+  const [picked, setPicked] = useState(() => new Set());
+  const [, setTrade] = usePref('trade', { give: [], get: [], pct: 100 });
+  const mine = !!list?.mine;
+  const tl = useTradeList();
+  const load = () => {
+    if (!supabase) { setErr('Trade lists aren’t set up in this build.'); return; }
+    supabase.rpc('get_trade_list', { lid: String(id) }).then(r => {
+      if (r.error) setErr(/get_trade_list|schema cache|does not exist/i.test(r.error.message || '') ? 'Trade lists aren’t switched on yet.' : 'This link isn’t working right now.');
+      else if (!r.data) setErr('This trade list is switched off, or the link has changed.');
+      else setList(r.data);
+    }, () => setErr('Couldn’t load this trade list. Check your connection and try again.'));
+  };
+  useEffect(load, [id, d.session?.user?.id]);
+
+  const { inner } = useLayout(900), gap = 12, cols = Math.max(3, Math.min(6, Math.floor((inner + gap) / (130 + gap)))), w = Math.floor((inner - gap * (cols - 1)) / cols);
+  const all = useMemo(() => (list?.items || []).map(r => {
+    const card = d.card(r.card), p = d.refPrice(card).usd;
+    return { r, card, each: p == null ? null : p * d.fx, num: card?.num || r.num || '' };
+  }), [list, d.cat, d.comps]);
+  const items = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    const xs = s ? all.filter(x => (clean(x.r.name) + ' ' + x.num + ' ' + (x.card ? versionTag(d.cat, x.card) : '')).toLowerCase().includes(s)) : all;
+    const by = sort === 'num' ? (a, b) => a.num.localeCompare(b.num) : sort === 'name' ? (a, b) => clean(a.r.name).localeCompare(clean(b.r.name)) : (a, b) => (b.each || 0) - (a.each || 0);
+    return [...xs].sort(by);
+  }, [all, q, sort]);
+  const total = all.reduce((n, x) => n + (x.each || 0) * x.r.qty, 0), count = all.reduce((n, x) => n + x.r.qty, 0);
+  const pickedItems = all.filter(x => picked.has(x.r.id)), pickedValue = pickedItems.reduce((n, x) => n + (x.each || 0), 0);
+
+  const toggle = x => { haptic(); setPicked(s => { const n = new Set(s); if (n.has(x.r.id)) n.delete(x.r.id); else n.add(x.r.id); return n; }); };
+  const toTrade = () => {
+    setTrade(t => {
+      const base = t || { give: [], get: [], pct: 100 };
+      const get = [...base.get];
+      for (const x of pickedItems) {
+        const k = x.card ? x.card.k : null, i = k ? get.findIndex(l => !l.owned && l.k === k) : -1;
+        if (i >= 0) get[i] = { ...get[i], qty: get[i].qty + 1 };
+        else get.push({ id: newId(), k, name: clean(x.r.name), qty: 1 });
+      }
+      return { ...base, get };
+    });
+    haptic('success');
+    toast(`${pickedItems.length} ${pickedItems.length === 1 ? 'card' : 'cards'} added to “You get”`);
+    router.push('/trade');
+  };
+  const hide = async x => {
+    if (!tl.row) return;
+    try {
+      await tl.save({ hidden: [...new Set([...tl.row.hidden, x.r.id])] });
+      setList(l => ({ ...l, items: l.items.filter(r => r.id !== x.r.id) }));
+      toast(`${clean(x.r.name)} hidden from your list`, { action: { label: 'Undo', onPress: () => tl.save({ hidden: tl.row.hidden.filter(h => h !== x.r.id) }).then(load) } });
+    } catch (e) { toast(e.message); }
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Screen max={900}>
+        <Stack.Screen options={{ title: '' }} />
+        {err ? <View style={{ gap: 14 }}><Empty>{err}</Empty><Button ghost icon="compass-outline" onPress={() => router.replace('/')}>Open OneMate</Button></View>
+          : !list ? <View style={{ gap: 12 }}><Skel w={200} h={30} /><Skel w={140} h={14} /></View> : <>
+          <T mute size={13}>{mine ? 'Your trade list, as others see it' : 'Trade list on OneMate'}</T>
+          <T head size={28}>{list.name}</T>
+          <T mute size={14} style={{ marginTop: 2 }}>{count} {count === 1 ? 'card' : 'cards'} · about <T w="bold" size={14}>{d.cat ? d.aud(total) : '…'}</T> at today’s prices</T>
+          {mine && !list.live ? <T size={13} style={{ color: c.down, marginTop: 6 }}>Your list is off: only you can see this. Switch it on in My trade QR.</T> : null}
+          {!all.length ? <Panel style={{ marginTop: 16 }}><T mute>{mine ? 'Nothing on your list yet. Switch on a group or binder in My trade QR.' : 'Nothing up for trade right now.'}</T></Panel> : <>
+            <T mute size={12.5} style={{ marginTop: 10 }}>{mine ? 'Tap the eye to keep a card off your list.' : 'Tap the cards you want, then open them in your trade calculator. Hold a card for its prices.'}</T>
+            {all.length > 12 ? <View style={{ marginTop: 10 }}><SearchBar value={q} onChangeText={setQ} placeholder="Search their cards" /></View> : null}
+            <View style={{ flexDirection: 'row', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
+              {SORTS.map(([k, label]) => <Chip key={k} on={sort === k} onPress={() => setSort(k)} style={{ minHeight: 34 }}>{label}</Chip>)}
+            </View>
+            <Panel style={{ marginTop: 12 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, rowGap: 16 }}>
+                {items.map(x => {
+                  const on = picked.has(x.r.id);
+                  return (
+                    <Pressable key={x.r.id} onPress={() => (mine ? x.card && router.push({ pathname: '/card/[k]', params: { k: x.card.k } }) : toggle(x))}
+                      onLongPress={() => x.card && router.push({ pathname: '/card/[k]', params: { k: x.card.k } })}
+                      accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${clean(x.r.name)}${on ? ', picked' : ''}`} style={{ width: w, gap: 3 }}>
+                      <View style={{ borderRadius: Math.max(6, w / 18), borderWidth: 2, borderColor: on ? c.accent : 'transparent', padding: 1 }}>
+                        <CardArt k={x.r.card} num={x.num} width={w - 6} qty={x.r.qty} big />
+                        {on ? <View style={{ position: 'absolute', top: 6, left: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+                          <Ionicons name="checkmark" size={16} color={c.onAccent} /></View> : null}
+                        {mine ? <Pressable onPress={() => hide(x)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Hide ${clean(x.r.name)} from your list`}
+                          style={{ position: 'absolute', bottom: 6, right: 6, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(10,13,11,0.85)', alignItems: 'center', justifyContent: 'center' }}>
+                          <Ionicons name="eye-off-outline" size={16} color={c.ink} /></Pressable> : null}
+                      </View>
+                      <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 4 }}>{clean(x.r.name)}</T>
+                      <T mute size={11.5} numberOfLines={1}>{[x.num, x.card ? versionTag(d.cat, x.card) : null, x.r.cond && x.r.cond !== 'Raw' ? x.r.cond : null, x.r.lang && x.r.lang !== 'EN' ? x.r.lang : null].filter(Boolean).join(' · ')}</T>
+                      <T w="bold" size={14}>{x.each == null ? 'No price' : d.aud(x.each)}{x.r.qty > 1 ? <T mute size={12}>{` each`}</T> : null}</T>
+                    </Pressable>
+                  );
+                })}
+                {!items.length ? <T mute>No cards match “{q}”.</T> : null}
+              </View>
+            </Panel>
+          </>}
+          {!mine ? <Pressable onPress={() => router.push('/tradeqr')} style={{ marginTop: 18, alignItems: 'center' }} accessibilityRole="link">
+            <T mute size={13}>Make your own trade QR with <T w="semi" size={13} style={{ color: c.accent }}>OneMate</T></T>
+          </Pressable> : null}
+          <View style={{ height: pickedItems.length ? 90 : 20 }} />
+        </>}
+      </Screen>
+      {pickedItems.length && !mine ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 12, paddingBottom: 20, backgroundColor: c.panel, borderTopWidth: 1, borderColor: c.line }}>
+        <View style={{ width: '100%', maxWidth: 900, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <T w="bold" size={15}>{`${pickedItems.length} picked · ${d.aud(pickedValue)}`}</T>
+            <Pressable onPress={() => setPicked(new Set())} hitSlop={6}><T mute size={12.5}>Clear</T></Pressable>
+          </View>
+          <Button icon="swap-horizontal" onPress={toTrade}>Open in trade calculator</Button>
+        </View>
+      </View> : null}
+    </View>
+  );
+}
