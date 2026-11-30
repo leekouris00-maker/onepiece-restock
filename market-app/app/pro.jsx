@@ -2,7 +2,7 @@
 // stripe_sync.py on GitHub matches the payment to your account (it can take up to 30 minutes).
 import React, { useCallback } from 'react';
 import { Linking, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { track, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
@@ -10,23 +10,42 @@ import { Button, Note, Panel, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
 import { PRO_PERKS, earnRates, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
 import { ProTag } from '../src/buy';
+import { scanFree } from '../src/scans';
+
+// why someone was sent here (a locked feature)
+const WHY = {
+  scans: 'Unlimited scanning is part of Pro',
+  stack: 'Stack, scanning a pile of cards in a row, is part of Pro',
+  history: 'The full price history is part of Pro',
+  export: 'Exporting your collection is part of Pro',
+  filters: 'Advanced filters are part of Pro',
+};
+// "A$59.99 a year" vs "A$7.99 a month" -> 37 (% saved), else null
+const dollars = t => { const m = String(t || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)/); return m ? Number(m[1]) : null; };
+const saving = (month, year) => { const a = dollars(month), b = dollars(year); return a && b && b < a * 12 ? Math.round((1 - b / (a * 12)) * 100) : null; };
 
 const day = t => new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export default function Pro() {
-  const d = useData(), c = useTheme(), plan = usePlan(d.session), rates = earnRates(useSettings());
-  const perks = PRO_PERKS.map(p => (p[0] === 'sparkles-outline' ? [p[0], `${timesMore(rates)} the points`, `You earn ${rates.pro}% on check-ins, streaks, milestones and weekly bounties. Free accounts earn ${rates.free}%.`] : p));
+  const d = useData(), c = useTheme(), plan = usePlan(d.session), s = useSettings(), rates = earnRates(s);
+  const { why } = useLocalSearchParams();
+  const perks = PRO_PERKS.map(p => (p[0] === 'sparkles-outline' ? [p[0], `${timesMore(rates)} the points`, `You earn ${rates.pro}% on check-ins, streaks, milestones and weekly bounties. Free accounts earn ${rates.free}%.`]
+    : p[0] === 'scan-outline' ? [p[0], p[1], `Free accounts get ${scanFree(s)} scans a month. Typing a card number is always free.`] : p));
+  const year = s.pro_link_year ? { link: s.pro_link_year, price: s.pro_price_year || null } : null;
+  const off = year ? saving(plan.price, year.price) : null;
   useTrack('pro');
   useFocusEffect(useCallback(() => { plan.reload(); }, [d.session?.user?.id]));
-  const start = () => {
+  const start = (link = plan.link) => {
     if (!d.session) { router.push({ pathname: '/account', params: { back: '1' } }); return; }
     track('pro_start');
-    Linking.openURL(proCheckout(plan.link, d.session));
+    Linking.openURL(proCheckout(link, d.session));
   };
   return (
     <Screen max={720}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Title>OneMate</Title><ProTag /></View>
-      <T mute size={14.5} style={{ marginBottom: 14 }}>For collectors and sellers who want to be first to restocks and deals, and to earn rewards much faster. Everything else in the app stays free.</T>
+      <T mute size={14.5} style={{ marginBottom: 14 }}>For collectors and sellers: scan without limits, see every price, and be first to restocks and deals. Prices, your collection, binders and trading stay free.</T>
+      {why && WHY[why] && plan.live && !plan.member ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.accentDim, marginBottom: 4 }}>
+        <Ionicons name="lock-open-outline" size={18} color={c.accent} /><T w="semi" size={14} style={{ flex: 1 }}>{WHY[why]}</T></View> : null}
       {!plan.live ? <Note tone="info" title={plan.owner ? 'Pro is switched off' : 'Pro is coming soon'} action={plan.owner ? 'Set it up' : null} onAction={() => router.push('/earn')}>
         {plan.owner ? 'Everyone has every feature until you switch Pro on in Earn settings.' : 'For now everyone gets every feature free.'}</Note> : null}
       <Panel style={{ marginTop: 12, gap: 16 }}>
@@ -45,7 +64,10 @@ export default function Pro() {
             {plan.portal && plan.source === 'stripe' ? <Button ghost onPress={() => Linking.openURL(plan.portal)}>Manage or cancel</Button> : null}
           </Panel>
           : <>
-            <Button onPress={start}>{d.session ? `Start Pro${plan.price ? ' · ' + plan.price : ''}` : 'Sign in to start Pro'}</Button>
+            {year && d.session ? <>
+              <Button onPress={() => start(year.link)}>{`Yearly${year.price ? ' · ' + year.price : ''}${off ? ` · save ${off}%` : ''}`}</Button>
+              <Button ghost onPress={() => start()}>{`Monthly${plan.price ? ' · ' + plan.price : ''}`}</Button>
+            </> : <Button onPress={() => start()}>{d.session ? `Start Pro${plan.price ? ' · ' + plan.price : ''}` : 'Sign in to start Pro'}</Button>}
             <T mute size={12.5} style={{ textAlign: 'center' }}>Paid securely with Stripe. Cancel any time. After paying, Pro switches on within about 30 minutes.</T>
             {d.session ? <Button ghost onPress={() => plan.reload()}>I’ve paid: check again</Button> : null}
           </>}

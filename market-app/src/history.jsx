@@ -8,6 +8,9 @@ import { useTheme } from './theme';
 import { Chip, T } from './ui';
 import { ChipRow } from './screen';
 import { CardRow } from './rows';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { usePlan } from './earn';
+import { goPro, lockedFor } from './buy';
 
 // day numbers are Python date.toordinal(): 1970-01-01 = 719163
 export const ordOf = t => Math.floor(t / 864e5) + 719163;
@@ -45,9 +48,11 @@ const fmt = usd => 'US$' + (usd >= 100 ? Math.round(usd).toLocaleString() : usd.
 
 const RANGES = [[30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [99999, 'All']];
 
+export const FREE_DAYS = 90;   // with Pro on, free accounts see up to 3 months (Pro: everything)
+
 // Card page chart with ranges. Falls back to the 35 days in the catalog until the long history loads.
 export function PriceHistory({ card, width }) {
-  const d = useData(), c = useTheme();
+  const d = useData(), c = useTheme(), locked = lockedFor(usePlan(d.session));
   const [long, setLong] = useState(null);
   const [days, setDays] = useState(90);
   useEffect(() => { let a = true; if (!card.mine) loadGroup(card.g).then(m => a && setLong(m[card.k.slice(2)] || [])); return () => { a = false; }; }, [card.k]);
@@ -73,7 +78,9 @@ export function PriceHistory({ card, width }) {
   const avail = RANGES.filter(([n]) => n <= 30 || today - first >= n * 0.6 || n === 99999);
   return (
     <View style={{ marginTop: 14, gap: 8 }}>
-      <ChipRow>{avail.map(([n, l]) => <Chip key={n} on={days === n} onPress={() => setDays(n)} style={{ minHeight: 32 }}>{l}</Chip>)}</ChipRow>
+      <ChipRow>{avail.map(([n, l]) => (locked && n > FREE_DAYS
+        ? <Chip key={n} on={false} onPress={() => goPro('history')} style={{ minHeight: 32 }}>{l} <Ionicons name="lock-closed" size={11} color={c.accent} /></Chip>
+        : <Chip key={n} on={days === n} onPress={() => setDays(n)} style={{ minHeight: 32 }}>{l}</Chip>))}</ChipRow>
       <Line pts={shown} from={from} to={today} width={width} fmt={v => sym + Math.round(toA(v)).toLocaleString()} />
       <T mute size={12.5}>TCGplayer market price{long && long.length ? `, since ${short(first)}` : ', last 35 days (longer history loading…)'}</T>
     </View>

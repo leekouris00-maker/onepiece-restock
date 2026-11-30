@@ -89,6 +89,11 @@ export function ListingTile({ x, width = 150 }) {
 }
 
 // "Pro" label and a one-line prompt that opens the Pro page
+// open the Pro page, saying which locked feature sent them there (see WHY in app/pro.jsx)
+export const goPro = why => router.push({ pathname: '/pro', params: why ? { why } : {} });
+// true = a free account while Pro is switched on (locked features show a lock and lead to the Pro page)
+export const lockedFor = plan => !!(plan && plan.live && !plan.member);
+
 export function ProTag() {
   const c = useTheme();
   return <View style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: 6, backgroundColor: c.accent }}><T w="bold" size={11} style={{ color: c.onAccent }}>PRO</T></View>;

@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, clean } from '../../src/data';
 import { F, useTheme } from '../../src/theme';
 import { OwnedArt } from '../../src/slab';
-import { Button, CardArt, ChangePill, Change, Empty, MenuItem, Note, Panel, SearchBar, Select, Sheet, SkelRows, Skel, T } from '../../src/ui';
+import { Button, CardArt, ChangePill, Change, Choice, Empty, Field, MenuItem, Note, Panel, SearchBar, Select, Sheet, SkelRows, Skel, T } from '../../src/ui';
 import { IconBtn, Screen, Title } from '../../src/screen';
 import { OwnedRow, OwnedTile, PL, plOf } from '../../src/tiles';
 import { useLayout } from '../../src/layout';
@@ -16,9 +16,17 @@ import { setToastLift, toast } from '../../src/toast';
 import { ShareSheet } from '../../src/share';
 import { useKeys, web } from '../../src/keys';
 import { on } from '../../src/bus';
+import { usePlan } from '../../src/earn';
+import { goPro, lockedFor } from '../../src/buy';
 
 const SORTS = [['value', 'Highest value'], ['profit', 'Profit / loss'], ['move', 'Biggest change'], ['name', 'Name'], ['new', 'Newest']];
 const SHOW = [['owned', 'Owned'], ['sold', 'Sold']];
+// Advanced filters (Pro once Pro is on, 30 Nov 2026)
+const NO_FILT = { lang: 'any', cond: 'any', move: 'any', pl: 'any', min: '', max: '' };
+const GRADED = /^(PSA|BGS|CGC|TAG|SGC|Other graded)\b/i;
+const condOf = o => (o.cond === 'Sealed' || o.kind === 'Sealed' ? 'sealed' : GRADED.test(o.cond || '') ? 'graded' : 'raw');
+const num = v => { const n = parseFloat(String(v || '').replace(/[^0-9.]/g, '')); return isNaN(n) ? null : n; };
+const filtCount = f => ['lang', 'cond', 'move', 'pl'].filter(k => f[k] !== 'any').length + (num(f.min) != null || num(f.max) != null ? 1 : 0);
 
 export default function Collection() {
   const d = useData(), c = useTheme(), act = useOwnedActions();
@@ -33,6 +41,9 @@ export default function Collection() {
   const [sel, setSel] = useState(null);            // Set of ids when selecting, else null
   const [bulk, setBulk] = useState(null);          // 'move' | 'paid'
   const [hi, setHi] = useState(null);              // id of the row the keyboard is on
+  const [filt, setFilt] = useState(NO_FILT), [filtOpen, setFiltOpen] = useState(false);
+  const locked = lockedFor(usePlan(d.session));
+  const nFilt = locked ? 0 : filtCount(filt);
   const searchRef = useRef(null);
   useEffect(() => on('collection-share', () => setShare(true)), []);
   const sold = show === 'sold';
@@ -58,11 +69,28 @@ export default function Collection() {
     if (s) l = l.filter(o => { const k = d.card(o.card); return (clean(o.name) + ' ' + (k?.num || o.num || '') + ' ' + (o.group || '') + ' ' + (o.notes || '')).toLowerCase().includes(s); });
     const chg = o => { const a = d.unitAt(o, 0), b = d.unitAt(o, 7); return a && b ? (a - b) / b : 0; };
     const pl = o => plOf(d, o)?.d ?? -Infinity;
+    if (nFilt) {
+      const lo = num(filt.min), hiV = num(filt.max);
+      l = l.filter(o => {
+        const lang = o.lang || (String(o.card || '').startsWith('j:') ? 'JP' : 'EN');
+        if (filt.lang !== 'any' && lang !== filt.lang) return false;
+        if (filt.cond !== 'any' && condOf(o) !== filt.cond) return false;
+        const u = d.unitAt(o, 0);
+        if (lo != null && !(u != null && u >= lo)) return false;
+        if (hiV != null && !(u != null && u <= hiV)) return false;
+        if (filt.move === 'up' && !(chg(o) > 0)) return false;
+        if (filt.move === 'down' && !(chg(o) < 0)) return false;
+        const p = plOf(d, o)?.d;
+        if (filt.pl === 'profit' && !(p != null && p > 0)) return false;
+        if (filt.pl === 'loss' && !(p != null && p < 0)) return false;
+        return true;
+      });
+    }
     const by = { value: (a, b) => tot(b) - tot(a), profit: (a, b) => pl(b) - pl(a), move: (a, b) => Math.abs(chg(b)) - Math.abs(chg(a)), name: (a, b) => clean(a.name).localeCompare(clean(b.name)), new: (a, b) => String(b.added || '').localeCompare(String(a.added || '')) };
     const m = {}; for (const o of l) (m[sold ? 'Sold' : o.group || 'Other'] ??= []).push(o);
     return Object.entries(m).map(([g, items]) => ({ g, items: items.sort(by[sort] || by.value), total: items.reduce((n, o) => n + (sold ? (Number(o.soldFor) || 0) * (Number(o.qty) || 1) : tot(o)), 0) }))
       .sort((a, b) => b.total - a.total);
-  }, [q, sold, sort, d.owned, d.cat, d.comps]);
+  }, [q, sold, sort, d.owned, d.cat, d.comps, filt, nFilt]);
 
   const liftBy = sel ? 120 : wide ? 0 : 66;
   useFocusEffect(useCallback(() => { setToastLift(liftBy); return () => setToastLift(0); }, [liftBy]));
@@ -70,8 +98,8 @@ export default function Collection() {
   const startSel = o => setSel(new Set(o ? [o.id] : []));
   const chosen = sel ? d.owned.filter(o => sel.has(o.id)) : [];
   const shown = groups.flatMap(g => g.items);
-  const filtered = !!q || sold;
-  const clearAll = () => { setQ(''); setShow('owned'); setSel(null); setHi(null); };
+  const filtered = !!q || sold || nFilt > 0;
+  const clearAll = () => { setQ(''); setShow('owned'); setSel(null); setHi(null); setFilt(NO_FILT); };
 
   // keyboard: move through rows, open, +/−, tick, bulk actions
   const cur = () => shown.find(o => o.id === hi);
@@ -164,6 +192,14 @@ export default function Collection() {
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap', alignItems: 'center' }}>
           <Select value={sort} onChange={setSort} options={SORTS} label="Sort by" />
           <Select value={show} onChange={v => { setShow(v); setSel(null); }} options={SHOW} label="Show" />
+          <Pressable onPress={() => (locked ? goPro('filters') : setFiltOpen(true))} accessibilityRole="button"
+            accessibilityLabel={locked ? 'Filters, a Pro feature' : nFilt ? `Filters, ${nFilt} on` : 'Filters'}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34, paddingHorizontal: 12, borderRadius: 999,
+              borderWidth: 1, borderColor: nFilt ? c.accent : c.raise, backgroundColor: nFilt ? c.accentDim : pressed ? c.raise : 'transparent' })}>
+            <Ionicons name="funnel-outline" size={14} color={nFilt ? c.accent : c.ink} />
+            <T w="semi" size={13} style={{ color: nFilt ? c.accent : c.ink }}>{nFilt ? `Filters · ${nFilt}` : 'Filters'}</T>
+            {locked ? <Ionicons name="lock-closed" size={11} color={c.accent} /> : null}
+          </Pressable>
           {filtered ? <Pressable onPress={clearAll} accessibilityRole="button" accessibilityLabel="Clear search and filters"
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: c.raise, backgroundColor: pressed ? c.raise : 'transparent' })}>
             <Ionicons name="close" size={14} color={c.ink} /><T w="semi" size={13}>Clear</T>
@@ -204,7 +240,7 @@ export default function Collection() {
       <Sheet open={more} onClose={() => setMore(false)} title="Collection">
         <MenuItem icon="refresh" label="Reload" sub="Get the latest prices and your saved items" onPress={() => { setMore(false); d.refresh(); d.loadCatalog(true); }} />
         <MenuItem icon="cloud-upload-outline" label="Import a CSV" sub="From Collectr, TCGplayer or a spreadsheet" onPress={() => { setMore(false); router.push('/import'); }} />
-        <MenuItem icon="download-outline" label="Export as CSV" sub="Opens in Excel or Google Sheets" onPress={() => { setMore(false); exportCollection(d); }} />
+        <MenuItem icon="download-outline" label="Export as CSV" sub={locked ? 'Pro · opens in Excel or Google Sheets' : 'Opens in Excel or Google Sheets'} onPress={() => { setMore(false); exportCollection(d); }} />
         <MenuItem icon="star-outline" label="Watchlist and price alerts" onPress={() => { setMore(false); router.push('/watchlist'); }} />
         <MenuItem icon="book-outline" label="Binders" sub="Your cards page by page, like a real binder" onPress={() => { setMore(false); router.push('/binders'); }} />
         <MenuItem icon="grid-outline" label="Set progress" sub="What’s missing from each set" onPress={() => { setMore(false); router.push('/sets'); }} />
@@ -213,6 +249,22 @@ export default function Collection() {
         <MenuItem icon="receipt-outline" label="Sales report" sub="Sold items and profit by year" onPress={() => { setMore(false); router.push('/sales'); }} />
       </Sheet>
       <ShareSheet open={share} onClose={() => setShare(false)} />
+      <Sheet open={filtOpen} onClose={() => setFiltOpen(false)} title="Filters"
+        footer={<View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button ghost onPress={() => setFilt(NO_FILT)} style={{ flex: 1 }}>Clear</Button>
+          <Button onPress={() => setFiltOpen(false)} style={{ flex: 1 }}>{`Show ${shown.length} ${shown.length === 1 ? 'entry' : 'entries'}`}</Button>
+        </View>}>
+        <View style={{ gap: 14, paddingBottom: 6 }}>
+          <Choice label="Language" value={filt.lang} onChange={v => setFilt(f => ({ ...f, lang: v }))} options={[['any', 'Any'], ['EN', 'English'], ['JP', 'Japanese']]} />
+          <Choice label="Condition" value={filt.cond} onChange={v => setFilt(f => ({ ...f, cond: v }))} options={[['any', 'Any'], ['raw', 'Raw'], ['graded', 'Graded'], ['sealed', 'Sealed']]} />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Field label="Value each from, A$" value={filt.min} onChangeText={v => setFilt(f => ({ ...f, min: v }))} keyboardType="decimal-pad" placeholder="0" />
+            <Field label="to, A$" value={filt.max} onChangeText={v => setFilt(f => ({ ...f, max: v }))} keyboardType="decimal-pad" placeholder="Any" />
+          </View>
+          <Choice label="Price this week" value={filt.move} onChange={v => setFilt(f => ({ ...f, move: v }))} options={[['any', 'Any'], ['up', 'Going up'], ['down', 'Going down']]} />
+          <Choice label="Against what you paid" value={filt.pl} onChange={v => setFilt(f => ({ ...f, pl: v }))} options={[['any', 'Any'], ['profit', 'In profit'], ['loss', 'At a loss']]} />
+        </View>
+      </Sheet>
       <Sheet open={!!bulk} onClose={() => setBulk(null)} title={bulk === 'move' ? `Move ${chosen.length} to a group` : 'Price paid'}>
         {bulk === 'move' ? <MoveTo list={chosen} onDone={() => { setBulk(null); setSel(null); }} /> : bulk === 'paid' ? <SetPaid list={chosen} onDone={() => { setBulk(null); setSel(null); }} /> : null}
       </Sheet>

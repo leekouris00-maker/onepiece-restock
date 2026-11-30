@@ -69,6 +69,8 @@ export function openBuy(url, tag) {
 // ---------- Pro ----------
 let plan = null, planUid = null, planP = null;
 export const ownerNow = () => !!(plan && plan.owner);   // for menus that only the owner should see
+// a free account while Pro is switched on (for code outside components, e.g. keyboard commands)
+export const lockedNow = () => !!getSettings().pro_live && !(plan && (plan.member || plan.owner));
 const planListeners = new Set();
 export function loadPlan(uid, force) {
   if (!supabase || !uid) { plan = null; planUid = null; planListeners.forEach(f => f(null)); return Promise.resolve(null); }
@@ -106,7 +108,14 @@ export const EARN_FREE = 25, EARN_PRO = 150;
 export const earnRates = (s = getSettings()) => ({ free: Number(s.earn_free) || EARN_FREE, pro: Number(s.earn_pro) || EARN_PRO });
 export const timesMore = r => { const x = r.pro / r.free; return (x >= 10 || Number.isInteger(x) ? Math.round(x) : x.toFixed(1)) + '×'; };
 export const FREE_ALERTS = 5;              // price alerts without Pro (only while Pro is switched on)
+// Collectr-style Pro (30 Nov 2026): scanning, bulk scanning, full price history, export and filters, plus the earlier perks.
+// 'scan-outline' and 'sparkles-outline' get their numbers filled in on the Pro page.
 export const PRO_PERKS = [
+  ['scan-outline', 'Unlimited scanning', 'Free accounts get 30 scans a month'],
+  ['layers-outline', 'Bulk scanning', 'Stack: scan a pile of cards one after another, then add them all at once'],
+  ['trending-up-outline', 'Full price history', 'Every price back to the start. Free accounts see the last 3 months'],
+  ['funnel-outline', 'Advanced filters', 'Filter your collection by language, condition, value and gain or loss'],
+  ['download-outline', 'Export your collection', 'A CSV file for Excel or Google Sheets, any time'],
   ['sparkles-outline', 'More points on everything', 'Check-ins, streaks, milestones and weekly bounties all pay more'],
   ['flash-outline', 'Restocks 10 minutes sooner', 'Shop and watcher restocks reach you first, on the feed and as phone alerts'],
   ['pricetag-outline', 'eBay deal alerts', 'Live eBay listings under the price you set, checked every 2 hours'],

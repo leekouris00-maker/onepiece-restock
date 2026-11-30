@@ -1,5 +1,7 @@
 // Card scanner: point the camera at a card, read the number in its bottom-right corner (OP13-120, P-105…),
 // then show every version of that card with prices and a one-tap add to the collection.
+// With Pro switched on (30 Nov 2026, like Collectr): free accounts get a number of scans a month (src/scans.js)
+// and Stack (bulk scanning) is Pro. Typing a number is always free.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
@@ -13,6 +15,9 @@ import { versionTag } from '../src/find';
 import { haptic } from '../src/haptic';
 import { usePref, getPref, setPref } from '../src/prefs';
 import { toast } from '../src/toast';
+import { usePlan } from '../src/earn';
+import { ProTag, goPro } from '../src/buy';
+import { resetsText, spendScan, useScans } from '../src/scans';
 
 const CARD = 63 / 88;
 
@@ -31,7 +36,12 @@ export default function Scan() {
   const [typed, setTyped] = useState('');
   const [busyPhoto, setBusyPhoto] = useState(false);
   const [stuck, setStuck] = useState(false);            // nothing read for a while: show tips
-  const [stack, setStack] = usePref('scanStack', false);   // stack mode: keep scanning, collect cards in a tray
+  const [stackPref, setStack] = usePref('scanStack', false);   // stack mode: keep scanning, collect cards in a tray
+  const plan = usePlan(d.session), limited = plan.live && !plan.member;   // free account while Pro is on
+  const stack = stackPref && !limited;                             // bulk scanning is Pro
+  const scans = useScans(d.session, plan);
+  const out = !!(scans && !scans.unlimited && scans.left === 0);    // no free scans left this month
+  const [limit, setLimit] = useState(null);                        // the "no scans left" sheet
   const [tray, setTray] = usePref('scanTray', []);         // [{ k, qty }]
   const [review, setReview] = useState(false);
   const [flash, setFlash] = useState(null);                // "Added …" banner in stack mode
@@ -39,7 +49,21 @@ export default function Scan() {
   const stackRef = useRef(stack); stackRef.current = stack;
   const lastAdd = useRef({ code: '', t: 0 });
   const paused = useRef(false);
-  paused.current = !!found || typing || busyPhoto || review;
+  paused.current = !!found || typing || busyPhoto || review || !!limit || out;
+  const spending = useRef(false), lastSpent = useRef({ code: '', t: 0 });
+  const uid = d.session?.user?.id || null;
+  const limitedRef = useRef(limited); limitedRef.current = limited;
+  // a card was read by the camera or from a photo: use one scan (the same card again within a minute is free)
+  const gate = useCallback(async label => {
+    if (lastSpent.current.code === label && Date.now() - lastSpent.current.t < 60000) return true;
+    spending.current = true;
+    try {
+      const r = await spendScan(uid, limitedRef.current);
+      if (!r.ok) { setLimit(r); haptic('warn'); return false; }
+      lastSpent.current = { code: label, t: Date.now() };
+      return true;
+    } finally { spending.current = false; }
+  }, [uid]);
 
   const addToTray = useCallback((x, n = 1) => {
     setTray(t => { const cur = t || [], i = cur.findIndex(y => y.k === x.k); return i >= 0 ? cur.map((y, j) => (j === i ? { ...y, qty: y.qty + n } : y)) : [...cur, { k: x.k, qty: n }]; });
@@ -87,6 +111,9 @@ export default function Scan() {
     setHistory(h => [label, ...h.filter(x => x !== label)].slice(0, 12));
   }, [addToTray]);
   const picks = useRef({});
+  const scanned = useCallback(async (codes, also = [], title = null, auto = false) => {
+    if (await gate(title || [].concat(codes)[0])) show(codes, also, title, auto);
+  }, [gate, show]);
 
   // camera on, camera off when leaving
   useEffect(() => {
@@ -127,7 +154,7 @@ export default function Scan() {
     const tick = async () => {
       if (!alive) return;
       const v = video.current;
-      if (paused.current || !v || !v.videoWidth) { lastRead = Date.now(); setTimeout(tick, 250); return; }
+      if (paused.current || spending.current || !v || !v.videoWidth) { lastRead = Date.now(); setTimeout(tick, 250); return; }
       try {
         const { W: cw, H: ch, fx: x, fy: y, fw: w, fh: h } = frame.current;
         const s = Math.max(cw / v.videoWidth, ch / v.videoHeight);    // video is shown "cover"
@@ -151,16 +178,16 @@ export default function Scan() {
         recent.push(...(codes.length ? codes : ['']));
         while (recent.length > 6) recent.shift();
         const got = decide(recent, texts, byNumRef.current, namesRef.current);
-        if (got && !paused.current) {
+        if (got && !paused.current && !spending.current) {
           recent.length = 0; texts.length = 0;
-          show(got.hits, got.also, got.title, true);
+          await scanned(got.hits, got.also, got.title, true);
         } else if (codes[0]) setSeen(codes[0]);
       } catch {}
       setTimeout(tick, 80);
     };
     tick();
     return () => { alive = false; };
-  }, [reader, cam, show]);
+  }, [reader, cam, scanned]);
 
   // photo fallback: take or pick a picture, read the corner and then the whole picture
   const onPhoto = async e => {
@@ -179,7 +206,7 @@ export default function Scan() {
         code = findCodes(data.text, byNumRef.current)[0] || null;
         if (code) break;
       }
-      if (code) show(code);
+      if (code) await scanned(code);
       else setFound({ code: null, list: [] });
     } catch (err) {
       setReadErr(err.message || String(err));
@@ -199,6 +226,7 @@ export default function Scan() {
     : cam === 'starting' ? 'Starting the camera…'
     : cam === 'blocked' ? 'Camera access is off. Allow it for this site, or use Photo below.'
     : cam === 'none' ? 'No camera here. Use Photo or type the number below.'
+    : out ? `No free scans left this month (back on ${resetsText(scans.resets)}). Type the number below, or go Pro for unlimited scanning.`
     : busyPhoto ? 'Reading your photo…'
     : seen ? `Reading… ${seen}?`
     : stuck ? 'Still looking. Move closer so the number in the dashed box is bigger, and tilt away from glare.'
@@ -235,13 +263,22 @@ export default function Scan() {
             style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: torch ? c.accent : 'rgba(26,32,28,0.92)' }}>
             <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={20} color={torch ? c.onAccent : c.ink} />
           </Pressable> : null}
-          <Pressable onPress={() => { setStack(!stack); haptic(); }} accessibilityRole="switch" accessibilityState={{ checked: !!stack }} accessibilityLabel="Stack mode: scan many cards in a row"
+          <Pressable onPress={() => { if (limited) { goPro('stack'); return; } setStack(!stack); haptic(); }} accessibilityRole="switch" accessibilityState={{ checked: !!stack }}
+            accessibilityLabel={limited ? 'Stack mode, a Pro feature: scan many cards in a row' : 'Stack mode: scan many cards in a row'}
             style={{ height: 44, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: stack ? c.accent : 'rgba(26,32,28,0.92)' }}>
             <Ionicons name="layers-outline" size={18} color={stack ? c.onAccent : c.ink} />
             <T w="bold" size={13.5} style={{ color: stack ? c.onAccent : c.ink }}>Stack</T>
+            {limited ? <Ionicons name="lock-closed" size={12} color={c.accent} /> : null}
           </Pressable>
         </View>
       </View>
+      {limited && scans && !scans.unlimited ? <View style={{ position: 'absolute', top: ins.top + 62, left: 0, right: 0, alignItems: 'center' }}>
+        <Pressable onPress={() => goPro('scans')} accessibilityRole="button" accessibilityLabel={`${scans.left} of ${scans.limit} free scans left this month. Pro has unlimited scanning`}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 30, borderRadius: 15, backgroundColor: 'rgba(26,32,28,0.92)' }}>
+          <T w="semi" size={12.5} style={{ color: scans.left <= 5 ? c.accent : c.ink }}>{scans.left} of {scans.limit} free scans left</T>
+          <ProTag /><T w="semi" size={12} style={{ color: c.accent }}>unlimited</T>
+        </Pressable>
+      </View> : null}
       {flash ? <View pointerEvents="none" style={{ position: 'absolute', top: fy + fh / 2 - 34, left: 0, right: 0, alignItems: 'center' }}>
         <View style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', maxWidth: '86%' }}>
           <T w="bold" size={15} style={{ color: c.onAccent }} numberOfLines={1}>✓ {flash.text}</T>
@@ -285,6 +322,19 @@ export default function Scan() {
         <Results found={found} stack={stack} onAgain={() => setFound(null)} onType={() => { setFound(null); setTyping(true); }}
           onPick={k => show(k, [...(found.codes || [found.code]), ...(found.also || [])].filter(x => x && x !== k))}
           onStack={x => { addToTray(x); setFound(null); }} />
+      </Sheet> : null}
+
+      {limit ? <Sheet onClose={() => setLimit(null)} ins={ins}>
+        <T w="bold" size={19}>{`You've used your ${limit.limit} free scans this month`}</T>
+        <T mute size={13.5}>{`They come back on ${resetsText(limit.resets)}. Pro scans as many cards as you like, and adds Stack: scan a pile of cards straight into your collection.`}</T>
+        <Pressable onPress={() => { setLimit(null); goPro('scans'); }} accessibilityRole="button"
+          style={{ flexDirection: 'row', gap: 8, height: 50, borderRadius: 25, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <T w="bold" size={15} style={{ color: c.onAccent }}>Get unlimited scans</T>
+        </Pressable>
+        <Pressable onPress={() => { setLimit(null); setTyping(true); }} accessibilityRole="button"
+          style={{ height: 48, borderRadius: 24, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
+          <T w="semi" size={14}>Type the number instead (free)</T>
+        </Pressable>
       </Sheet> : null}
 
       {review ? <Sheet onClose={() => setReview(false)} ins={ins} tall>

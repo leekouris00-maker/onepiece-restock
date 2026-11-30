@@ -10,9 +10,10 @@ import { Screen, Title } from '../src/screen';
 import { EARN_FREE, EARN_PRO, earnRates, loadSettings, timesMore, usePlan, useSettings } from '../src/earn';
 import { listingPrice } from '../src/buy';
 import { toast } from '../src/toast';
+import { scanFree } from '../src/scans';
 
 const str = v => (v == null ? '' : typeof v === 'string' ? v : String(v));
-const nice = e => (/Unknown setting/.test(e?.message || '') ? 'Needs one database step first: run supabase/2026-11-29-earn-rates.sql'
+const nice = (e, k) => (/Unknown setting/.test(e?.message || '') ? `Needs one database step first: run supabase/${/^(scan_free|pro_link_year|pro_price_year)$/.test(k || '') ? '2026-11-30-pro-tiers.sql' : '2026-11-29-earn-rates.sql'}`
   : /owner_set_setting|schema cache|function public\./i.test(e?.message || '') ? 'Needs one database step first: run supabase/2026-11-29-earn.sql' : e?.message || String(e));
 
 // a Field stacked in a column (not side by side in a row) should only be as tall as its box
@@ -22,8 +23,9 @@ export default function Earn() {
   const d = useData(), c = useTheme(), s = useSettings(), plan = usePlan(d.session);
   const [f, setF] = useState({});
   const [stats, setStats] = useState(null), [members, setMembers] = useState([]), [gift, setGift] = useState({ email: '', days: '30' });
-  useEffect(() => { setF({ ebay_campid: str(s.ebay_campid), tcg_link: str(s.tcg_link), store_note: str(s.store_note), pro_price: str(s.pro_price), pro_link: str(s.pro_link), pro_portal: str(s.pro_portal), earn_free: str(s.earn_free), earn_pro: str(s.earn_pro) }); },
-    [s.ebay_campid, s.tcg_link, s.store_note, s.pro_price, s.pro_link, s.pro_portal, s.earn_free, s.earn_pro]);
+  useEffect(() => { setF({ ebay_campid: str(s.ebay_campid), tcg_link: str(s.tcg_link), store_note: str(s.store_note), pro_price: str(s.pro_price), pro_link: str(s.pro_link), pro_portal: str(s.pro_portal), earn_free: str(s.earn_free), earn_pro: str(s.earn_pro),
+    pro_price_year: str(s.pro_price_year), pro_link_year: str(s.pro_link_year), scan_free: str(s.scan_free) }); },
+    [s.ebay_campid, s.tcg_link, s.store_note, s.pro_price, s.pro_link, s.pro_portal, s.earn_free, s.earn_pro, s.pro_price_year, s.pro_link_year, s.scan_free]);
   const load = () => {
     supabase.rpc('owner_earn_stats').then(r => setStats(r.error ? { error: nice(r.error) } : r.data), () => {});
     supabase.rpc('owner_members').then(r => !r.error && setMembers(r.data || []), () => {});
@@ -37,13 +39,14 @@ export default function Earn() {
       for (const k of keys) {
         const v = f[k].trim();
         if (v === str(s[k])) continue;
-        const num = k === 'earn_free' || k === 'earn_pro';
-        if (num && v && !(/^\d+$/.test(v) && +v >= 10 && +v <= 1000)) throw new Error('Points rates are a whole percent from 10 to 1000');
+        const num = k === 'earn_free' || k === 'earn_pro' || k === 'scan_free';
+        if (num && k !== 'scan_free' && v && !(/^\d+$/.test(v) && +v >= 10 && +v <= 1000)) throw new Error('Points rates are a whole percent from 10 to 1000');
+        if (k === 'scan_free' && v && !(/^\d+$/.test(v) && +v <= 1000)) throw new Error('Free scans: a whole number from 0 to 1000');
         const r = await supabase.rpc('owner_set_setting', { k, v: v ? (num ? Number(v) : v) : null });
-        if (r.error) throw r.error;
+        if (r.error) { r.error.k = k; throw r.error; }
       }
       await loadSettings(true); toast(ok);
-    } catch (e) { toast(nice(e)); }
+    } catch (e) { toast(nice(e, e?.k)); }
   };
   const proSwitch = async on => {
     const r = await supabase.rpc('owner_set_setting', { k: 'pro_live', v: on });
@@ -90,11 +93,14 @@ export default function Earn() {
       </Panel>
 
       <Panel title="3 · Pro membership" style={{ marginTop: 14 }}>
-        <T mute size={13}>{s.pro_live ? 'Pro is ON. Free accounts see shop and watcher restocks 10 minutes late, get no eBay deal alerts and up to 5 price alerts.' : 'Pro is OFF: everyone has every feature, nobody sees a price. Fill in the payment link, then switch it on.'}</T>
-        <Field style={COL} label="Price as shown" value={f.pro_price || ''} onChangeText={x => set('pro_price', x)} placeholder="A$4.99 a month" />
+        <T mute size={13}>{s.pro_live ? `Pro is ON. Free accounts get ${scanFree(s)} scans a month, no Stack (bulk scanning), 3 months of price history, no collection export or advanced filters, restocks 10 minutes late, no eBay deal alerts and up to 5 price alerts.` : 'Pro is OFF: everyone has every feature, nobody sees a price. Fill in the payment links, then switch it on.'}</T>
+        <Field style={COL} label="Monthly price as shown" value={f.pro_price || ''} onChangeText={x => set('pro_price', x)} placeholder="A$7.99 a month" />
         <Field style={COL} label="Stripe payment link (monthly subscription)" value={f.pro_link || ''} onChangeText={x => set('pro_link', x)} autoCapitalize="none" placeholder="https://buy.stripe.com/…" />
+        <Field style={COL} label="Yearly price as shown (optional)" value={f.pro_price_year || ''} onChangeText={x => set('pro_price_year', x)} placeholder="A$59.99 a year" />
+        <Field style={COL} label="Stripe payment link (yearly subscription, optional)" value={f.pro_link_year || ''} onChangeText={x => set('pro_link_year', x)} autoCapitalize="none" placeholder="https://buy.stripe.com/…" />
         <Field style={COL} label="Stripe customer portal link (manage or cancel)" value={f.pro_portal || ''} onChangeText={x => set('pro_portal', x)} autoCapitalize="none" placeholder="https://billing.stripe.com/p/login/…" />
-        <Button onPress={() => save(['pro_price', 'pro_link', 'pro_portal'], 'Pro details saved')}>Save Pro details</Button>
+        <Field style={COL} label="Free scans a month (empty = 30)" value={f.scan_free || ''} onChangeText={x => set('scan_free', x)} keyboardType="number-pad" placeholder="30" />
+        <Button onPress={() => save(['pro_price', 'pro_link', 'pro_price_year', 'pro_link_year', 'pro_portal', 'scan_free'], 'Pro details saved')}>Save Pro details</Button>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <T w="semi" style={{ flex: 1 }}>Pro is {s.pro_live ? 'on' : 'off'}</T>
           <Chip on={!!s.pro_live} onPress={() => proSwitch(true)}>On</Chip>

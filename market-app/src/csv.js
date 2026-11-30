@@ -4,6 +4,8 @@ import { Platform } from 'react-native';
 import { clean, newId, today, track } from './data';
 import { versionTag } from './find';
 import { toast } from './toast';
+import { lockedNow } from './earn';
+import { goPro } from './buy';
 
 export function parseCSV(text) {
   const rows = []; let row = [], f = '', q = false;
@@ -145,6 +147,7 @@ export function pickFile(accept = '.csv,text/csv,text/plain') {
 }
 
 export async function exportCollection(d) {
+  if (lockedNow()) { goPro('export'); return; }      // export is Pro once Pro is switched on
   track('export');
   try {
     if (!d.owned.length) { toast('Nothing in your collection to export yet'); return; }
