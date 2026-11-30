@@ -23,7 +23,7 @@
 <main>
   <a class="back" href="./">← OneMate</a>
   <h1>Privacy policy</h1>
-  <p class="muted">Last updated 29 November 2026</p>
+  <p class="muted">Last updated 30 November 2026</p>
 
   <div class="box">
     <p><strong>In short:</strong> the app keeps only what you put into it, so your collection follows you between devices. There are no ads, no outside analytics or tracking companies, and nothing is sold or shared for marketing. Some TCGplayer and eBay links are affiliate links, and the store and Pro are paid through Stripe (all explained below). To run Rewards and see whether the app is useful, it keeps a simple count of a few things signed-in people do (explained below), in its own database only. Card scans are read on your phone and never uploaded. You can delete your account and everything in it from the app at any time.</p>
@@ -64,8 +64,9 @@
   <ul>
     <li><strong>Supabase</strong> stores your account and data, in its Sydney (Australia) region. Each account's rows and photos can only be read by that account (apart from the owner totals and swap details described above).</li>
     <li><strong>GitHub Pages</strong> hosts the app and the daily price files. Like any website host, it may keep standard server logs (such as IP addresses).</li>
-    <li><strong>TCGplayer's image server</strong> supplies card pictures, so it sees requests for them from your device.</li>
-    <li><strong>Bandai's card list site and wsrv.nl</strong> supply the pictures of Japanese cards (Bandai's own pictures, fetched and resized by wsrv.nl, an image resizing service), so wsrv.nl sees requests for them from your device.</li>
+    <li><strong>Cloudflare</strong> stores and serves OneMate's own copies of the card pictures (img.onemate.au), so it sees requests for them from your device.</li>
+    <li><strong>TCGplayer's image server</strong> supplies pictures of English cards that haven't been copied yet, so it sees requests for them from your device.</li>
+    <li><strong>Bandai's card list site and wsrv.nl</strong> supply pictures of Japanese cards that haven't been copied yet (Bandai's own pictures, fetched and resized by wsrv.nl, an image resizing service), so wsrv.nl sees requests for them from your device.</li>
     <li><strong>CompsAPI</strong> receives the eBay search text for tracked cards and cards people own (for example "one piece OP13-120 Sabo") to look up recent sold prices. It receives no personal details.</li>
     <li><strong>GitHub Actions</strong> runs the morning jobs: it reads tracked cards, watchlists, price alerts and notification addresses from the database to look up eBay prices and send alerts. Nothing is kept there after a job finishes, apart from the public price files.</li>
     <li><strong>Stripe</strong> takes payments for Pro and for store purchases. It sees what you enter on its payment page (name, email, card, shipping address). See stripe.com/privacy.</li>

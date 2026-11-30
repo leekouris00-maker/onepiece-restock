@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg, { Path, Circle, Line, Defs, LinearGradient, RadialGradient, Stop, Rect } from 'react-native-svg';
 import { F, useTheme } from './theme';
-import { artFallback, enImage, jpImage, tcgImage } from './data';
+import { artFallback, enImage, jpImage, ownImage, tcgImage } from './data';
 import { useModalPause } from './modal';
 
 // Text. head = extra-bold for titles and big figures.
@@ -134,22 +134,25 @@ export function Choice({ label, value, options, onChange, style }) {
   );
 }
 
-// The card's picture: your photo, else TCGplayer's image (Bandai's for Japanese cards), else the regular
-// printing's or Bandai's picture when TCGplayer has none yet, else the card number.
-// A Japanese picture that won't load is tried once more through the resizer's second address.
+// The card's picture: your photo, else OneMate's own copy (img.onemate.au), else TCGplayer's image
+// (Bandai's through the resizer for Japanese cards), else the regular printing's or Bandai's picture when
+// TCGplayer has none yet, else the card number. Each one that won't load moves on to the next;
+// a Japanese picture is tried once more through the resizer's second address.
 export function CardArt({ k, photo, num, label, width, qty, big }) {
   const c = useTheme();
   const [failed, setFailed] = useState(0);
   useEffect(() => { setFailed(0); }, [k]);
   const jp = !!k && k.startsWith('j:');
   // English cards with no TCGplayer picture yet: the regular printing's picture, then Bandai's
-  const tries = useMemo(() => {
+  const chain = useMemo(() => {
+    if (photo) return [photo];
     const sz = big ? 400 : 200;
     const fb = !jp && k && artFallback.get(k);
-    return (jp ? [tcgImage(k, sz), jpImage(k, sz, true)]
-      : [tcgImage(k, sz), fb && fb.k ? tcgImage(fb.k, sz) : null, fb && fb.en ? enImage(num, sz) : null]).filter(Boolean);
-  }, [k, num, big, jp]);
-  const src = photo || tries[failed] || null;
+    return [ownImage(k, big), tcgImage(k, sz),
+      ...(jp ? [jpImage(k, sz, true)]
+        : [fb && fb.k ? tcgImage(fb.k, sz) : null, fb && fb.en ? enImage(num, sz) : null])].filter(Boolean);
+  }, [photo, k, num, big, jp]);
+  const src = chain[failed] || null;
   return (
     <View style={{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.raise,
       alignItems: 'center', justifyContent: 'center', padding: 6 }}>

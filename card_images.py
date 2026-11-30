@@ -1,0 +1,214 @@
+"""
+Copies every card picture the OneMate app shows into OneMate's own Cloudflare R2 bucket, so the app
+loads pictures from img.onemate.au instead of from TCGplayer's and Bandai's servers.
+
+    python card_images.py [--max N] [--dry-run N]
+
+English cards (market_catalog.json): TCGplayer's 400-wide picture.
+Japanese cards (jp_catalog.json): Bandai's own picture from its official card list; if Bandai refuses
+the request, the same picture through the wsrv.nl resizer at full size.
+
+Each picture is saved twice as WebP: small (200 wide, lists) and large (Japanese 600, English 400,
+card pages). Keys:  en/<TCGplayer product id>-s.webp  en/<id>-l.webp  jp/<Bandai id>-s.webp  jp/<id>-l.webp
+Pictures never change, so they're stored with a one-year immutable cache.
+
+The bucket is listed first and only missing pictures are copied, newest sets first, at most --max per run
+(default 4000, or env IMAGES_PER_RUN), 8 at a time. card_images.json tells the app what's there:
+  {"base": "https://img.onemate.au", "updated": "...", "count": N, "left": N,
+   "all": true}                                   when every picture is copied, else
+   "en": [product ids], "jp": [Bandai ids]          the ones that are
+   "miss": {"jp/OP01-001": "2026-11-30"}            pictures that couldn't be downloaded (retried after 7 days)
+
+Needs secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY; variables R2_BUCKET (default
+onemate-images) and IMG_BASE (default https://img.onemate.au). Without the secrets it prints a notice and
+does nothing (exit 0). --dry-run N downloads and converts N pictures without uploading anything.
+"""
+import argparse
+import concurrent.futures as cf
+import datetime as dt
+import io
+import json
+import os
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+UA = "onemate-card-images/1.0 (github.com/leekouris00-maker/onepiece-restock)"
+TCG = "https://tcgplayer-cdn.tcgplayer.com/product/{}_400w.jpg"
+BANDAI = "www.onepiece-cardgame.com/images/cardlist/card/{}.png"
+WSRV = "https://wsrv.nl/?url={}"
+SMALL = 200
+LARGE = {"en": 400, "jp": 600}
+CACHE = "public, max-age=31536000, immutable"
+RETRY_MISS_DAYS = 7
+THREADS = 8
+
+
+def todo_keys(market, jp):
+    """Every picture key ('en/<id>' / 'jp/<id>'), newest sets first."""
+    order = {}
+    sets = sorted(market.get("sets", []), key=lambda s: s.get("date") or "", reverse=True)
+    for i, s in enumerate(sets):
+        order[s["id"]] = i
+    en = sorted(market.get("cards", []), key=lambda c: order.get(c[1], len(order)))
+    jorder = {s["id"]: i for i, s in enumerate(jp.get("sets", []))}      # already newest first
+    jc = sorted(jp.get("cards", []), key=lambda c: jorder.get(c[1], len(jorder)))
+    out, seen = [], set()
+    # alternate English and Japanese so both get pictures from the first run
+    a, b = ["en/" + str(c[0]) for c in en], ["jp/" + str(c[0]) for c in jc]
+    for i in range(max(len(a), len(b))):
+        for lst in (a, b):
+            if i < len(lst) and lst[i] not in seen:
+                seen.add(lst[i])
+                out.append(lst[i])
+    return out
+
+
+def have_keys(names):
+    """Bucket object names -> picture keys that have both sizes."""
+    s = {n[:-7] for n in names if n.endswith("-s.webp")}
+    l = {n[:-7] for n in names if n.endswith("-l.webp")}
+    return s & l
+
+
+def get(url, referer=None, timeout=40):
+    h = {"User-Agent": UA}
+    if referer:
+        h["Referer"] = referer
+    with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
+        return r.read()
+
+
+def download(key, fetch=get):
+    lang, ident = key.split("/", 1)
+    if lang == "en":
+        return fetch(TCG.format(ident))
+    try:
+        return fetch("https://" + BANDAI.format(ident), referer="https://www.onepiece-cardgame.com/cardlist/")
+    except Exception:
+        return fetch(WSRV.format(urllib.parse.quote(BANDAI.format(ident), safe="")))
+
+
+def to_webp(raw, width):
+    from PIL import Image
+    im = Image.open(io.BytesIO(raw))
+    im = im.convert("RGBA" if im.mode in ("RGBA", "LA", "P") else "RGB")
+    if im.width > width:
+        im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+    out = io.BytesIO()
+    im.save(out, "WEBP", quality=82, method=4)
+    return out.getvalue()
+
+
+def copy_one(key, put, fetch=get, convert=to_webp):
+    raw = download(key, fetch)
+    lang = key.split("/", 1)[0]
+    small, large = convert(raw, SMALL), convert(raw, LARGE[lang])
+    if put:
+        put(key + "-l.webp", large)
+        put(key + "-s.webp", small)       # small last: a key counts once both are there
+    return len(small) + len(large)
+
+
+def r2_client():
+    import boto3
+    from botocore.config import Config
+    return boto3.client("s3", endpoint_url=f"https://{os.environ['R2_ACCOUNT_ID']}.r2.cloudflarestorage.com",
+                        aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"], aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"],
+                        region_name="auto", config=Config(retries={"max_attempts": 5, "mode": "standard"}))
+
+
+def list_bucket(client, bucket):
+    names, token = [], None
+    while True:
+        kw = {"Bucket": bucket, "MaxKeys": 1000}
+        if token:
+            kw["ContinuationToken"] = token
+        r = client.list_objects_v2(**kw)
+        names += [o["Key"] for o in r.get("Contents", [])]
+        if not r.get("IsTruncated"):
+            return names
+        token = r.get("NextContinuationToken")
+
+
+def summary(base, all_keys, have, miss, today):
+    left = [k for k in all_keys if k not in have and k not in miss]
+    out = {"base": base, "updated": today, "count": len(have), "left": len(left)}
+    if not left:
+        out["all"] = True
+    else:
+        out["en"] = sorted(k[3:] for k in have if k.startswith("en/"))
+        out["jp"] = sorted(k[3:] for k in have if k.startswith("jp/"))
+    if miss:
+        out["miss"] = dict(sorted(miss.items()))
+    return out
+
+
+def run(all_keys, have, old_miss, put, limit, today, fetch=get, convert=to_webp, threads=THREADS, log=print):
+    """Copies up to `limit` missing pictures. Returns (have, miss)."""
+    have = set(have)
+    cutoff = (dt.date.fromisoformat(today) - dt.timedelta(days=RETRY_MISS_DAYS)).isoformat()
+    miss = {k: d for k, d in old_miss.items() if d > cutoff and k not in have}
+    todo = [k for k in all_keys if k not in have and k not in miss][:limit]
+    log(f"{len(have)} pictures in the bucket, copying {len(todo)} now")
+    done = bytes_ = 0
+    with cf.ThreadPoolExecutor(threads) as pool:
+        futs = {pool.submit(copy_one, k, put, fetch, convert): k for k in todo}
+        for f in cf.as_completed(futs):
+            k = futs[f]
+            try:
+                bytes_ += f.result()
+                have.add(k)
+                done += 1
+            except Exception as e:
+                miss[k] = today
+                log(f"  {k}: {type(e).__name__} {str(e)[:80]}")
+    log(f"copied {done}, couldn't get {len(todo) - done}, {bytes_ / 1e6:.1f} MB")
+    return have, miss
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--max", type=int, default=int(os.environ.get("IMAGES_PER_RUN") or 4000))
+    ap.add_argument("--dry-run", type=int, default=0, metavar="N")
+    ap.add_argument("--market", default="market_catalog.json")
+    ap.add_argument("--jp", default="jp_catalog.json")
+    ap.add_argument("--out", default="card_images.json")
+    a = ap.parse_args(argv)
+    today = dt.date.today().isoformat()
+    market, jp = json.load(open(a.market, encoding="utf-8")), json.load(open(a.jp, encoding="utf-8"))
+    keys = todo_keys(market, jp)
+    print(f"{len(keys)} pictures in the catalogues")
+
+    if a.dry_run:
+        t = time.time()
+        have, miss = run(keys, set(), {}, None, a.dry_run, today)
+        print(f"dry run: {len(have)} converted, {len(miss)} failed, {time.time() - t:.0f}s")
+        return 0
+
+    if not all(os.environ.get(v) for v in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY")):
+        print("::notice::Card pictures: R2 secrets aren't set yet (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY). Nothing copied.")
+        return 0
+    bucket = os.environ.get("R2_BUCKET") or "onemate-images"
+    base = (os.environ.get("IMG_BASE") or "https://img.onemate.au").rstrip("/")
+    client = r2_client()
+    have = have_keys(list_bucket(client, bucket))
+    try:
+        old_miss = json.load(open(a.out, encoding="utf-8")).get("miss", {})
+    except Exception:
+        old_miss = {}
+
+    def put(name, body):
+        client.put_object(Bucket=bucket, Key=name, Body=body, ContentType="image/webp", CacheControl=CACHE)
+
+    have, miss = run(keys, have, old_miss, put, a.max, today)
+    out = summary(base, keys, have & set(keys), miss, today)
+    with open(a.out, "w", encoding="utf-8") as f:
+        json.dump(out, f, separators=(",", ":"))
+    print(f"card_images.json: {out['count']} copied, {out['left']} left, {len(miss)} couldn't be downloaded")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

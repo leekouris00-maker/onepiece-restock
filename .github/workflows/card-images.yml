@@ -1,0 +1,66 @@
+# Copies card pictures (TCGplayer's English, Bandai's Japanese) into OneMate's own Cloudflare R2 bucket,
+# served at img.onemate.au, and saves card_images.json so the app knows which ones are there.
+# Runs daily after the market data update; only copies pictures that aren't in the bucket yet.
+# Does nothing until the R2 secrets are added (Settings > Secrets and variables > Actions).
+name: Card pictures
+
+on:
+  schedule:
+    - cron: "41 21 * * *"     # 8:41am Melbourne in summer, after "Market data prices"
+  workflow_dispatch:
+    inputs:
+      max:
+        description: "Most pictures to copy this run"
+        default: "4000"
+      dry_run:
+        description: "Dry run: download and convert this many pictures, upload nothing (0 = off)"
+        default: "0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: card-images
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - run: pip install pillow boto3
+
+      - name: Copy missing pictures
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          IMG_BASE: ${{ vars.IMG_BASE }}
+          IMAGES_PER_RUN: ${{ inputs.max }}
+        run: |
+          if [ "${{ inputs.dry_run }}" != "" ] && [ "${{ inputs.dry_run }}" != "0" ]; then
+            python card_images.py --dry-run "${{ inputs.dry_run }}"
+          else
+            python card_images.py
+          fi
+
+      - name: Save
+        run: |
+          [ -f card_images.json ] || { echo "nothing to save"; exit 0; }
+          git config user.name "card-pictures"
+          git config user.email "restock-bot@users.noreply.github.com"
+          git add card_images.json
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Update card pictures list"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
