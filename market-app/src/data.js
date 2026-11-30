@@ -42,6 +42,29 @@ export const tcgImage = (k, size = 200) => (k && k.startsWith('t:') ? `https://t
 // (checked 30 Nov 2026 from Melbourne: every direct request failed, the resizer loaded them all).
 // retry = the resizer's second address (images.weserv.nl, same service) as a fresh request.
 const BANDAI_IMG = 'www.onepiece-cardgame.com/images/cardlist/card/';
+// Brand-new products (release event cards, new promos) often have no TCGplayer picture for a few weeks.
+// artFallback: card key -> { k: the same card's regular printing (same number and same name, from a
+// booster/starter), en: Bandai's English card-list picture is the same artwork }. Only same-artwork
+// stand-ins: an Alternate Art / Parallel never borrows the regular picture.
+export const artFallback = new Map();
+const MAIN_KINDS = { booster: 1, extra: 2, premium: 3, starter: 4 };
+function buildArtFallback(list, sets) {
+  const kind = Object.fromEntries(sets.map(s => [s.id, s.kind]));
+  const byNum = new Map();
+  for (const x of list) if (x.t === 'card' && x.num && MAIN_KINDS[kind[x.g]]) (byNum.get(x.num) || byNum.set(x.num, []).get(x.num)).push(x);
+  artFallback.clear();
+  for (const x of list) {
+    if (x.t !== 'card' || !x.num) continue;
+    const name = clean(x.n);
+    const best = (byNum.get(x.num) || []).filter(o => o.k !== x.k && clean(o.n) === name)
+      .sort((a, b) => MAIN_KINDS[kind[a.g]] - MAIN_KINDS[kind[b.g]])[0];
+    // "(Alternate Art)", "(Parallel)"… with no same-named regular card: its own artwork, no stand-in
+    const en = !!best || !/\(/.test(name);
+    if (best || en) artFallback.set(x.k, { k: best ? best.k : null, en });
+  }
+}
+export const enImage = (num, size = 200) => (num && /^[A-Z]{2,3}\d{2}-\d{3}$/.test(num)
+  ? `https://wsrv.nl/?url=${encodeURIComponent('en.onepiece-cardgame.com/images/cardlist/card/' + num + '.png')}&w=${size >= 400 ? 600 : size}&output=webp` : null);
 export const jpImage = (k, size = 200, retry = false) =>
   `https://${retry ? 'images.weserv.nl' : 'wsrv.nl'}/?url=${encodeURIComponent(BANDAI_IMG + k.slice(2) + '.png')}&w=${size >= 400 ? 600 : size}&output=webp`;
 // Number formatters made once: building one per price (toLocaleString with options) was a big share of drawing time
@@ -128,6 +151,7 @@ export function DataProvider({ children }) {
   // prices
   const applyCat = useCallback(c => {
     const list = c.cards.map(([id, g, num, n, r, t, m, l, h]) => ({ k: 't:' + id, g, num, n, r, t, m, l, h: h || [] }));
+    buildArtFallback(list, c.sets);
     setCat({ meta: c.meta, sets: c.sets, byId: Object.fromEntries(c.sets.map(s => [s.id, s])), list, byKey: Object.fromEntries(list.map(x => [x.k, x])) });
   }, []);
   const loadCatalog = useCallback(async fresh => {
