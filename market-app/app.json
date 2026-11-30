@@ -45,9 +45,6 @@
           "cameraPermission": "Take photos of your cards to show in your collection."
         }
       ]
-    ],
-    "experiments": {
-      "baseUrl": "/onepiece-restock"
-    }
+    ]
   }
 }

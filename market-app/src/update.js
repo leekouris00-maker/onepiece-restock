@@ -11,7 +11,7 @@ export function watchForUpdates() {
   const srcs = [...document.scripts].map(s => s.src).filter(s => s.includes('/_expo/static/js/web/'));
   const running = scriptsIn(srcs.join(' '));
   if (!running) return () => {};                              // dev server: nothing to compare
-  const base = srcs[0].slice(0, srcs[0].indexOf('_expo/'));    // e.g. https://…github.io/onepiece-restock/
+  const base = srcs[0].slice(0, srcs[0].indexOf('_expo/'));    // e.g. https://onemate.au/
   let busy = false;
   const check = async () => {
     if (busy) return;
