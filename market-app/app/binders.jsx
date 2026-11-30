@@ -5,7 +5,8 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, CardArt, Panel, T } from '../src/ui';
+import { Button, CardArt, Chip, Panel, T } from '../src/ui';
+import { BinderCover } from '../src/binderart';
 import { Screen } from '../src/screen';
 import { useWide } from '../src/layout';
 import { binderPockets, binderStats, colorOf, useBinders } from '../src/binders';
@@ -19,6 +20,9 @@ export default function Binders() {
   useTrack('binders');
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(null);       // binder whose options menu is open
+  const [w, setW] = useState(0);
+  const across = w >= 900 ? 5 : w >= 640 ? 4 : w >= 470 ? 3 : 2;
+  const coverW = w ? Math.floor((w - 16 * (across - 1)) / across) : 160;
   const groups = [...new Set((d.owned || []).filter(o => o.status !== 'sold').map(o => o.group || 'Other'))];
   const make = async init => {
     if (busy) return; setBusy(true);
@@ -30,44 +34,39 @@ export default function Binders() {
       <T mute size={14} style={{ marginBottom: 12 }}>Your cards page by page, like a real binder. Fill one from a group, a whole set, or pick the cards yourself.</T>
       {b.local && d.session ? <T mute size={12} style={{ marginBottom: 10 }}>Binders are on this device until the binders database update (supabase/2026-11-26-binders.sql) is run.</T> : null}
       {!b.ready ? <T mute>Loading…</T> : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+      {/* a shelf of binder covers: two across on a phone, more on a computer */}
+      <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 22 }}>
         {b.binders.map(x => {
           const pockets = binderPockets(d, x), st = binderStats(pockets), col = colorOf(x.color);
-          const peek = pockets.filter(p => p && p.have).slice(0, 3);
+          const first = pockets.find(p => p && p.have);
           return (
-            <Pressable key={x.id} onPress={() => router.push({ pathname: '/binder/[id]', params: { id: x.id } })} onLongPress={() => { haptic(); setMenu(x); }} delayLongPress={380}
-              accessibilityRole="button" accessibilityLabel={x.name} accessibilityHint="Long-press for options"
-              style={({ pressed }) => ({ width: wide ? 260 : '100%', borderRadius: 12, overflow: 'hidden', backgroundColor: c.panel, opacity: pressed ? 0.8 : 1, borderWidth: 1, borderColor: c.line })}>
-              <View style={{ flexDirection: 'row' }}>
-                <View style={{ width: 14, backgroundColor: col }} />
-                <View style={{ flex: 1, padding: 14, gap: 10 }}>
-                  <View style={{ flexDirection: 'row', gap: 6 }}>
-                    {peek.length ? peek.map(p => <CardArt key={p.key} k={p.card?.k || p.own?.card} photo={p.own ? d.ownPhoto(p.own) : null} num={p.num} width={52} />)
-                      : <View style={{ height: 72, justifyContent: 'center' }}><Ionicons name="book-outline" size={30} color={col} /></View>}
-                  </View>
-                  <View>
-                    <T w="bold" size={16.5} numberOfLines={1} style={{ paddingRight: 30 }}>{x.name}</T>
-                    <T mute size={12.5}>{x.source?.kind === 'set' ? `${st.have} of ${st.total} cards` : `${st.total} ${st.total === 1 ? 'card' : 'cards'}`}{st.value ? ` · ${d.aud(st.value)}` : ''}</T>
-                  </View>
-                </View>
-              </View>
-              <Pressable onPress={() => setMenu(x)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Options for ${x.name}`}
-                style={({ pressed }) => ({ position: 'absolute', right: 8, bottom: 10, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.raise : 'transparent' })}>
-                <Ionicons name="ellipsis-horizontal" size={20} color={c.mute} />
+            <View key={x.id} style={{ width: coverW }}>
+              <Pressable onPress={() => router.push({ pathname: '/binder/[id]', params: { id: x.id } })} onLongPress={() => { haptic(); setMenu(x); }} delayLongPress={380}
+                accessibilityRole="button" accessibilityLabel={x.name} accessibilityHint="Long-press for options" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+                <BinderCover color={col} name={x.name} width={coverW}
+                  window={first ? <CardArt k={first.card?.k || first.own?.card} photo={first.own ? d.ownPhoto(first.own) : null} num={first.num} width={Math.round(coverW * 0.34)} />
+                    : <View style={{ width: Math.round(coverW * 0.34), aspectRatio: 63 / 88, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={18} color="rgba(255,255,255,0.5)" /></View>} />
               </Pressable>
-            </Pressable>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T size={12} mute numberOfLines={1}>{x.source?.kind === 'set' ? `${st.have} of ${st.total}` : `${st.total} ${st.total === 1 ? 'card' : 'cards'}`}{st.value ? ` · ${d.aud(st.value)}` : ''}</T>
+                </View>
+                <Pressable onPress={() => setMenu(x)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Options for ${x.name}`}
+                  style={({ pressed }) => ({ width: 32, height: 28, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.soft : 'transparent' })}>
+                  <Ionicons name="ellipsis-horizontal" size={18} color={c.mute} />
+                </Pressable>
+              </View>
+            </View>
           );
         })}
       </View>
-      <Panel style={{ marginTop: 16 }} title="New binder">
+      <Panel style={{ marginTop: 26 }} title="New binder">
         <Button icon="add" disabled={busy} onPress={() => make()}>Start an empty binder</Button>
         {groups.length ? <View style={{ gap: 6 }}>
           <T mute size={12.5}>Or make one from a collection group</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {groups.slice(0, 8).map(g => (
-              <Pressable key={g} onPress={() => make({ name: g, source: { kind: 'group', group: g } })} style={{ paddingHorizontal: 14, minHeight: 38, justifyContent: 'center', borderRadius: 999, backgroundColor: c.soft }}>
-                <T size={13.5}>{g}</T>
-              </Pressable>
+              <Chip key={g} onPress={() => make({ name: g, source: { kind: 'group', group: g } })}>{g}</Chip>
             ))}
           </View>
         </View> : null}

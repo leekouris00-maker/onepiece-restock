@@ -5,7 +5,8 @@ import { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase, useData, newId } from './data';
 
-export const COLORS = [['lime', '#c6f432'], ['red', '#ff5b5b'], ['blue', '#4da3ff'], ['gold', '#e6b450'], ['purple', '#a78bfa'], ['teal', '#2dd4bf'], ['black', '#3a403c']];
+// Matte cover colours, like real binder covers (same names as before, so saved binders keep their colour)
+export const COLORS = [['lime', '#7f9a2a'], ['red', '#a8403a'], ['blue', '#2f5687'], ['gold', '#a8853a'], ['purple', '#5f4a8c'], ['teal', '#23766c'], ['black', '#2a2c2b']];
 export const colorOf = name => (COLORS.find(([n]) => n === name) || COLORS[0])[1];
 export const GRIDS = { '2x2': [2, 2], '3x3': [3, 3], '4x3': [4, 3] };   // [columns, rows]
 

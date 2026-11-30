@@ -14,6 +14,7 @@ import { toast } from '../../src/toast';
 import { startedSets } from '../../src/sets';
 import { COLORS, GRIDS, binderPockets, binderStats, colorOf, hiddenOf, slotsWithout, useBinders } from '../../src/binders';
 import { BinderMenu } from '../../src/bindermenu';
+import { BinderPage, MiddleRings, PAGE, SideRings, Sleeve, shade } from '../../src/binderart';
 import { haptic } from '../../src/haptic';
 
 export default function BinderScreen() {
@@ -29,25 +30,34 @@ export default function BinderScreen() {
   const [menu, setMenu] = useState(false);       // binder options
   const [pmenu, setPmenu] = useState(null);      // pocket index whose long-press menu is open
   const scroller = useRef(null);
+  const [availW, setAvailW] = useState(0);
 
   const pockets = useMemo(() => (b ? binderPockets(d, b) : []), [b, d.owned, d.cat]);
   const st = binderStats(pockets);
   const [cols, rows] = GRIDS[b?.grid] || GRIDS['3x3'];
   const per = cols * rows;
-  const gap = 8, inner = 12;
-  // On a big screen, keep a whole page in view: size pockets by the window's height too
-  const fitPocket = Math.floor(((height - 230) / rows - gap - 22) / 1.4);
-  const fitW = cols * fitPocket + gap * (cols - 1) + inner * 2 + 6;
-  const pageW = Math.min(Math.min(width, 900) - (wide ? 64 : 36), wide ? Math.max(fitW, 420) : 9999);
-  const pocketW = Math.floor((pageW - inner * 2 - 6 - gap * (cols - 1)) / cols);   // 6 = the page's borders
   const showPrices = b?.showPrices !== false;
+  // Drawn like an open binder: the cover's colour round the edge (frame), punched holes on the binding side,
+  // rings through them. Phone: one page at a time, rings on the left. Computer: a two-page spread, rings in the middle.
+  const spread = wide;
+  const gap = 5, pad = 10, frame = 8, holeCol = 18, ringCol = spread ? 30 : 0, border = 2;
+  const priceH = showPrices ? 17 : 0, sleeveX = 10, sleeveY = 12;        // sleeve padding + borders around the card
+  const room = Math.max(280, availW || Math.min(width, 1100) - (wide ? 64 : 36));
+  const pageFixed = holeCol + pad * 2 + gap * (cols - 1) + border;       // one page, everything but the pockets
+  const byWidth = spread ? (room - frame * 2 - ringCol - pageFixed * 2) / (cols * 2) : (room - frame * 2 - pageFixed) / cols;
+  // keep a whole page in view on a computer: size pockets by the window's height too
+  const byHeight = ((height - 250) - frame * 2 - pad * 2 - 14 - gap * (rows - 1)) / rows;
+  const pocketW = Math.floor(Math.min(byWidth, spread ? ((byHeight - sleeveY - priceH) * 63) / 88 + sleeveX : 9999));
+  const pageW = cols * pocketW + pageFixed;
+  const sheetW = spread ? pageW * 2 + ringCol + frame * 2 : pageW + frame * 2;
   const kind = b?.source?.kind || 'pick';
   const canArrange = kind !== 'set';
   const pageCount = Math.max(1, Math.ceil((pockets.length + (arrange ? 1 : 0)) / per));
-  const goPage = p => { const q = Math.max(0, Math.min(pageCount - 1, p)); setPage(q); scroller.current?.scrollTo({ x: q * pageW, animated: true }); };
+  const step = spread ? 2 : 1, sheets = Math.ceil(pageCount / step);
+  const goPage = p => { const q = Math.max(0, Math.min(sheets - 1, Math.floor(p / step))); setPage(q * step); scroller.current?.scrollTo({ x: q * sheetW, animated: true }); };
   useKeys([
-    { keys: ['arrowright'], label: 'Next page', run: () => goPage(page + 1) },
-    { keys: ['arrowleft'], label: 'Previous page', run: () => goPage(page - 1) },
+    { keys: ['arrowright'], label: 'Next page', run: () => goPage(page + step) },
+    { keys: ['arrowleft'], label: 'Previous page', run: () => goPage(page - step) },
     { keys: ['e'], label: 'Arrange on / off', when: () => canArrange, run: () => { setArrange(a => !a); setSel(null); } },
     { keys: ['delete'], label: 'Take the picked card out (Undo)', when: () => arrange && sel != null, run: () => removePocket(sel) },
     { keys: ['.'], label: 'Binder options', run: () => setMenu(true) },
@@ -97,15 +107,13 @@ export default function BinderScreen() {
   };
 
   const col = colorOf(b.color);
-  const pages = Array.from({ length: pageCount }, (_, p) => Array.from({ length: per }, (__, j) => p * per + j));
 
   return (
     <Screen max={900}>
       {/* header */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, zIndex: 5 }}>
-        <View style={{ width: 8, alignSelf: 'stretch', borderRadius: 4, backgroundColor: col }} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T w="bold" size={24} numberOfLines={1}>{b.name}</T>
+          <T w="semi" size={24} numberOfLines={1}>{b.name}</T>
           <T mute size={13}>{kind === 'set' ? `${st.have} of ${st.total} · ${d.aud(st.value)}${st.missingCost ? ` · ${d.aud(st.missingCost)} to finish` : ''}` : `${st.total} ${st.total === 1 ? 'card' : 'cards'} · ${d.aud(st.value)}`}</T>
         </View>
         {kind === 'pick' || b.sort === 'custom' || kind === 'group' ? <IconBtn icon="add" label="Add cards" onPress={() => setAdding(true)} /> : null}
@@ -113,50 +121,62 @@ export default function BinderScreen() {
         <IconBtn icon="ellipsis-horizontal" label="Binder options" keys="." onPress={() => setMenu(true)} />
       </View>
       {arrange ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>
-        <T size={13} style={{ color: c.accent, flex: 1 }}>{sel == null ? 'Tap a card, then tap where it should go. Tap − to take it out.' : 'Now tap another pocket to swap.'}</T>
+        <T size={13} mute style={{ flex: 1 }}>{sel == null ? 'Tap a card, then tap where it should go. Tap − to take it out.' : 'Now tap another pocket to swap.'}</T>
         <Button onPress={() => { setArrange(false); setSel(null); }}>Done</Button>
       </View> : null}
 
-      {/* pages */}
-      <ScrollView ref={scroller} horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ marginTop: 14, width: pageW, alignSelf: 'center' }}
-        onMomentumScrollEnd={e => setPage(Math.round(e.nativeEvent.contentOffset.x / pageW))}
-        onScroll={e => { const p = Math.round(e.nativeEvent.contentOffset.x / pageW); if (p !== page) setPage(p); }} scrollEventThrottle={64}>
-        {pages.map((idxs, p) => (
-          <View key={p} style={{ width: pageW, padding: inner, borderRadius: 12, borderWidth: 1, borderColor: c.line, borderWidth: 1, borderColor: c.line, borderLeftWidth: 4, borderLeftColor: col }}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
-              {idxs.map(i => {
-                const pk = pockets[i];
-                const picked = arrange && sel === i;
-                return (
-                  <Pressable key={i} onPress={() => tapPocket(i)} onLongPress={pk && !arrange ? () => { haptic(); setPmenu(i); } : undefined} delayLongPress={380} accessibilityRole="button" accessibilityLabel={pk ? `${pk.num} ${pk.have ? '' : 'missing'}` : 'Empty pocket'}
-                    style={{ width: pocketW, padding: 4, borderRadius: Math.max(6, pocketW / 16), backgroundColor: c.soft,
-                      borderWidth: 2, borderColor: picked ? c.accent : arrange && sel != null ? c.raise : 'transparent' }}>
-                    {pk ? <>
-                      <View style={{ opacity: pk.have ? 1 : 0.28 }}>
-                        <CardArt k={pk.card?.k || pk.own?.card} photo={pk.own ? d.ownPhoto(pk.own) : null} num={pk.num} width={pocketW - 12} qty={pk.own ? Number(pk.own.qty) || 1 : 0} />
-                      </View>
-                      {!pk.have ? <View pointerEvents="none" style={{ position: 'absolute', top: 8, left: 8, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(10,13,11,0.85)' }}>
-                        <T size={11} w="bold" mute>{pk.num}</T></View> : null}
-                      {showPrices ? <T size={11.5} w={pk.have ? 'semi' : 'medium'} mute={!pk.have} numberOfLines={1} style={{ textAlign: 'center', marginTop: 3 }}>{pk.price ? d.aud(pk.price) : '–'}</T> : null}
-                    </> : <View style={{ width: pocketW - 12, aspectRatio: 63 / 88, borderRadius: Math.max(4, pocketW / 20), borderWidth: 1, borderStyle: 'dashed', borderColor: c.raise }} />}
-                    {!pk && showPrices ? <T size={11.5} style={{ marginTop: 3 }}> </T> : null}
-                    {arrange && pk ? <Pressable onPress={() => removePocket(i)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Take ${pk.num} out of the binder`}
-                      style={{ position: 'absolute', top: -6, left: -6, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: c.down, borderWidth: 2, borderColor: c.panel }}>
-                      <Ionicons name="remove" size={16} color="#fff" />
-                    </Pressable> : null}
-                  </Pressable>
-                );
-              })}
+      {/* the open binder */}
+      <View onLayout={e => setAvailW(e.nativeEvent.layout.width)} style={{ alignSelf: 'stretch', height: 0 }} />
+      <ScrollView ref={scroller} horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ marginTop: 16, width: sheetW, alignSelf: 'center', flexGrow: 0 }}
+        onMomentumScrollEnd={e => setPage(Math.round(e.nativeEvent.contentOffset.x / sheetW) * step)}
+        onScroll={e => { const p = Math.round(e.nativeEvent.contentOffset.x / sheetW) * step; if (p !== page) setPage(p); }} scrollEventThrottle={64}>
+        {Array.from({ length: sheets }, (_, si) => {
+          const sides = spread ? [si * 2, si * 2 + 1] : [si];
+          return (
+            <View key={si} style={{ width: sheetW, padding: frame, borderRadius: 8, backgroundColor: col, flexDirection: 'row', gap: ringCol }}>
+              {/* inside of the cover: a darker band where it folds to the spine */}
+              {spread ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: frame + pageW, width: ringCol, backgroundColor: shade(col, 0.55) }} />
+                : <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: frame + 2, borderTopLeftRadius: 8, borderBottomLeftRadius: 8, backgroundColor: shade(col, 0.55) }} />}
+              {sides.map((p, side) => (
+                <BinderPage key={p} holes={spread ? (side === 0 ? 'right' : 'left') : 'left'} num={p < pageCount ? p + 1 : null} pad={pad}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, width: cols * pocketW + gap * (cols - 1) }}>
+                    {Array.from({ length: per }, (__, j) => p * per + j).map(i => {
+                      const pk = p < pageCount ? pockets[i] : null;
+                      const picked = arrange && sel === i;
+                      return (
+                        <Pressable key={i} onPress={() => tapPocket(i)} onLongPress={pk && !arrange ? () => { haptic(); setPmenu(i); } : undefined} delayLongPress={380}
+                          disabled={p >= pageCount} accessibilityRole="button" accessibilityLabel={pk ? `${pk.num} ${pk.have ? '' : 'missing'}` : 'Empty pocket'}>
+                          <Sleeve width={pocketW} picked={picked} dim={!pk}>
+                            {pk ? <>
+                              <View style={{ opacity: pk.have ? 1 : 0.28 }}>
+                                <CardArt k={pk.card?.k || pk.own?.card} photo={pk.own ? d.ownPhoto(pk.own) : null} num={pk.num} width={pocketW - sleeveX} qty={pk.own ? Number(pk.own.qty) || 1 : 0} />
+                              </View>
+                              {!pk.have ? <View pointerEvents="none" style={{ position: 'absolute', top: 10, left: 8, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 3, backgroundColor: 'rgba(11,12,12,0.85)' }}>
+                                <T size={11} mono mute>{pk.num}</T></View> : null}
+                            </> : <View style={{ width: pocketW - sleeveX, aspectRatio: 63 / 88 }} />}
+                            {showPrices ? <T size={11} mono={!!pk} mute={!pk || !pk.have} numberOfLines={1} style={{ textAlign: 'center', marginTop: 3, height: 14 }}>{pk ? (pk.price ? d.aud(pk.price) : '–') : ' '}</T> : null}
+                            {arrange && pk ? <Pressable onPress={() => removePocket(i)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Take ${pk.num} out of the binder`}
+                              style={{ position: 'absolute', top: 6, left: 4, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.down, borderWidth: 2, borderColor: PAGE }}>
+                              <Ionicons name="remove" size={15} color="#fff" />
+                            </Pressable> : null}
+                          </Sleeve>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </BinderPage>
+              ))}
+              {spread ? <MiddleRings left={frame + pageW - 12} width={ringCol + 24} /> : <SideRings left={0} />}
             </View>
-          </View>
-        ))}
+          );
+        })}
       </ScrollView>
 
       {/* page controls */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, marginTop: 12 }}>
-        <Pressable onPress={() => goPage(page - 1)} disabled={page === 0} hitSlop={10} accessibilityLabel="Previous page"><Ionicons name="chevron-back" size={22} color={page === 0 ? c.raise : c.ink} /></Pressable>
-        <T w="semi" size={13.5}>{`Page ${page + 1} of ${pageCount}`}</T>
-        <Pressable onPress={() => goPage(page + 1)} disabled={page >= pageCount - 1} hitSlop={10} accessibilityLabel="Next page"><Ionicons name="chevron-forward" size={22} color={page >= pageCount - 1 ? c.raise : c.ink} /></Pressable>
+        <Pressable onPress={() => goPage(page - step)} disabled={page === 0} hitSlop={10} accessibilityLabel="Previous page"><Ionicons name="chevron-back" size={22} color={page === 0 ? c.raise : c.ink} /></Pressable>
+        <T w="medium" size={13} style={{ minWidth: 120, textAlign: 'center' }}>{spread && pageCount > 1 ? `Pages ${page + 1}–${Math.min(page + 2, pageCount)} of ${pageCount}` : `Page ${page + 1} of ${pageCount}`}</T>
+        <Pressable onPress={() => goPage(page + step)} disabled={page + step > pageCount - 1} hitSlop={10} accessibilityLabel="Next page"><Ionicons name="chevron-forward" size={22} color={page + step > pageCount - 1 ? c.raise : c.ink} /></Pressable>
       </View>
       {!pockets.length ? <Panel style={{ marginTop: 14 }}>
         <T w="semi">This binder is empty</T>
@@ -205,8 +225,8 @@ function CustomiseSheet({ open, onClose, b, update }) {
           <T size={12.5} mute>Cover colour</T>
           <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
             {COLORS.map(([n, hex]) => (
-              <Pressable key={n} onPress={() => set({ color: n })} accessibilityLabel={`${n} cover`}
-                style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: hex, borderWidth: 3, borderColor: b.color === n ? c.ink : 'transparent' }} />
+              <Pressable key={n} onPress={() => set({ color: n })} accessibilityLabel={`${n} cover`} accessibilityState={{ selected: b.color === n }}
+                style={{ width: 40, height: 50, borderRadius: 4, borderTopLeftRadius: 2, borderBottomLeftRadius: 2, backgroundColor: hex, borderWidth: b.color === n ? 2 : 0, borderColor: c.ink, borderLeftWidth: 6, borderLeftColor: shade(hex, 0.7) }} />
             ))}
           </View>
         </View>
