@@ -145,6 +145,23 @@ def summary(base, all_keys, have, miss, today):
     return out
 
 
+def serving(base, have, fetch=None):
+    """True if the picture address (img.onemate.au) hands back one of the copied pictures.
+    Until the custom domain is connected to the bucket, the app is told about no pictures, so it
+    doesn't try a dead address before TCGplayer's for every card."""
+    if not have:
+        return True
+    url = f"{base}/{sorted(have)[0]}-s.webp"
+    try:
+        if fetch:
+            return bool(fetch(url))
+        req = urllib.request.Request(url, headers={"User-Agent": "OneMate card pictures"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.status == 200 and len(r.read(64)) > 0
+    except Exception:
+        return False
+
+
 def run(all_keys, have, old_miss, put, limit, today, fetch=get, convert=to_webp, threads=THREADS, log=print):
     """Copies up to `limit` missing pictures. Returns (have, miss)."""
     have = set(have)
@@ -203,7 +220,12 @@ def main(argv=None):
         client.put_object(Bucket=bucket, Key=name, Body=body, ContentType="image/webp", CacheControl=CACHE)
 
     have, miss = run(keys, have, old_miss, put, a.max, today)
-    out = summary(base, keys, have & set(keys), miss, today)
+    shown = have & set(keys)
+    if not serving(base, shown):
+        print(f"::warning::Card pictures: {base} isn't serving the copied pictures yet (custom domain not "
+              "connected to the bucket?). Pictures are in the bucket; the app keeps using TCGplayer/Bandai until it works.")
+        shown = set()
+    out = summary(base, keys, shown, miss, today)
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))
     print(f"card_images.json: {out['count']} copied, {out['left']} left, {len(miss)} couldn't be downloaded")

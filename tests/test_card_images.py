@@ -103,5 +103,15 @@ class Main(unittest.TestCase):
             self.assertFalse(os.path.exists(o))
 
 
+class ServingTest(unittest.TestCase):
+    def test_serving(self):
+        self.assertTrue(ci.serving("https://img.x", set()))
+        self.assertTrue(ci.serving("https://img.x", {"en/1"}, fetch=lambda u: u == "https://img.x/en/1-s.webp"))
+
+        def boom(u):
+            raise OSError("no such host")
+        self.assertFalse(ci.serving("https://img.x", {"en/1"}, fetch=boom))
+
+
 if __name__ == "__main__":
     unittest.main()
