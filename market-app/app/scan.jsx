@@ -18,6 +18,7 @@ import { toast } from '../src/toast';
 import { usePlan } from '../src/earn';
 import { ProTag, goPro } from '../src/buy';
 import { resetsText, spendScan, useScans } from '../src/scans';
+import { AddedBar, DestPicker, Finish, baseVersion, useAutoScan } from '../src/autoscan';
 
 const CARD = 63 / 88;
 
@@ -42,14 +43,20 @@ export default function Scan() {
   const scans = useScans(d.session, plan);
   const out = !!(scans && !scans.unlimited && scans.left === 0);    // no free scans left this month
   const [limit, setLimit] = useState(null);                        // the "no scans left" sheet
+  const auto = useAutoScan();                                       // Stack straight into a binder or group
+  const direct = stack && !!d.session && !!auto.dest;
+  const directRef = useRef(direct); directRef.current = direct;
+  const [pickDest, setPickDest] = useState(false), [finish, setFinish] = useState(false);
   const [tray, setTray] = usePref('scanTray', []);         // [{ k, qty }]
   const [review, setReview] = useState(false);
   const [flash, setFlash] = useState(null);                // "Added …" banner in stack mode
   const [torch, setTorch] = useState(null);                // null = no torch on this camera, else on/off
   const stackRef = useRef(stack); stackRef.current = stack;
+  const catRef = useRef(d.cat); catRef.current = d.cat;
+  const cool = useRef(0);                                  // a short pause after each card goes in, to swap cards
   const lastAdd = useRef({ code: '', t: 0 });
   const paused = useRef(false);
-  paused.current = !!found || typing || busyPhoto || review || !!limit || out;
+  paused.current = !!found || typing || busyPhoto || review || !!limit || out || pickDest || finish;
   const spending = useRef(false), lastSpent = useRef({ code: '', t: 0 });
   const uid = d.session?.user?.id || null;
   const limitedRef = useRef(limited); limitedRef.current = limited;
@@ -71,6 +78,17 @@ export default function Scan() {
     setFlash({ text: `${x.num} · ${versionTag(d.cat, x)}`, price: x.mine ? null : x.m, id: Date.now() });
   }, [d.cat]);
   useEffect(() => { if (!flash) return undefined; const t = setTimeout(() => setFlash(f => (f && f.id === flash.id ? null : f)), 1800); return () => clearTimeout(t); }, [flash]);
+  // straight into the collection
+  const autoRef = useRef(auto); autoRef.current = auto;
+  const autoAdd = useCallback(async x => {
+    try {
+      const e = await autoRef.current.add(x);
+      if (!e) return;
+      haptic('success');
+      cool.current = Date.now() + 1200;
+      setFlash({ text: `${x.num} · ${versionTag(d.cat, x)}`, price: x.mine ? null : x.m, to: autoRef.current.label, id: Date.now() });
+    } catch (err) { toast(err.message || String(err)); }
+  }, [d.cat]);
 
   // Where the card outline sits on screen (also used to know which part of the picture to read)
   const top = ins.top + 64, bottom = ins.bottom + 150;
@@ -100,16 +118,18 @@ export default function Scan() {
     const list = codes.flatMap(k => byNumRef.current.get(k) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1));
     const label = title || codes[0];
     if (auto && stackRef.current) {
-      if (lastAdd.current.code === label && Date.now() - lastAdd.current.t < 4000) return;   // same card still in view
+      // the same card still in view isn't added again: it has to be out of sight for a moment first
+      if (lastAdd.current.code === label && Date.now() - lastAdd.current.t < 2500) { lastAdd.current.t = Date.now(); return; }
       lastAdd.current = { code: label, t: Date.now() };
-      if (list.length === 1) { addToTray(list[0]); setSeen(''); return; }
+      const one = list.length === 1 ? list[0] : directRef.current && autoRef.current.dest?.versions !== 'ask' ? baseVersion(list, catRef.current) : null;
+      if (one) { if (directRef.current) autoAdd(one); else addToTray(one); setSeen(''); return; }
     }
     haptic(auto ? 'success' : 'light');
     setFound({ code: label, codes, list, also });
     setSeen('');
     picks.current[label] = codes;
     setHistory(h => [label, ...h.filter(x => x !== label)].slice(0, 12));
-  }, [addToTray]);
+  }, [addToTray, autoAdd]);
   const picks = useRef({});
   const scanned = useCallback(async (codes, also = [], title = null, auto = false) => {
     if (await gate(title || [].concat(codes)[0])) show(codes, also, title, auto);
@@ -154,7 +174,7 @@ export default function Scan() {
     const tick = async () => {
       if (!alive) return;
       const v = video.current;
-      if (paused.current || spending.current || !v || !v.videoWidth) { lastRead = Date.now(); setTimeout(tick, 250); return; }
+      if (paused.current || spending.current || Date.now() < cool.current || !v || !v.videoWidth) { lastRead = Date.now(); setTimeout(tick, 250); return; }
       try {
         const { W: cw, H: ch, fx: x, fy: y, fw: w, fh: h } = frame.current;
         const s = Math.max(cw / v.videoWidth, ch / v.videoHeight);    // video is shown "cover"
@@ -230,6 +250,7 @@ export default function Scan() {
     : busyPhoto ? 'Reading your photo…'
     : seen ? `Reading… ${seen}?`
     : stuck ? 'Still looking. Move closer so the number in the dashed box is bigger, and tilt away from glare.'
+    : direct ? `Hold each card in the outline. It goes into ${auto.label} when read, then show the next.`
     : stack ? 'Stack mode: hold each card in the outline. It’s added when read, then show the next.'
     : 'Fill the outline with the card, number in the dashed box. Hold still.';
 
@@ -246,6 +267,8 @@ export default function Scan() {
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: fy, width: fx, height: fh, backgroundColor: 'rgba(0,0,0,0.55)' }} />
       <View pointerEvents="none" style={{ position: 'absolute', left: fx + fw, top: fy, right: 0, height: fh, backgroundColor: 'rgba(0,0,0,0.55)' }} />
       <View pointerEvents="none" style={{ position: 'absolute', left: fx, top: fy, width: fw, height: fh, borderRadius: fw * 0.05, borderWidth: 2, borderColor: seen ? c.accent : 'rgba(242,245,240,0.85)' }}>
+        {direct && auto.count ? <View style={{ position: 'absolute', left: -12, top: -12, minWidth: 30, height: 30, paddingHorizontal: 8, borderRadius: 15, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <T w="bold" size={14} style={{ color: c.onAccent }}>{auto.count}</T></View> : null}
         {/* where the number is */}
         <View style={{ position: 'absolute', right: '3%', bottom: '2%', width: '52%', height: '10%', borderRadius: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.accent, opacity: 0.9 }} />
       </View>
@@ -256,14 +279,18 @@ export default function Scan() {
           style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(26,32,28,0.92)' }}>
           <Ionicons name="close" size={24} color={c.ink} />
         </Pressable>
-        <T w="bold" size={16}>{stack ? 'Scan a stack' : 'Scan a card'}</T>
+        {direct ? <Pressable onPress={() => setPickDest(true)} accessibilityRole="button" accessibilityLabel={`Adding to ${auto.label}. Change where cards go`}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, paddingHorizontal: 6 }}>
+            <T w="bold" size={15} numberOfLines={1} style={{ flexShrink: 1 }}>Adding to {auto.label}</T><Ionicons name="chevron-down" size={16} color={c.ink} />
+          </Pressable>
+          : <T w="bold" size={16}>{stack ? 'Scan a stack' : 'Scan a card'}</T>}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {torch != null ? <Pressable onPress={async () => { try { await stream.current.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: !torch }] }); setTorch(!torch); } catch {} }}
             accessibilityLabel={torch ? 'Turn the light off' : 'Turn the light on'} hitSlop={6}
             style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: torch ? c.accent : 'rgba(26,32,28,0.92)' }}>
             <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={20} color={torch ? c.onAccent : c.ink} />
           </Pressable> : null}
-          <Pressable onPress={() => { if (limited) { goPro('stack'); return; } setStack(!stack); haptic(); }} accessibilityRole="switch" accessibilityState={{ checked: !!stack }}
+          <Pressable onPress={() => { if (limited) { goPro('stack'); return; } haptic(); if (stack) setStack(false); else { setStack(true); if (d.session) setPickDest(true); } }} accessibilityRole="switch" accessibilityState={{ checked: !!stack }}
             accessibilityLabel={limited ? 'Stack mode, a Pro feature: scan many cards in a row' : 'Stack mode: scan many cards in a row'}
             style={{ height: 44, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: stack ? c.accent : 'rgba(26,32,28,0.92)' }}>
             <Ionicons name="layers-outline" size={18} color={stack ? c.onAccent : c.ink} />
@@ -282,7 +309,7 @@ export default function Scan() {
       {flash ? <View pointerEvents="none" style={{ position: 'absolute', top: fy + fh / 2 - 34, left: 0, right: 0, alignItems: 'center' }}>
         <View style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', maxWidth: '86%' }}>
           <T w="bold" size={15} style={{ color: c.onAccent }} numberOfLines={1}>✓ {flash.text}</T>
-          {flash.price != null ? <T w="semi" size={13} style={{ color: c.onAccent }}>{d.money(flash.price)} · added to stack</T> : null}
+          {flash.price != null || flash.to ? <T w="semi" size={13} style={{ color: c.onAccent }} numberOfLines={1}>{[flash.price != null ? d.money(flash.price) : null, `added to ${flash.to || 'stack'}`].filter(Boolean).join(' · ')}</T> : null}
         </View>
       </View> : null}
 
@@ -295,7 +322,8 @@ export default function Scan() {
           {history.map(h => <Pressable key={h} onPress={() => show(picks.current[h] || h, [], picks.current[h] && picks.current[h].length > 1 ? h : null)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: 'rgba(26,32,28,0.92)' }}>
             <T size={12.5} w="semi">{h}</T></Pressable>)}
         </ScrollView> : null}
-        {tray && tray.length ? <TrayBar tray={tray} onOpen={() => setReview(true)} /> : null}
+        {direct ? (auto.count ? <AddedBar auto={auto} onOpen={() => setFinish(true)} /> : null)
+          : tray && tray.length ? <TrayBar tray={tray} onOpen={() => setReview(true)} /> : null}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Pressable onPress={() => fileIn.current && fileIn.current.click()} style={pill} accessibilityRole="button">
             <Ionicons name="image-outline" size={18} color={c.ink} /><T w="semi" size={14}>Photo</T>
@@ -321,7 +349,7 @@ export default function Scan() {
       {found ? <Sheet onClose={() => setFound(null)} ins={ins} tall>
         <Results found={found} stack={stack} onAgain={() => setFound(null)} onType={() => { setFound(null); setTyping(true); }}
           onPick={k => show(k, [...(found.codes || [found.code]), ...(found.also || [])].filter(x => x && x !== k))}
-          onStack={x => { addToTray(x); setFound(null); }} />
+          onStack={x => { if (direct) autoAdd(x); else addToTray(x); setFound(null); }} />
       </Sheet> : null}
 
       {limit ? <Sheet onClose={() => setLimit(null)} ins={ins}>
@@ -335,6 +363,14 @@ export default function Scan() {
           style={{ height: 48, borderRadius: 24, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
           <T w="semi" size={14}>Type the number instead (free)</T>
         </Pressable>
+      </Sheet> : null}
+
+      {pickDest ? <Sheet onClose={() => setPickDest(false)} ins={ins} tall>
+        <DestPicker auto={auto} onDone={() => setPickDest(false)} onTray={() => setPickDest(false)} />
+      </Sheet> : null}
+
+      {finish ? <Sheet onClose={() => setFinish(false)} ins={ins} tall>
+        <Finish auto={auto} byNum={byNum} onDone={() => setFinish(false)} onMore={() => setFinish(false)} />
       </Sheet> : null}
 
       {review ? <Sheet onClose={() => setReview(false)} ins={ins} tall>
