@@ -65,7 +65,7 @@
     <li><strong>Supabase</strong> stores your account and data, in its Sydney (Australia) region. Each account's rows and photos can only be read by that account (apart from the owner totals and swap details described above).</li>
     <li><strong>GitHub Pages</strong> hosts the app and the daily price files. Like any website host, it may keep standard server logs (such as IP addresses).</li>
     <li><strong>TCGplayer's image server</strong> supplies card pictures, so it sees requests for them from your device.</li>
-    <li><strong>Bandai's card list site and wsrv.nl</strong> supply the pictures of Japanese cards (Bandai's own pictures; wsrv.nl, an image resizing service, makes the small ones), so they see requests for them from your device.</li>
+    <li><strong>Bandai's card list site and wsrv.nl</strong> supply the pictures of Japanese cards (Bandai's own pictures, fetched and resized by wsrv.nl, an image resizing service), so wsrv.nl sees requests for them from your device.</li>
     <li><strong>CompsAPI</strong> receives the eBay search text for tracked cards and cards people own (for example "one piece OP13-120 Sabo") to look up recent sold prices. It receives no personal details.</li>
     <li><strong>GitHub Actions</strong> runs the morning jobs: it reads tracked cards, watchlists, price alerts and notification addresses from the database to look up eBay prices and send alerts. Nothing is kept there after a job finishes, apart from the public price files.</li>
     <li><strong>Stripe</strong> takes payments for Pro and for store purchases. It sees what you enter on its payment page (name, email, card, shipping address). See stripe.com/privacy.</li>

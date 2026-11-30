@@ -135,13 +135,13 @@ export function Choice({ label, value, options, onChange, style }) {
 }
 
 // The card's picture: your photo, else TCGplayer's image (Bandai's for Japanese cards), else the card number.
-// A Japanese thumbnail that won't load through the resizer is tried straight from Bandai once.
+// A Japanese picture that won't load is tried once more through the resizer's second address.
 export function CardArt({ k, photo, num, label, width, qty, big }) {
   const c = useTheme();
   const [failed, setFailed] = useState(0);
   useEffect(() => { setFailed(0); }, [k]);
   const jp = !!k && k.startsWith('j:');
-  const src = photo || (failed === 0 ? tcgImage(k, big ? 400 : 200) : failed === 1 && jp && !big ? jpImage(k, 200, true) : null);
+  const src = photo || (failed === 0 ? tcgImage(k, big ? 400 : 200) : failed === 1 && jp ? jpImage(k, big ? 400 : 200, true) : null);
   return (
     <View style={{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.raise,
       alignItems: 'center', justifyContent: 'center', padding: 6 }}>

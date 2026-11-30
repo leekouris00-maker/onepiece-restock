@@ -37,12 +37,13 @@ export const newId = () => Date.now().toString(36) + Math.random().toString(36).
 export const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 export const clean = n => String(n || '').replace(/\s*\((?:\d{3})\)/, '');
 export const tcgImage = (k, size = 200) => (k && k.startsWith('t:') ? `https://tcgplayer-cdn.tcgplayer.com/product/${k.slice(2)}_${size}w.jpg` : k && k.startsWith('j:') ? jpImage(k, size) : null);
-// Japanese cards: Bandai's own picture from its official card list. Small sizes go through an image
-// resizer (wsrv.nl) so lists don't download full-size pictures; full size straight from Bandai.
+// Japanese cards: Bandai's own picture from its official card list, always through an image
+// resizer (wsrv.nl). Bandai's server refuses pictures asked for straight from a phone or browser
+// (checked 30 Nov 2026 from Melbourne: every direct request failed, the resizer loaded them all).
+// retry = the resizer's second address (images.weserv.nl, same service) as a fresh request.
 const BANDAI_IMG = 'www.onepiece-cardgame.com/images/cardlist/card/';
-export const jpImage = (k, size = 200, direct = false) => (size >= 400 || direct
-  ? `https://${BANDAI_IMG}${k.slice(2)}.png`
-  : `https://wsrv.nl/?url=${encodeURIComponent(BANDAI_IMG + k.slice(2) + '.png')}&w=${size}&output=webp`);
+export const jpImage = (k, size = 200, retry = false) =>
+  `https://${retry ? 'images.weserv.nl' : 'wsrv.nl'}/?url=${encodeURIComponent(BANDAI_IMG + k.slice(2) + '.png')}&w=${size >= 400 ? 600 : size}&output=webp`;
 // Number formatters made once: building one per price (toLocaleString with options) was a big share of drawing time
 const NF0 = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 const NF2 = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
