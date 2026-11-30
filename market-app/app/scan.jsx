@@ -221,12 +221,12 @@ export default function Scan() {
   };
 
   const status = !d.cat ? 'Loading prices…'
+    : out ? `No free scans left this month (back on ${resetsText(scans.resets)}). Type the number below, or go Pro for unlimited scanning.`
     : readErr ? readErr
     : !reader ? `Getting the card reader ready${load ? ` · ${Math.round(load * 100)}%` : ''}${load < 0.99 ? ' (first time only)' : ''}`
     : cam === 'starting' ? 'Starting the camera…'
     : cam === 'blocked' ? 'Camera access is off. Allow it for this site, or use Photo below.'
     : cam === 'none' ? 'No camera here. Use Photo or type the number below.'
-    : out ? `No free scans left this month (back on ${resetsText(scans.resets)}). Type the number below, or go Pro for unlimited scanning.`
     : busyPhoto ? 'Reading your photo…'
     : seen ? `Reading… ${seen}?`
     : stuck ? 'Still looking. Move closer so the number in the dashed box is bigger, and tilt away from glare.'
