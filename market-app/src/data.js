@@ -44,6 +44,19 @@ export const tcgImage = (k, size = 200) => (k && k.startsWith('t:') ? `https://t
 const BANDAI_IMG = 'www.onepiece-cardgame.com/images/cardlist/card/';
 export const jpImage = (k, size = 200, retry = false) =>
   `https://${retry ? 'images.weserv.nl' : 'wsrv.nl'}/?url=${encodeURIComponent(BANDAI_IMG + k.slice(2) + '.png')}&w=${size >= 400 ? 600 : size}&output=webp`;
+// OneMate's own copies of the pictures (card_images.py -> Cloudflare R2, img.onemate.au).
+// card_images.json says which are copied ("all", or lists while the first copy is still going).
+let IMGS = null;
+export function setOwnImages(j) {
+  if (!j || !j.base) { IMGS = null; return; }
+  IMGS = { base: j.base, all: !!j.all, en: j.all ? null : new Set(j.en || []), jp: j.all ? null : new Set(j.jp || []) };
+}
+export const ownImage = (k, big) => {
+  if (!IMGS || !k || (!k.startsWith('t:') && !k.startsWith('j:'))) return null;
+  const lang = k[0] === 't' ? 'en' : 'jp', id = k.slice(2);
+  if (!IMGS.all && !IMGS[lang].has(id)) return null;
+  return `${IMGS.base}/${lang}/${encodeURIComponent(id)}-${big ? 'l' : 's'}.webp`;
+};
 // Number formatters made once: building one per price (toLocaleString with options) was a big share of drawing time
 const NF0 = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 const NF2 = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -138,9 +151,11 @@ export function DataProvider({ children }) {
     applyCat(c);
     if (j && j.cards) setJpRaw(j);
     setComps((e && e.items) || {});
+    // own picture copies: not needed to show prices, so loaded after and never an error
+    loadJSON('card_images.json', fresh).then(([im]) => setOwnImages(im)).catch(() => {});
   }, [applyCat]);
   useEffect(() => {
-    onFresh = (name, t) => { try { const j = JSON.parse(t); if (name === 'market_catalog.json') applyCat(j); else if (name === 'jp_catalog.json') setJpRaw(j); else setComps(j.items || {}); setStale(false); } catch {} };
+    onFresh = (name, t) => { try { const j = JSON.parse(t); if (name === 'market_catalog.json') applyCat(j); else if (name === 'jp_catalog.json') setJpRaw(j); else if (name === 'card_images.json') { setOwnImages(j); return; } else setComps(j.items || {}); setStale(false); } catch {} };
     return () => { onFresh = null; };
   }, [applyCat]);
   useEffect(() => {

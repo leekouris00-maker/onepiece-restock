@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg, { Path, Circle, Line, Defs, LinearGradient, RadialGradient, Stop, Rect } from 'react-native-svg';
 import { F, useTheme } from './theme';
-import { jpImage, tcgImage } from './data';
+import { jpImage, ownImage, tcgImage } from './data';
 import { useModalPause } from './modal';
 
 // Text. head = extra-bold for titles and big figures.
@@ -134,14 +134,16 @@ export function Choice({ label, value, options, onChange, style }) {
   );
 }
 
-// The card's picture: your photo, else TCGplayer's image (Bandai's for Japanese cards), else the card number.
-// A Japanese picture that won't load is tried once more through the resizer's second address.
+// The card's picture: your photo, else OneMate's own copy (img.onemate.au), else TCGplayer's image
+// (Bandai's through the resizer for Japanese cards), else the card number. Each one that won't load
+// moves on to the next; a Japanese picture is tried once more through the resizer's second address.
 export function CardArt({ k, photo, num, label, width, qty, big }) {
   const c = useTheme();
   const [failed, setFailed] = useState(0);
   useEffect(() => { setFailed(0); }, [k]);
   const jp = !!k && k.startsWith('j:');
-  const src = photo || (failed === 0 ? tcgImage(k, big ? 400 : 200) : failed === 1 && jp ? jpImage(k, big ? 400 : 200, true) : null);
+  const chain = photo ? [photo] : [ownImage(k, big), tcgImage(k, big ? 400 : 200), jp ? jpImage(k, big ? 400 : 200, true) : null].filter(Boolean);
+  const src = chain[failed] || null;
   return (
     <View style={{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.raise,
       alignItems: 'center', justifyContent: 'center', padding: 6 }}>
