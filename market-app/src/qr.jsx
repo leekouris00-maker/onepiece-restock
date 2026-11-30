@@ -12,7 +12,7 @@ export function QR({ value, size = 240 }) {
     return () => { alive = false; };
   }, [value, size]);
   return (
-    <View style={{ width: size, height: size, borderRadius: 16, overflow: 'hidden', backgroundColor: '#ffffff' }}>
+    <View style={{ width: size, height: size, borderRadius: 12, overflow: 'hidden', backgroundColor: '#ffffff' }}>
       {src ? <Image source={{ uri: src }} style={{ width: size, height: size }}
         accessibilityLabel={`QR code for ${value}`} /> : null}
     </View>

@@ -84,7 +84,7 @@ export default function Sales() {
 function Box({ label, value, tone }) {
   const c = useTheme();
   return (
-    <View style={{ flexGrow: 1, flexBasis: 130, borderRadius: 16, padding: 14, backgroundColor: c.panel }}>
+    <View style={{ flexGrow: 1, flexBasis: 130, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: c.line }}>
       <T size={12.5} mute>{label}</T>
       <T w="bold" size={19} style={[{ marginTop: 3 }, tone ? { color: tone } : null]}>{value}</T>
     </View>

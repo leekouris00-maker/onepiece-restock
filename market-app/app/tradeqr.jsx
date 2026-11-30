@@ -64,7 +64,7 @@ export default function TradeQR() {
               <Button ghost icon="eye-outline" style={{ flexGrow: 1 }} onPress={() => router.push({ pathname: '/t/[id]', params: { id: row.id } })}>See it as they do</Button>
             </View>
           </> : <>
-            <View style={{ width: size, height: size, borderRadius: 16, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: size, height: size, borderRadius: 12, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="qr-code-outline" size={size / 3} color={c.mute} />
             </View>
             <T w="semi" size={15}>{tl.status === 'loading' ? 'Loading…' : 'Your trade list is off'}</T>

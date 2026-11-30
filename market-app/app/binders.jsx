@@ -37,7 +37,7 @@ export default function Binders() {
           return (
             <Pressable key={x.id} onPress={() => router.push({ pathname: '/binder/[id]', params: { id: x.id } })} onLongPress={() => { haptic(); setMenu(x); }} delayLongPress={380}
               accessibilityRole="button" accessibilityLabel={x.name} accessibilityHint="Long-press for options"
-              style={({ pressed }) => ({ width: wide ? 260 : '100%', borderRadius: 18, overflow: 'hidden', backgroundColor: c.panel, opacity: pressed ? 0.8 : 1, borderWidth: 1, borderColor: c.line })}>
+              style={({ pressed }) => ({ width: wide ? 260 : '100%', borderRadius: 12, overflow: 'hidden', backgroundColor: c.panel, opacity: pressed ? 0.8 : 1, borderWidth: 1, borderColor: c.line })}>
               <View style={{ flexDirection: 'row' }}>
                 <View style={{ width: 14, backgroundColor: col }} />
                 <View style={{ flex: 1, padding: 14, gap: 10 }}>

@@ -18,7 +18,7 @@ function BuyRow({ icon, label, sub, price, onPress, lead }) {
   const c = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={label}
-      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 12, borderRadius: 14,
+      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 12, borderRadius: 10,
         backgroundColor: lead ? c.accentDim : pressed || hovered ? c.raise : c.soft })}>
       <Ionicons name={icon} size={19} color={lead ? c.accent : c.ink} />
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -39,7 +39,7 @@ export function BuyBox({ card, search }) {
   const tcg = tcgProduct(card.k);
   const q = decodeURIComponent(search);
   return (
-    <View style={{ marginTop: 14, borderRadius: 20, padding: 16, gap: 8, backgroundColor: c.panel }}>
+    <View style={{ marginTop: 14, borderRadius: 12, padding: 16, gap: 8, borderWidth: 1, borderColor: c.line }}>
       <T w="bold" size={16}>Buy this card</T>
       {mine.map(x => (
         <BuyRow key={x.id} lead icon="storefront" label={`In our store · ${[x.cond, x.lang, x.grade].filter(Boolean).join(' · ') || 'Ready to send'}`}
@@ -97,7 +97,7 @@ export function ProNote({ children, style }) {
   const c = useTheme();
   return (
     <Pressable onPress={() => router.push('/pro')} accessibilityRole="button"
-      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.accentDim, opacity: pressed ? 0.8 : 1 }, style]}>
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 10, backgroundColor: c.accentDim, opacity: pressed ? 0.8 : 1 }, style]}>
       <ProTag />
       <T size={13.5} style={{ flex: 1 }}>{children}</T>
       <Ionicons name="chevron-forward" size={16} color={c.accent} />

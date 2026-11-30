@@ -83,7 +83,7 @@ export default function Deck() {
 function Box({ label, value, strong }) {
   const c = useTheme();
   return (
-    <View style={{ flexGrow: 1, flexBasis: 140, borderRadius: 16, padding: 14, backgroundColor: strong ? c.accentDim : c.panel }}>
+    <View style={{ flexGrow: 1, flexBasis: 140, borderRadius: 12, padding: 14, backgroundColor: strong ? c.accentDim : c.panel }}>
       <T size={12.5} mute>{label}</T>
       <T w="bold" size={20} style={[{ marginTop: 3 }, strong ? { color: c.accent } : null]}>{value}</T>
     </View>

@@ -4,7 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
-import { Button, ChangePill, Empty, GlowChart, Note, Panel, Select, Skel, SkelRows, T } from '../../src/ui';
+import { Button, Change, Empty, GlowChart, Note, Skel, SkelRows, T } from '../../src/ui';
 import { AlertList } from '../../src/alerts';
 import { SignalsPanel } from '../../src/history';
 import { DealsPanel } from '../../src/deals';
@@ -20,17 +20,36 @@ import { Logo } from '../../src/logo';
 
 const CardRowLite = ({ card }) => <View style={{ marginHorizontal: -16 }}><CardRow card={card} /></View>;
 
-const RANGES = [[1, '1 Day'], [7, '7 Days'], [30, '1 Month']];
+const RANGES = [[1, '1D'], [7, '1W'], [30, '1M']];
+const RANGE_WORD = { 1: 'today', 7: 'past week', 30: 'past month' };
+
+// Quiet segmented control under the chart: the chosen range is a slightly lighter tile
+function Segments({ value, options, onChange }) {
+  const c = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', gap: 4, marginTop: 10 }} accessibilityRole="tablist" accessibilityLabel="Show change over">
+      {options.map(([v, l]) => {
+        const on = v === value;
+        return (
+          <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={4}
+            style={({ pressed }) => ({ height: 32, minWidth: 44, paddingHorizontal: 12, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.soft : pressed ? c.panel : 'transparent' })}>
+            <T w="medium" size={13} style={{ color: on ? c.ink : c.mute }}>{l}</T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
 // "A$2,911.40" → small "A$" + big "2,911" + ".40"
 function BigMoney({ text }) {
   const c = useTheme();
   const m = /^([^\d]*)([\d,]+)(\.\d+)?$/.exec(text || '') || [null, '', text, ''];
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center' }}>
-      <T w="bold" size={20} style={{ marginTop: 8, marginRight: 3 }}>{m[1]}</T>
-      <T head size={50} style={{ letterSpacing: -1.5 }}>{m[2]}</T>
-      {m[3] ? <T head size={50} style={{ letterSpacing: -1.5, color: c.mute }}>{m[3]}</T> : null}
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+      <T w="medium" size={20} mute style={{ marginTop: 6, marginRight: 3 }}>{m[1]}</T>
+      <T w="medium" size={42} style={{ letterSpacing: -1.4 }}>{m[2]}</T>
+      {m[3] ? <T w="medium" size={42} style={{ letterSpacing: -1.4, color: '#6b716d' }}>{m[3]}</T> : null}
     </View>
   );
 }
@@ -69,8 +88,8 @@ export default function Home() {
         </View>
       </View> : <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Logo size={32} />
-          <T head size={15} style={{ letterSpacing: 0.4 }}>ONEMATE</T>
+          <Logo size={28} />
+          <T w="semi" size={17} style={{ letterSpacing: -0.35 }}>OneMate</T>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <IconBtn icon="flash-outline" label="Find anything" onPress={() => emit('palette')} />
@@ -102,48 +121,52 @@ export default function Home() {
           <DealsPanel />
           <View style={wide ? { flexDirection: 'row', gap: 28, alignItems: 'flex-start', marginTop: 8 } : null}>
           <View style={wide ? { flex: 1.35, minWidth: 0 } : null}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 18 }}>
-            <View><T size={12.5} mute>Paid</T><T w="bold" size={15}>{stats.paid ? d.aud(stats.paid) : '–'}</T></View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <T size={12.5} mute>Profit on what you paid for</T>
-              <T w="bold" size={15} style={{ color: !stats.paid ? c.ink : stats.profit >= 0 ? c.up : c.down }}>{stats.paid ? (stats.profit >= 0 ? '+' : '-') + d.aud(Math.abs(stats.profit)) : '–'}</T>
+          <View style={{ marginTop: 22 }}>
+            <T size={13} mute>Collection value</T>
+            <View style={{ marginTop: 4 }}><BigMoney text={d.cat ? d.aud(now ?? 0) : '…'} /></View>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 6, minHeight: 20 }}>
+              <Change now={now} then={then} aud={d.aud} size={13} />
+              {now != null && then && Math.abs((now - then) / then) >= 0.0005 ? <T size={13} mute>{RANGE_WORD[days]}</T> : <T size={13} mute>No change {RANGE_WORD[days]}</T>}
             </View>
           </View>
 
-          <View style={{ alignItems: 'center', marginTop: 22, gap: 10 }}>
-            <Select value={days} onChange={setDays} options={RANGES} label="Show change over" style={{ alignSelf: 'center' }} />
-            <BigMoney text={d.cat ? d.aud(now ?? 0) : '…'} />
-            <ChangePill now={now} then={then} />
+          <View onLayout={e => setChartW(e.nativeEvent.layout.width)} style={{ marginTop: 18 }}>
+            <GlowChart values={values} width={chartW} height={wide ? 240 : Math.min(180, width * 0.44)} fmt={d.aud} />
           </View>
+          <Segments value={days} options={RANGES} onChange={setDays} />
 
-          <View onLayout={e => setChartW(e.nativeEvent.layout.width)} style={{ marginTop: 6 }}>
-            <GlowChart values={values} width={chartW} height={wide ? 260 : Math.min(240, width * 0.58)} fmt={d.aud} />
-          </View>
+          {stats.paid ? <View style={{ flexDirection: 'row', marginTop: 18, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line }}>
+            <View style={{ flex: 1, paddingVertical: 11 }}><T size={12} mute>Paid</T><T w="medium" size={15} style={{ marginTop: 3 }}>{d.aud(stats.paid)}</T></View>
+            <View style={{ flex: 1, paddingVertical: 11, paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: c.line }}>
+              <T size={12} mute>Profit on what you paid</T>
+              <T w="medium" size={15} style={{ marginTop: 3, color: stats.profit >= 0 ? c.up : c.down }}>{(stats.profit >= 0 ? '+' : '−') + d.aud(Math.abs(stats.profit))}</T>
+            </View>
+          </View> : null}
 
-          <Button icon="add" onPress={() => router.push('/item/new')} style={{ marginTop: 18 }}>Add to collection</Button>
+          <Button icon="add" onPress={() => router.push('/item/new')} style={{ marginTop: 20 }}>Add to collection</Button>
           <Shortcuts />
           {wide ? <SignalsPanel style={{ marginTop: 24 }} /> : null}
           </View>
           <View style={wide ? { flex: 1, minWidth: 0, marginTop: 18 } : null}>
 
-          <Panel style={{ marginTop: wide ? 0 : 22, gap: 4 }}>
-            <Heading onMore={() => router.push('/portfolio')}>Most valuable</Heading>
+          <View style={{ marginTop: wide ? 0 : 28, gap: 2 }}>
+            <Heading onMore={() => router.push('/portfolio')} style={{ marginBottom: 4 }}>Most valuable</Heading>
             {top.length ? top.map((o, i) => <OwnedRow key={o.id} o={o} rank={i + 1} />) : <View style={{ gap: 10, paddingVertical: 8 }}>
               <T mute size={14}>Nothing in your collection yet.</T>
               <Button icon="scan" onPress={() => router.push('/scan')}>Scan your first card</Button>
               <Button ghost icon="cloud-upload-outline" onPress={() => router.push('/import')}>Import from Collectr or a CSV</Button>
             </View>}
-          </Panel>
+          </View>
 
-          {d.favs.length ? <Panel style={{ marginTop: 14, gap: 4 }}>
-            <Heading onMore={() => router.push('/watchlist')}>Watchlist</Heading>
+          {d.favs.length ? <View style={{ marginTop: 26, gap: 2 }}>
+            <Heading onMore={() => router.push('/watchlist')} style={{ marginBottom: 4 }}>Watchlist</Heading>
             {d.favs.map(f => d.card(f.card)).filter(Boolean).slice(0, 4).map(x => <CardRowLite key={x.k} card={x} />)}
-          </Panel> : null}
+          </View> : null}
 
-          {movers.length ? <Panel style={{ marginTop: 14, gap: 4 }}>
-            <Heading onMore={() => router.push('/movers')}>Moved this week</Heading>
+          {movers.length ? <View style={{ marginTop: 26, gap: 2 }}>
+            <Heading onMore={() => router.push('/movers')} style={{ marginBottom: 4 }}>Moved this week</Heading>
             {movers.map(o => <OwnedRow key={o.id} o={o} />)}
-          </Panel> : null}
+          </View> : null}
           {/* phone: below your own cards, so the first thing you see is what your collection is worth */}
           {wide ? null : <SignalsPanel max={4} />}
           </View>

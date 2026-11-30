@@ -54,7 +54,7 @@ export function ToastHost({ inSheet }) {
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: inSheet ? ins.bottom + 96 : (wide ? 24 : ins.bottom + 76) + up, alignItems: 'center', paddingHorizontal: 14, zIndex: 1000 }}>
       <Animated.View accessibilityLiveRegion="polite" style={{ opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }],
         flexDirection: 'row', alignItems: 'center', gap: 14, maxWidth: 520, width: '100%', minHeight: 50, paddingLeft: 16, paddingRight: t.action ? 6 : 16, paddingVertical: 6,
-        borderRadius: 16, backgroundColor: c.paper, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } }}>
+        borderRadius: 12, backgroundColor: c.paper, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } }}>
         <T w="semi" size={14} style={{ flex: 1, color: c.paperInk }} numberOfLines={2}>{t.text}</T>
         {t.action ? <Pressable onPress={() => { close(); t.action.onPress(); }} accessibilityRole="button" hitSlop={6}
           style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 14, borderRadius: 12, justifyContent: 'center', backgroundColor: pressed ? c.paperLine : 'transparent' })}>

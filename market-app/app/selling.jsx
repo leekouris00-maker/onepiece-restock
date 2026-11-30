@@ -81,7 +81,7 @@ export default function Selling() {
         : !lists[tab].length ? <Empty>{tab === 'live' ? 'Nothing on sale. Open an item in your collection and tap “Sell this in your store”, or press New listing.' : 'Nothing here.'}</Empty>
         : <View style={{ gap: 6 }}>{lists[tab].map(x => (
             <Pressable key={x.id} onPress={() => router.push({ pathname: '/sell', params: { id: x.id } })} accessibilityRole="button"
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 14, backgroundColor: pressed ? c.raise : c.panel })}>
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 10, backgroundColor: pressed ? c.raise : c.panel })}>
               {x.photos?.[0] ? <View style={{ width: 40, aspectRatio: 63 / 88, borderRadius: 4, overflow: 'hidden', backgroundColor: c.raise }}>
                   <Image source={{ uri: storePhoto(x.photos[0]) }} style={{ width: '100%', height: '100%' }} contentFit="cover" loading="eager" /></View>
                 : <CardArt k={x.k} width={40} />}

@@ -46,7 +46,7 @@ export default function SetScreen() {
         ListHeaderComponent={<View style={{ padding: wide ? 32 : 18, paddingBottom: 18, gap: 10 }}>
           <T serif size={32} style={{ lineHeight: 36 }}>{set.name}</T>
           <T mute size={13.5}>{[set.date && 'released ' + set.date, `${list.length} ${type === 'sealed' ? 'products' : 'cards'}`, top && `top ${clean(top.n)} ${d.money(top.m)}`].filter(Boolean).join(' · ')}</T>
-          {prog && prog.total && d.session ? <View style={{ gap: 8, padding: 14, borderRadius: 16, backgroundColor: c.panel }}>
+          {prog && prog.total && d.session ? <View style={{ gap: 8, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
               <T w="bold" size={15}>{master ? 'Master set' : 'Set'}: {prog.have} of {prog.total}</T>
               <T w="bold" size={15} style={{ color: c.accent }}>{Math.round((prog.have / prog.total) * 100)}%</T>

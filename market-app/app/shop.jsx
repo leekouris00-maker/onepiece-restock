@@ -78,7 +78,7 @@ export default function Shop() {
           const can = pts.pts >= x.cost, part = Math.min(1, pts.pts / x.cost);
           return (
             <Pressable key={x.id} onPress={() => setPick(x)} accessibilityRole="button" accessibilityLabel={`${x.label}, ${x.cost} points`}
-              style={({ pressed, hovered }) => ({ width: w, padding: 12, gap: 8, borderRadius: 18, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: can ? c.accent : c.line })}>
+              style={({ pressed, hovered }) => ({ width: w, padding: 12, gap: 8, borderRadius: 12, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: can ? c.accent : c.line })}>
               <View style={{ height: 96, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: c.soft }}>
                 {x.card ? <CardArt k={x.card.k} num={x.card.num} width={62} />
                   : <View style={{ alignItems: 'center', gap: 4 }}>

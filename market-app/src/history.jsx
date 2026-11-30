@@ -140,7 +140,7 @@ export function SignalsPanel({ style, max = 6 }) {
   }, [s, d.cat, d.owned, d.favs, max]);
   if (!rows.length) return null;
   return (
-    <View style={[{ borderRadius: 20, padding: 16, gap: 4, backgroundColor: c.panel, marginTop: 14 }, style]}>
+    <View style={[{ borderRadius: 12, padding: 16, gap: 4, borderWidth: 1, borderColor: c.line, marginTop: 14 }, style]}>
       <T w="bold" size={16}>Price signals</T>
       <T mute size={12.5}>Cards you own at a high may be worth selling; watched cards at a low may be worth buying.</T>
       {rows.map(({ card, sg, why }) => (

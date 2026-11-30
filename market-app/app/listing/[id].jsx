@@ -49,7 +49,7 @@ export default function Listing() {
       <Stack.Screen options={{ title: 'Our store' }} />
       {x.photos?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
           {x.photos.map(p => (
-            <View key={p} style={{ width: photoW, aspectRatio: 63 / 88, borderRadius: 14, overflow: 'hidden', backgroundColor: c.raise }}>
+            <View key={p} style={{ width: photoW, aspectRatio: 63 / 88, borderRadius: 10, overflow: 'hidden', backgroundColor: c.raise }}>
               <Image source={{ uri: storePhoto(p) }} style={{ width: '100%', height: '100%' }} contentFit="cover" loading="eager" priority="high" />
             </View>))}
         </ScrollView>
