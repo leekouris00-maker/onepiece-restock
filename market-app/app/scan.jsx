@@ -254,7 +254,7 @@ export default function Scan() {
     : stack ? 'Stack mode: hold each card in the outline. It’s added when read, then show the next.'
     : 'Fill the outline with the card, number in the dashed box. Hold still.';
 
-  const pill = { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 16, height: 44, borderRadius: 22, backgroundColor: 'rgba(26,32,28,0.92)' };
+  const pill = { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 16, height: 44, borderRadius: 16, backgroundColor: 'rgba(26,32,28,0.92)' };
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
@@ -292,7 +292,7 @@ export default function Scan() {
           </Pressable> : null}
           <Pressable onPress={() => { if (limited) { goPro('stack'); return; } haptic(); if (stack) setStack(false); else { setStack(true); if (d.session) setPickDest(true); } }} accessibilityRole="switch" accessibilityState={{ checked: !!stack }}
             accessibilityLabel={limited ? 'Stack mode, a Pro feature: scan many cards in a row' : 'Stack mode: scan many cards in a row'}
-            style={{ height: 44, paddingHorizontal: 14, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: stack ? c.accent : 'rgba(26,32,28,0.92)' }}>
+            style={{ height: 44, paddingHorizontal: 14, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: stack ? c.accent : 'rgba(26,32,28,0.92)' }}>
             <Ionicons name="layers-outline" size={18} color={stack ? c.onAccent : c.ink} />
             <T w="bold" size={13.5} style={{ color: stack ? c.onAccent : c.ink }}>Stack</T>
             {limited ? <Ionicons name="lock-closed" size={12} color={c.accent} /> : null}
@@ -301,13 +301,13 @@ export default function Scan() {
       </View>
       {limited && scans && !scans.unlimited ? <View style={{ position: 'absolute', top: ins.top + 62, left: 0, right: 0, alignItems: 'center' }}>
         <Pressable onPress={() => goPro('scans')} accessibilityRole="button" accessibilityLabel={`${scans.left} of ${scans.limit} free scans left this month. Pro has unlimited scanning`}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 30, borderRadius: 15, backgroundColor: 'rgba(26,32,28,0.92)' }}>
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 30, borderRadius: 12, backgroundColor: 'rgba(26,32,28,0.92)' }}>
           <T w="semi" size={12.5} style={{ color: scans.left <= 5 ? c.accent : c.ink }}>{scans.left} of {scans.limit} free scans left</T>
           <ProTag /><T w="semi" size={12} style={{ color: c.accent }}>unlimited</T>
         </Pressable>
       </View> : null}
       {flash ? <View pointerEvents="none" style={{ position: 'absolute', top: fy + fh / 2 - 34, left: 0, right: 0, alignItems: 'center' }}>
-        <View style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', maxWidth: '86%' }}>
+        <View style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, backgroundColor: c.accent, alignItems: 'center', maxWidth: '86%' }}>
           <T w="bold" size={15} style={{ color: c.onAccent }} numberOfLines={1}>✓ {flash.text}</T>
           {flash.price != null || flash.to ? <T w="semi" size={13} style={{ color: c.onAccent }} numberOfLines={1}>{[flash.price != null ? d.money(flash.price) : null, `added to ${flash.to || 'stack'}`].filter(Boolean).join(' · ')}</T> : null}
         </View>
@@ -319,7 +319,7 @@ export default function Scan() {
           <T size={13.5} w="semi" style={{ textAlign: 'center', color: readErr || cam === 'blocked' ? c.down : c.ink }}>{status}</T>
         </View>
         {history.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ maxWidth: '100%', flexGrow: 0 }}>
-          {history.map(h => <Pressable key={h} onPress={() => show(picks.current[h] || h, [], picks.current[h] && picks.current[h].length > 1 ? h : null)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: 'rgba(26,32,28,0.92)' }}>
+          {history.map(h => <Pressable key={h} onPress={() => show(picks.current[h] || h, [], picks.current[h] && picks.current[h].length > 1 ? h : null)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 12, justifyContent: 'center', backgroundColor: 'rgba(26,32,28,0.92)' }}>
             <T size={12.5} w="semi">{h}</T></Pressable>)}
         </ScrollView> : null}
         {direct ? (auto.count ? <AddedBar auto={auto} onOpen={() => setFinish(true)} /> : null)
@@ -340,8 +340,8 @@ export default function Scan() {
         <T mute size={13}>It's in the bottom-right corner, e.g. OP13-120, EB01-023, ST10-002, P-105.</T>
         <TextInput value={typed} onChangeText={setTyped} autoFocus autoCapitalize="characters" autoCorrect={false} onSubmitEditing={lookUp} returnKeyType="search"
           placeholder="OP13-120" placeholderTextColor={c.mute} keyboardAppearance="dark"
-          style={{ height: 50, borderRadius: 14, backgroundColor: c.soft, paddingHorizontal: 16, color: c.ink, fontFamily: F.bold, fontSize: 18, letterSpacing: 1, outlineStyle: 'none' }} />
-        <Pressable onPress={lookUp} style={{ height: 48, borderRadius: 24, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+          style={{ height: 50, borderRadius: 10, backgroundColor: c.soft, paddingHorizontal: 16, color: c.ink, fontFamily: F.bold, fontSize: 18, letterSpacing: 1, outlineStyle: 'none' }} />
+        <Pressable onPress={lookUp} style={{ height: 48, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
           <T w="bold" size={15} style={{ color: c.onAccent }}>Look up</T>
         </Pressable>
       </Sheet> : null}
@@ -356,11 +356,11 @@ export default function Scan() {
         <T w="bold" size={19}>{`You've used your ${limit.limit} free scans this month`}</T>
         <T mute size={13.5}>{`They come back on ${resetsText(limit.resets)}. Pro scans as many cards as you like, and adds Stack: scan a pile of cards straight into your collection.`}</T>
         <Pressable onPress={() => { setLimit(null); goPro('scans'); }} accessibilityRole="button"
-          style={{ flexDirection: 'row', gap: 8, height: 50, borderRadius: 25, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+          style={{ flexDirection: 'row', gap: 8, height: 48, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
           <T w="bold" size={15} style={{ color: c.onAccent }}>Get unlimited scans</T>
         </Pressable>
         <Pressable onPress={() => { setLimit(null); setTyping(true); }} accessibilityRole="button"
-          style={{ height: 48, borderRadius: 24, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
+          style={{ height: 48, borderRadius: 16, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
           <T w="semi" size={14}>Type the number instead (free)</T>
         </Pressable>
       </Sheet> : null}
@@ -385,7 +385,7 @@ function Sheet({ children, onClose, ins, tall }) {
   return (
     <View style={{ position: 'absolute', inset: 0, justifyContent: 'flex-end' }}>
       <Pressable onPress={onClose} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.35)' }} accessibilityLabel="Close" />
-      <View style={{ maxHeight: tall ? '72%' : '60%', backgroundColor: c.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: ins.bottom + 16, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+      <View style={{ maxHeight: tall ? '72%' : '60%', backgroundColor: c.panel, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingTop: 10, paddingBottom: ins.bottom + 16, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
         <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: c.raise, marginBottom: 12 }} />
         <ScrollView contentContainerStyle={{ paddingHorizontal: 18, gap: 12 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
       </View>
@@ -412,7 +412,7 @@ function Results({ found, onAgain, onType, onPick, onStack, stack }) {
         {list.length > 1 ? <T mute size={12.5}>Which one is in your hand? Compare the art and the label under each.</T> : null}
         {found.also && found.also.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           <T mute size={12.5}>Not this one? Also read:</T>
-          {found.also.map(a => <Pressable key={a} onPress={() => onPick(a)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: c.soft }}>
+          {found.also.map(a => <Pressable key={a} onPress={() => onPick(a)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 12, justifyContent: 'center', backgroundColor: c.soft }}>
             <T w="semi" size={12.5}>{[a, nameOf(a)].filter(Boolean).join(' · ')}</T></Pressable>)}
         </View> : null}
         <View style={{ flexDirection: cols === 1 ? 'row' : 'row', flexWrap: 'wrap', gap: 12, rowGap: 18 }}>
@@ -451,10 +451,10 @@ function Results({ found, onAgain, onType, onPick, onStack, stack }) {
           : 'Try again closer, with less glare (or the light on), so the number in the bottom-right corner is sharp. Or type it.'}</T>
       </>}
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-        <Pressable onPress={onAgain} style={{ flex: 1, height: 48, borderRadius: 24, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable onPress={onAgain} style={{ flex: 1, height: 48, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
           <T w="bold" size={15} style={{ color: c.onAccent }}>Scan another</T>
         </Pressable>
-        <Pressable onPress={onType} style={{ height: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable onPress={onType} style={{ height: 48, paddingHorizontal: 18, borderRadius: 16, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
           <T w="semi" size={14}>Type it</T>
         </Pressable>
       </View>
@@ -539,9 +539,9 @@ function Review({ tray, setTray, onDone }) {
         <Field label={groups.length ? 'Or a new group' : 'Group'} value={group} onChangeText={setGroup} placeholder="Binder" />
         <Field label="Paid each, A$ (optional)" value={paid} onChangeText={setPaid} keyboardType="decimal-pad" />
       </View>
-      {!d.session ? <Pressable onPress={() => router.push({ pathname: '/account', params: { back: '1' } })} style={{ height: 50, borderRadius: 25, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+      {!d.session ? <Pressable onPress={() => router.push({ pathname: '/account', params: { back: '1' } })} style={{ height: 48, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
           <T w="bold" size={15} style={{ color: c.onAccent }}>Sign in to save your stack</T></Pressable>
-        : <Pressable onPress={add} disabled={busy || !n} style={{ height: 50, borderRadius: 25, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', opacity: busy || !n ? 0.5 : 1 }}>
+        : <Pressable onPress={add} disabled={busy || !n} style={{ height: 48, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', opacity: busy || !n ? 0.5 : 1 }}>
           <T w="bold" size={15} style={{ color: c.onAccent }}>{busy ? 'Adding…' : `Add ${n} to my collection`}</T>
         </Pressable>}
       <T mute size={12}>Your stack is kept on this phone until you add it, even if you close the scanner.</T>

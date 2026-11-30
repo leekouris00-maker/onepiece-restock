@@ -139,7 +139,7 @@ function RestockCard({ p, onVote, onMenu }) {
   const img = photoUrl(p.photo);
   const voted = p.my_vote;
   return (
-    <View style={{ borderRadius: 18, backgroundColor: c.panel, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>
+    <View style={{ borderRadius: 12, borderWidth: 1, borderColor: c.line, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', gap: 12, padding: 12 }}>
         <Pressable onPress={() => img && Linking.openURL(img)} disabled={!img} accessibilityLabel="Shelf photo"
           style={{ width: 76, height: 96, borderRadius: 10, overflow: 'hidden', backgroundColor: c.raise, alignItems: 'center', justifyContent: 'center' }}>

@@ -31,7 +31,7 @@ function PlanNote({ pts }) {
   const pro = r.pct >= r.pro;
   return (
     <Pressable onPress={() => router.push('/pro')} accessibilityRole="button" accessibilityLabel={pro ? 'Pro points rate' : 'See Pro'}
-      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, backgroundColor: pressed || hovered ? c.raise : c.soft })}>
+      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 10, backgroundColor: pressed || hovered ? c.raise : c.soft })}>
       <Ionicons name="sparkles" size={20} color={c.accent} />
       <View style={{ flex: 1 }}>
         <T w="semi" size={14}>{pro ? `Pro: you earn ${r.pct}% points` : `Free account: you earn ${r.pct}% points`}</T>
@@ -201,7 +201,7 @@ export default function Rewards() {
               </View>
               {got ? <T w="semi" size={13.5} mute>+{e(m.pts)}</T>
                 : ready ? <Pressable disabled={busy} onPress={() => claim(m)} accessibilityRole="button" accessibilityLabel={`Claim ${e(m.pts)} points`}
-                    style={({ pressed }) => ({ paddingHorizontal: 14, minHeight: 36, borderRadius: 18, justifyContent: 'center', backgroundColor: pressed ? c.accentDim : c.accent })}>
+                    style={({ pressed }) => ({ paddingHorizontal: 14, minHeight: 36, borderRadius: 12, justifyContent: 'center', backgroundColor: pressed ? c.accentDim : c.accent })}>
                     <T w="bold" size={13.5} style={{ color: c.onAccent }}>Claim +{e(m.pts)}</T>
                   </Pressable>
                 : <Pressable onPress={() => router.push(m.go)} hitSlop={8} accessibilityRole="button" accessibilityLabel={m.label}

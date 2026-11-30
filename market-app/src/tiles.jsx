@@ -62,27 +62,27 @@ export function OwnedRow({ o, rank, swipe, actions, selecting, selected, onSelec
   const act = f => () => { close(); f(o); };
   const right = sold ? <T size={12} mute>Sold</T> : showPL ? (plOf(d, o) ? <PL v={plOf(d, o)} /> : <T size={12} mute>no price paid</T>) : <Change now={now} then={then} aud={d.aud} size={12} pctOnly />;
   return (
-    <View nativeID={'own-' + o.id} style={{ overflow: 'hidden', borderRadius: 12, borderLeftWidth: active ? 3 : 0, borderLeftColor: c.accent }}>
+    <View nativeID={'own-' + o.id} style={{ overflow: 'hidden', borderRadius: 8 }}>
       {swipe && !selecting && shown ? <View style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: W, flexDirection: 'row' }}>
         <SwipeBtn icon="remove" label={q > 1 ? '−1' : 'Remove'} bg={c.raise} onPress={act(actions.minus)} />
         <SwipeBtn icon="add" label="+1" bg={c.soft} onPress={act(actions.plus)} />
         {!sold ? <SwipeBtn icon="cash-outline" label="Sold" bg={c.accent} fg={c.onAccent} onPress={act(actions.sold)} /> : null}
       </View> : null}
-      <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: tx }], backgroundColor: active ? c.soft : c.panel, paddingHorizontal: active ? 8 : 0, touchAction: 'pan-y' }}>
+      <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: tx }], backgroundColor: active ? c.soft : c.bg, paddingHorizontal: active ? 8 : 0, touchAction: 'pan-y' }}>
         <Pressable onPress={() => (open.current ? close() : selecting ? onSelect(o) : openItem(o))} onLongPress={onLong ? () => { haptic(); onLong(o); } : undefined} delayLongPress={380}
           accessibilityRole="button" accessibilityLabel={`${clean(o.name)}${selecting ? (selected ? ', selected' : ', not selected') : ''}`}
           accessibilityActions={swipe ? [{ name: 'increment', label: 'Add one' }, { name: 'decrement', label: 'Remove one' }] : undefined}
           onAccessibilityAction={e => (e.nativeEvent.actionName === 'increment' ? actions.plus(o) : actions.minus(o))}
           style={({ pressed }) => ({ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 9, opacity: pressed ? 0.6 : 1 })}>
           {selecting ? <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={selected ? c.accent : c.mute} />
-            : rank ? <T w="bold" size={13} mute style={{ width: 16, textAlign: 'center' }}>{rank}</T> : null}
+            : rank ? <T mono size={12} mute style={{ width: 16, textAlign: 'center' }}>{rank}</T> : null}
           <OwnedArt o={o} d={d} card={card} k={o.card} photo={d.ownPhoto(o)} num={card?.num || o.num} width={38} />
           <View style={{ flex: 1, gap: 2 }}>
-            <T w="semi" size={14.5} numberOfLines={1}>{clean(o.name)}</T>
+            <T w="medium" size={15} numberOfLines={1}>{clean(o.name)}</T>
             <T size={12.5} mute numberOfLines={1}>{sub || setNameOf(d, card, o)}</T>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 2 }}>
-            <T w="bold" size={14.5}>{sold ? d.aud((Number(o.soldFor) || 0) * q) : d.aud(now == null ? null : now * q)}</T>
+            <T w="medium" size={15}>{sold ? d.aud((Number(o.soldFor) || 0) * q) : d.aud(now == null ? null : now * q)}</T>
             {right}
           </View>
         </Pressable>
@@ -111,7 +111,7 @@ export function OwnedTile({ o, width, selecting, selected, onSelect, onLong, act
       nativeID={'own-' + o.id} accessibilityRole="button" style={({ pressed }) => ({ width, gap: 3, opacity: pressed ? 0.7 : 1 })}>
       <View style={active ? { borderRadius: Math.max(4, width / 20) + 3, borderWidth: 3, borderColor: c.accent, margin: -3 } : null}>
         <OwnedArt o={o} d={d} card={card} k={o.card} photo={d.ownPhoto(o)} num={card?.num || o.num || (o.kind === 'Sealed' ? 'Sealed' : '')} width={width} qty={q} big />
-        {selecting ? <View style={{ position: 'absolute', top: 6, left: 6, borderRadius: 14, backgroundColor: 'rgba(10,13,11,0.7)' }}>
+        {selecting ? <View style={{ position: 'absolute', top: 6, left: 6, borderRadius: 10, backgroundColor: 'rgba(10,13,11,0.7)' }}>
           <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={selected ? c.accent : c.ink} /></View> : null}
       </View>
       <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 6 }}>{clean(o.name)}</T>

@@ -90,7 +90,7 @@ export default function Trade() {
   return (
     <Screen max={900}>
       <Pressable onPress={() => router.push(d.session ? '/tradeqr' : { pathname: '/account', params: { back: '1' } })} accessibilityRole="button" accessibilityLabel="My trade QR"
-        style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 12, borderRadius: 14, backgroundColor: pressed || hovered ? c.raise : c.soft })}>
+        style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 12, borderRadius: 10, backgroundColor: pressed || hovered ? c.raise : c.soft })}>
         <Ionicons name="qr-code-outline" size={22} color={c.accent} />
         <View style={{ flex: 1 }}>
           <T w="semi" size={14.5}>My trade QR</T>
@@ -302,7 +302,7 @@ function PickSheet({ open, onClose, lines, toggle }) {
 
   const Row = ({ color, icon, name, sub, peek, onPress }) => (
     <Pressable onPress={onPress} accessibilityRole="button"
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, padding: 8, borderRadius: 14, backgroundColor: pressed ? c.raise : c.soft })}>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, padding: 8, borderRadius: 10, backgroundColor: pressed ? c.raise : c.soft })}>
       <View style={{ width: 5, alignSelf: 'stretch', borderRadius: 3, backgroundColor: color || c.raise }} />
       {icon ? <Ionicons name={icon} size={20} color={color || c.ink} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>

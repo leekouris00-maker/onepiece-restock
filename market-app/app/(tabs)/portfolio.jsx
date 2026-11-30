@@ -276,10 +276,10 @@ function Fab({ icon, label, onPress, primary }) {
   const c = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 52, paddingHorizontal: 18, borderRadius: 26,
-        backgroundColor: primary ? c.accent : c.raise, opacity: pressed ? 0.85 : 1, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } })}>
-      <Ionicons name={icon} size={20} color={primary ? c.onAccent : c.ink} />
-      <T w="bold" size={15} style={{ color: primary ? c.onAccent : c.ink }}>{label}</T>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, paddingHorizontal: 16, borderRadius: 10,
+        backgroundColor: primary ? c.brand : c.panel, borderWidth: primary ? 0 : 1, borderColor: c.edge, opacity: pressed ? 0.85 : 1 })}>
+      <Ionicons name={icon} size={19} color={primary ? c.onBrand : c.ink} />
+      <T w="semi" size={15} style={{ color: primary ? c.onBrand : c.ink }}>{label}</T>
     </Pressable>
   );
 }
@@ -295,7 +295,7 @@ function SelBar({ n, all, onAll, onDone, onMove, onPaid, onSold, onRemove }) {
   );
   return (
     <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, alignItems: 'center' }}>
-      <View style={{ width: '100%', maxWidth: 620, borderRadius: 20, backgroundColor: c.raise, padding: 10, gap: 6, shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 16 }}>
+      <View style={{ width: '100%', maxWidth: 620, borderRadius: 12, borderWidth: 1, borderColor: c.line, borderWidth: 1, borderColor: c.edge, padding: 10, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 }}>
           <T w="bold" size={14}>{n} selected</T>
           <View style={{ flexDirection: 'row', gap: 16 }}>

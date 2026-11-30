@@ -19,11 +19,11 @@ const TABS = [['prices', 'Prices'], ['restocks', 'Restocks'], ['promos', 'Promos
 function Tabs({ tab, setTab }) {
   const c = useTheme();
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: c.soft, borderRadius: 999, padding: 3, marginTop: 12 }} accessibilityRole="tablist">
+    <View style={{ flexDirection: 'row', gap: 22, borderBottomWidth: 1, borderBottomColor: c.line, marginTop: 12 }} accessibilityRole="tablist">
       {TABS.map(([v, l]) => (
         <Pressable key={v} onPress={() => setTab(v)} accessibilityRole="tab" accessibilityState={{ selected: tab === v }}
-          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 38, borderRadius: 999, backgroundColor: tab === v ? c.raise : 'transparent' }}>
-          <T w={tab === v ? 'bold' : 'medium'} size={14} style={{ color: tab === v ? c.ink : c.mute }}>{l}</T>
+          style={{ alignItems: 'center', justifyContent: 'center', minHeight: 44, marginBottom: -1, borderBottomWidth: 2, borderBottomColor: tab === v ? c.ink : 'transparent' }}>
+          <T w="medium" size={15} style={{ color: tab === v ? c.ink : c.mute }}>{l}</T>
         </Pressable>
       ))}
     </View>
@@ -90,7 +90,7 @@ export default function Market() {
       <Tabs tab={tab} setTab={setTab} />
       {tab === 'promos' ? <PromosView /> : tab === 'meta' ? <MetaView /> : tab === 'restocks' ? <RestocksView /> : <>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 14, backgroundColor: c.soft, paddingHorizontal: 14, marginTop: 10 }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 10, backgroundColor: c.soft, paddingHorizontal: 14, marginTop: 10 }}>
         <Ionicons name="search" size={19} color={c.mute} />
         <T mute size={15.5} w="medium">Search {(d.cat.list.length + d.cat.jpList.length).toLocaleString()} cards</T>
       </Pressable>

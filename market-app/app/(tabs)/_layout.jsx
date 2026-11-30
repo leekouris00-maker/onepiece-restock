@@ -21,24 +21,24 @@ function Side({ state, descriptors }) {
     <View style={{ width: SIDE, backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.line, paddingTop: 26, paddingHorizontal: 14, gap: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, marginBottom: 22 }}>
         <Logo size={34} />
-        <T head size={14} style={{ letterSpacing: 0.4 }}>ONEMATE</T>
+        <T w="semi" size={17} style={{ letterSpacing: -0.35 }}>OneMate</T>
       </View>
       <Pressable onPress={() => emit('palette')} accessibilityRole="button" accessibilityLabel="Search all functions and cards"
-        style={({ hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 42, paddingHorizontal: 12, borderRadius: 12, marginBottom: 14,
-          backgroundColor: hovered ? c.raise : c.soft, borderWidth: 1, borderColor: c.line })}>
+        style={({ hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 12, borderRadius: 8, marginBottom: 14,
+          backgroundColor: hovered ? c.soft : 'transparent', borderWidth: 1, borderColor: c.edge })}>
         <Ionicons name="flash-outline" size={17} color={c.mute} />
         <T mute size={13.5} style={{ flex: 1 }}>Find anything</T>
-        <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, borderWidth: 1, borderColor: c.raise }}><T mute w="semi" size={11.5}>{keyParts('mod+k')[0]}</T></View>
+        <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, borderWidth: 1, borderColor: c.edge }}><T mute mono size={11}>{keyParts('mod+k')[0]}</T></View>
       </Pressable>
       {state.routes.map((r, i) => {
         const on = state.index === i, label = descriptors[r.key].options.title ?? r.name;
         return (
           <Pressable key={r.key} onPress={() => { if (!on) goTo(r); }} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}
-            style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 12, borderRadius: 12,
-              backgroundColor: on ? c.accentDim : pressed || hovered ? c.soft : 'transparent' })}>
+            style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 8,
+              backgroundColor: on ? c.soft : pressed || hovered ? c.soft : 'transparent' })}>
             <Ionicons name={ICONS[r.name] + (on ? '' : '-outline')} size={20} color={on ? c.accent : c.mute} />
-            <T w={on ? 'bold' : 'medium'} size={15} style={{ color: on ? c.accent : c.ink, flex: 1 }}>{label}</T>
-            <T size={11.5} w="semi" style={{ color: c.mute, opacity: 0.6 }}>{i + 1}</T>
+            <T w="medium" size={15} style={{ color: on ? c.ink : c.mute, flex: 1 }}>{label}</T>
+            <T size={11} mono style={{ color: c.mute, opacity: 0.6 }}>{i + 1}</T>
           </Pressable>
         );
       })}
@@ -58,12 +58,12 @@ function SideLink({ icon, label, hint, onPress }) {
       style={({ hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: hovered ? c.soft : 'transparent' })}>
       <Ionicons name={icon} size={17} color={c.mute} />
       <T size={13.5} mute style={{ flex: 1 }}>{label}</T>
-      {hint ? <T size={11.5} w="semi" style={{ color: c.mute, opacity: 0.6 }}>{hint}</T> : null}
+      {hint ? <T size={11} mono style={{ color: c.mute, opacity: 0.6 }}>{hint}</T> : null}
     </Pressable>
   );
 }
 
-// Phone: quiet bar along the bottom: icons with small labels, the active one in lime
+// Phone: quiet bar along the bottom: icons with small labels, the active one in white
 function Bar({ state, descriptors }) {
   const c = useTheme(), ins = useSafeAreaInsets();
   return (
@@ -75,8 +75,8 @@ function Bar({ state, descriptors }) {
           return (
             <Pressable key={r.key} onPress={go} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}
               style={{ flex: 1, alignItems: 'center', paddingTop: 10, paddingBottom: 4, gap: 3 }}>
-              <Ionicons name={ICONS[r.name] + (on ? '' : '-outline')} size={22} color={on ? c.accent : c.mute} />
-              <T size={11} style={{ color: on ? c.accent : c.mute, fontFamily: on ? F.bold : F.medium }}>{label}</T>
+              <Ionicons name={ICONS[r.name] + (on ? '' : '-outline')} size={22} color={on ? c.ink : c.mute} />
+              <T size={11} style={{ color: on ? c.ink : c.mute, fontFamily: F.medium }}>{label}</T>
             </Pressable>
           );
         })}

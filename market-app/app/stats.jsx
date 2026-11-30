@@ -119,7 +119,7 @@ export default function Stats() {
 function Big({ label, value, sub }) {
   const c = useTheme();
   return (
-    <View style={{ flexGrow: 1, flexBasis: 200, padding: 14, borderRadius: 18, backgroundColor: c.panel, gap: 2 }}>
+    <View style={{ flexGrow: 1, flexBasis: 200, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 2 }}>
       <T mute size={12.5}>{label}</T>
       <T w="bold" size={26}>{String(value)}</T>
       <T mute size={12}>{sub}</T>

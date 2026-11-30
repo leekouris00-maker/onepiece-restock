@@ -12,15 +12,16 @@ tags=('<meta name="apple-mobile-web-app-capable" content="yes">'
  '<meta name="mobile-web-app-capable" content="yes">'
  '<meta name="apple-mobile-web-app-status-bar-style" content="black">'
  '<meta name="apple-mobile-web-app-title" content="OneMate">'
- '<meta name="theme-color" content="#0a0d0b">'
+ '<meta name="theme-color" content="#0b0c0c">'
  '<link rel="apple-touch-icon" href="/apple-touch-icon.png">'
  '<link rel="icon" href="/favicon.ico" sizes="any">'
  '<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">'
  '<link rel="manifest" href="/manifest.json">'
- '<style>html,body{background:#0a0d0b}</style>')
+ '<style>html,body{background:#0b0c0c}</style>')
 import glob, os
 # Fonts the app waits for before it draws: ask for them straight away, alongside the app's code
-fonts=sorted(glob.glob('web-dist/assets/**/Manrope_[45678]00*.ttf', recursive=True)+glob.glob('web-dist/assets/**/Ionicons.*.ttf', recursive=True))
+USED=('Geist_400Regular.','Geist_500Medium.','Geist_600SemiBold.','GeistMono_500Medium.')
+fonts=sorted([f for f in glob.glob('web-dist/assets/**/Geist*.ttf', recursive=True) if os.path.basename(f).startswith(USED)]+glob.glob('web-dist/assets/**/Ionicons.*.ttf', recursive=True))
 # Open the connections to the card-picture server and the database while the app's code loads
 import os as _os
 tags+='<link rel="preconnect" href="https://tcgplayer-cdn.tcgplayer.com"><link rel="preconnect" href="https://img.onemate.au"><link rel="preconnect" href="https://wsrv.nl"><link rel="preconnect" href="'+_os.environ['EXPO_PUBLIC_SUPABASE_URL']+'" crossorigin>'

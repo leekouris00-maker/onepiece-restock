@@ -1,31 +1,26 @@
-// OneMate logo (29 Nov 2026): a ship's wheel holding a card. Same drawing as public/apple-touch-icon.png.
+// OneMate logo: a ship's wheel holding a card. Refined version A (chosen 29 Nov 2026): ring, 8 handles with
+// round knobs, a plain framed card in the middle (no star). Drawn without a tile unless `tile` is set.
 import React from 'react';
-import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Line, Rect } from 'react-native-svg';
 
-export function Logo({ size = 28, c = '#c6f432', bg = '#0a0d0b', label = 'OneMate' }) {
+const HANDLES = [0, 45, 90, 135, 180, 225, 270, 315].map(a => {
+  const r = ((a - 90) * Math.PI) / 180, x = Math.cos(r), y = Math.sin(r);
+  return { x1: 50 + 26 * x, y1: 50 + 26 * y, x2: 50 + 34.5 * x, y2: 50 + 34.5 * y, kx: 50 + 36.6 * x, ky: 50 + 36.6 * y };
+});
+
+export function Logo({ size = 28, c = '#c6f432', bg = '#0b0c0c', tile = false, label = 'OneMate' }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel={label} accessibilityRole="image">
-      <Rect width="100" height="100" rx="22" fill={bg} />
-      <Line x1="50.00" y1="19.00" x2="50.00" y2="11.00" stroke={c} strokeWidth="4.5" strokeLinecap="round"/>
-      <Circle cx="50.00" cy="11.00" r="4" fill={c}/>
-      <Line x1="71.92" y1="28.08" x2="77.58" y2="22.42" stroke={c} strokeWidth="4.5" strokeLinecap="round"/>
-      <Circle cx="77.58" cy="22.42" r="4" fill={c}/>
-      <Line x1="81.00" y1="50.00" x2="89.00" y2="50.00" stroke={c} strokeWidth="4.5" strokeLinecap="round"/>
-      <Circle cx="89.00" cy="50.00" r="4" fill={c}/>
-      <Line x1="71.92" y1="71.92" x2="77.58" y2="77.58" stroke={c} strokeWidth="4.5" strokeLinecap="round"/>
-      <Circle cx="77.58" cy="77.58" r="4" fill={c}/>
-      <Line x1="50.00" y1="81.00" x2="50.00" y2="89.00" stroke={c} strokeWidth="4.5" strokeLinecap="round"/>
-      <Circle cx="50.00" cy="89.00" r="4" fill={c}/>
-      <Line x1="28.08" y1="71.92" x2="22.42" y2="77.58" stroke={c} strokeWidth="4.5" strokeLinecap="round"/>
-      <Circle cx="22.42" cy="77.58" r="4" fill={c}/>
-      <Line x1="19.00" y1="50.00" x2="11.00" y2="50.00" stroke={c} strokeWidth="4.5" strokeLinecap="round"/>
-      <Circle cx="11.00" cy="50.00" r="4" fill={c}/>
-      <Line x1="28.08" y1="28.08" x2="22.42" y2="22.42" stroke={c} strokeWidth="4.5" strokeLinecap="round"/>
-      <Circle cx="22.42" cy="22.42" r="4" fill={c}/>
-      <Circle cx="50" cy="50" r="26" fill="none" stroke={c} strokeWidth="8"/>
-      <Rect x="41" y="37" width="18" height="26" rx="3" fill={c}/>
-      <Rect x="43.5" y="39.5" width="13" height="21" rx="1.6" fill="none" stroke={bg} strokeWidth="1.3"/>
-      <Path d="M50 45.5 L51.44 48.56 L54.5 50 L51.44 51.44 L50 54.5 L48.56 51.44 L45.5 50 L48.56 48.56 Z" fill={bg}/>
+      {tile ? <Rect width="100" height="100" rx="22.37" fill={bg} /> : null}
+      {HANDLES.map((h, i) => (
+        <React.Fragment key={i}>
+          <Line x1={h.x1} y1={h.y1} x2={h.x2} y2={h.y2} stroke={c} strokeWidth="5" />
+          <Circle cx={h.kx} cy={h.ky} r="4.1" fill={c} />
+        </React.Fragment>
+      ))}
+      <Circle cx="50" cy="50" r="25" fill="none" stroke={c} strokeWidth="7" />
+      <Rect x="40.5" y="36.73" width="19" height="26.54" rx="2.85" fill={c} />
+      {size > 24 ? <Rect x="43.78" y="40.01" width="12.44" height="19.98" rx="1.43" fill="none" stroke={bg} strokeWidth="1.6" /> : null}
     </Svg>
   );
 }

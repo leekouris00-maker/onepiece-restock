@@ -4,7 +4,8 @@ import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
+import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from '@expo-google-fonts/geist';
+import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono';
 import { DataProvider } from '../src/data';
 import { F, useTheme } from '../src/theme';
 import { watchForUpdates } from '../src/update';
@@ -20,7 +21,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 export const unstable_settings = { initialRouteName: '(tabs)' };
 
 export default function Root() {
-  const [loaded] = useFonts({ Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
+  const [loaded] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, GeistMono_500Medium });
   useEffect(() => { if (loaded) SplashScreen.hideAsync().catch(() => {}); }, [loaded]);
   useEffect(() => watchForUpdates(), []);
   useEffect(() => registerOffline(), []);
@@ -46,7 +47,7 @@ function Nav() {
       <StatusBar style="light" />
       <Stack screenOptions={{
         headerStyle: { backgroundColor: c.bg }, headerTintColor: c.ink, headerShadowVisible: false,
-        headerTitleStyle: { fontFamily: F.bold, fontSize: 17 }, headerBackTitle: 'Back', contentStyle: { backgroundColor: c.bg },
+        headerTitleStyle: { fontFamily: F.semi, fontSize: 17 }, headerBackTitle: 'Back', contentStyle: { backgroundColor: c.bg },
       }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="set/[id]" options={{ title: '' }} />

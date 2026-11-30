@@ -126,7 +126,7 @@ export function DestPicker({ auto, onDone, onTray }) {
   };
   const pickRow = (on, onPress, icon, title, sub) => (
     <Pressable key={title} onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, borderWidth: 1.5,
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 10, borderWidth: 1,
         borderColor: on ? c.accent : c.raise, backgroundColor: pressed ? c.raise : on ? c.accentDim : 'transparent' })}>
       <Ionicons name={icon} size={20} color={on ? c.accent : c.ink} />
       <View style={{ flex: 1 }}><T w="semi" size={14.5}>{title}</T>{sub ? <T mute size={12}>{sub}</T> : null}</View>
@@ -150,7 +150,7 @@ export function DestPicker({ auto, onDone, onTray }) {
       <Choice label="Condition" value={cond} onChange={setCond} options={CONDS} />
       <Choice label="Language" value={lang} onChange={setLang} options={['EN', 'JP']} />
       <Choice label="Cards with several versions" value={versions} onChange={setVersions} options={[['regular', 'Add the regular one'], ['ask', 'Ask me each time']]} />
-      <Pressable onPress={go} accessibilityRole="button" style={{ height: 50, borderRadius: 25, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable onPress={go} accessibilityRole="button" style={{ height: 48, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
         <T w="bold" size={15} style={{ color: c.onAccent }}>Start scanning</T>
       </Pressable>
       <Pressable onPress={() => { auto.setDest(null); onTray(); }} accessibilityRole="button" hitSlop={6} style={{ alignItems: 'center', paddingVertical: 6 }}>
@@ -203,7 +203,7 @@ export function Finish({ auto, byNum, onDone, onMore }) {
                   <T size={12} w="semi" style={{ color: c.link }}>{open === e.at ? 'Hide other versions' : `Not the ${versionTag(d.cat, x)} one? Change version`}</T></Pressable> : null}
               </View>
               <Pressable onPress={() => run(() => auto.takeOut(e))} accessibilityRole="button" accessibilityLabel={`Take out ${clean(x.n)}`} hitSlop={4}
-                style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: 'center', backgroundColor: pressed ? c.raise : c.soft })}>
+                style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 12, justifyContent: 'center', backgroundColor: pressed ? c.raise : c.soft })}>
                 <T w="semi" size={12.5}>Take out</T>
               </Pressable>
             </View>
@@ -219,10 +219,10 @@ export function Finish({ auto, byNum, onDone, onMore }) {
         );
       })}
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
-        <Pressable onPress={() => { auto.done(); onDone(); }} style={{ flex: 1, height: 48, borderRadius: 24, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button">
+        <Pressable onPress={() => { auto.done(); onDone(); }} style={{ flex: 1, height: 48, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button">
           <T w="bold" size={15} style={{ color: c.onAccent }}>Done</T>
         </Pressable>
-        <Pressable onPress={onMore} style={{ flex: 1, height: 48, borderRadius: 24, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button">
+        <Pressable onPress={onMore} style={{ flex: 1, height: 48, borderRadius: 16, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button">
           <T w="semi" size={14}>Keep scanning</T>
         </Pressable>
       </View>

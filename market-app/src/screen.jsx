@@ -64,7 +64,7 @@ export function StatusNotes() {
     : old ? `Prices were last updated ${d.cat.meta.updated}.` : null;
   if (!msg) return null;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.soft, marginBottom: 12 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: c.line, marginBottom: 12 }}>
       <Ionicons name={d.offline ? 'cloud-offline-outline' : 'time-outline'} size={16} color={c.mute} />
       <T size={12.5} mute style={{ flex: 1 }}>{msg}</T>
     </View>
@@ -88,8 +88,8 @@ export function Heading({ children, right, style, onMore, more = 'See all' }) {
   const c = useTheme();
   return (
     <View style={[{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }, style]}>
-      <T w="bold" size={17}>{children}</T>
-      {right || (onMore ? <Pressable onPress={onMore} hitSlop={10}><T w="semi" size={13.5} style={{ color: c.accent }}>{more}</T></Pressable> : null)}
+      <T w="semi" size={15}>{children}</T>
+      {right || (onMore ? <Pressable onPress={onMore} hitSlop={10} accessibilityRole="link"><T size={13} mute>{more}</T></Pressable> : null)}
     </View>
   );
 }
@@ -102,8 +102,8 @@ export function IconBtn({ icon, onPress, label, on, keys }) {
     <View style={{ zIndex: tip ? 60 : undefined }}>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}
         onHoverIn={wide ? () => setTip(true) : undefined} onHoverOut={wide ? () => setTip(false) : undefined}
-        style={({ pressed, hovered }) => ({ width: sz, height: sz, borderRadius: sz / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed || on ? c.raise : hovered ? c.raise : c.soft })}>
-        <Ionicons name={icon} size={20} color={on ? c.accent : c.ink} />
+        style={({ pressed, hovered }) => ({ width: sz, height: sz, borderRadius: sz / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed || on ? c.soft : hovered ? c.soft : 'transparent' })}>
+        <Ionicons name={icon} size={20} color={on ? c.ink : '#a3a8a5'} />
       </Pressable>
       {tip && label ? <View pointerEvents="none" style={{ position: 'absolute', top: 50, right: 0, zIndex: 60 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: c.paper }}>

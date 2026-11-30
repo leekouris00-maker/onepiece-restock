@@ -122,7 +122,7 @@ export default function BinderScreen() {
         onMomentumScrollEnd={e => setPage(Math.round(e.nativeEvent.contentOffset.x / pageW))}
         onScroll={e => { const p = Math.round(e.nativeEvent.contentOffset.x / pageW); if (p !== page) setPage(p); }} scrollEventThrottle={64}>
         {pages.map((idxs, p) => (
-          <View key={p} style={{ width: pageW, padding: inner, borderRadius: 18, backgroundColor: c.panel, borderWidth: 1, borderColor: c.line, borderLeftWidth: 4, borderLeftColor: col }}>
+          <View key={p} style={{ width: pageW, padding: inner, borderRadius: 12, borderWidth: 1, borderColor: c.line, borderWidth: 1, borderColor: c.line, borderLeftWidth: 4, borderLeftColor: col }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
               {idxs.map(i => {
                 const pk = pockets[i];

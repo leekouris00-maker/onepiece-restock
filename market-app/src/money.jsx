@@ -52,7 +52,7 @@ export function SellCalc({ value, paid, qty = 1, title = 'If you sold it' }) {
 function Box({ label, value, strong, tone }) {
   const c = useTheme();
   return (
-    <View style={{ flexGrow: 1, flexBasis: 110, borderRadius: 14, padding: 12, backgroundColor: c.soft }}>
+    <View style={{ flexGrow: 1, flexBasis: 110, borderRadius: 10, padding: 12, backgroundColor: c.soft }}>
       <T size={12} mute>{label}</T>
       <T w="bold" size={strong ? 20 : 16} style={[{ marginTop: 2 }, tone ? { color: tone } : strong ? { color: c.accent } : null]}>{value}</T>
     </View>
@@ -67,7 +67,7 @@ export function OfferPrices({ a, src }) {
     <Panel title="Buying? What to offer">
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {[70, 80, 90].map(p => (
-          <View key={p} style={{ flex: 1, borderRadius: 14, padding: 12, backgroundColor: p === 80 ? c.accentDim : c.soft, alignItems: 'center' }}>
+          <View key={p} style={{ flex: 1, borderRadius: 10, padding: 12, backgroundColor: p === 80 ? c.accentDim : c.soft, alignItems: 'center' }}>
             <T mute size={12}>{p}%</T>
             <T w="bold" size={17} style={p === 80 ? { color: c.accent } : null}>{fmt((a * p) / 100)}</T>
           </View>

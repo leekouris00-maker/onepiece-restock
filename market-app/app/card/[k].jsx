@@ -70,7 +70,7 @@ export default function CardScreen() {
   // Title size: long names get smaller, and the longest word ("Rocks.D.Xebec") must fit on one line
   const title = clean(card.n), textW = Math.min(width, 820) - 40 - artW - 18;
   const longest = Math.max(...title.split(/[\s.]+/).map(w => w.length + 1));
-  const tSize = Math.max(18, Math.min(title.length > 38 ? 21 : 27, Math.floor(textW / (longest * 0.66))));
+  const tSize = Math.max(17, Math.min(title.length > 38 ? 20 : 24, Math.floor(textW / (longest * 0.62))));
   const search = encodeURIComponent(`one piece ${card.num} ${clean(card.n).replace(/\[.*?\]/g, '')} ${card.lang === 'JP' ? 'japanese' : ''}`.replace(/\s+/g, ' ').trim());
   const run = async (f, ok) => { try { setMsg(''); await f(); if (ok) setMsg(ok); } catch (e) { setMsg(e.message || String(e)); } };
   const fx = d.fx;
@@ -240,7 +240,7 @@ function LastSold({ card, cp, w, search, onTrack }) {
     await onTrack(); setAsked(true);
   };
   return (
-    <View style={{ marginTop: 16, padding: 16, borderRadius: 16, backgroundColor: c.panel, gap: 10 }}>
+    <View style={{ marginTop: 16, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 10 }}>
       <View style={{ gap: 2 }}>
         <T w="bold" size={16}>Last sold on eBay</T>
         {has && cp.median != null ? <T mute size={12.5}>Median {d.money(cp.median)} from {cp.count} sales in the last 90 days · checked {agoDay(String(cp.at).slice(0, 10))}</T> : null}
@@ -347,7 +347,7 @@ function JpPrices({ card, enOf, cp }) {
   const has = cp && !cp.none && cp.median != null;
   const why = card.eg === 2 ? 'matched by price order, so it may be the other version' : card.eg === 1 ? 'the matching English version' : 'the same card in English';
   return (
-    <View style={{ marginTop: 18, padding: 16, borderRadius: 16, backgroundColor: c.panel, gap: 10 }}>
+    <View style={{ marginTop: 18, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 10 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <Stat label="eBay sold, Japanese" value={has ? d.money(cp.median) : '–'} />
         <Stat label="English price (guide)" value={enOf && enOf.m != null ? d.money(enOf.m) : '–'} />

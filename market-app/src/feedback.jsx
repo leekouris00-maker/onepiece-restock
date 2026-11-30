@@ -106,7 +106,7 @@ export function Tour() {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={done}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', alignItems: 'center', justifyContent: 'center', padding: 22 }}>
-        <View style={{ width: '100%', maxWidth: 420, borderRadius: 26, backgroundColor: c.panel, padding: 26, gap: 14, alignItems: 'center' }}>
+        <View style={{ width: '100%', maxWidth: 420, borderRadius: 16, borderWidth: 1, borderColor: c.line, padding: 26, gap: 14, alignItems: 'center' }}>
           <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name={s.icon} size={36} color={c.accent} />
           </View>

@@ -45,7 +45,7 @@ export function BountyCard({ pts }) {
   return (
     <View style={{ gap: 10 }}>
       {b != null ? <Pressable onPress={() => router.push('/poster')} accessibilityRole="button" accessibilityLabel={`Your bounty ${berries(b)}, ${r.label}. Open your wanted poster`}
-        style={({ pressed, hovered }) => ({ padding: 14, gap: 10, borderRadius: 18, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: c.accentDim })}>
+        style={({ pressed, hovered }) => ({ padding: 14, gap: 10, borderRadius: 12, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: c.accentDim })}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <RankBadge rank={r} />
           <View style={{ flex: 1, gap: 1 }}>
@@ -63,7 +63,7 @@ export function BountyCard({ pts }) {
         </> : <T mute size={12.5}>Top rank. Your bounty keeps growing.</T>}
       </Pressable> : null}
       <Pressable onPress={() => router.push('/shop')} accessibilityRole="button" accessibilityLabel="Points shop"
-        style={({ pressed, hovered }) => ({ padding: 14, gap: 8, borderRadius: 18, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: c.line })}>
+        style={({ pressed, hovered }) => ({ padding: 14, gap: 8, borderRadius: 12, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: c.line })}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Ionicons name="sparkles" size={18} color={c.accent} />
           <T w="bold" size={18} style={{ flex: 1 }}>{pts.pts.toLocaleString()} points</T>
@@ -91,7 +91,7 @@ export function HomeRewardsCard() {
     : 'All weekly bounties done. New ones on Monday.';
   return (
     <Pressable onPress={() => router.push('/rewards')} accessibilityRole="button" accessibilityLabel={pts.checkedIn ? 'Rewards' : 'Daily check-in'}
-      style={({ pressed, hovered }) => ({ marginTop: 14, gap: 10, padding: 12, paddingRight: 14, borderRadius: 16,
+      style={({ pressed, hovered }) => ({ marginTop: 14, gap: 10, padding: 12, paddingRight: 14, borderRadius: 12,
         backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: c.accentDim })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {r && pts.checkedIn ? <RankBadge rank={r} size={36} /> : <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
@@ -115,7 +115,7 @@ function Claim({ label, onPress, disabled }) {
   const c = useTheme();
   return (
     <Pressable disabled={disabled} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => ({ paddingHorizontal: 14, minHeight: 36, borderRadius: 18, justifyContent: 'center', backgroundColor: pressed ? c.accentDim : c.accent })}>
+      style={({ pressed }) => ({ paddingHorizontal: 14, minHeight: 36, borderRadius: 12, justifyContent: 'center', backgroundColor: pressed ? c.accentDim : c.accent })}>
       <T w="bold" size={13.5} style={{ color: c.onAccent }}>{label}</T>
     </Pressable>
   );

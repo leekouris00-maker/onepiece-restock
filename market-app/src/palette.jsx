@@ -48,7 +48,7 @@ function Dialog({ open, onClose, children, width = 640, label }) {
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable onPress={onClose} accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.62)', paddingTop: wide ? Math.round(height * 0.11) : ins.top + 10, paddingHorizontal: 10, alignItems: 'center' }}>
-        <Pressable accessibilityRole="none" aria-label={label} style={{ width: '100%', maxWidth: width, maxHeight: wide ? height * 0.78 : height - ins.top - 30, borderRadius: 20, backgroundColor: c.panel, overflow: 'hidden',
+        <Pressable accessibilityRole="none" aria-label={label} style={{ width: '100%', maxWidth: width, maxHeight: wide ? height * 0.78 : height - ins.top - 30, borderRadius: 12, borderWidth: 1, borderColor: c.line, overflow: 'hidden',
           borderWidth: 1, borderColor: c.line, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 30 }}>
           {children}
         </Pressable>
