@@ -17,6 +17,7 @@ import { BinderMenu } from '../../src/bindermenu';
 import { OwnedArt } from '../../src/slab';
 import { BinderPage, MiddleRings, PAGE, SideRings, Sleeve, shade } from '../../src/binderart';
 import { haptic } from '../../src/haptic';
+import { useBinderDrag } from '../../src/binderdrag';
 
 export default function BinderScreen() {
   const { id, edit } = useLocalSearchParams();
@@ -64,6 +65,9 @@ export default function BinderScreen() {
     { keys: ['.'], label: 'Binder options', run: () => setMenu(true) },
   ]);
 
+  const drag = useBinderDrag({ enabled: arrange && canArrange, areaId: 'binder-area', hasCard: i => !!pockets[i],
+    onDrop: (a, z) => moveCard(a, z), onEdge: dir => goPage(page + dir * step) });
+
   if (!b) return <Screen><T mute>{bs.ready ? 'This binder isn’t here any more.' : 'Loading…'}</T></Screen>;
 
   const save = async next => { try { await bs.save(next); } catch (e) { toast(e.message || String(e)); } };
@@ -71,7 +75,19 @@ export default function BinderScreen() {
   // the pockets' keys in order; extra rows stacked into a pocket go after, so they stay in the binder (and stack again)
   const stacked = () => pockets.flatMap(p => (p && p.keys ? p.keys.slice(1) : []));
   const keysNow = () => [...pockets.map(p => (p ? p.key : null)), ...stacked()];
+  // drag and drop: onto an empty pocket it just moves there; onto a card it goes in that spot and the rest shift along
+  function moveCard(a, z) {
+    const arr = pockets.map(p => (p ? p.key : null)), extra = stacked();
+    while (arr.length <= Math.max(a, z)) arr.push(null);
+    const k = arr[a]; if (!k) return;
+    if (arr[z] == null) { arr[z] = k; arr[a] = null; } else { arr.splice(a, 1); arr.splice(z, 0, k); }
+    setSel(null); haptic();
+    const was = { slots: b.slots || [], sort: b.sort };
+    update(cur => ({ slots: [...arr, ...extra, ...hiddenOf(cur)], sort: kind === 'pick' ? cur.sort : 'custom' }));
+    toast('Moved', { action: { label: 'Undo', onPress: () => update(was) } });
+  }
   const tapPocket = i => {
+    if (drag.wasDrag()) return;
     const p = pockets[i];
     if (!arrange) {
       if (p) openPocket(p);
@@ -125,13 +141,13 @@ export default function BinderScreen() {
         <IconBtn icon="ellipsis-horizontal" label="Binder options" keys="." onPress={() => setMenu(true)} />
       </View>
       {arrange ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>
-        <T size={13} mute style={{ flex: 1 }}>{sel == null ? 'Tap a card, then tap where it should go. Tap − to take it out.' : 'Now tap another pocket to swap.'}</T>
+        <T size={13} mute style={{ flex: 1 }}>{drag.from != null ? 'Drop it on a pocket. Hold it at the edge to turn the page.' : sel == null ? 'Drag a card to where it should go, or tap one card then another to swap. Tap − to take one out.' : 'Now tap another pocket to swap.'}</T>
         <Button onPress={() => { setArrange(false); setSel(null); }}>Done</Button>
       </View> : null}
 
       {/* the open binder */}
       <View onLayout={e => setAvailW(e.nativeEvent.layout.width)} style={{ alignSelf: 'stretch', height: 0 }} />
-      <ScrollView ref={scroller} horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ marginTop: 16, width: sheetW, alignSelf: 'center', flexGrow: 0 }}
+      <ScrollView ref={scroller} nativeID="binder-area" scrollEnabled={drag.from == null} horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ marginTop: 16, width: sheetW, alignSelf: 'center', flexGrow: 0 }}
         onMomentumScrollEnd={e => setPage(Math.round(e.nativeEvent.contentOffset.x / sheetW) * step)}
         onScroll={e => { const p = Math.round(e.nativeEvent.contentOffset.x / sheetW) * step; if (p !== page) setPage(p); }} scrollEventThrottle={64}>
         {Array.from({ length: sheets }, (_, si) => {
@@ -146,9 +162,9 @@ export default function BinderScreen() {
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, width: cols * pocketW + gap * (cols - 1) }}>
                     {Array.from({ length: per }, (__, j) => p * per + j).map(i => {
                       const pk = p < pageCount ? pockets[i] : null;
-                      const picked = arrange && sel === i;
+                      const picked = arrange && (sel === i || (drag.from != null && drag.over === i && drag.from !== i));
                       return (
-                        <Pressable key={i} onPress={() => tapPocket(i)} onLongPress={pk && !arrange ? () => { haptic(); setPmenu(i); } : undefined} delayLongPress={380}
+                        <Pressable key={i} nativeID={'pk-' + i} onPress={() => tapPocket(i)} style={drag.from === i ? { opacity: 0.3 } : null} onLongPress={pk && !arrange ? () => { haptic(); setPmenu(i); } : undefined} delayLongPress={380}
                           disabled={p >= pageCount} accessibilityRole="button" accessibilityLabel={pk ? `${pk.num} ${pk.have ? '' : 'missing'}` : 'Empty pocket'}>
                           <Sleeve width={pocketW} picked={picked} dim={!pk}>
                             {pk ? <>
