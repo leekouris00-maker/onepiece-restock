@@ -1625,15 +1625,158 @@
     }
    ],
    "none": false
+  },
+  "t:723150|PSA 10": {
+   "q": "one piece EB05-057 Nojiko Alternate Art PSA 10",
+   "at": "2026-12-01T11:30+00:00",
+   "auto": true,
+   "count": 0,
+   "median": null,
+   "p25": null,
+   "p75": null,
+   "min": null,
+   "max": null,
+   "newest": "",
+   "sales": [],
+   "none": true,
+   "grade": "PSA 10"
+  },
+  "t:694628|PSA 10": {
+   "q": "one piece OP16-080 Marshall.D.Teach Alternate Art PSA 10",
+   "at": "2026-12-01T11:30+00:00",
+   "auto": true,
+   "count": 2,
+   "median": 55.5,
+   "p25": 46.0,
+   "p75": 65.0,
+   "min": 46.0,
+   "max": 65.0,
+   "newest": "2026-11-16",
+   "sales": [
+    {
+     "title": "2026 One Piece The Time of Battle Marshall.D.Teach Alt Art SP #OP16-080 PSA 10",
+     "url": "https://www.ebay.com/itm/128186957232?nordt=true",
+     "price": 65.0,
+     "sold": "2026-11-16",
+     "offer": false,
+     "grade": "PSA 10"
+    },
+    {
+     "title": "2026 One Piece OP16 EN Alternate Art #080 Marshall D Teach PSA 10 GEM MINT",
+     "url": "https://www.ebay.com/itm/366782733176?nordt=true",
+     "price": 46.0,
+     "sold": "2026-11-11",
+     "offer": false,
+     "grade": "PSA 10"
+    }
+   ],
+   "none": false,
+   "grade": "PSA 10"
+  },
+  "t:672740|PSA 10": {
+   "q": "one piece EB03-001 Nefeltari Vivi Alternate Art PSA 10",
+   "at": "2026-12-01T11:30+00:00",
+   "auto": true,
+   "count": 10,
+   "median": 39.0,
+   "p25": 35.67,
+   "p75": 40.0,
+   "min": 31.27,
+   "max": 50.0,
+   "newest": "2026-11-29",
+   "sales": [
+    {
+     "title": "PSA 10 Nefeltari Vivi 001 Alt Art -One Piece Eb03-Extra Booster Heroines Edition",
+     "url": "https://www.ebay.com/itm/800953477414?nordt=true",
+     "price": 45.0,
+     "sold": "2026-11-29",
+     "offer": false,
+     "grade": "PSA 10"
+    },
+    {
+     "title": "2026 ONE PIECE EB03-EXTRA BOOSTER HEROINES EDITION ALT ART NEFELTARI VIVI PSA 10",
+     "url": "https://www.ebay.com/itm/307276141472?nordt=true",
+     "price": 38.5,
+     "sold": "2026-11-23",
+     "offer": false,
+     "grade": "PSA 10"
+    },
+    {
+     "title": "2026 One Piece Extra Booster Heroines Nefeltari Vivi EB03-001 Alt Art PSA 10",
+     "url": "https://www.ebay.com/itm/227509451986?nordt=true",
+     "price": 40.0,
+     "sold": "2026-11-23",
+     "offer": false,
+     "grade": "PSA 10"
+    },
+    {
+     "title": "Nefeltari Vivi (001) (Alt. Art) EB03-001 One Piece Heroines PSA 10",
+     "url": "https://www.ebay.com/itm/800931090480?nordt=true",
+     "price": 40.0,
+     "sold": "2026-11-21",
+     "offer": true,
+     "grade": "PSA 10"
+    },
+    {
+     "title": "PSA 10 Nefeltari Vivi (001) (ALT ART LEADER) EB03-001 : One Piece Heroines",
+     "url": "https://www.ebay.com/itm/327455692054?nordt=true",
+     "price": 35.67,
+     "sold": "2026-11-21",
+     "offer": false,
+     "grade": "PSA 10"
+    },
+    {
+     "title": "2026 ONE PIECE EB03-EXTRA BOOSTER HEROINES EDITION ALT ART NEFELTARI VIVI PSA 10",
+     "url": "https://www.ebay.com/itm/307270569360?nordt=true",
+     "price": 32.0,
+     "sold": "2026-11-16",
+     "offer": false,
+     "grade": "PSA 10"
+    },
+    {
+     "title": "2026 ONE PIECE EB03-HEROINES EDITION- ALTERNATE ART #001 NEFELTARI VIVI PSA 10",
+     "url": "https://www.ebay.com/itm/307269091002?nordt=true",
+     "price": 31.27,
+     "sold": "2026-11-16",
+     "offer": false,
+     "grade": "PSA 10"
+    },
+    {
+     "title": "2026 ONE PIECE EB03-EXTRA BOOSTER HEROINES EDITION ALT ART NEFELTARI VIVI PSA 10",
+     "url": "https://www.ebay.com/itm/900069656796?nordt=true",
+     "price": 39.0,
+     "sold": "2026-11-15",
+     "offer": false,
+     "grade": "PSA 10"
+    },
+    {
+     "title": "2026 ONE PIECE EB03-EXTRA BOOSTER HEROINES EDITION ALT ART NEFELTARI VIVI PSA 10",
+     "url": "https://www.ebay.com/itm/307269168932?nordt=true",
+     "price": 39.0,
+     "sold": "2026-11-15",
+     "offer": false,
+     "grade": "PSA 10"
+    },
+    {
+     "title": "2025 ONE PIECE JPN EB03-HEROINES EDITION ALT ART #001 NEFELTARI VIVI PSA 10",
+     "url": "https://www.ebay.com/itm/117499967374?nordt=true",
+     "price": 50.0,
+     "sold": "2026-11-14",
+     "offer": false,
+     "grade": "PSA 10"
+    }
+   ],
+   "none": false,
+   "grade": "PSA 10"
   }
  },
  "usage": {
   "plan": "free",
-  "monthly_used": 0,
+  "monthly_used": 3,
   "monthly_quota": 100,
   "rpm_limit": 10,
   "day_utc": "2026-12-01",
-  "used": 0,
+  "used": 3,
   "daily_cap": null,
   "expires": null,
   "trial_hours": null,
