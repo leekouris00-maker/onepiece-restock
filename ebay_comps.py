@@ -131,7 +131,7 @@ def supabase_owned():
     url, key = os.environ.get("SUPABASE_URL", "").rstrip("/"), os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
     if not (url and key):
         return []
-    req = urllib.request.Request(f"{url}/rest/v1/owned?select=card,lang,qty&status=eq.owned&or=(card.like.t%3A*,card.like.j%3A*)",
+    req = urllib.request.Request(f"{url}/rest/v1/owned?select=card,lang,qty,cond&status=eq.owned&or=(card.like.t%3A*,card.like.j%3A*)",
                                  headers={"apikey": key, "Authorization": f"Bearer {key}", "User-Agent": UA, "Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
@@ -166,6 +166,69 @@ def jp_sweep(jpc, skip):
         out.append({"id": k, "q": jp_query(num, name, ver), "lang": "ja", "graded": False, "auto": True, "sweep": True,
                     "refresh": JP_VALUABLE_DAYS if rich else JP_CHEAP_DAYS, "tier": 2 if rich else 3, "value": m or 0})
     return out
+
+
+GRADE_RE = re.compile(r"^\s*(PSA|BGS|BECKETT|CGC|TAG|SGC)\s*(\d+(?:\.5)?)\b", re.I)
+
+
+def grade_of(cond):
+    """'PSA 10' / 'BGS 9.5' / 'Beckett 9' -> 'PSA 10' / 'BGS 9.5' / 'BGS 9'; raw, sealed or 'Other graded' -> None."""
+    m = GRADE_RE.match(cond or "")
+    if not m:
+        return None
+    by = m.group(1).upper()
+    return f"{'BGS' if by == 'BECKETT' else by} {m.group(2)}"
+
+
+def graded_watch(owned, catalog, skip, jpc=None):
+    """Graded copies people own (PSA 10, BGS 9.5…): their own eBay lookup, key '<card>|<grade>', graded sales only."""
+    jpc = jpc or {}
+    cards = {"t:" + str(c[0]): c for c in (catalog.get("cards") or [])}
+    by = {}
+    for o in owned:
+        g, k = grade_of(o.get("cond")), o.get("card")
+        if not g or not k:
+            continue
+        e = by.setdefault(f"{k}|{g}", {"k": k, "g": g, "qty": 0, "langs": set()})
+        e["qty"] += int(o.get("qty") or 1)
+        e["langs"].add((o.get("lang") or "EN").upper())
+    out = []
+    for wid, e in by.items():
+        if wid in skip:
+            continue
+        k, g = e["k"], e["g"]
+        if k.startswith("j:"):
+            if k not in jpc:
+                continue
+            num, name, ver, m = jpc[k]
+            q, lang = f"{jp_query(num, name, ver)} {g}", "ja"
+        else:
+            c = cards.get(k)
+            if not c or c[5] == "sealed":
+                continue
+            num, name, m = c[2], re.sub(r"\s*\((?:\d{3})\)", "", c[3]), c[6]
+            q = re.sub(r"[\[\]()!]", " ", f"one piece {num} {name} {g}" if num else f"one piece {name} {g}")
+            lang = "ja" if e["langs"] == {"JP"} else None
+        # graded copies are usually worth several times the raw price: rank them that way among owned cards
+        out.append({"id": wid, "q": re.sub(r"\s+", " ", q).strip(), "lang": lang, "graded": True, "grade": g, "auto": True,
+                    "value": max(m or 0, 5) * 3 * e["qty"]})
+    return out
+
+
+def only_grade(r, grade):
+    """Keep the sales of exactly this grade (a PSA 10 search also finds PSA 9s) and work out their median."""
+    def norm(t):                      # "PSA 10" / "psa 10.0" / "Beckett 9.5" -> ("PSA", 10.0)
+        m = re.match(r"\s*([A-Za-z]+)\s*(\d+(?:\.\d)?)", str(t or ""))
+        return (("BGS" if m.group(1).upper() == "BECKETT" else m.group(1).upper()), float(m.group(2))) if m else None
+    want = norm(grade)
+    keep = [x for x in r["sales"] if norm(x.get("grade")) == want and x.get("price") is not None]
+    prices = sorted(float(x["price"]) for x in keep)
+    n = len(prices)
+    med = (prices[n // 2] if n % 2 else (prices[n // 2 - 1] + prices[n // 2]) / 2) if n else None
+    return {**r, "grade": grade, "sales": keep, "count": n, "median": round(med, 2) if med is not None else None,
+            "p25": prices[n // 4] if n else None, "p75": prices[(3 * n) // 4] if n else None,
+            "min": prices[0] if n else None, "max": prices[-1] if n else None,
+            "newest": max((x.get("sold") or "" for x in keep), default=""), "none": not n}
 
 
 def auto_watch(owned, catalog, skip, jpc=None):
@@ -229,7 +292,9 @@ def main():
     watch += [w for w in supabase_watch() if w["id"] not in seen]   # the app's tracked cards
     catalog = load("market_catalog.json", {})
     jpc = jp_cards(load("jp_catalog.json", {}), catalog)
-    watch += auto_watch(supabase_owned(), catalog, {w["id"] for w in watch}, jpc)
+    owned = supabase_owned()
+    watch += auto_watch(owned, catalog, {w["id"] for w in watch}, jpc)
+    watch += graded_watch(owned, catalog, {w["id"] for w in watch}, jpc)
     watch += jp_sweep(jpc, {w["id"] for w in watch})
     out = load(OUT, {"items": {}})
     items = out.setdefault("items", {})
@@ -284,6 +349,8 @@ def main():
             print(f"  ! {w['q']}: {resp.get('error')}")
             continue
         items[w["id"]] = {"q": w["q"], "at": now.isoformat(timespec="minutes"), **({"auto": True} if w.get("auto") else {}), **slim(resp)}
+        if w.get("grade"):
+            items[w["id"]] = only_grade(items[w["id"]], w["grade"])
         r = items[w["id"]]
         if w.get("sweep"):
             r["sales"] = r["sales"][:SWEEP_SALES]

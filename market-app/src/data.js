@@ -83,6 +83,13 @@ export const ownImage = (k, big) => {
 // Number formatters made once: building one per price (toLocaleString with options) was a big share of drawing time
 const NF0 = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 const NF2 = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// 'PSA 10' / 'Beckett 9.5' / 'cgc 9.0' -> 'PSA 10' / 'BGS 9.5' / 'CGC 9'; raw, sealed or 'Other graded' -> null
+export const gradeKey = cond => {
+  const m = /^\s*(PSA|BGS|BECKETT|CGC|TAG|SGC)\s*(\d+(?:\.\d)?)/i.exec(cond || '');
+  if (!m) return null;
+  const by = m[1].toUpperCase() === 'BECKETT' ? 'BGS' : m[1].toUpperCase();
+  return `${by} ${Number(m[2])}`;
+};
 export const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 // Prices: the saved copy shows at once (and offline); a fresh copy is fetched behind it.
@@ -510,8 +517,20 @@ export function DataProvider({ children }) {
   const toUsd = (p, c) => (c === 'USD' ? Number(p) : Number(p) / fx);
   const photoOf = k => { const p = photos[k]; return p ? urls[p] || null : null; };
   const ownPhoto = o => (o.card && photoOf(o.card)) || (o.photo ? urls[o.photo] || null : null);
+  // Graded copies: eBay sold median for that exact grade (ebay_comps.py looks up owned slabs as '<card>|PSA 10'),
+  // else your own logged sales at that grade, else the raw price, said plainly.
   const ownVal = o => {
     if (o.value != null && o.value !== '') return { a: Number(o.value), src: 'your estimate' };
+    const g = o.card ? gradeKey(o.cond) : null;
+    if (!g) return rawVal(o);
+    const cg = comps[o.card + '|' + g];
+    if (cg && !cg.none && cg.median != null) return { a: cg.median * fx, src: `eBay median, ${g}`, key: o.card + '|' + g };
+    const gs = salesOf(o.card).filter(x => gradeKey(x.grade) === g).map(x => toUsd(x.price, x.cur));
+    if (gs.length) return { a: median(gs) * fx, src: `your logged ${g} sales`, gs: gs.length };
+    const r = rawVal(o);
+    return r.a == null ? r : { ...r, src: `raw price (${r.src}), no ${g} sales found yet` };
+  };
+  const rawVal = o => {
     const c = card(o.card); if (!c) return { a: null, src: 'no price yet' };
     if (c.jp) {
       const raw = salesOf(c.k).filter(s => (s.grade || 'Raw') === 'Raw').map(s => toUsd(s.price, s.cur));
@@ -579,6 +598,8 @@ export function DataProvider({ children }) {
   const valCount = o => {
     const v = ownVal(o); const c = card(o.card);
     if (!c) return null;
+    if (v.key) return comps[v.key]?.count ?? null;
+    if (v.gs) return v.gs;
     if (v.src.startsWith('eBay')) return comps[c.k]?.count ?? null;
     if (v.src === 'your logged sales') return salesOf(c.k).filter(s => (s.grade || 'Raw') === 'Raw').length;
     return null;
