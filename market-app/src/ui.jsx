@@ -403,3 +403,55 @@ export function ago(day) {
   const n = Math.round((Date.now() - t) / 864e5);
   return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 31 ? `${n} days ago` : new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 }
+
+// Round icon button with its label underneath (1 Dec 2026, Collectr-style action row): a dark disc with a soft
+// top highlight and a thin edge. `featured` draws a lime-to-teal ring for the one action that matters most;
+// `on` fills it (a mode that's switched on); `locked` adds a small Pro lock; `badge` a count.
+let ringN = 0;
+export function RoundAction({ icon, label, onPress, onLongPress, featured, on, locked, badge, size = 58, width = 72, dim, hint, a11y, overCamera }) {
+  const c = useTheme();
+  const id = useMemo(() => `ra${++ringN}`, []);
+  const r = size / 2;
+  return (
+    <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={400} accessibilityRole="button"
+      accessibilityLabel={a11y || (locked ? `${label}, a Pro feature` : label)} accessibilityHint={hint} accessibilityState={on != null ? { selected: !!on } : undefined}
+      style={({ pressed }) => ({ width, alignItems: 'center', gap: 7, paddingVertical: 2, opacity: dim ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+      {({ pressed }) => <>
+        <View style={{ width: size, height: size }}>
+          <Svg width={size} height={size} style={{ position: 'absolute', left: 0, top: 0 }}>
+            <Defs>
+              <RadialGradient id={`${id}h`} cx="50%" cy="0%" rx="75%" ry="75%">
+                <Stop offset="0" stopColor="#ffffff" stopOpacity={on ? 0 : pressed ? 0.14 : 0.09} />
+                <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+              </RadialGradient>
+              <LinearGradient id={`${id}r`} x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor="#c6f432" />
+                <Stop offset="0.55" stopColor="#4fd18b" />
+                <Stop offset="1" stopColor="#2dd4bf" />
+              </LinearGradient>
+            </Defs>
+            <Circle cx={r} cy={r} r={r - 1} fill={on ? c.ink : pressed ? c.raise : c.panel} fillOpacity={overCamera && !on ? 0.88 : 1} />
+            <Circle cx={r} cy={r} r={r - 1} fill={`url(#${id}h)`} />
+            {featured
+              ? <Circle cx={r} cy={r} r={r - 1.5} fill="none" stroke={`url(#${id}r)`} strokeWidth={2.5} />
+              : <Circle cx={r} cy={r} r={r - 0.5} fill="none" stroke={on ? c.ink : c.edge} strokeWidth={1} />}
+          </Svg>
+          <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={icon} size={Math.round(size * 0.38)} color={on ? c.bg : featured ? c.brand : c.ink} />
+          </View>
+          {locked ? <View style={{ position: 'absolute', right: -1, bottom: -1, width: 20, height: 20, borderRadius: 10, backgroundColor: c.bg, borderWidth: 1, borderColor: c.edge, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="lock-closed" size={10} color={c.brand} /></View> : null}
+          {badge ? <View style={{ position: 'absolute', right: -4, top: -4, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
+            <T w="semi" size={11} style={{ color: c.onBrand }}>{badge}</T></View> : null}
+        </View>
+        <T size={12} w="medium" numberOfLines={2} style={[{ textAlign: 'center', lineHeight: 15, color: featured || on || overCamera ? c.ink : '#b9bfbb' },
+          overCamera ? { textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } } : null]}>{label}</T>
+      </>}
+    </Pressable>
+  );
+}
+
+// a centred row of RoundActions that spreads out on a phone and sits close together on a computer
+export function RoundRow({ children, style }) {
+  return <View style={[{ flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-start', marginTop: 18 }, style]}>{children}</View>;
+}

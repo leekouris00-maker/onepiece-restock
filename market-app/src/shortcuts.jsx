@@ -10,7 +10,7 @@ import { useTheme } from './theme';
 import { COMMANDS, allowed } from './keys';
 import { useWide } from './layout';
 import { getPref, setPref, usePref } from './prefs';
-import { Button, Sheet, T } from './ui';
+import { Button, Sheet, T, RoundAction } from './ui';
 import { haptic } from './haptic';
 
 // what can be a shortcut (tools that open something), and their short names for the row
@@ -77,14 +77,9 @@ export function Shortcuts({ style }) {
         {[...list, 'all'].map(id => {
           const all = id === 'all', x = byId[id];
           return (
-            <Pressable key={id} onPress={() => (all ? router.push('/tools') : go(id))} onLongPress={() => { haptic(); setEditing(true); }} delayLongPress={400}
-              accessibilityRole="button" accessibilityLabel={all ? 'All tools' : x.label} accessibilityHint={all ? undefined : 'Hold to edit shortcuts'}
-              style={({ pressed }) => ({ width: 72, alignItems: 'center', gap: 6, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}>
-              <View style={{ width: 52, height: 52, borderRadius: 12, borderWidth: 1, borderColor: c.edge, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name={all ? 'apps-outline' : x.icon} size={21} color={all ? c.mute : c.ink} />
-              </View>
-              <T size={12} w="medium" numberOfLines={1} style={{ textAlign: 'center', color: all ? c.mute : '#c4c9c6' }}>{all ? 'All tools' : SHORT[id]}</T>
-            </Pressable>
+            <RoundAction key={id} icon={all ? 'apps-outline' : x.icon} label={all ? 'All tools' : SHORT[id]} featured={id === 'scan'} dim={false}
+              size={54} width={74} onPress={() => (all ? router.push('/tools') : go(id))} onLongPress={() => { haptic(); setEditing(true); }}
+              a11y={all ? 'All tools' : x.label} hint={all ? undefined : 'Hold to edit shortcuts'} />
           );
         })}
       </Row>

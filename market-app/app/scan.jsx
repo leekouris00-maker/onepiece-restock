@@ -9,7 +9,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clean, newId, today, track, useData } from '../src/data';
 import { F, useTheme } from '../src/theme';
-import { CardArt, Choice, Field, T } from '../src/ui';
+import { CardArt, Choice, Field, T, RoundAction } from '../src/ui';
 import { decide, findCodes, getReader, grab, nameIndex } from '../src/ocr';
 import { versionTag } from '../src/find';
 import { haptic } from '../src/haptic';
@@ -254,7 +254,6 @@ export default function Scan() {
     : stack ? 'Stack mode: hold each card in the outline. It’s added when read, then show the next.'
     : 'Fill the outline with the card, number in the dashed box. Hold still.';
 
-  const pill = { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 16, height: 44, borderRadius: 16, backgroundColor: 'rgba(26,32,28,0.92)' };
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
@@ -284,20 +283,7 @@ export default function Scan() {
             <T w="bold" size={15} numberOfLines={1} style={{ flexShrink: 1 }}>Adding to {auto.label}</T><Ionicons name="chevron-down" size={16} color={c.ink} />
           </Pressable>
           : <T w="bold" size={16}>{stack ? 'Scan a stack' : 'Scan a card'}</T>}
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {torch != null ? <Pressable onPress={async () => { try { await stream.current.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: !torch }] }); setTorch(!torch); } catch {} }}
-            accessibilityLabel={torch ? 'Turn the light off' : 'Turn the light on'} hitSlop={6}
-            style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: torch ? c.accent : 'rgba(26,32,28,0.92)' }}>
-            <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={20} color={torch ? c.onAccent : c.ink} />
-          </Pressable> : null}
-          <Pressable onPress={() => { if (limited) { goPro('stack'); return; } haptic(); if (stack) setStack(false); else { setStack(true); if (d.session) setPickDest(true); } }} accessibilityRole="switch" accessibilityState={{ checked: !!stack }}
-            accessibilityLabel={limited ? 'Stack mode, a Pro feature: scan many cards in a row' : 'Stack mode: scan many cards in a row'}
-            style={{ height: 44, paddingHorizontal: 14, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: stack ? c.accent : 'rgba(26,32,28,0.92)' }}>
-            <Ionicons name="layers-outline" size={18} color={stack ? c.onAccent : c.ink} />
-            <T w="bold" size={13.5} style={{ color: stack ? c.onAccent : c.ink }}>Stack</T>
-            {limited ? <Ionicons name="lock-closed" size={12} color={c.accent} /> : null}
-          </Pressable>
-        </View>
+        <View style={{ width: 44 }} />
       </View>
       {limited && scans && !scans.unlimited ? <View style={{ position: 'absolute', top: ins.top + 62, left: 0, right: 0, alignItems: 'center' }}>
         <Pressable onPress={() => goPro('scans')} accessibilityRole="button" accessibilityLabel={`${scans.left} of ${scans.limit} free scans left this month. Pro has unlimited scanning`}
@@ -324,13 +310,15 @@ export default function Scan() {
         </ScrollView> : null}
         {direct ? (auto.count ? <AddedBar auto={auto} onOpen={() => setFinish(true)} /> : null)
           : tray && tray.length ? <TrayBar tray={tray} onOpen={() => setReview(true)} /> : null}
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Pressable onPress={() => fileIn.current && fileIn.current.click()} style={pill} accessibilityRole="button">
-            <Ionicons name="image-outline" size={18} color={c.ink} /><T w="semi" size={14}>Photo</T>
-          </Pressable>
-          <Pressable onPress={() => setTyping(true)} style={pill} accessibilityRole="button">
-            <Ionicons name="keypad-outline" size={18} color={c.ink} /><T w="semi" size={14}>Type number</T>
-          </Pressable>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4, width: '100%', maxWidth: 420 }}>
+          <RoundAction overCamera size={56} icon="image-outline" label="Photo" onPress={() => fileIn.current && fileIn.current.click()} />
+          <RoundAction overCamera size={56} icon="keypad-outline" label="Type it" a11y="Type the card number" onPress={() => setTyping(true)} />
+          <RoundAction overCamera size={56} icon="layers-outline" label={stack ? 'Stack on' : 'Stack'} on={stack} locked={limited}
+            a11y={limited ? 'Stack mode, a Pro feature: scan many cards in a row' : stack ? 'Stack mode is on. Tap to turn it off' : 'Stack mode: scan many cards in a row'}
+            onPress={() => { if (limited) { goPro('stack'); return; } haptic(); if (stack) setStack(false); else { setStack(true); if (d.session) setPickDest(true); } }} />
+          {torch != null ? <RoundAction overCamera size={56} icon={torch ? 'flashlight' : 'flashlight-outline'} label={torch ? 'Light on' : 'Light'} on={torch}
+            a11y={torch ? 'Turn the light off' : 'Turn the light on'}
+            onPress={async () => { try { await stream.current.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: !torch }] }); setTorch(!torch); } catch {} }} /> : null}
         </View>
       </View>
       {Platform.OS === 'web' ? <input ref={fileIn} type="file" accept="image/*" onChange={onPhoto} style={{ display: 'none' }} /> : null}

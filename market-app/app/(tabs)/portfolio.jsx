@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, clean } from '../../src/data';
 import { F, useTheme } from '../../src/theme';
 import { OwnedArt } from '../../src/slab';
-import { Button, CardArt, ChangePill, Change, Choice, Empty, Field, MenuItem, Note, Panel, SearchBar, Select, Sheet, SkelRows, Skel, T } from '../../src/ui';
+import { Button, CardArt, ChangePill, Change, Choice, Empty, Field, MenuItem, RoundAction, RoundRow, Note, Panel, SearchBar, Select, Sheet, SkelRows, Skel, T } from '../../src/ui';
 import { IconBtn, Screen, Title } from '../../src/screen';
 import { OwnedRow, OwnedTile, PL, plOf } from '../../src/tiles';
 import { useLayout } from '../../src/layout';
@@ -151,7 +151,6 @@ export default function Collection() {
       onMove={() => setBulk('move')} onPaid={() => setBulk('paid')} onSold={() => { act.many(chosen.filter(o => o.status !== 'sold'), o => ({ status: 'sold', soldFor: d.unitAt(o, 0) == null ? null : Math.round(d.unitAt(o, 0) * 100) / 100 }), `Marked ${chosen.length} sold`); setSel(null); }}
       onRemove={() => { act.removeMany(chosen); setSel(null); }} />
     : !wide && !empty ? <View pointerEvents="box-none" style={{ position: 'absolute', right: 16, bottom: 14, flexDirection: 'row', gap: 10 }}>
-        <Fab icon="scan" label="Scan" onPress={() => router.push('/scan')} />
         <Fab icon="add" label="Add" primary onPress={() => router.push('/item/new')} />
       </View> : null;
 
@@ -159,9 +158,9 @@ export default function Collection() {
     <Screen onRefresh={async () => { d.loadCatalog(true); await d.refresh(); }} refreshing={d.busy} after={bottom}>
       <Title right={<View style={{ flexDirection: 'row', gap: wide ? 8 : 6 }}>
         {wide ? <IconBtn icon="refresh" label="Reload" keys="r" onPress={() => { d.refresh(); d.loadCatalog(true); }} /> : null}
-        <IconBtn icon="book-outline" label="Binders" keys="b" onPress={() => router.push('/binders')} />
+        {wide ? <IconBtn icon="book-outline" label="Binders" keys="b" onPress={() => router.push('/binders')} /> : null}
         <IconBtn icon={grid ? 'list' : 'grid-outline'} label={grid ? 'List view' : 'Grid view'} keys="v" onPress={() => setGrid(!grid)} />
-        <IconBtn icon={sel ? 'close' : 'checkmark-circle-outline'} label={sel ? 'Stop selecting' : 'Select several'} keys="e" on={!!sel} onPress={() => (sel ? setSel(null) : startSel())} />
+        {wide ? <IconBtn icon={sel ? 'close' : 'checkmark-circle-outline'} label={sel ? 'Stop selecting' : 'Select several'} keys="e" on={!!sel} onPress={() => (sel ? setSel(null) : startSel())} /> : null}
         {wide ? <IconBtn icon="scan" label="Scan a card" keys="s" onPress={() => router.push('/scan')} /> : null}
         {wide ? <IconBtn icon="add" label="Add item" keys="n" onPress={() => router.push('/item/new')} /> : null}
         <IconBtn icon="ellipsis-horizontal" label="More" onPress={() => setMore(true)} />
@@ -178,6 +177,14 @@ export default function Collection() {
           <T size={12} mute>on items with a price paid</T>
         </View> : null}
       </>}
+
+      {!empty && !firstLoad ? <RoundRow style={wide ? { justifyContent: 'flex-start', gap: 14 } : null}>
+        <RoundAction featured icon="scan" label="Scan" onPress={() => router.push('/scan')} />
+        <RoundAction icon="book-outline" label="Binders" onPress={() => router.push('/binders')} />
+        <RoundAction icon="swap-horizontal" label="Trade" onPress={() => router.push('/trade')} />
+        <RoundAction icon={sel ? 'checkmark' : 'checkmark-done-outline'} label={sel ? 'Selecting' : 'Select'} on={!!sel} onPress={() => (sel ? setSel(null) : startSel())} />
+        <RoundAction icon="share-outline" label="Export" locked={locked} onPress={() => exportCollection(d)} />
+      </RoundRow> : null}
 
       {d.loadError ? <Note tone="warn" title="Couldn’t load your collection" style={{ marginTop: 14 }} action="Retry" onAction={() => d.refresh()}>{d.loadError}</Note> : null}
 
