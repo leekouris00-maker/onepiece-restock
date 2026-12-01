@@ -14,6 +14,7 @@ import { toast } from '../../src/toast';
 import { startedSets } from '../../src/sets';
 import { COLORS, GRIDS, binderPockets, binderStats, colorOf, hiddenOf, slotsWithout, useBinders } from '../../src/binders';
 import { BinderMenu } from '../../src/bindermenu';
+import { OwnedArt } from '../../src/slab';
 import { BinderPage, MiddleRings, PAGE, SideRings, Sleeve, shade } from '../../src/binderart';
 import { haptic } from '../../src/haptic';
 
@@ -149,7 +150,9 @@ export default function BinderScreen() {
                           <Sleeve width={pocketW} picked={picked} dim={!pk}>
                             {pk ? <>
                               <View style={{ opacity: pk.have ? 1 : 0.28 }}>
-                                <CardArt k={pk.card?.k || pk.own?.card} photo={pk.own ? d.ownPhoto(pk.own) : null} num={pk.num} width={pocketW - sleeveX} qty={pk.own ? Number(pk.own.qty) || 1 : 0} />
+                                {pk.own
+                                  ? <OwnedArt o={pk.own} d={d} card={pk.card} k={pk.card?.k || pk.own.card} photo={d.ownPhoto(pk.own)} num={pk.num} width={pocketW - sleeveX} qty={Number(pk.own.qty) || 1} />
+                                  : <CardArt k={pk.card?.k} num={pk.num} width={pocketW - sleeveX} qty={0} />}
                               </View>
                               {!pk.have ? <View pointerEvents="none" style={{ position: 'absolute', top: 10, left: 8, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 3, backgroundColor: 'rgba(11,12,12,0.85)' }}>
                                 <T size={11} mono mute>{pk.num}</T></View> : null}
@@ -271,7 +274,7 @@ function AddSheet({ open, onClose, inBinder, onAdd }) {
         {!list.length ? <T mute size={13.5}>{d.session ? 'Everything that matches is already in this binder.' : 'Sign in and add cards to your collection first.'}</T> : null}
         {list.map(o => (
           <Pressable key={o.id} onPress={() => onAdd(o)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}>
-            <CardArt k={o.card} photo={d.ownPhoto(o)} num={o.num} width={30} />
+            <OwnedArt o={o} d={d} card={o.card ? d.card(o.card) : null} k={o.card} photo={d.ownPhoto(o)} num={o.num} width={30} />
             <View style={{ flex: 1 }}><T size={14} numberOfLines={1}>{clean(o.name)}</T><T mute size={12}>{[o.num, o.group || 'Other', `×${o.qty || 1}`].filter(Boolean).join(' · ')}</T></View>
             <Ionicons name="add-circle" size={24} color={c.accent} />
           </Pressable>
