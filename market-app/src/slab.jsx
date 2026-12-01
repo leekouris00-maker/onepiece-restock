@@ -103,6 +103,8 @@ export function Slab({ grade, k, photo, num, top, name, sub, width, fit, qty, bi
 // Takes the same props as CardArt plus the item (o) for its condition and label text.
 export function OwnedArt({ o, cond, d, card, width, qty, big, k, photo, num, fit = true }) {
   const [on] = usePref('slabs', true);
+  // a Japanese copy saved against the English card shows the Japanese card's picture
+  if (o?.lang === 'JP' && k && k.startsWith('t:') && d?.jpOf) { const jp = d.jpOf(d.card(k)); if (jp) k = jp.k; }
   const g = parseGrade(cond ?? o?.cond);
   if (!on || !g || (o?.kind === 'Sealed')) return <CardArt k={k} photo={photo} num={num} width={width} qty={qty} big={big} />;
   const lang = o?.lang || 'EN', set = card && d && !card.mine ? d.cat?.byId[card.g] : null;

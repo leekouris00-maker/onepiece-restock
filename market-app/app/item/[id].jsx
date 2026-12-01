@@ -74,12 +74,17 @@ export default function ItemScreen() {
   const save = () => run(async () => {
     if (!f.name.trim()) throw new Error('Give it a name');
     const was = existing ? { ...existing } : null, id = existing?.id || newId();
-    await d.saveOwned({ ...(existing || {}), id, card: card?.k || existing?.card || null, name: f.name.trim(), qty: Math.max(1, parseInt(f.qty, 10) || 1),
+    // the language decides which printing it is: JP on an English card saves it as the Japanese card (its own
+    // picture and Japanese prices), EN on a Japanese card as its English card
+    let k = card?.k || existing?.card || null, name = f.name.trim();
+    const to = card && f.lang === 'JP' && !card.jp ? d.jpOf(card) : card && f.lang === 'EN' && card.jp && card.en ? d.card(card.en) : null;
+    if (to) { if (name === clean(card.n)) name = clean(to.n); k = to.k; }
+    await d.saveOwned({ ...(existing || {}), id, card: k, name, qty: Math.max(1, parseInt(f.qty, 10) || 1),
       kind: f.kind, cond: f.cond, lang: f.lang, group: f.group.trim() || 'Other', paid: num(f.paid), value: num(f.value), notes: f.notes.trim(),
       status: f.status, soldFor: num(f.soldFor), added: existing?.added || today() });
     if (!existing) setPref('lastAdd', { group: f.group.trim(), cond: f.cond, lang: f.lang });
     haptic('success');
-    toast(existing ? 'Saved' : `Added ${f.name.trim()}${parseInt(f.qty, 10) > 1 ? ' ×' + parseInt(f.qty, 10) : ''}`,
+    toast(existing ? (to ? `Saved as the ${f.lang === 'JP' ? 'Japanese' : 'English'} card` : 'Saved') : `Added ${f.name.trim()}${parseInt(f.qty, 10) > 1 ? ' ×' + parseInt(f.qty, 10) : ''}`,
       { action: { label: 'Undo', onPress: () => (was ? d.saveOwned(was) : d.removeOwned(id)).catch(e => toast(e.message || String(e))) } });
     if (router.canGoBack()) router.back(); else router.replace('/portfolio');
   });
@@ -90,7 +95,7 @@ export default function ItemScreen() {
       <View style={{ flexDirection: 'row', gap: 18 }}>
         <View style={{ gap: 8, width: artW }}>
           <Pressable onPress={() => setZoom(true)} accessibilityRole="imagebutton" accessibilityLabel="See it bigger" style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
-            <OwnedArt o={{ ...(existing || {}), name: f.name, kind: f.kind, lang: f.lang }} cond={f.cond} d={d} card={card} k={card?.k} photo={photo}
+            <OwnedArt o={{ ...(existing || {}), name: f.name, kind: f.kind, lang: existing ? existing.lang : card?.lang || 'EN' }} cond={f.cond} d={d} card={card} k={card?.k} photo={photo}
               num={card?.num || existing?.num || (f.kind === 'Sealed' ? 'Sealed' : '')} width={artW} fit={false} big />
           </Pressable>
           {existing || card ? <Chip onPress={() => pickPhoto(uri => run(() => d.addPhoto(card ? { card: card.k } : { owned: existing.id }, uri), 'Photo saved'))}>{photo ? 'Change photo' : 'Add photo'}</Chip>
@@ -108,7 +113,7 @@ export default function ItemScreen() {
       </View>
       <Sheet open={zoom} onClose={() => setZoom(false)} title={f.cond && parseGrade(f.cond) ? f.cond : f.name} maxWidth={460}>
         <Pressable onPress={() => setZoom(false)} style={{ alignItems: 'center', paddingVertical: 8 }}>
-          <OwnedArt o={{ ...(existing || {}), name: f.name, kind: f.kind, lang: f.lang }} cond={f.cond} d={d} card={card} k={card?.k} photo={photo}
+          <OwnedArt o={{ ...(existing || {}), name: f.name, kind: f.kind, lang: existing ? existing.lang : card?.lang || 'EN' }} cond={f.cond} d={d} card={card} k={card?.k} photo={photo}
             num={card?.num || existing?.num || ''} width={Math.min(320, width - 80)} fit={false} big />
         </Pressable>
       </Sheet>
