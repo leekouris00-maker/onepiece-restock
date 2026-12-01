@@ -219,7 +219,7 @@ export function ReminderRow({ pts }) {
       <Ionicons name="alarm-outline" size={18} color={c.mute} />
       <View style={{ flex: 1 }}>
         <T size={13.5}>Remind me at 7pm if my streak’s about to end</T>
-        <T mute size={11.5}>One notification at most, and only if you haven’t checked in. Needs notifications on (Settings).</T>
+        <T mute size={11.5}>Only if you haven’t checked in that day.</T>
       </View>
       <Switch value={pts.remind} disabled={busy} onValueChange={flip} accessibilityLabel="Streak reminder"
         trackColor={{ true: c.accent, false: c.raise }} thumbColor={pts.remind ? c.onAccent : '#ccc'} />
