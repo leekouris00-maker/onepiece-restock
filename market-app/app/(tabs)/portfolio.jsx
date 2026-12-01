@@ -175,10 +175,11 @@ export default function Collection() {
           <ChangePill now={worth[0]} then={worth[1]} />
         </View>
         <T mute size={13}>{units} items · change over 7 days</T>
-        {paidSum.paid ? <View style={{ flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap', alignItems: 'center' }}>
-          <T size={13} mute>Paid {d.aud(paidSum.paid)} ·</T><PL v={paidSum} size={13} />
-          <T size={12} mute>on items with a price paid</T>
-        </View> : null}
+        {paidSum.paid || d.owned.some(o => o.status === 'sold') ? <Pressable onPress={() => router.push('/pnl')} accessibilityRole="button" accessibilityLabel="Profit and loss"
+          style={{ flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap', alignItems: 'center', alignSelf: 'flex-start', minHeight: 32 }}>
+          {paidSum.paid ? <><T size={13} mute>Paid {d.aud(paidSum.paid)} ·</T><PL v={paidSum} size={13} /></> : <T size={13} mute>Profit & loss</T>}
+          <Ionicons name="chevron-forward" size={14} color={c.mute} />
+        </Pressable> : null}
       </>}
 
       {!empty && !firstLoad ? <RoundRow style={wide ? { justifyContent: 'flex-start', gap: 14 } : null}>
@@ -256,6 +257,7 @@ export default function Collection() {
         <MenuItem icon="grid-outline" label="Set progress" sub="What’s missing from each set" onPress={() => { setMore(false); router.push('/sets'); }} />
         <MenuItem icon="share-outline" label="Share a group" sub="A read-only link for a buyer or a friend" onPress={() => { setMore(false); setShare(true); }} />
         <MenuItem icon="swap-horizontal" label="Trade calculator" onPress={() => { setMore(false); router.push('/trade'); }} />
+        <MenuItem icon="trending-up-outline" label="Profit & loss" sub="What you’ve made from what you bought and sold for" onPress={() => { setMore(false); router.push('/pnl'); }} />
         <MenuItem icon="receipt-outline" label="Sales report" sub="Sold items and profit by year" onPress={() => { setMore(false); router.push('/sales'); }} />
       </Sheet>
       <ShareSheet open={share} onClose={() => setShare(false)} />

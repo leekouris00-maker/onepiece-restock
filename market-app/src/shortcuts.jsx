@@ -17,13 +17,13 @@ import { haptic } from './haptic';
 const SHORT = {
   trade: 'Trade', scan: 'Scan', binders: 'Binders', restocks: 'Restocks', deck: 'Deck price', watchlist: 'Watchlist',
   sets: 'Sets', deals: 'eBay deals', movers: 'Movers', promos: 'Promos', meta: 'Meta', sales: 'Sales', import: 'Import',
-  add: 'Add item', addcard: 'Own card', rewards: 'Rewards', open: 'Open or keep', share: 'Share', export: 'Export', poster: 'Poster', store: 'Store', selling: 'Selling',
+  pnl: 'Profit & loss', add: 'Add item', addcard: 'Own card', rewards: 'Rewards', open: 'Open or keep', share: 'Share', export: 'Export', poster: 'Poster', store: 'Store', selling: 'Selling',
 };
 const DEFAULTS = ['trade', 'scan', 'binders', 'restocks', 'deck', 'watchlist', 'sets', 'deals'];
 const SHOW = 8;
 // pages that count as using a tool when you open them (however you got there)
 const PATHS = { '/trade': 'trade', '/scan': 'scan', '/binders': 'binders', '/deck': 'deck', '/watchlist': 'watchlist', '/sets': 'sets',
-  '/deals': 'deals', '/movers': 'movers', '/sales': 'sales', '/import': 'import', '/item/new': 'add', '/addcard': 'addcard', '/rewards': 'rewards', '/poster': 'poster', '/store': 'store', '/selling': 'selling' };
+  '/deals': 'deals', '/movers': 'movers', '/sales': 'sales', '/pnl': 'pnl', '/import': 'import', '/item/new': 'add', '/addcard': 'addcard', '/rewards': 'rewards', '/poster': 'poster', '/store': 'store', '/selling': 'selling' };
 
 const byId = Object.fromEntries(COMMANDS.map(x => [x.id, x]));
 
