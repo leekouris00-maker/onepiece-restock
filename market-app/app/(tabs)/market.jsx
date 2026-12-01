@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { KINDS, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
-import { Chip, Empty, Panel, Skel, T } from '../../src/ui';
+import { CardArt, Chip, Empty, Panel, Skel, T } from '../../src/ui';
 import { ChipRow, Heading, Screen, TileRail, Title } from '../../src/screen';
 import { useTiles } from '../../src/layout';
 import { CardTile } from '../../src/tiles';
@@ -39,6 +39,62 @@ function Rail({ title, cards, onMore }) {
     <Heading style={{ marginTop: t.wide ? 30 : 24 }} onMore={onMore}>{title}</Heading>
     <TileRail>{shown.map(x => <CardTile key={x.k} card={x} width={t.width} />)}</TileRail>
   </>;
+}
+
+const SHORT = { booster: 'Boosters', extra: 'Extra boosters', premium: 'Premium', starter: 'Starter decks', promo: 'Promos', event: 'Release events', 'pre-release': 'Pre-release', other: 'Deck sets', mine: 'My cards' };
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// "Nov 2026"; not out yet: "Out 29 Jan"
+const setDate = iso => {
+  if (!iso) return null;
+  const [y, mo, dd] = iso.split('-').map(Number);
+  const t = new Date(); const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  return iso > today ? `Out ${dd} ${MON[mo - 1]}${y !== t.getFullYear() ? ' ' + y : ''}` : `${MON[mo - 1]} ${y}`;
+};
+// "ST-38: Starter Deck 38 Baroque Works" -> "Baroque Works"; "Extra Booster: East Blue" -> "East Blue"; "… (Japanese)" -> "…"
+const setTitle = s => String(s.name || '').replace(/^ST-\d+:\s*Starter Deck\s*\d+\s*/i, '').replace(/^Extra Booster:\s*/i, '').replace(/\s*\(Japanese\)\s*$/, '') || s.name;
+
+// English | Japanese, small and to the right of the Sets heading
+function LangSwitch({ value, onChange }) {
+  const c = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', padding: 3, borderRadius: 10, backgroundColor: c.soft }} accessibilityRole="tablist">
+      {[['en', 'EN'], ['jp', 'JP']].map(([v, l]) => (
+        <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" accessibilityState={{ selected: value === v }} accessibilityLabel={v === 'en' ? 'English sets' : 'Japanese sets'}
+          hitSlop={4} style={{ minWidth: 44, minHeight: 30, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: value === v ? c.raise : 'transparent' }}>
+          <T w="semi" size={12.5} style={{ color: value === v ? c.ink : c.mute }}>{l}</T>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+// One set: its top card's picture, code and date, name, and how much of it you own (else its top card's price)
+function SetRow({ s, info, wide }) {
+  const d = useData(), c = useTheme();
+  const date = setDate(s.date), pct = info && info.n ? info.own / info.n : 0;
+  return (
+    <Pressable onPress={() => router.push({ pathname: '/set/[id]', params: { id: s.id } })} accessibilityRole="button" accessibilityLabel={`${s.code || ''} ${s.name}`}
+      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: c.line,
+        backgroundColor: pressed ? c.raise : hovered ? c.soft : c.panel, ...(wide ? { flexBasis: '45%', flexGrow: 1, maxWidth: '50%' } : null) })}>
+      <CardArt k={info?.top?.k} num={s.code} width={46} />
+      <View style={{ flex: 1, gap: 3 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {s.code ? <T mono size={11.5} w="semi" style={{ color: c.accent }}>{s.code}</T> : null}
+          {date ? <T mute size={11.5}>{date}</T> : null}
+        </View>
+        <T w="semi" size={15} numberOfLines={1}>{setTitle(s)}</T>
+        {info && info.own ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
+            <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: c.soft, overflow: 'hidden' }}>
+              <View style={{ width: `${Math.max(3, Math.round(pct * 100))}%`, height: 4, backgroundColor: c.accent }} />
+            </View>
+            <T mono mute size={11.5}>{`${info.own}/${info.n}`}</T>
+          </View>
+          : info && info.top ? <T mute size={12}>{`${info.n} cards · top ${d.money(info.top.m)}`}</T>
+          : info ? <T mute size={12}>{`${info.n} cards`}</T> : null}
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={c.mute} />
+    </Pressable>
+  );
 }
 
 export default function Market() {
@@ -80,6 +136,20 @@ export default function Market() {
     ? [...new Set(d.custom.map(x => x.setName || 'Other'))].sort().map(n => ({ id: 'mine:' + n, code: '★', name: n }))
     : langSets.filter(s => s.kind === kind).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
+  // per set: its most valuable card (the picture), how many cards it has and how many of them you own
+  const setInfo = useMemo(() => {
+    const m = new Map();
+    if (!d.cat) return m;
+    for (const x of [...d.cat.list, ...d.cat.jpList]) {
+      if (x.t !== 'card') continue;
+      let e = m.get(x.g); if (!e) m.set(x.g, e = { top: null, n: 0, own: 0 });
+      e.n++;
+      if (d.ownCount(x.k)) e.own++;
+      if (x.m != null && (!e.top || x.m > e.top.m)) e.top = x;
+    }
+    return m;
+  }, [d.cat, d.owned]);
+
   if (!d.cat) return <Screen><Title>Market</Title>{d.catError ? <Empty>{d.catError}</Empty> : <View style={{ gap: 14, marginTop: 10 }}>
     <Skel h={48} r={14} />{[0, 1].map(i => <View key={i} style={{ gap: 10, marginTop: 14 }}><Skel w={140} h={16} />
       <View style={{ flexDirection: 'row', gap: 14 }}>{[0, 1, 2].map(j => <Skel key={j} w={120} h={168} r={8} />)}</View></View>)}</View>}</Screen>;
@@ -101,31 +171,13 @@ export default function Market() {
       <Rail title="Falling this week" cards={r.down} onMore={() => router.push('/movers')} />
       {r.newest ? <Rail title={`Newest: ${r.newest.code || r.newest.name}`} cards={r.newestTop} onMore={() => router.push({ pathname: '/set/[id]', params: { id: r.newest.id } })} /> : null}
 
-      <Heading style={{ marginTop: 28 }}>Sets</Heading>
-      {d.cat.jpSets.length ? <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-        {[['en', 'English'], ['jp', 'Japanese']].map(([v, l]) => <Chip key={v} on={(jpOn ? 'jp' : 'en') === v} onPress={() => { setLang(v); if (kind !== 'mine' && !(v === 'jp' ? d.cat.jpSets : d.cat.sets).some(st => st.kind === kind)) setKind('booster'); }}>{l}</Chip>)}
-      </View> : null}
+      <Heading style={{ marginTop: 28 }} right={d.cat.jpSets.length ? <LangSwitch value={jpOn ? 'jp' : 'en'} onChange={v => { setLang(v); if (kind !== 'mine' && !(v === 'jp' ? d.cat.jpSets : d.cat.sets).some(st => st.kind === kind)) setKind('booster'); }} /> : null}>Sets</Heading>
       <ChipRow pad={wide ? 0 : 18} style={wide ? { marginVertical: 12 } : { marginHorizontal: -18, paddingVertical: 12 }}>
-        {kinds.map(([v, l]) => <Chip key={v} on={kind === v} onPress={() => setKind(v)}>{`${l} ${counts[v] || 0}`}</Chip>)}
+        {kinds.map(([v]) => <Chip key={v} on={kind === v} onPress={() => setKind(v)}>{SHORT[v] || v}</Chip>)}
       </ChipRow>
-      <Panel style={{ gap: 0 }}>
-        <T mute size={12.5} w="semi">{(kinds.find(([v]) => v === kind) || [, 'Sets'])[1]} · {sets.length} {sets.length === 1 ? 'set' : 'sets'}</T>
-        <View style={[{ marginTop: 4 }, wide && { flexDirection: 'row', flexWrap: 'wrap', columnGap: 28 }]}>
-          {sets.map(s => (
-            <Pressable key={s.id} onPress={() => router.push({ pathname: '/set/[id]', params: { id: s.id } })} accessibilityRole="button"
-              style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, opacity: pressed ? 0.6 : hovered ? 0.8 : 1, ...(wide ? { flexBasis: '40%', flexGrow: 1, maxWidth: '50%' } : null) })}>
-              <View style={{ width: 54, height: 36, borderRadius: 10, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
-                <T w="bold" size={11.5} style={{ color: c.accent }} numberOfLines={1}>{s.code}</T>
-              </View>
-              <View style={{ flex: 1 }}>
-                <T w="semi" size={14.5} numberOfLines={1}>{s.name}</T>
-                {s.date ? <T size={12} mute>{s.date}</T> : null}
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={c.mute} />
-            </Pressable>
-          ))}
-        </View>
-      </Panel>
+      <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 10 } : { gap: 8 }}>
+        {sets.map(s => <SetRow key={s.id} s={s} info={setInfo.get(s.id)} wide={wide} />)}
+      </View>
       </>}
     </Screen>
   );
