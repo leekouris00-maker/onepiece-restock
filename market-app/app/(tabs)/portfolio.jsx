@@ -48,7 +48,10 @@ export default function Collection() {
   useEffect(() => on('collection-share', () => setShare(true)), []);
   const sold = show === 'sold';
   useFocusEffect(useCallback(() => { if (d.session) d.refreshSoft(); }, [d.session, d.refreshSoft]));
-  const { inner, wide } = useLayout(), avail = inner - 32, gap = 12;
+  // tile size from the grid's real width (measured once it's on screen): working it out from the page width
+  // was 1-2px over on some iPhones (the group box's border), so the third tile wrapped to the next row
+  const [gridW, setGridW] = useState(null);
+  const { inner, wide } = useLayout(), avail = gridW || inner - 36, gap = 12;
   const cols = Math.max(3, Math.min(8, Math.floor((avail + gap) / (130 + gap))));
   const tileW = Math.floor((avail - gap * (cols - 1)) / cols);
 
@@ -234,7 +237,7 @@ export default function Collection() {
               <Ionicons name={closed ? 'chevron-down' : 'chevron-up'} size={16} color={c.mute} />
             </Pressable>
             {closed ? null : grid ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, rowGap: 16, marginTop: 6 }}>
+              <View onLayout={e => { const w = Math.floor(e.nativeEvent.layout.width); if (w > 0 && w !== gridW) setGridW(w); }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap, rowGap: 16, marginTop: 6 }}>
                 {items.map(o => <OwnedTile key={o.id} o={o} active={hi === o.id} width={tileW} selecting={!!sel} selected={!!sel?.has(o.id)} onSelect={toggle} onLong={sel ? toggle : setMenu} />)}
               </View>
             ) : items.map(o => <OwnedRow key={o.id} o={o} {...rowProps(o)} />)}
