@@ -154,13 +154,27 @@ export function CardArt({ k, photo, num, label, width, qty, big }) {
       ...(jp ? [jpImage(k, sz, true)]
         : [fb && fb.k ? tcgImage(fb.k, sz) : null, fb && fb.en ? enImage(num, sz) : null])].filter(Boolean);
   }, [photo, k, num, big, jp]);
+  // Big pictures: the small one (already saved on the phone from the list you came from) shows at once
+  // underneath, then the sharp one fades in over it. Japanese pictures are fetched from Bandai in Japan
+  // through the resizer, so the big one can take a few seconds the first time.
+  const under = useMemo(() => {
+    if (!big || photo || !k) return null;
+    const fb = !jp && artFallback.get(k);
+    return [ownImage(k, false), tcgImage(k, 200),
+      ...(jp ? [jpImage(k, 200, true)] : [fb && fb.k ? tcgImage(fb.k, 200) : null, fb && fb.en ? enImage(num, 200) : null])].filter(Boolean);
+  }, [photo, k, num, big, jp]);
+  const [underFailed, setUnderFailed] = useState(0);
+  useEffect(() => { setUnderFailed(0); }, [k]);
   const src = chain[failed] || null;
+  const usrc = under ? under[underFailed] || null : null;
   return (
     <View style={{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.raise,
       alignItems: 'center', justifyContent: 'center', padding: 6 }}>
+      {usrc ? <Image source={{ uri: usrc }} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} onError={() => setUnderFailed(f => f + 1)}
+          loading="eager" priority="high" accessible={false} /> : null}
       {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" transition={big ? 120 : 0} onError={() => setFailed(f => f + 1)}
           loading="eager" priority={big ? 'high' : 'normal'} />
-        : width >= 80 ? <>
+        : usrc ? null : width >= 80 ? <>
             <T head size={big ? Math.min(20, width / 7) : Math.min(15, width / 7)} style={{ textAlign: 'center', color: c.mute }} numberOfLines={2}>{num || '★'}</T>
             {label ? <T size={11} mute style={{ textAlign: 'center', marginTop: 4 }}>{label}</T> : null}
           </> : <Ionicons name="image-outline" size={16} color={c.mute} />}
