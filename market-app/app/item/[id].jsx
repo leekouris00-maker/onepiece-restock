@@ -11,7 +11,7 @@ import { SellCalc } from '../../src/money';
 import { PL, plOf } from '../../src/tiles';
 import { haptic } from '../../src/haptic';
 import { toast } from '../../src/toast';
-import { versionTag } from '../../src/find';
+import { searchCards, versionTag } from '../../src/find';
 import { useKeys, mac } from '../../src/keys';
 import { usePlan } from '../../src/earn';
 import { useListings } from '../../src/store';
@@ -25,7 +25,10 @@ export default function ItemScreen() {
   const d = useData(), c = useTheme();
   const { width } = useWindowDimensions();
   const existing = id !== 'new' ? d.owned.find(o => o.id === id) : null;
-  const card = d.card(existing?.card || cardKey);
+  // new item with no card picked: the Name box searches the catalogue, and picking a result links it
+  const [picked, setPicked] = useState(null);
+  const card = d.card(existing?.card || picked || cardKey);
+  const canPick = !existing && !cardKey;
   const groups = [...new Set(d.owned.map(o => o.group || 'Other'))];
   const [f, setF] = useState(() => {
     const o = existing || {};
@@ -56,6 +59,13 @@ export default function ItemScreen() {
   useKeys([{ keys: ['mod+s', 'mod+enter'], label: 'Save', typing: true, when: () => !!saveRef.current, run: () => saveRef.current() }]);
   if (id !== 'new' && !existing) return <Empty>{d.busy ? 'Loading…' : 'This item isn’t in your collection any more.'}</Empty>;
   const set = (k, v) => setF(x => ({ ...x, [k]: String(v) }));
+  const hits = canPick && !picked && f.name.trim().length >= 2 && d.cat ? searchCards(d.index, f.name, 6) : [];
+  const pick = x => {
+    setPicked(x.k);
+    setF(o => ({ ...o, name: clean(x.n), kind: x.t === 'sealed' ? 'Sealed' : x.t === 'don' ? 'DON!!' : 'Card',
+      cond: x.t === 'sealed' ? 'Sealed' : ['Sealed', 'Opened'].includes(o.cond) ? 'Raw' : o.cond, lang: x.jp ? 'JP' : o.lang === 'JP' ? 'EN' : o.lang }));
+  };
+  const unpick = () => { setPicked(null); setF(o => ({ ...o, name: '' })); };
   const g = parseGrade(f.cond);
   if (g) lastGrade.current = f.cond;
   const draft = { ...(existing || {}), card: card?.k || null, value: num(f.value), lang: f.lang };
@@ -104,7 +114,30 @@ export default function ItemScreen() {
       </Sheet>
       {msg ? <T size={14} style={{ color: c.down }}>{msg}</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        <Field label="Name" value={f.name} onChangeText={x => set('name', x)} style={{ flexBasis: '100%' }} />
+        <View style={{ flexBasis: '100%', gap: 6 }}>
+          <Field label={canPick && !picked ? 'Search or type a name' : 'Name'} value={f.name} onChangeText={x => set('name', x)} style={{ flexBasis: 'auto', flexGrow: 0 }}
+            placeholder={canPick && !picked ? 'op13 120, Sabo alt, OP18 booster box…' : undefined} autoFocus={canPick && !f.name} />
+          {picked ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <T size={12.5} mute style={{ flex: 1 }} numberOfLines={1}>{`Linked to ${[card?.num, d.cat?.byId[card?.g]?.code || d.cat?.byId[card?.g]?.name].filter(Boolean).join(' · ')}: price and picture are automatic`}</T>
+              <Pressable onPress={unpick} hitSlop={8} accessibilityRole="button"><T size={13} w="semi" style={{ color: c.accent }}>Change</T></Pressable>
+            </View>
+            : hits.length ? <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: 12, overflow: 'hidden' }}>
+              {hits.map((x, i) => (
+                <Pressable key={x.k} onPress={() => pick(x)} accessibilityRole="button" accessibilityLabel={`Add ${clean(x.n)} ${x.num || ''}`}
+                  style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 8,
+                    borderTopWidth: i ? 1 : 0, borderTopColor: c.line, backgroundColor: pressed ? c.raise : hovered ? c.soft : 'transparent' })}>
+                  <CardArt k={x.k} num={x.num} width={30} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T w="semi" size={14} numberOfLines={1}>{clean(x.n)}</T>
+                    <T mute size={12} numberOfLines={1}>{[x.num, versionTag(d.cat, x), x.jp ? 'Japanese' : null, d.cat?.byId[x.g]?.code].filter(Boolean).join(' · ')}</T>
+                  </View>
+                  {x.m != null ? <T w="semi" size={13.5}>{d.money(x.m)}</T> : null}
+                </Pressable>
+              ))}
+              <T mute size={12} style={{ paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.line }}>Not here? Keep typing to add it under your own name.</T>
+            </View>
+            : canPick && f.name.trim().length >= 2 && d.cat ? <T mute size={12}>No match in the card list: it’ll be added under this name, with your own value.</T> : null}
+        </View>
         <Field label="Quantity" value={f.qty} onChangeText={x => set('qty', x)} keyboardType="number-pad" />
         <Field label="Group" value={f.group} onChangeText={x => set('group', x)} placeholder="Binder, Sabo deck…" />
         {groups.length ? <Choice label="Your groups" value={f.group} onChange={x => set('group', x)} options={groups} /> : null}
