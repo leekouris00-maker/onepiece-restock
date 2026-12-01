@@ -6,7 +6,8 @@ import { usePref } from '../../src/prefs';
 import { on } from '../../src/bus';
 import { useTheme } from '../../src/theme';
 import { KINDS, track, useData } from '../../src/data';
-import { CardRow, SetRow } from '../../src/rows';
+import { CardRow } from '../../src/rows';
+import { SetRow, useSetInfo } from '../../src/setlist';
 import { Chip, Empty, SearchBar, SkelRows, T } from '../../src/ui';
 import { BAR_SPACE, ChipRow, IconBtn, Title, useTop } from '../../src/screen';
 import { router } from 'expo-router';
@@ -40,6 +41,7 @@ export default function Search() {
     return searchCards(d.index, s, 1000);
   }, [s, searching, d.cat, d.custom]);
 
+  const setInfo = useSetInfo();
   const allSets = useMemo(() => {
     if (!d.cat) return [];
     const mine = [...new Set(d.custom.map(x => x.setName || 'Other'))].sort().map(n => ({ id: 'mine:' + n, code: '★', name: n, kind: 'mine' }));
@@ -100,19 +102,19 @@ export default function Search() {
           </View> : null}
         </View>
         {d.cat ? <ChipRow pad={px}>
-          {chips.map(([v, l]) => <Chip key={v} on={kind === v} onPress={() => setKind(v)}>{`${l} ${counts[v] || 0}`}</Chip>)}
+          {chips.map(([v, l]) => <Chip key={v} on={kind === v} onPress={() => setKind(v)}>{searching ? `${l} ${counts[v] || 0}` : l}</Chip>)}
         </ChipRow> : null}
         <T mute size={13} style={{ paddingHorizontal: px }}>
           {searching
             ? (!results.length ? 'No matches' : `${results.length >= 300 ? 'First 300' : results.length} ${results.length === 1 ? 'match' : 'matches'}${kind === 'all' ? '' : ' in ' + label}${results.length > 1 ? ', best match first' : ''}${wide ? ' · ↓ ↑ and Enter to open' : ''}`)
-            : d.cat ? `${kind === 'all' ? 'Every set' : label} · ${sets.length} · tap a set to see its cards` : ''}
+            : d.cat ? `${sets.length} sets${(d.favs || []).length ? ' · ★ = cards on your watchlist' : ''}` : ''}
         </T>
       </View>}
       ListEmptyComponent={!d.cat ? (d.catError ? <Empty>{d.catError}</Empty> : <View style={{ paddingHorizontal: px }}><SkelRows n={8} /></View>)
         : searching ? <Empty>{kind === 'all' ? `Nothing matches “${q}”. Try a card number like OP05-119, part of a name, or fewer words.` : `Nothing in ${label} matches “${q}”. Try All sets.`}</Empty>
         : <Empty>No sets here yet.</Empty>}
       renderItem={({ item, index }) => {
-        const row = searching ? <CardRow card={item} showSet onOpen={remember} active={index === hi} /> : <SetRow set={item} active={index === hi} />;
+        const row = searching ? <CardRow card={item} showSet onOpen={remember} active={index === hi} /> : <SetRow s={item} info={setInfo.get(item.id)} compact active={index === hi} />;
         return <View nativeID={'sr-' + index} style={wide ? { flex: 1, maxWidth: '50%' } : null}>{row}</View>;
       }}
       contentContainerStyle={{ paddingBottom: BAR_SPACE }} />
