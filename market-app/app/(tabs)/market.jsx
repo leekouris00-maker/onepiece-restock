@@ -2,7 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { KINDS, useData } from '../../src/data';
+import { Image } from 'expo-image';
+import { KINDS, ownImage, tcgImage, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { CardArt, Chip, Empty, Panel, Skel, T } from '../../src/ui';
 import { ChipRow, Heading, Screen, TileRail, Title } from '../../src/screen';
@@ -42,6 +43,9 @@ function Rail({ title, cards, onMore }) {
 }
 
 const SHORT = { booster: 'Boosters', extra: 'Extra boosters', premium: 'Premium', starter: 'Starter decks', promo: 'Promos', event: 'Release events', 'pre-release': 'Pre-release', other: 'Deck sets', mine: 'My cards' };
+// which sealed product shows as the set's picture: its pack, else its box, else a starter deck itself
+const coverRank = n => (/case|display|set of|double pack|bonus|dash|sleeved|don!!/i.test(n) ? 9
+  : /booster pack$|edition pack$|- booster pack$/i.test(n) ? 0 : /tournament pack|release event pack/i.test(n) ? 1 : /box$/i.test(n) ? 2 : /^starter deck|deck set$/i.test(n) ? 1 : 5);
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 // "Nov 2026"; not out yet: "Out 29 Jan"
 const setDate = iso => {
@@ -68,6 +72,19 @@ function LangSwitch({ value, onChange }) {
   );
 }
 
+// The set's pack/box picture (TCGplayer product photo, white background); its top card if there's none
+function SetCover({ info, code }) {
+  const [bad, setBad] = useState(0);
+  const srcs = info?.cover ? [ownImage(info.cover, false), tcgImage(info.cover, 200)].filter(Boolean) : [];
+  React.useEffect(() => setBad(0), [info?.cover]);
+  if (bad >= srcs.length) return <CardArt k={info?.top?.[0]?.k} num={code} width={64} />;
+  return (
+    <View style={{ width: 64, height: 88, borderRadius: 10, overflow: 'hidden', backgroundColor: '#fff', padding: 4 }}>
+      <Image source={{ uri: srcs[bad] }} style={{ width: '100%', height: '100%' }} contentFit="contain" loading="eager" onError={() => setBad(b => b + 1)} />
+    </View>
+  );
+}
+
 // One set: its top card's picture, code and date, name, and how much of it you own (else its top card's price)
 function SetRow({ s, info, wide }) {
   const d = useData(), c = useTheme();
@@ -76,21 +93,24 @@ function SetRow({ s, info, wide }) {
     <Pressable onPress={() => router.push({ pathname: '/set/[id]', params: { id: s.id } })} accessibilityRole="button" accessibilityLabel={`${s.code || ''} ${s.name}`}
       style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: c.line,
         backgroundColor: pressed ? c.raise : hovered ? c.soft : c.panel, ...(wide ? { flexBasis: '45%', flexGrow: 1, maxWidth: '50%' } : null) })}>
-      <CardArt k={info?.top?.k} num={s.code} width={46} />
+      <SetCover info={info} code={s.code} />
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {s.code ? <T mono size={11.5} w="semi" style={{ color: c.accent }}>{s.code}</T> : null}
           {date ? <T mute size={11.5}>{date}</T> : null}
         </View>
         <T w="semi" size={15} numberOfLines={1}>{setTitle(s)}</T>
+        {info && info.top.length > 1 ? <View style={{ flexDirection: 'row', gap: 4, marginTop: 3 }}>
+          {info.top.map(x => <CardArt key={x.k} k={x.k} num={x.num} width={26} />)}
+        </View> : null}
         {info && info.own ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
             <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: c.soft, overflow: 'hidden' }}>
               <View style={{ width: `${Math.max(3, Math.round(pct * 100))}%`, height: 4, backgroundColor: c.accent }} />
             </View>
             <T mono mute size={11.5}>{`${info.own}/${info.n}`}</T>
           </View>
-          : info && info.top ? <T mute size={12}>{`${info.n} cards · top ${d.money(info.top.m)}`}</T>
-          : info ? <T mute size={12}>{`${info.n} cards`}</T> : null}
+          : info && info.top.length ? <T mute size={12}>{`${info.n} cards · top ${d.money(info.top[0].m)}`}</T>
+          : info && info.n ? <T mute size={12}>{`${info.n} cards`}</T> : null}
       </View>
       <Ionicons name="chevron-forward" size={16} color={c.mute} />
     </Pressable>
@@ -140,13 +160,24 @@ export default function Market() {
   const setInfo = useMemo(() => {
     const m = new Map();
     if (!d.cat) return m;
+    const get = g => m.get(g) || m.set(g, { top: [], n: 0, own: 0, cover: null, rank: 9 }).get(g);
     for (const x of [...d.cat.list, ...d.cat.jpList]) {
+      if (x.t === 'sealed') {
+        // the set's own pack (or box / deck) as its picture
+        const r = coverRank(x.n);
+        const e = get(x.g); if (r < e.rank) { e.rank = r; e.cover = x.k; }
+        continue;
+      }
       if (x.t !== 'card') continue;
-      let e = m.get(x.g); if (!e) m.set(x.g, e = { top: null, n: 0, own: 0 });
+      const e = get(x.g);
       e.n++;
       if (d.ownCount(x.k)) e.own++;
-      if (x.m != null && (!e.top || x.m > e.top.m)) e.top = x;
+      if (x.m != null) { e.top.push(x); if (e.top.length > 8) { e.top.sort((a, b) => b.m - a.m); e.top.length = 4; } }
     }
+    for (const e of m.values()) { e.top.sort((a, b) => b.m - a.m); e.top.length = Math.min(e.top.length, 4); }
+    // Japanese sets: the English set with the same code lends its pack picture (same artwork)
+    const enByCode = new Map(d.cat.sets.map(st => [st.code, st.id]));
+    for (const st of d.cat.jpSets) { const e = m.get(st.id), en = m.get(enByCode.get(st.code)); if (e && !e.cover && en && en.cover) e.cover = en.cover; }
     return m;
   }, [d.cat, d.owned]);
 
