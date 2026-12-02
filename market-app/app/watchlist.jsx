@@ -10,15 +10,18 @@ import { Screen } from '../src/screen';
 import { versionTag } from '../src/find';
 import { toast } from '../src/toast';
 import { AlertList } from '../src/alerts';
+import { deckStats, useGame } from '../src/game';
 
 export default function Watchlist() {
   useTrack('watchlist');
   const d = useData(), c = useTheme();
+  const { meta } = useGame();
+  const ds = deckStats(meta);
   const list = d.favs.map(f => ({ f, card: d.card(f.card) })).filter(x => x.card)
     .sort((a, b) => (d.refPrice(b.card).usd ?? -1) - (d.refPrice(a.card).usd ?? -1));
   return (
     <Screen max={820}>
-      <T mute size={13.5}>Cards you’re keeping an eye on. Star any card on its page to add it; set a price alert there too.</T>
+      <T mute size={13.5}>Cards you’re keeping an eye on. Star any card on its page, or a whole deck in Market → Decks; set a price alert on the card’s page.</T>
       {d.favLocal && d.session ? <Note style={{ marginTop: 12 }}>Your watchlist is saved on this device only for now. Once supabase/watchlist.sql has been run in Supabase, it saves to your account.</Note> : null}
       <View style={{ marginTop: 14, gap: 14 }}>
         <AlertList />
@@ -36,6 +39,9 @@ export default function Watchlist() {
                   <View style={{ flex: 1, gap: 2 }}>
                     <T w="semi" size={14.5} numberOfLines={1}>{clean(card.n)}</T>
                     <T size={12.5} mute numberOfLines={1}>{[card.num, versionTag(d.cat, card)].filter(Boolean).join(' · ')}</T>
+                    {ds.map.get(String(card.num || '').toUpperCase()) ? (() => { const st = ds.map.get(String(card.num).toUpperCase()); return (
+                      <T size={12} style={{ color: c.up }} onPress={() => router.navigate({ pathname: '/market', params: { tab: 'decks', card: String(card.num).toUpperCase() } })}>
+                        {`In ${st.decks} of ${ds.total} top decks${st.wins ? ` · ${st.wins} win${st.wins === 1 ? '' : 's'}` : ''}`}</T>); })() : null}
                     {f.below != null || f.above != null || f.deal_below != null ? <T size={12} style={{ color: c.accent }}>{[f.below != null && `alert below ${d.aud(Number(f.below))}`, f.above != null && `above ${d.aud(Number(f.above))}`, f.deal_below != null && `deals under A$${Number(f.deal_below)}`].filter(Boolean).join(' · ')}</T> : null}
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 2 }}>

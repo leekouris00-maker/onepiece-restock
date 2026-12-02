@@ -1,9 +1,9 @@
-# Meta Radar for the One Piece Market app (meta_radar.py): what's winning on Limitless TCG, weekly.
+# Meta Radar for OneMate (meta_radar.py): what is winning on Limitless TCG + the top decklists, daily.
 name: Meta radar
 
 on:
   schedule:
-    - cron: "41 20 * * 1"      # Tuesday ~7:41am Melbourne
+    - cron: "41 20 * * *"      # every day ~7:41am Melbourne (ChinoizeCups run Mon/Tue/Wed evenings)
   workflow_dispatch:
 
 permissions:

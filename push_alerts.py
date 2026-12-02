@@ -6,7 +6,9 @@ Runs on GitHub each morning after the price files update (.github/workflows/push
   2. checks every watchlist price alert against today's prices (same rule as the app: eBay sold median when
      there are 3+ sales and it isn't 4x off TCGplayer, else TCGplayer market), in A$;
   3. sends one notification per alert when it's first crossed (remembered in watchlist.notified), and
-     forgets it again once the price moves back, so it can fire next time.
+     forgets it again once the price moves back, so it can fire next time;
+  4. ban-list news to owners of affected cards, and "a card you watch is in a deck that just won"
+     (winning decklists from meta.json, written by meta_radar.py).
 
 Needs SUPABASE_URL and SUPABASE_SERVICE_KEY (already repo secrets for ebay_comps.py) and the tables from
 market-app/supabase/2026-11-24.sql. `--test` sends a "notifications are on" message to every phone.
@@ -16,6 +18,7 @@ import base64
 import datetime
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -194,6 +197,8 @@ def main():
     print(f"sent {sent} notifications")
     sent_ban = ban_alerts(cards, deliver, by_user)
     print(f"sent {sent_ban} ban-list notifications")
+    sent_meta = meta_alerts(cards, deliver, by_user, sb("GET", "watchlist?select=user_id,card") or [])
+    print(f"sent {sent_meta} top-deck notifications")
     return 0
 
 
@@ -237,6 +242,74 @@ def ban_alerts(cards, deliver, by_user):
             print(f"{n['id']} → user with {have}: {k} phones")
         done.append(n["id"])
     json.dump(done, open(path, "w"), indent=1)
+    return sent
+
+
+def card_num(k, cards, jp=None):
+    """Card number for a watchlist key: t:<tcgplayer id> from the price list, j:<id> from the Japanese list."""
+    if k.startswith("t:"):
+        return (cards.get(k, {}).get("num") or "").upper()
+    if k.startswith("j:"):
+        if jp is None:
+            return ""
+        return jp.get(k[2:], "")
+    return ""
+
+
+def meta_alerts(cards, deliver, by_user, watch, now=None):
+    """A card you watch was in a deck that just WON a tournament (meta.json from meta_radar.py).
+    One notification per person per run, only for winning decks from the last 3 days that haven't been
+    announced before (ids kept in meta_alerts_sent.json, trimmed to the decks still in meta.json)."""
+    try:
+        meta = json.load(open(os.path.join(HERE, "meta.json")))
+    except Exception as e:
+        print(f"::notice::meta.json not read: {e}")
+        return 0
+    decks = meta.get("decks") or []
+    if not decks:
+        return 0
+    path = os.path.join(HERE, "meta_alerts_sent.json")
+    done = set(json.load(open(path))) if os.path.exists(path) else set()
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    since = (now - datetime.timedelta(days=3)).date().isoformat()
+    new = [d for d in decks if d.get("place") == 1 and d["id"] not in done and (d.get("date") or "") >= since]
+    sent = 0
+    if new:
+        jp = None
+        if any(w["card"].startswith("j:") for w in watch):
+            try:
+                jp = {c[0]: (c[2] or "").upper() for c in json.load(open(os.path.join(HERE, "jp_catalog.json")))["cards"]}
+            except Exception:
+                jp = {}
+        mine = {}
+        for w in watch:
+            n = card_num(w["card"], cards, jp)
+            if n:
+                mine.setdefault(w["user_id"], set()).add(n)
+        for uid, nums in mine.items():
+            if uid not in by_user:
+                continue
+            hits = [(d, sorted(nums & {c[0].upper() for c in d["cards"]})) for d in new]
+            hits = [(d, h) for d, h in hits if h]
+            if not hits:
+                continue
+            d0, h0 = hits[0]
+            allnums = sorted({n for _, h in hits for n in h})
+            event = re.sub(r"^\s*\[[^\]]*\]\s*", "", d0.get("event") or "")
+            event = re.sub(r"\s+(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY)$", "", event, flags=re.I)
+            if len(hits) == 1:
+                title = f"{d0['leader']} won {event}"
+                body = f"It plays {len(h0)} card{'s' if len(h0) != 1 else ''} you watch: {', '.join(h0[:4])}{'…' if len(h0) > 4 else ''}"
+                url = SITE + "topdeck/" + urllib.parse.quote(d0["id"])
+            else:
+                title = f"{len(hits)} winning decks play cards you watch"
+                body = f"{', '.join(allnums[:4])}{'…' if len(allnums) > 4 else ''} · see the lists"
+                url = SITE + "decks"
+            k = deliver(uid, {"title": title, "body": body, "url": url, "tag": "decks-" + d0["id"]})
+            sent += k
+            print(f"top decks → user watching {allnums}: {k} phones")
+    keep = sorted((done | {d["id"] for d in new}) & {d["id"] for d in decks})
+    json.dump(keep, open(path, "w"), indent=1)
     return sent
 
 

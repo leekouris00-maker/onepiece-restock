@@ -46,6 +46,7 @@ export const COMMANDS = [
   { id: 'reload', group: 'Your collection', label: 'Reload', sub: 'Latest prices and your saved items', icon: 'refresh', keys: ['r'], run: d => { d.refresh(); d.loadCatalog(true); toast('Reloading prices and your collection…'); } },
 
   { id: 'meta', group: 'Prices and alerts', label: 'Ban & Meta Radar', sub: 'Ban list changes and winning decks, checked against your cards', icon: 'shield-half-outline', keys: ['g b'], where: 'Market → Meta', run: () => router.navigate({ pathname: '/market', params: { tab: 'meta' } }) },
+  { id: 'decks', group: 'Prices and alerts', label: 'Top decks', sub: 'Winning tournament decklists, what they cost, and a star to watch their cards', icon: 'podium-outline', keys: ['g j'], where: 'Market → Decks', run: () => router.navigate({ pathname: '/market', params: { tab: 'decks' } }) },
   { id: 'promos', group: 'Prices and alerts', label: 'Promos & prize events', sub: 'Official events on now, their prize cards and every promo by price', icon: 'trophy-outline', keys: ['g x'], where: 'Market → Promos', run: () => router.navigate({ pathname: '/market', params: { tab: 'promos' } }) },
   { id: 'watchlist', group: 'Prices and alerts', label: 'Watchlist', sub: 'Cards you follow, with your price alerts', icon: 'star-outline', keys: ['g w'], run: page('/watchlist'), tile: true },
   { id: 'movers', group: 'Prices and alerts', label: 'Market movers', sub: 'Biggest risers and fallers this week', icon: 'trending-up-outline', run: page('/movers'), tile: true },

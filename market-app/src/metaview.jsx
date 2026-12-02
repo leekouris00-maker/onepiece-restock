@@ -72,7 +72,7 @@ export function MetaView() {
       </Panel> : null}
 
       {/* meta */}
-      <Panel title="What’s winning" right={meta ? <T mute size={12}>{`last ${meta.window_days} days · ${meta.decks_now} top-${meta.top} decks`}</T> : null}>
+      <Panel title="What’s winning" right={meta ? <T mute size={12}>{`last ${meta.window_days} days · ${meta.finishes_now ?? meta.decks_now} top-${meta.top} finishes`}</T> : null}>
         {!meta ? <T mute size={13.5}>{metaError ? 'Tournament data isn’t available yet (the data source needs an access key).' : 'Tournament results arrive with the weekly update.'}</T> : <>
           <T mute size={12.5}>Leaders in the top 8 of online tournaments, and how that changed from the two weeks before.</T>
           {meta.leaders.slice(0, 8).map(l => (
@@ -102,6 +102,9 @@ export function MetaView() {
               </Pressable>
             ))}
           </> : null}
+          {(meta.decks || []).length ? <Pressable onPress={() => router.navigate({ pathname: '/market', params: { tab: 'decks' } })} style={{ marginTop: 4 }}>
+            <T size={13} w="semi" style={{ color: c.accent }}>{`See the ${meta.decks.length} top decklists ›`}</T>
+          </Pressable> : null}
           <Pressable onPress={() => Linking.openURL(meta.source_url)}><T mute size={11.5}>{`Data: Limitless TCG (online community events; official paper events aren’t included). Updated ${new Date(meta.updated).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}.`}</T></Pressable>
         </>}
       </Panel>

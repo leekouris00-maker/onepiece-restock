@@ -91,3 +91,48 @@ export function cardsFor(d, num) {
   return [...list].sort((a, b) => (b.m || 0) - (a.m || 0));
 }
 export const nameFor = (d, num) => { const c = cardsFor(d, num)[0]; return c ? clean(c.n).replace(/\s*\(.*\)\s*$/, '') : num; };
+
+// ---- Top decks (meta.json "decks", Dec 2026) ----
+// the version of a card number people actually play: cheapest priced English print (same rule as Deck price)
+export function playableOf(d, num) {
+  const vs = ((d.byNum && d.byNum.get(U(num))) || []).filter(x => !x.mine && x.t === 'card');
+  const priced = vs.filter(x => x.m != null).sort((a, b) => a.m - b.m);
+  return priced[0] || vs[0] || null;
+}
+// is any version of this card number on the watchlist?
+export function watchedNum(d, num) {
+  const n = U(num);
+  return (d.favs || []).find(f => { const c = d.card(f.card); return c && U(c.num) === n; }) || null;
+}
+export const deckDecks = meta => (meta && Array.isArray(meta.decks) ? meta.decks : []);
+export const placeText = p => (p === 1 ? '1st' : p === 2 ? '2nd' : p === 3 ? '3rd' : `${p}th`);
+// card number -> { decks, wins, copies } across the top decklists
+export function deckStats(meta) {
+  const out = new Map(), decks = deckDecks(meta);
+  for (const dk of decks) for (const [num, n] of dk.cards) {
+    const s = out.get(num) || { decks: 0, wins: 0, copies: 0 };
+    s.decks += 1; s.copies += n; if (dk.place === 1) s.wins += 1;
+    out.set(num, s);
+  }
+  for (const s of out.values()) s.rate = decks.length ? s.decks / decks.length : 0;
+  return { map: out, total: decks.length };
+}
+// a decklist priced at today's prices, with what you already own and the leader card
+export function deckRows(d, dk) {
+  const ownBy = new Map();
+  for (const o of d.owned || []) {
+    if (o.status === 'sold') continue;
+    const num = U(o.num || (o.card && d.card(o.card)?.num));
+    if (num) ownBy.set(num, (ownBy.get(num) || 0) + (Number(o.qty) || 1));
+  }
+  const rows = dk.cards.map(([num, n]) => {
+    const card = playableOf(d, num);
+    const have = Math.min(ownBy.get(U(num)) || 0, n);
+    return { num: U(num), n, card, each: card?.m ?? null, have, miss: n - have, leader: !!card && card.r === 'L' };
+  }).sort((a, b) => (b.leader - a.leader) || (b.n - a.n) || a.num.localeCompare(b.num, undefined, { numeric: true }));
+  const total = rows.reduce((s, r) => s + (r.each || 0) * r.n, 0);
+  const finish = rows.reduce((s, r) => s + (r.each || 0) * r.miss, 0);
+  const count = rows.reduce((s, r) => s + r.n, 0), have = rows.reduce((s, r) => s + r.have, 0);
+  return { rows, total, finish, count, have, leader: rows.find(r => r.leader) || null };
+}
+export const deckText = dk => dk.cards.map(([num, n]) => `${n}x${num}`).join('\n');

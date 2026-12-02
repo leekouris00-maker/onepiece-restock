@@ -377,6 +377,23 @@ export function DataProvider({ children }) {
       else await AsyncStorage.setItem('favs:' + (uid || 'guest'), JSON.stringify(next));
       setFavs(next);
     },
+    // star several cards at once (Top decks → Watch the deck); cards already on the list keep their alerts
+    async favMany(keys) {
+      const have = new Set(favs.map(x => x.card)), at = new Date().toISOString();
+      const rows = [...new Set(keys)].filter(k => !have.has(k)).map(card => ({ card, below: null, above: null, created_at: at }));
+      if (!rows.length) return [];
+      const next = [...favs, ...rows];
+      if (!favLocal && supabase && session) { need(); check(await supabase.from('watchlist').upsert(rows, { onConflict: 'user_id,card' })); }
+      else await AsyncStorage.setItem('favs:' + (uid || 'guest'), JSON.stringify(next));
+      setFavs(next);
+      return rows.map(r => r.card);
+    },
+    async unFavMany(keys) {
+      const drop = new Set(keys), next = favs.filter(x => !drop.has(x.card));
+      if (!favLocal && supabase && session) { need(); check(await supabase.from('watchlist').delete().in('card', [...drop])); }
+      else await AsyncStorage.setItem('favs:' + (uid || 'guest'), JSON.stringify(next));
+      setFavs(next);
+    },
     async unFav(card) {
       const next = favs.filter(x => x.card !== card);
       if (!favLocal && supabase && session) { need(); check(await supabase.from('watchlist').delete().eq('card', card)); }

@@ -16,7 +16,7 @@ import { toast } from '../../src/toast';
 import { haptic } from '../../src/haptic';
 import { usePref } from '../../src/prefs';
 import { useKeys } from '../../src/keys';
-import { banInfo, banText, useGame } from '../../src/game';
+import { banInfo, banText, deckStats, useGame } from '../../src/game';
 import { on, emit } from '../../src/bus';
 import { BuyBox, ProNote } from '../../src/buy';
 import { openBuy, usePlan, FREE_ALERTS } from '../../src/earn';
@@ -37,7 +37,7 @@ export default function CardScreen() {
   const [graded, setGraded] = useState(w ? (w.graded == null ? 'any' : String(w.graded)) : 'false');
   const [sale, setSale] = useState({ price: '', cur: d.cur, date: today(), grade: 'Raw', link: '', note: '' });
   const kb = useRef({});
-  const { game } = useGame();
+  const { game, meta } = useGame();
   const call = name => () => kb.current[name] && kb.current[name]();
   useKeys([
     { keys: ['w'], label: 'Watch / unwatch', run: call('star') },
@@ -100,6 +100,10 @@ export default function CardScreen() {
           {banInfo(game, card.num) ? <Pressable onPress={() => router.push('/meta')} style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(255,91,91,0.12)' }}>
             <T size={12.5} w="semi" style={{ color: c.down }}>{banText(banInfo(game, card.num))} ›</T>
           </Pressable> : null}
+          {(() => { const s = deckStats(meta), st = s.map.get(numU); return st ? (
+            <Pressable onPress={() => router.navigate({ pathname: '/market', params: { tab: 'decks', card: numU } })} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
+              <T size={12.5} w="semi" style={{ color: c.up }}>{`In ${st.decks} of ${s.total} top decks${st.wins ? ` · ${st.wins} win${st.wins === 1 ? '' : 's'}` : ''} ›`}</T>
+            </Pressable>) : null; })()}
           {n ? <T size={13.5} w="semi" style={{ color: c.gold }}>You own {n}</T> : null}
           <Chip onPress={star} on={!!fav} style={{ alignSelf: 'flex-start', marginTop: 4 }}>{(fav ? '★ On your watchlist' : '☆ Watch this card') + (wide ? '  · W' : '')}</Chip>
         </View>

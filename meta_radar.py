@@ -5,7 +5,9 @@ Reads recent One Piece (game=OP) tournaments from the Limitless TCG API, takes t
 event with 16+ players, and compares the last 14 days with the 14 days before:
   - leaders: share of top-8 decks per leader / deck type
   - rising / falling: cards whose share of top-8 decklists moved the most
-Writes meta.json (the app shows it on the Ban & Meta page and in the Morning Log).
+  - decks: the top-8 decklists themselves (current format only), for the app's Top decks page
+Writes meta.json (the app shows it on the Ban & Meta page, Top decks, card pages and the Morning Log).
+Side formats (EXTRA, "[EB05+EGB]") are left out so they don't skew the main meta.
 
 Data: Limitless TCG (https://play.limitlesstcg.com), credited in the app. Optional secret LIMITLESS_KEY
 (their docs say an access key is needed for the API; it's sent as X-Access-Key if set).
@@ -61,6 +63,30 @@ def cards_in(decklist):
     return found
 
 
+FMT = re.compile(r"^\s*\[([A-Z0-9+ ]+)\]")
+KEEP_DECKS = 60
+
+
+def fmt_of(t):
+    """The format tag Limitless organisers put in the name, e.g. "[OP18] ChinoizeCup #142" -> "OP18".
+    None for side formats (EXTRA, "[EB05+EGB]") that shouldn't be mixed into the main meta."""
+    if (t.get("format") or "").upper() == "EXTRA":
+        return None
+    m = FMT.match(t.get("name") or "")
+    if not m:
+        return ""
+    tag = m.group(1).strip().upper()
+    return None if "+" in tag or " " in tag else tag
+
+
+def record(s):
+    r = s.get("record") or {}
+    try:
+        return "-".join(str(int(r.get(k) or 0)) for k in ("wins", "losses", "ties")).removesuffix("-0")
+    except Exception:
+        return ""
+
+
 def main():
     now = datetime.datetime.now(datetime.timezone.utc)
     try:
@@ -79,20 +105,26 @@ def main():
     except Exception as e:
         print(f"::warning::Limitless not reachable: {e}")
         return 0
+    return build(events, get, now)
 
+
+def build(events, get, now):
     def age(t):
         try:
             return (now - datetime.datetime.fromisoformat(t["date"].replace("Z", "+00:00"))).days
         except Exception:
             return 999
-    use = [t for t in events if (t.get("players") or 0) >= MIN_PLAYERS and age(t) < WINDOW * 2]
+    use = [t for t in events if (t.get("players") or 0) >= MIN_PLAYERS and age(t) < WINDOW * 2 and fmt_of(t) is not None]
     use.sort(key=lambda t: t["date"], reverse=True)
     use = use[:MAX_EVENTS]
-    print(f"{len(use)} events with {MIN_PLAYERS}+ players in the last {WINDOW * 2} days")
+    # the current format = the tag on the newest tagged event (e.g. OP18 once the new set is legal)
+    current = next((fmt_of(t) for t in use if fmt_of(t)), "")
+    print(f"{len(use)} events with {MIN_PLAYERS}+ players in the last {WINDOW * 2} days; current format {current or '?'}")
 
-    windows = {"now": [], "before": []}
+    windows = {"now": [], "before": []}      # top-8 decklists (cards) for the card shares
+    places = {"now": [], "before": []}       # every top-8 finish with a deck name, list or not (leader shares)
+    decks = []                               # the decklists themselves, for the Top decks page
     shown = [False]
-    leader_names = {}
     for t in use:
         try:
             st = get(f"/tournaments/{t['id']}/standings")
@@ -102,29 +134,42 @@ def main():
         w = "now" if age(t) < WINDOW else "before"
         n = 0
         for s in st if isinstance(st, list) else []:
-            if not s.get("placing") or s["placing"] > TOP or not s.get("decklist"):
+            if not s.get("placing") or s["placing"] > TOP:
                 continue
             deck = s.get("deck") or {}
-            lead = deck.get("name") or deck.get("id") or "Unknown"
+            lead = deck.get("name") or deck.get("id") or ""
+            if lead:
+                places[w].append({"leader": lead, "place": s["placing"]})
+            if not s.get("decklist"):
+                continue
             cs = cards_in(s["decklist"])
             if not cs and not shown[0]:
                 print("  sample decklist (no card numbers found):", json.dumps(s["decklist"])[:600])
                 shown[0] = True
-            windows[w].append({"leader": lead, "cards": cs})
-            leader_names[lead] = lead
+            if not cs:
+                continue
+            windows[w].append({"leader": lead or "Unknown", "cards": cs})
             n += 1
-        print(f"  {t['date'][:10]} {t['name'][:50]} ({t['players']} players): {n} top decks")
+            if w == "now" and (not current or fmt_of(t) in ("", current)):
+                player = s.get("name") or s.get("player") or ""
+                decks.append({
+                    "id": f"{t['id']}-{s['placing']}", "event": t.get("name") or "", "event_id": t["id"],
+                    "date": t["date"][:10], "players": t.get("players") or 0, "format": fmt_of(t) or current,
+                    "place": s["placing"], "player": player, "record": record(s),
+                    "leader": lead or "Unknown", "deck_id": deck.get("id") or "",
+                    "cards": [[k, v] for k, v in cs.items()], "total": sum(cs.values()),
+                    "url": f"https://play.limitlesstcg.com/tournament/{t['id']}/standings",
+                })
+        print(f"  {t['date'][:10]} {fmt_of(t) or '-':5} {t['name'][:50]} ({t['players']} players): {n} top decklists")
 
-    def shares(decks, key):
-        tot = len(decks) or 1
+    def shares(decks_, key):
+        tot = len(decks_) or 1
         out = {}
-        for d in decks:
+        for d in decks_:
             for k in key(d):
                 out[k] = out.get(k, 0) + 1
         return {k: v / tot for k, v in out.items()}
     now_d, before_d = windows["now"], windows["before"]
-    lead_now = shares(now_d, lambda d: [d["leader"]])
-    lead_before = shares(before_d, lambda d: [d["leader"]])
     card_now = shares(now_d, lambda d: d["cards"].keys())
     card_before = shares(before_d, lambda d: d["cards"].keys())
     moves = []
@@ -134,16 +179,30 @@ def main():
             moves.append({"num": k, "rate": round(a, 3), "prev": round(b, 3), "delta": round(a - b, 3)})
     rising = sorted([m for m in moves if m["delta"] > 0.05], key=lambda m: -m["delta"])[:15]
     falling = sorted([m for m in moves if m["delta"] < -0.05], key=lambda m: m["delta"])[:10]
-    leaders = sorted(({"name": k, "share": round(v, 3), "prev": round(lead_before.get(k, 0), 3)} for k, v in lead_now.items()), key=lambda x: -x["share"])[:12]
+
+    # leaders: share of top-8 finishes (with or without a public list), wins, and the move from the 2 weeks before
+    lead_now = shares(places["now"], lambda d: [d["leader"]])
+    lead_before = shares(places["before"], lambda d: [d["leader"]])
+    wins, tops = {}, {}
+    for p in places["now"]:
+        tops[p["leader"]] = tops.get(p["leader"], 0) + 1
+        if p["place"] == 1:
+            wins[p["leader"]] = wins.get(p["leader"], 0) + 1
+    leaders = sorted(({"name": k, "share": round(v, 3), "prev": round(lead_before.get(k, 0), 3),
+                       "top8": tops.get(k, 0), "wins": wins.get(k, 0), "lists": sum(1 for d in decks if d["leader"] == k)}
+                      for k, v in lead_now.items()), key=lambda x: (-x["share"], -x["wins"]))[:16]
+
+    decks.sort(key=lambda d: (d["date"], -d["place"]), reverse=True)
     out = {
         "updated": now.isoformat(timespec="seconds"), "source": "Limitless TCG", "source_url": "https://play.limitlesstcg.com/tournaments?game=OP",
-        "window_days": WINDOW, "top": TOP, "min_players": MIN_PLAYERS,
+        "window_days": WINDOW, "top": TOP, "min_players": MIN_PLAYERS, "format": current,
         "events": len(use), "decks_now": len(now_d), "decks_before": len(before_d),
-        "leaders": leaders, "rising": rising, "falling": falling,
+        "finishes_now": len(places["now"]), "finishes_before": len(places["before"]),
+        "leaders": leaders, "rising": rising, "falling": falling, "decks": decks[:KEEP_DECKS],
         "note": "Online community tournaments on Limitless; official paper events aren't included.",
     }
     json.dump(out, open(OUT, "w"), indent=1)
-    print(f"wrote meta.json: {len(now_d)} decks now, {len(before_d)} before, {len(rising)} rising cards")
+    print(f"wrote meta.json: {len(places['now'])} top-{TOP} finishes, {len(decks)} decklists ({current}), {len(rising)} rising cards")
     return 0
 
 
