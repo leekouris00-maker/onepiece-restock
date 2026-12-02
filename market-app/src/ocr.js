@@ -165,7 +165,7 @@ export function nameIndex(known) {
   }
   return out;
 }
-const numsNamedIn = (text, index) => { const tw = words(text); return new Set(index.filter(e => nameIn(tw, e.w.join(' '))).map(e => e.k)); };
+export const numsNamedIn = (text, index) => { const tw = words(text); return new Set(index.filter(e => nameIn(tw, e.w.join(' '))).map(e => e.k)); };
 
 // Decide from the last few reads. recent: numbers read (''=nothing), texts: the last two plain-text reads
 // (name line / lower half), known: Map number -> catalog items, index: nameIndex(known).

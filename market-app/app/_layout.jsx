@@ -63,6 +63,7 @@ function Nav() {
         <Stack.Screen name="meta" options={{ title: '' }} />
         <Stack.Screen name="decks" options={{ title: '' }} />
         <Stack.Screen name="topdeck/[id]" options={{ title: '' }} />
+        <Stack.Screen name="binderscan" options={{ title: '' }} />
         <Stack.Screen name="promos" options={{ title: '' }} />
         <Stack.Screen name="tools" options={{ title: 'Tools' }} />
         <Stack.Screen name="binders" options={{ title: 'Binders' }} />

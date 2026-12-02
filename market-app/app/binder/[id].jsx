@@ -185,6 +185,7 @@ export default function BinderScreen() {
         <T w="semi">This binder is empty</T>
         <T mute size={13.5}>Add cards from your collection, or open Customise to fill it from a group or a whole set.</T>
         <Button icon="add" onPress={() => setAdding(true)}>Add cards</Button>
+        <Button ghost icon="camera-outline" onPress={() => router.push({ pathname: '/binderscan', params: { binder: b.id } })}>Scan a binder page</Button>
       </Panel> : null}
 
       <CustomiseSheet open={custom} onClose={() => setCustom(false)} b={b} update={update} />

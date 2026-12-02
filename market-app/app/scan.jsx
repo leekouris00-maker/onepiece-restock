@@ -311,12 +311,15 @@ export default function Scan() {
         {direct ? (auto.count ? <AddedBar auto={auto} onOpen={() => setFinish(true)} /> : null)
           : tray && tray.length ? <TrayBar tray={tray} onOpen={() => setReview(true)} /> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4, width: '100%', maxWidth: 420 }}>
-          <RoundAction overCamera size={56} icon="image-outline" label="Photo" onPress={() => fileIn.current && fileIn.current.click()} />
-          <RoundAction overCamera size={56} icon="keypad-outline" label="Type it" a11y="Type the card number" onPress={() => setTyping(true)} />
-          <RoundAction overCamera size={56} icon="layers-outline" label={stack ? 'Stack on' : 'Stack'} on={stack} locked={limited}
+          <RoundAction overCamera size={56} width={68} icon="image-outline" label="Photo" onPress={() => fileIn.current && fileIn.current.click()} />
+          <RoundAction overCamera size={56} width={68} icon="keypad-outline" label="Type it" a11y="Type the card number" onPress={() => setTyping(true)} />
+          <RoundAction overCamera size={56} width={68} icon="layers-outline" label={stack ? 'Stack on' : 'Stack'} on={stack} locked={limited}
             a11y={limited ? 'Stack mode, a Pro feature: scan many cards in a row' : stack ? 'Stack mode is on. Tap to turn it off' : 'Stack mode: scan many cards in a row'}
             onPress={() => { if (limited) { goPro('stack'); return; } haptic(); if (stack) setStack(false); else { setStack(true); if (d.session) setPickDest(true); } }} />
-          {torch != null ? <RoundAction overCamera size={56} icon={torch ? 'flashlight' : 'flashlight-outline'} label={torch ? 'Light on' : 'Light'} on={torch}
+          <RoundAction overCamera size={56} width={68} icon="grid-outline" label="Binder" locked={limited}
+            a11y={limited ? 'Binder page, a Pro feature: one photo adds every card on a page' : 'Scan a whole binder page from one photo'}
+            onPress={() => { if (limited) { goPro('binderscan'); return; } haptic(); router.push('/binderscan'); }} />
+          {torch != null ? <RoundAction overCamera size={56} width={68} icon={torch ? 'flashlight' : 'flashlight-outline'} label={torch ? 'Light on' : 'Light'} on={torch}
             a11y={torch ? 'Turn the light off' : 'Turn the light on'}
             onPress={async () => { try { await stream.current.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: !torch }] }); setTorch(!torch); } catch {} }} /> : null}
         </View>

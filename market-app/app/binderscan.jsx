@@ -1,0 +1,286 @@
+// Scan a binder page (Dec 2026): take or pick a photo of a binder page, every pocket is read, check the
+// results (tap a pocket to change the version or fix it), then add them all in one go — into a collection
+// group, or straight into one of your binders in the same order. Several pages can be scanned before adding.
+// Bulk scanning: a Pro feature once Pro is switched on (like Stack).
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Image, Platform, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { clean, newId, today, track, useData, useTrack } from '../src/data';
+import { useTheme, F } from '../src/theme';
+import { Button, CardArt, Choice, Empty, Field, Panel, Sheet, T } from '../src/ui';
+import { Screen } from '../src/screen';
+import { Progress } from '../src/progress';
+import { getPref, setPref, usePref } from '../src/prefs';
+import { toast } from '../src/toast';
+import { haptic } from '../src/haptic';
+import { findCodes, getReader, nameIndex } from '../src/ocr';
+import { readPage, pageRect, pockets } from '../src/binderread';
+import { baseVersion } from '../src/autoscan';
+import { versionTag } from '../src/find';
+import { GRIDS, useBinders } from '../src/binders';
+import { usePlan } from '../src/earn';
+import { goPro } from '../src/buy';
+
+const LAYOUTS = [['3x3', '9 pockets'], ['4x3', '12 pockets'], ['2x2', '4 pockets']];
+
+export default function BinderScan() {
+  useTrack('binderscan');
+  const d = useData(), c = useTheme();
+  const { binder: binderId } = useLocalSearchParams();
+  const bs = useBinders();
+  const binder = binderId ? bs.binders.find(b => b.id === binderId) : null;
+  const plan = usePlan(d.session), locked = plan.live && !plan.member;
+  const [gridPref, setGridPref] = usePref('binderScanGrid', '3x3');
+  const grid = binder?.grid && GRIDS[binder.grid] ? binder.grid : gridPref;
+  const [cols, rows] = GRIDS[grid] || GRIDS['3x3'];
+  const [pages, setPages] = useState([]);            // [{ id, url, w, h, cols, rows, pockets: [{ i, nums, sure, k, none }] }]
+  const [busy, setBusy] = useState(null);            // { page, of, pocket, pockets } while reading
+  const [err, setErr] = useState('');
+  const [load, setLoad] = useState(0);
+  const [edit, setEdit] = useState(null);            // { page, i } pocket being fixed
+  const [cond, setCond] = useState('Raw'), [lang, setLang] = useState('EN'), [group, setGroup] = useState('');
+  const [adding, setAdding] = useState(false);
+  const camIn = useRef(null), fileIn = useRef(null);
+
+  // card number → versions (price list + your own cards), and the name index for reading names
+  const byNum = useMemo(() => {
+    const m = new Map();
+    for (const x of [...(d.cat?.list || []), ...d.custom]) {
+      const n = String(x.num || '').toUpperCase();
+      if (n && x.t !== 'sealed') (m.get(n) || m.set(n, []).get(n)).push(x);
+    }
+    return m;
+  }, [d.cat, d.custom]);
+  const index = useMemo(() => nameIndex(byNum), [byNum]);
+  const groups = [...new Set(d.owned.map(o => o.group || 'Other'))].sort();
+  const fixedGroup = binder?.source?.kind === 'group' ? binder.source.group : null;
+  useEffect(() => { getPref('lastAdd', null).then(l => { if (fixedGroup) setGroup(fixedGroup); else if (binder) setGroup(binder.name); else if (l?.group) setGroup(l.group); if (l?.lang) setLang(l.lang); }); }, [binder?.id]);
+
+  const pick = (nums, cat) => {
+    const list = nums.flatMap(k => byNum.get(k) || []);
+    return nums.length === 1 && list.length ? baseVersion(list, cat).k : null;
+  };
+
+  const onFiles = async e => {
+    const files = [...(e.target.files || [])];
+    e.target.value = '';
+    if (!files.length || !d.cat) return;
+    setErr('');
+    try {
+      const reader = await getReader(setLoad);
+      for (let f = 0; f < files.length; f++) {
+        const url = URL.createObjectURL(files[f]);
+        const img = await new Promise((res, rej) => { const i = new window.Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That photo couldn’t be opened.')); i.src = url; });
+        const id = newId(), n = cols * rows;
+        setPages(p => [...p, { id, url, w: img.naturalWidth, h: img.naturalHeight, cols, rows, pockets: [] }]);
+        setBusy({ page: f + 1, of: files.length, pocket: 0, pockets: n });
+        await readPage(img, cols, rows, reader, byNum, index, (i, r) => {
+          setBusy(b => (b ? { ...b, pocket: i + 1 } : b));
+          setPages(ps => ps.map(p => (p.id === id ? { ...p, pockets: [...p.pockets, r.none ? r : { ...r, k: pick(r.nums, d.cat) }] } : p)));
+        });
+      }
+      haptic('success');
+      setPref('didScan', true);
+    } catch (x) { setErr(x.message || String(x)); }
+    setBusy(null);
+  };
+
+  const all = pages.flatMap(p => p.pockets.filter(x => x.k && !x.skip).map(x => ({ ...x, page: p.id })));
+  const total = all.reduce((s, x) => s + (d.card(x.k)?.m || 0), 0);
+  const unsure = pages.flatMap(p => p.pockets.filter(x => !x.none && !x.skip && (!x.k || !x.sure))).length;
+  const setPocket = (pageId, i, patch) => setPages(ps => ps.map(p => (p.id === pageId ? { ...p, pockets: p.pockets.map(x => (x.i === i ? { ...x, ...patch } : x)) } : p)));
+
+  const addAll = async () => {
+    if (!all.length) return;
+    setAdding(true);
+    try {
+      const g = (fixedGroup || group.trim() || 'Binder');
+      const rowsOut = new Map(), order = [];
+      for (const x of all) {
+        let card = d.card(x.k);
+        if (!card) continue;
+        if (lang === 'JP' && !card.jp) card = d.jpOf(card) || card;       // a Japanese copy goes in as the Japanese card
+        const key = card.k;
+        if (!rowsOut.has(key)) {
+          const old = d.owned.find(o => o.card === key && o.status !== 'sold' && (o.lang || 'EN') === lang && o.cond === cond && (o.group || 'Other') === g);
+          rowsOut.set(key, old ? { ...old, qty: Number(old.qty) || 1, _old: true }
+            : { id: newId(), card: key, name: clean(card.n), qty: 0, kind: 'Card', cond, lang, group: g, paid: null, value: null, notes: '', status: 'owned', soldFor: null, added: today() });
+        }
+        rowsOut.get(key).qty += 1;
+        order.push(rowsOut.get(key).id);
+      }
+      const out = [...rowsOut.values()].map(({ _old, ...r }) => r);
+      const was = out.filter(o => d.owned.some(x => x.id === o.id)).map(o => ({ ...d.owned.find(x => x.id === o.id) }));
+      const made = out.filter(o => !d.owned.some(x => x.id === o.id)).map(o => o.id);
+      await d.saveMany(out);
+      // straight into the binder, in page order (a set binder fills itself from your collection)
+      let slotsWas = null;
+      if (binder && (binder.source?.kind || 'pick') !== 'set') {
+        slotsWas = binder.slots || [];
+        const add = [...new Set(order)].map(id => 'o:' + id).filter(s => !slotsWas.includes(s));
+        if (add.length) await bs.update(binder.id, cur => ({ slots: [...(cur.slots || []), ...add] }));
+      }
+      setPref('lastAdd', { group: g, cond, lang });
+      track('scan_add');
+      haptic('success');
+      const n = all.length;
+      toast(`Added ${n} ${n === 1 ? 'card' : 'cards'} to ${binder ? binder.name : g}`, { action: { label: 'Undo', onPress: async () => {
+        try { await d.removeMany(made); await d.saveMany(was); if (slotsWas) await bs.update(binder.id, { slots: slotsWas }); toast('Taken back out'); } catch (x) { toast(x.message || String(x)); }
+      } } });
+      setPages([]);
+      if (binder) router.back();
+    } catch (x) { toast(x.message || String(x)); }
+    setAdding(false);
+  };
+
+  if (Platform.OS !== 'web') return <Screen><Empty>Binder scanning works in the web app for now.</Empty></Screen>;
+  if (locked) return (
+    <Screen max={720}>
+      <Stack.Screen options={{ title: 'Scan a binder page' }} />
+      <Panel style={{ gap: 10 }}>
+        <T w="bold" size={18}>Scan a whole binder page at once</T>
+        <T mute size={14}>One photo of a page adds every card in it. Binder scanning is part of Pro, with unlimited scans and Stack.</T>
+        <Button icon="sparkles-outline" onPress={() => goPro('binderscan')}>See Pro</Button>
+      </Panel>
+    </Screen>
+  );
+
+  const editing = edit ? pages.find(p => p.id === edit.page)?.pockets.find(x => x.i === edit.i) : null;
+  return (
+    <Screen max={900}>
+      <Stack.Screen options={{ title: binder ? `Scan into ${binder.name}` : 'Scan a binder page' }} />
+      <T mute size={13.5}>Lay the page flat and take the photo straight on, with the page filling the picture. Each pocket is read on your phone; check the cards, then add them all.</T>
+
+      {!binder ? <View style={{ marginTop: 12 }}>
+        <Choice label="Pockets per page" value={grid} onChange={setGridPref} options={LAYOUTS} />
+      </View> : <T size={13} w="semi" style={{ marginTop: 10 }}>{`${cols * rows} pockets per page (from the binder)`}</T>}
+
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
+        <Button icon="camera-outline" disabled={!!busy || !d.cat} onPress={() => camIn.current && camIn.current.click()} style={{ flexGrow: 1 }}>{pages.length ? 'Scan another page' : 'Take a photo'}</Button>
+        <Button ghost icon="images-outline" disabled={!!busy || !d.cat} onPress={() => fileIn.current && fileIn.current.click()} style={{ flexGrow: 1 }}>Choose photos</Button>
+      </View>
+      <input ref={camIn} type="file" accept="image/*" capture="environment" onChange={onFiles} style={{ display: 'none' }} />
+      <input ref={fileIn} type="file" accept="image/*" multiple onChange={onFiles} style={{ display: 'none' }} aria-label="Choose binder page photos" />
+
+      {busy ? <View style={{ gap: 6, marginTop: 14 }}>
+        <T size={13} w="semi">{load < 0.99 && !busy.pocket ? `Getting the card reader ready · ${Math.round(load * 100)}%` : `Reading ${busy.of > 1 ? `page ${busy.page} of ${busy.of}, ` : ''}pocket ${Math.min(busy.pocket + 1, busy.pockets)} of ${busy.pockets}`}</T>
+        <Progress v={((busy.page - 1) * busy.pockets + busy.pocket) / (busy.of * busy.pockets)} />
+      </View> : null}
+      {err ? <T size={13.5} style={{ color: c.down, marginTop: 10 }}>{err}</T> : null}
+
+      {pages.map((p, pi) => <PageResult key={p.id} p={p} n={pi + 1} byNum={byNum} onPocket={i => setEdit({ page: p.id, i })}
+        onRemove={() => setPages(ps => ps.filter(x => x.id !== p.id))} />)}
+
+      {pages.length && !busy ? <Panel style={{ marginTop: 16, gap: 10 }}>
+        <T w="bold" size={16}>{`${all.length} ${all.length === 1 ? 'card' : 'cards'} · ${d.money(total)}`}</T>
+        {unsure ? <T size={12.5} style={{ color: c.gold }}>{`${unsure} pocket${unsure === 1 ? '' : 's'} to check (yellow): tap to pick the right card or leave it out.`}</T> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <Choice label="Condition" value={cond} onChange={setCond} options={['Raw', 'PSA 10', 'PSA 9', 'Other graded']} />
+          <Choice label="Language" value={lang} onChange={setLang} options={['EN', 'JP']} />
+          {fixedGroup ? <T mute size={12.5}>{`Goes in the group “${fixedGroup}” (this binder shows that group).`}</T> : <>
+            {groups.length ? <Choice label="Group in your collection" value={group} onChange={setGroup} options={groups} /> : null}
+            <Field label={groups.length ? 'Or a new group' : 'Group in your collection'} value={group} onChangeText={setGroup} placeholder="Binder" />
+          </>}
+        </View>
+        {binder?.source?.kind === 'set' ? <T mute size={12}>This binder fills itself from the set, so the cards show up in it once they’re in your collection.</T> : null}
+        {!d.session ? <Button onPress={() => router.push({ pathname: '/account', params: { back: '1' } })}>Sign in to add them</Button>
+          : <Button icon="add" disabled={adding || !all.length} onPress={addAll}>{adding ? 'Adding…' : `Add ${all.length} to ${binder ? binder.name : 'my collection'}`}</Button>}
+      </Panel> : null}
+
+      {!pages.length && !busy ? <Panel style={{ marginTop: 16, gap: 6 }}>
+        <T w="semi" size={14}>Tips for a good read</T>
+        <T mute size={13}>• Good light, no glare on the sleeves (tilt the page a little if the light reflects).</T>
+        <T mute size={13}>• Fill the photo with the page; the edges of the page should just fit.</T>
+        <T mute size={13}>• Phone photos are sharper than a screenshot, so take a new one rather than a crop.</T>
+      </Panel> : null}
+
+      <Sheet open={!!editing} onClose={() => setEdit(null)} title={editing ? `Pocket ${editing.i + 1}` : ''}>
+        {editing ? <FixPocket x={editing} byNum={byNum} onPick={k => { setPocket(edit.page, edit.i, { k, nums: [d.card(k)?.num || ''], sure: true, none: false, skip: false }); setEdit(null); }}
+          onSkip={() => { setPocket(edit.page, edit.i, { skip: true }); setEdit(null); }} /> : null}
+      </Sheet>
+    </Screen>
+  );
+}
+
+// One scanned page: the photo with the pockets marked, and the card found in each
+function PageResult({ p, n, byNum, onPocket, onRemove }) {
+  const d = useData(), c = useTheme();
+  const rect = pageRect(p.w, p.h, p.cols, p.rows);
+  const W = 120, scale = W / rect.w, H = rect.h * scale;
+  const cells = pockets({ x: 0, y: 0, w: W, h: H }, p.cols, p.rows);
+  const { width } = useWindowDimensions();
+  const tileW = Math.min(110, Math.floor((Math.min(width, 900) - 36 - 34 - (p.cols - 1) * 10) / p.cols));
+  return (
+    <Panel style={{ marginTop: 16, gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ width: W, height: H, overflow: 'hidden', borderRadius: 6 }}>
+          <Image source={{ uri: p.url }} style={{ position: 'absolute', width: p.w * scale, height: p.h * scale, left: -rect.x * scale, top: -rect.y * scale }} />
+          {cells.map(cell => {
+            const r = p.pockets.find(x => x.i === cell.i);
+            const col = !r ? 'rgba(255,255,255,0.5)' : r.skip || r.none ? 'rgba(255,255,255,0.25)' : r.k && r.sure ? c.up : c.gold;
+            return <View key={cell.i} style={{ position: 'absolute', left: cell.x + 1, top: cell.y + 1, width: cell.w - 2, height: cell.h - 2, borderWidth: 1.5, borderColor: col, borderRadius: 3 }} />;
+          })}
+        </View>
+        <View style={{ flex: 1, gap: 4 }}>
+          <T w="bold" size={15}>{`Page ${n}`}</T>
+          <T mute size={12.5}>{`${p.pockets.filter(x => x.k && !x.skip).length} of ${p.cols * p.rows} pockets read`}</T>
+          <Pressable onPress={onRemove} hitSlop={8}><T size={12.5} style={{ color: c.mute }}>Remove this page</T></Pressable>
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {Array.from({ length: p.cols * p.rows }, (_, i) => {
+          const r = p.pockets.find(x => x.i === i);
+          const card = r && r.k && !r.skip ? d.card(r.k) : null;
+          const warn = r && !r.none && !r.skip && (!r.k || !r.sure);
+          return (
+            <Pressable key={i} disabled={!r} onPress={() => onPocket(i)} accessibilityRole="button"
+              accessibilityLabel={card ? `Pocket ${i + 1}: ${clean(card.n)} ${card.num}. Tap to change` : `Pocket ${i + 1}: ${r ? 'not read, tap to fix' : 'reading'}`}
+              style={({ pressed }) => ({ width: tileW, gap: 4, opacity: pressed ? 0.6 : 1 })}>
+              <View style={{ borderRadius: 6, borderWidth: 2, borderColor: warn ? c.gold : 'transparent' }}>
+                {card ? <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={tileW - 4} />
+                  : <View style={{ width: tileW - 4, height: (tileW - 4) * 88 / 63, borderRadius: 4, borderWidth: 1, borderStyle: 'dashed', borderColor: c.edge, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                    <Ionicons name={!r ? 'hourglass-outline' : r.skip || r.none ? 'remove-outline' : 'help'} size={20} color={c.mute} />
+                    <T mute size={11} style={{ textAlign: 'center' }}>{!r ? 'Reading' : r.skip ? 'Left out' : r.none ? 'Empty?' : `${r.nums.length} matches`}</T>
+                  </View>}
+              </View>
+              {card ? <>
+                <T size={11.5} w="semi" numberOfLines={1}>{card.num}</T>
+                <T size={11} mute numberOfLines={1}>{`${versionTag(d.cat, card)} · ${card.mine ? 'yours' : d.money(card.m)}`}</T>
+              </> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+    </Panel>
+  );
+}
+
+// Fix one pocket: every version of the number(s) read, or type a number
+function FixPocket({ x, byNum, onPick, onSkip }) {
+  const d = useData(), c = useTheme();
+  const [typed, setTyped] = useState('');
+  const look = findCodes(typed.toUpperCase().replace(/\s+/g, ''), byNum)[0] || '';
+  const nums = look ? [look] : (x.nums || []);
+  const list = nums.flatMap(k => byNum.get(k) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1)).slice(0, 30);
+  return (
+    <View style={{ gap: 10 }}>
+      <T mute size={13}>{x.none ? 'Nothing was read here. Type the number if there’s a card in this pocket.' : 'Pick the version in the pocket (alt arts share the number), or type the number.'}</T>
+      <TextInput value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} placeholder="Card number, e.g. OP13-120" placeholderTextColor={c.mute} keyboardAppearance="dark"
+        style={{ height: 46, borderRadius: 10, backgroundColor: c.soft, paddingHorizontal: 14, color: c.ink, fontFamily: F.bold, fontSize: 16, outlineStyle: 'none' }} />
+      {list.map(v => (
+        <Pressable key={v.k} onPress={() => onPick(v.k)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}>
+          <CardArt k={v.k} photo={d.photoOf(v.k)} num={v.num} width={40} />
+          <View style={{ flex: 1 }}>
+            <T w="semi" size={14} numberOfLines={1}>{clean(v.n)}</T>
+            <T mute size={12}>{`${v.num} · ${versionTag(d.cat, v)}`}</T>
+          </View>
+          <T w="bold" size={14}>{v.mine ? '' : d.money(v.m)}</T>
+          {x.k === v.k ? <Ionicons name="checkmark-circle" size={20} color={c.accent} /> : null}
+        </Pressable>
+      ))}
+      {typed && !look ? <T mute size={12.5}>No card with that number yet.</T> : null}
+      <Button ghost icon="remove-circle-outline" onPress={onSkip}>Leave this pocket out</Button>
+    </View>
+  );
+}
