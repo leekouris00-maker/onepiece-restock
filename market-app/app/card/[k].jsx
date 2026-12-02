@@ -106,7 +106,10 @@ export default function CardScreen() {
               <T size={12.5} w="semi" style={{ color: c.up }}>{`In ${st.decks} of ${s.total} top decks${st.wins ? ` · ${st.wins} win${st.wins === 1 ? '' : 's'}` : ''} ›`}</T>
             </Pressable>) : null; })()}
           {n ? <T size={13.5} w="semi" style={{ color: c.gold }}>You own {n}</T> : null}
-          <Chip onPress={star} on={!!fav} style={{ alignSelf: 'flex-start', marginTop: 4 }}>{(fav ? '★ On your watchlist' : '☆ Watch this card') + (wide ? '  · W' : '')}</Chip>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+            <Chip on onPress={() => add(card.jp ? 'JP' : 'EN')}>{(n ? '＋ Add another' : '＋ Add to collection') + (wide ? '  · A' : '')}</Chip>
+            <Chip onPress={star} on={!!fav}>{(fav ? '★ On your watchlist' : '☆ Watch this card') + (wide ? '  · W' : '')}</Chip>
+          </View>
         </View>
       </View>
       {msg ? <T size={14} style={{ marginTop: 12, color: c.down }}>{msg}</T> : null}
