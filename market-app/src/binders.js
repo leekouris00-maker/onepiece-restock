@@ -99,7 +99,28 @@ export function slotsWithout(b, key) {
   return (b.source?.kind || 'pick') === 'pick' ? slots : [...slots, 'x:' + key];
 }
 
-export function binderPockets(d, b) {
+export function binderPockets(d, b, opts) {
+  const out = pocketsInOrder(d, b);
+  return opts && opts.stack ? stackCopies(out) : out;
+}
+
+// Copies of the same card (same condition and language) kept as separate collection rows share one pocket,
+// like a stack in a real binder sleeve: the first one's place, the total count, every row's key in keys.
+export function stackCopies(list) {
+  const first = new Map(), out = [];
+  for (const e of list) {
+    const k = e && e.own && e.own.card ? `${e.own.card}|${e.own.cond || 'Raw'}|${e.own.lang || 'EN'}` : null;
+    if (!k) { out.push(e); continue; }
+    const f = first.get(k);
+    if (!f) { const m = { ...e, keys: [e.key], rows: [e.own] }; first.set(k, m); out.push(m); continue; }
+    f.keys.push(e.key); f.rows.push(e.own);
+    f.own = { ...f.own, qty: (Number(f.own.qty) || 1) + (Number(e.own.qty) || 1) };
+  }
+  while (out.length && out[out.length - 1] == null) out.pop();
+  return out;
+}
+
+function pocketsInOrder(d, b) {
   const hidden = new Set(hiddenOf(b).map(k => k.slice(2)));
   const live = (d.owned || []).filter(o => o.status !== 'sold');
   const ownEntry = o => { const card = o.card ? d.card(o.card) : null; return { key: 'o:' + o.id, own: o, card, num: o.num || card?.num || '', price: d.unitAt(o, 0), added: o.added || '', have: true }; };

@@ -33,7 +33,7 @@ export default function BinderScreen() {
   const scroller = useRef(null);
   const [availW, setAvailW] = useState(0);
 
-  const pockets = useMemo(() => (b ? binderPockets(d, b) : []), [b, d.owned, d.cat]);
+  const pockets = useMemo(() => (b ? binderPockets(d, b, { stack: true }) : []), [b, d.owned, d.cat]);
   const st = binderStats(pockets);
   const [cols, rows] = GRIDS[b?.grid] || GRIDS['3x3'];
   const per = cols * rows;
@@ -68,7 +68,9 @@ export default function BinderScreen() {
 
   const save = async next => { try { await bs.save(next); } catch (e) { toast(e.message || String(e)); } };
   const update = async patch => { try { await bs.update(b.id, patch); } catch (e) { toast(e.message || String(e)); } };
-  const keysNow = () => pockets.map(p => (p ? p.key : null));
+  // the pockets' keys in order; extra rows stacked into a pocket go after, so they stay in the binder (and stack again)
+  const stacked = () => pockets.flatMap(p => (p && p.keys ? p.keys.slice(1) : []));
+  const keysNow = () => [...pockets.map(p => (p ? p.key : null)), ...stacked()];
   const tapPocket = i => {
     const p = pockets[i];
     if (!arrange) {
@@ -77,12 +79,12 @@ export default function BinderScreen() {
     }
     if (sel == null) { if (p) setSel(i); return; }
     if (sel === i) { setSel(null); return; }
-    const arr = keysNow();
+    const arr = pockets.map(p => (p ? p.key : null)), extra = stacked();
     while (arr.length <= Math.max(i, sel)) arr.push(null);
     [arr[i], arr[sel]] = [arr[sel], arr[i]];
     setSel(null);
     const was = { slots: b.slots || [], sort: b.sort };
-    update(cur => ({ slots: [...arr, ...hiddenOf(cur)], sort: kind === 'pick' ? cur.sort : 'custom' }));
+    update(cur => ({ slots: [...arr, ...extra, ...hiddenOf(cur)], sort: kind === 'pick' ? cur.sort : 'custom' }));
     toast(p ? 'Swapped' : 'Moved', { action: { label: 'Undo', onPress: () => update(was) } });
   };
   // Take one card out of the binder (never out of the collection), with Undo
@@ -90,11 +92,12 @@ export default function BinderScreen() {
     const p = pockets[i]; if (!p) return;
     const before = b.slots || [];
     setSel(null); haptic('warn');
-    update(cur => ({ slots: slotsWithout(cur, p.key) }));
+    update(cur => (p.keys || [p.key]).reduce((x, k) => ({ ...x, slots: slotsWithout(x, k) }), cur));
     toast(`Took out ${p.own ? clean(p.own.name) : p.num}. Still in your collection.`, { action: { label: 'Undo', onPress: () => update({ slots: before }) } });
   }
   const openPocket = p => {
-    if (p.own) router.push({ pathname: '/item/[id]', params: { id: p.own.id } });
+    if (p.own && p.rows && p.rows.length > 1 && p.card) router.push({ pathname: '/card/[k]', params: { k: p.card.k } });   // a stack: the card page shows every copy
+    else if (p.own) router.push({ pathname: '/item/[id]', params: { id: p.own.id } });
     else if (p.card) router.push({ pathname: '/card/[k]', params: { k: p.card.k } });
   };
   const addOwned = o => {
@@ -193,7 +196,7 @@ export default function BinderScreen() {
         onArrange={() => { setArrange(true); setSel(null); }} /> : null}
       {pmenu != null && pockets[pmenu] ? <PocketMenu p={pockets[pmenu]} onClose={() => setPmenu(null)} onOpen={() => openPocket(pockets[pmenu])}
         onMove={canArrange ? () => { setArrange(true); setSel(pmenu); } : null} onRemove={() => removePocket(pmenu)} /> : null}
-      <AddSheet open={adding} onClose={() => setAdding(false)} inBinder={new Set(pockets.filter(Boolean).map(p => p.key))} onAdd={addOwned} />
+      <AddSheet open={adding} onClose={() => setAdding(false)} inBinder={new Set(pockets.filter(Boolean).flatMap(p => p.keys || [p.key]))} onAdd={addOwned} />
     </Screen>
   );
 }

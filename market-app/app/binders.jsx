@@ -37,7 +37,7 @@ export default function Binders() {
       {/* a shelf of binder covers: two across on a phone, more on a computer */}
       <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 22 }}>
         {b.binders.map(x => {
-          const pockets = binderPockets(d, x), st = binderStats(pockets), col = colorOf(x.color);
+          const pockets = binderPockets(d, x, { stack: true }), st = binderStats(pockets), col = colorOf(x.color);
           const first = pockets.find(p => p && p.have);
           return (
             <View key={x.id} style={{ width: coverW }}>
