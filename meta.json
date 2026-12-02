@@ -1,43 +1,104 @@
 {
- "updated": "2026-12-01T09:34:39+00:00",
+ "updated": "2026-12-02T03:01:47+00:00",
  "source": "Limitless TCG",
  "source_url": "https://play.limitlesstcg.com/tournaments?game=OP",
  "window_days": 14,
  "top": 8,
  "min_players": 16,
- "events": 14,
+ "format": "OP18",
+ "events": 12,
  "decks_now": 8,
  "decks_before": 0,
+ "finishes_now": 48,
+ "finishes_before": 32,
  "leaders": [
   {
-   "name": "Buggy",
-   "share": 0.25,
-   "prev": 0
+   "name": "Monkey.D.Luffy",
+   "share": 0.229,
+   "prev": 0.281,
+   "top8": 11,
+   "wins": 0,
+   "lists": 1
   },
   {
    "name": "Rocks.D.Xebec",
-   "share": 0.25,
-   "prev": 0
+   "share": 0.167,
+   "prev": 0.188,
+   "top8": 8,
+   "wins": 1,
+   "lists": 2
+  },
+  {
+   "name": "Buggy",
+   "share": 0.146,
+   "prev": 0.094,
+   "top8": 7,
+   "wins": 2,
+   "lists": 2
   },
   {
    "name": "Saint Gunko",
    "share": 0.125,
-   "prev": 0
+   "prev": 0.188,
+   "top8": 6,
+   "wins": 1,
+   "lists": 1
   },
   {
    "name": "Franky",
-   "share": 0.125,
-   "prev": 0
+   "share": 0.083,
+   "prev": 0,
+   "top8": 4,
+   "wins": 1,
+   "lists": 1
   },
   {
    "name": "Enel",
-   "share": 0.125,
-   "prev": 0
+   "share": 0.083,
+   "prev": 0.094,
+   "top8": 4,
+   "wins": 1,
+   "lists": 1
   },
   {
-   "name": "Monkey.D.Luffy",
-   "share": 0.125,
-   "prev": 0
+   "name": "Nico Robin",
+   "share": 0.083,
+   "prev": 0.031,
+   "top8": 4,
+   "wins": 0,
+   "lists": 0
+  },
+  {
+   "name": "Edward.Newgate",
+   "share": 0.021,
+   "prev": 0,
+   "top8": 1,
+   "wins": 0,
+   "lists": 0
+  },
+  {
+   "name": "Spandam",
+   "share": 0.021,
+   "prev": 0,
+   "top8": 1,
+   "wins": 0,
+   "lists": 0
+  },
+  {
+   "name": "Shirahoshi",
+   "share": 0.021,
+   "prev": 0,
+   "top8": 1,
+   "wins": 0,
+   "lists": 0
+  },
+  {
+   "name": "Sabo",
+   "share": 0.021,
+   "prev": 0,
+   "top8": 1,
+   "wins": 0,
+   "lists": 0
   }
  ],
  "rising": [
@@ -48,49 +109,7 @@
    "delta": 0.375
   },
   {
-   "num": "OP17-056",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "EB05-021",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-045",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP09-078",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-048",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "ST25-005",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP16-056",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "ST25-003",
+   "num": "OP17-046",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
@@ -102,19 +121,31 @@
    "delta": 0.25
   },
   {
-   "num": "ST25-001",
+   "num": "OP17-052",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
   },
   {
-   "num": "OP09-051",
+   "num": "OP09-057",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
   },
   {
-   "num": "OP17-050",
+   "num": "OP09-048",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP16-056",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-040",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
@@ -126,12 +157,676 @@
    "delta": 0.25
   },
   {
-   "num": "OP17-040",
+   "num": "OP17-056",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP09-051",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-042",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP09-042",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "ST25-003",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-045",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
   }
  ],
  "falling": [],
+ "decks": [
+  {
+   "id": "6afdc376b2fccaf0272d582d-1",
+   "event": "[OP18] ChinoizeCup #141 WEDNESDAY",
+   "event_id": "6afdc376b2fccaf0272d582d",
+   "date": "2026-11-25",
+   "players": 78,
+   "format": "OP18",
+   "place": 1,
+   "player": "Moses1234",
+   "record": "6-0",
+   "leader": "Saint Gunko",
+   "deck_id": "OP18-060",
+   "cards": [
+    [
+     "OP18-060",
+     1
+    ],
+    [
+     "OP18-084",
+     4
+    ],
+    [
+     "OP18-085",
+     4
+    ],
+    [
+     "EB05-034",
+     2
+    ],
+    [
+     "EB05-047",
+     2
+    ],
+    [
+     "OP18-064",
+     4
+    ],
+    [
+     "OP18-083",
+     4
+    ],
+    [
+     "OP18-088",
+     3
+    ],
+    [
+     "OP13-091",
+     1
+    ],
+    [
+     "OP18-119",
+     4
+    ],
+    [
+     "OP18-093",
+     5
+    ],
+    [
+     "OP18-065",
+     2
+    ],
+    [
+     "OP15-078",
+     3
+    ],
+    [
+     "OP18-095",
+     4
+    ],
+    [
+     "OP18-096",
+     4
+    ],
+    [
+     "OP18-097",
+     4
+    ]
+   ],
+   "total": 51,
+   "url": "https://play.limitlesstcg.com/tournament/6afdc376b2fccaf0272d582d/standings"
+  },
+  {
+   "id": "6afdc376b2fccaf0272d582d-2",
+   "event": "[OP18] ChinoizeCup #141 WEDNESDAY",
+   "event_id": "6afdc376b2fccaf0272d582d",
+   "date": "2026-11-25",
+   "players": 78,
+   "format": "OP18",
+   "place": 2,
+   "player": "zockerdima",
+   "record": "5-1",
+   "leader": "Franky",
+   "deck_id": "OP18-021",
+   "cards": [
+    [
+     "OP18-021",
+     1
+    ],
+    [
+     "EB02-017",
+     4
+    ],
+    [
+     "OP18-070",
+     2
+    ],
+    [
+     "OP18-061",
+     4
+    ],
+    [
+     "OP08-067",
+     4
+    ],
+    [
+     "OP18-031",
+     2
+    ],
+    [
+     "OP18-072",
+     4
+    ],
+    [
+     "OP18-034",
+     4
+    ],
+    [
+     "OP18-118",
+     4
+    ],
+    [
+     "OP17-022",
+     4
+    ],
+    [
+     "OP09-078",
+     2
+    ],
+    [
+     "OP18-075",
+     4
+    ],
+    [
+     "OP18-076",
+     4
+    ],
+    [
+     "OP18-077",
+     4
+    ],
+    [
+     "OP18-078",
+     4
+    ]
+   ],
+   "total": 51,
+   "url": "https://play.limitlesstcg.com/tournament/6afdc376b2fccaf0272d582d/standings"
+  },
+  {
+   "id": "6afdc376b2fccaf0272d582d-3",
+   "event": "[OP18] ChinoizeCup #141 WEDNESDAY",
+   "event_id": "6afdc376b2fccaf0272d582d",
+   "date": "2026-11-25",
+   "players": 78,
+   "format": "OP18",
+   "place": 3,
+   "player": "Dude Neo",
+   "record": "5-1",
+   "leader": "Enel",
+   "deck_id": "OP15-058",
+   "cards": [
+    [
+     "OP15-058",
+     1
+    ],
+    [
+     "OP12-071",
+     4
+    ],
+    [
+     "OP15-061",
+     4
+    ],
+    [
+     "OP15-067",
+     4
+    ],
+    [
+     "OP15-066",
+     3
+    ],
+    [
+     "OP15-071",
+     3
+    ],
+    [
+     "ST10-010",
+     2
+    ],
+    [
+     "OP09-072",
+     1
+    ],
+    [
+     "OP10-067",
+     2
+    ],
+    [
+     "OP15-118",
+     4
+    ],
+    [
+     "OP15-075",
+     4
+    ],
+    [
+     "OP15-076",
+     4
+    ],
+    [
+     "OP15-077",
+     4
+    ],
+    [
+     "OP15-078",
+     4
+    ],
+    [
+     "OP15-074",
+     3
+    ],
+    [
+     "OP13-076",
+     1
+    ],
+    [
+     "OP05-077",
+     3
+    ]
+   ],
+   "total": 51,
+   "url": "https://play.limitlesstcg.com/tournament/6afdc376b2fccaf0272d582d/standings"
+  },
+  {
+   "id": "6afdc376b2fccaf0272d582d-4",
+   "event": "[OP18] ChinoizeCup #141 WEDNESDAY",
+   "event_id": "6afdc376b2fccaf0272d582d",
+   "date": "2026-11-25",
+   "players": 78,
+   "format": "OP18",
+   "place": 4,
+   "player": "Kevnoa",
+   "record": "5-1",
+   "leader": "Buggy",
+   "deck_id": "OP09-042",
+   "cards": [
+    [
+     "OP09-042",
+     1
+    ],
+    [
+     "OP09-056",
+     4
+    ],
+    [
+     "OP18-047",
+     2
+    ],
+    [
+     "OP18-051",
+     2
+    ],
+    [
+     "ST25-002",
+     4
+    ],
+    [
+     "ST25-005",
+     4
+    ],
+    [
+     "OP16-056",
+     4
+    ],
+    [
+     "ST25-001",
+     2
+    ],
+    [
+     "OP09-048",
+     4
+    ],
+    [
+     "OP12-049",
+     2
+    ],
+    [
+     "ST25-003",
+     4
+    ],
+    [
+     "EB05-021",
+     4
+    ],
+    [
+     "OP09-051",
+     4
+    ],
+    [
+     "OP18-059",
+     2
+    ],
+    [
+     "OP09-057",
+     4
+    ],
+    [
+     "OP16-058",
+     2
+    ]
+   ],
+   "total": 49,
+   "url": "https://play.limitlesstcg.com/tournament/6afdc376b2fccaf0272d582d/standings"
+  },
+  {
+   "id": "6afdc376b2fccaf0272d582d-5",
+   "event": "[OP18] ChinoizeCup #141 WEDNESDAY",
+   "event_id": "6afdc376b2fccaf0272d582d",
+   "date": "2026-11-25",
+   "players": 78,
+   "format": "OP18",
+   "place": 5,
+   "player": "RubenTR",
+   "record": "5-1",
+   "leader": "Monkey.D.Luffy",
+   "deck_id": "ST10-002",
+   "cards": [
+    [
+     "ST10-002",
+     1
+    ],
+    [
+     "OP01-016",
+     4
+    ],
+    [
+     "EB04-002",
+     4
+    ],
+    [
+     "EB05-033",
+     4
+    ],
+    [
+     "ST21-003",
+     2
+    ],
+    [
+     "OP17-074",
+     4
+    ],
+    [
+     "OP05-067",
+     3
+    ],
+    [
+     "ST18-001",
+     3
+    ],
+    [
+     "EB01-061",
+     4
+    ],
+    [
+     "EB04-007",
+     4
+    ],
+    [
+     "OP05-119",
+     4
+    ],
+    [
+     "OP15-078",
+     4
+    ],
+    [
+     "OP09-078",
+     3
+    ],
+    [
+     "ST31-005",
+     4
+    ]
+   ],
+   "total": 48,
+   "url": "https://play.limitlesstcg.com/tournament/6afdc376b2fccaf0272d582d/standings"
+  },
+  {
+   "id": "6afdc376b2fccaf0272d582d-6",
+   "event": "[OP18] ChinoizeCup #141 WEDNESDAY",
+   "event_id": "6afdc376b2fccaf0272d582d",
+   "date": "2026-11-25",
+   "players": 78,
+   "format": "OP18",
+   "place": 6,
+   "player": "TTP Fuat",
+   "record": "5-1",
+   "leader": "Rocks.D.Xebec",
+   "deck_id": "OP17-039",
+   "cards": [
+    [
+     "OP17-039",
+     1
+    ],
+    [
+     "OP08-051",
+     4
+    ],
+    [
+     "OP17-050",
+     4
+    ],
+    [
+     "OP17-045",
+     4
+    ],
+    [
+     "OP17-054",
+     4
+    ],
+    [
+     "OP17-052",
+     1
+    ],
+    [
+     "OP17-046",
+     4
+    ],
+    [
+     "OP17-042",
+     2
+    ],
+    [
+     "OP17-044",
+     2
+    ],
+    [
+     "OP17-049",
+     4
+    ],
+    [
+     "OP17-040",
+     4
+    ],
+    [
+     "OP17-048",
+     4
+    ],
+    [
+     "OP14-049",
+     1
+    ],
+    [
+     "OP17-118",
+     4
+    ],
+    [
+     "OP17-055",
+     4
+    ],
+    [
+     "OP17-056",
+     4
+    ]
+   ],
+   "total": 51,
+   "url": "https://play.limitlesstcg.com/tournament/6afdc376b2fccaf0272d582d/standings"
+  },
+  {
+   "id": "6afdc376b2fccaf0272d582d-7",
+   "event": "[OP18] ChinoizeCup #141 WEDNESDAY",
+   "event_id": "6afdc376b2fccaf0272d582d",
+   "date": "2026-11-25",
+   "players": 78,
+   "format": "OP18",
+   "place": 7,
+   "player": "Solmyr",
+   "record": "5-1",
+   "leader": "Buggy",
+   "deck_id": "OP09-042",
+   "cards": [
+    [
+     "OP09-042",
+     1
+    ],
+    [
+     "OP09-056",
+     4
+    ],
+    [
+     "ST25-002",
+     4
+    ],
+    [
+     "ST25-004",
+     4
+    ],
+    [
+     "ST25-005",
+     4
+    ],
+    [
+     "OP16-056",
+     4
+    ],
+    [
+     "ST25-001",
+     3
+    ],
+    [
+     "OP09-048",
+     4
+    ],
+    [
+     "OP16-051",
+     3
+    ],
+    [
+     "OP12-049",
+     2
+    ],
+    [
+     "ST25-003",
+     4
+    ],
+    [
+     "EB05-021",
+     4
+    ],
+    [
+     "OP09-051",
+     4
+    ],
+    [
+     "OP09-057",
+     4
+    ],
+    [
+     "EB02-031",
+     1
+    ]
+   ],
+   "total": 50,
+   "url": "https://play.limitlesstcg.com/tournament/6afdc376b2fccaf0272d582d/standings"
+  },
+  {
+   "id": "6afdc376b2fccaf0272d582d-8",
+   "event": "[OP18] ChinoizeCup #141 WEDNESDAY",
+   "event_id": "6afdc376b2fccaf0272d582d",
+   "date": "2026-11-25",
+   "players": 78,
+   "format": "OP18",
+   "place": 8,
+   "player": "vladtiv",
+   "record": "5-1",
+   "leader": "Rocks.D.Xebec",
+   "deck_id": "OP17-039",
+   "cards": [
+    [
+     "OP17-039",
+     1
+    ],
+    [
+     "OP08-051",
+     3
+    ],
+    [
+     "OP17-050",
+     2
+    ],
+    [
+     "OP17-045",
+     4
+    ],
+    [
+     "OP17-052",
+     4
+    ],
+    [
+     "OP17-054",
+     4
+    ],
+    [
+     "OP17-046",
+     4
+    ],
+    [
+     "OP17-042",
+     3
+    ],
+    [
+     "OP17-044",
+     2
+    ],
+    [
+     "OP17-049",
+     4
+    ],
+    [
+     "OP17-040",
+     4
+    ],
+    [
+     "OP17-048",
+     4
+    ],
+    [
+     "OP17-118",
+     4
+    ],
+    [
+     "OP17-055",
+     4
+    ],
+    [
+     "OP17-056",
+     4
+    ]
+   ],
+   "total": 51,
+   "url": "https://play.limitlesstcg.com/tournament/6afdc376b2fccaf0272d582d/standings"
+  }
+ ],
  "note": "Online community tournaments on Limitless; official paper events aren't included."
 }
