@@ -58,6 +58,8 @@ export const COMMANDS = [
 
   { id: 'trade', group: 'Money tools', label: 'Trade calculator', sub: 'Your cards against theirs at today’s prices', icon: 'swap-horizontal', keys: ['g t'], run: page('/trade'), tile: true },
   { id: 'tradeqr', group: 'Money tools', label: 'My trade QR', sub: 'People scan it to see your trade list and pick what they want', icon: 'qr-code-outline', keys: ['g q'], run: page('/tradeqr'), need: 'session', tile: true },
+  { id: 'traders', group: 'Money tools', label: 'Find traders', sub: 'Collectors sharing their trade list, by state; pick cards and send a trade request', icon: 'people-outline', run: page('/traders'), tile: true },
+  { id: 'trades', group: 'Money tools', label: 'Trade requests', sub: 'Requests people sent you, and the ones you sent', icon: 'paper-plane-outline', run: page('/trades'), need: 'session', tile: true },
   { id: 'deck', group: 'Money tools', label: 'Deck price', sub: 'Paste a decklist: cost, what you own, what’s missing', icon: 'layers-outline', keys: ['g d'], run: page('/deck'), tile: true },
   { id: 'offer', group: 'Money tools', label: 'Offer prices', sub: '70 / 80 / 90% of market, for buying collections', icon: 'cash-outline', where: 'Any card → Buying', info: true },
   { id: 'sell', group: 'Money tools', label: 'Sell calculator', sub: 'What you take home after eBay fees and postage', icon: 'calculator-outline', where: 'Any card → Selling', info: true },

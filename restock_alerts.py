@@ -71,8 +71,62 @@ def store_request_alerts(pem, dry=False):
     return sent
 
 
+def trade_request_alerts(pem, dry=False):
+    """Trade requests (market-app/supabase/2026-12-02-traders.sql): a phone notification to the person asked when a
+    request comes in, and to the person asking when it's accepted or declined. Each once (notified_at / answer_notified_at)."""
+    now = lambda: datetime.datetime.now(datetime.timezone.utc).isoformat()
+    try:
+        new = sb("GET", "trade_requests?select=id,to_user,from_name,items,cash,message&status=eq.new&notified_at=is.null&order=created_at.asc&limit=30") or []
+        answered = sb("GET", "trade_requests?select=id,from_user,list_id,status,reply&status=in.(accepted,declined)&answer_notified_at=is.null&order=updated_at.asc&limit=30") or []
+    except RuntimeError:
+        return 0                              # not set up in the database yet
+    if not new and not answered:
+        return 0
+    users = sorted({r["to_user"] for r in new} | {r["from_user"] for r in answered})
+    subs = sb("GET", "push_subs?select=endpoint,user_id,sub&user_id=in.(" + ",".join(users) + ")") or []
+    by_user = {}
+    for x in subs:
+        by_user.setdefault(x["user_id"], []).append(x)
+    names = {}
+    if answered:
+        lists = ",".join(sorted({r["list_id"] for r in answered}))
+        names = {x["id"]: (x.get("name") or "").strip() or "A OneMate collector" for x in (sb("GET", "trade_lists?select=id,name&id=in.(" + lists + ")") or [])}
+    sent = 0
+
+    def deliver(uid, payload):
+        n = 0
+        for x in by_user.get(uid, []):
+            res = send(pem, x["sub"], payload)
+            if res == "gone":
+                sb("DELETE", "push_subs?endpoint=eq." + urllib.parse.quote(x["endpoint"], safe=""))
+            elif res == "ok":
+                n += 1
+        return n
+
+    for r in new:
+        items = r.get("items") or []
+        first = (items[0].get("name") if items else "") or "a card"
+        what = first if len(items) == 1 else f"{first} + {len(items) - 1} more"
+        cash = f" + A${float(r['cash']):,.0f}" if r.get("cash") else ""
+        payload = {"title": f"Trade request from {r.get('from_name') or 'a collector'}",
+                   "body": (f"Wants {what}{cash}. " + (r.get("message") or ""))[:150], "url": SITE + "trades", "tag": "trade-" + r["id"]}
+        if dry:
+            print("  trade request", r["id"][:8], payload["title"]); continue
+        sent += deliver(r["to_user"], payload)
+        sb("PATCH", "trade_requests?id=eq." + r["id"], {"notified_at": now()})
+    for r in answered:
+        who = names.get(r["list_id"], "A OneMate collector")
+        payload = {"title": f"{who} {'accepted' if r['status'] == 'accepted' else 'declined'} your trade request",
+                   "body": (r.get("reply") or "Open Trades to see it.")[:150], "url": SITE + "trades", "tag": "trade-" + r["id"]}
+        if dry:
+            print("  trade answer", r["id"][:8], payload["title"]); continue
+        sent += deliver(r["from_user"], payload)
+        sb("PATCH", "trade_requests?id=eq." + r["id"], {"answer_notified_at": now()})
+    return sent
+
+
 def run_once(pem, dry=False):
-    sent = store_request_alerts(pem, dry)
+    sent = store_request_alerts(pem, dry) + trade_request_alerts(pem, dry)
     for p in new_posts():
         if dry:
             print("  post", p["id"][:8], p["title"])

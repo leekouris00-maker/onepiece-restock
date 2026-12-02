@@ -11,7 +11,7 @@ export const NO_FILT = { rar: [], ver: [], price: 'any', mine: 'all', meta: 'any
 const RARITIES = [['L', 'Leader'], ['SEC', 'Secret'], ['SR', 'Super rare'], ['SP', 'SP'], ['R', 'Rare'], ['UC', 'Uncommon'], ['C', 'Common'], ['P', 'Promo'], ['TR', 'Treasure']];
 const VERSIONS = [['regular', 'Regular'], ['alt', 'Alt art / parallel'], ['sp', 'SP'], ['manga', 'Manga'], ['reprint', 'Reprint']];
 const PRICES = [['any', 'Any price'], ['u5', 'Under A$5'], ['5-50', 'A$5–50'], ['50-200', 'A$50–200'], ['200', 'A$200+']];
-const MINE = [['all', 'All cards'], ['own', 'In my collection'], ['not', 'Not in my collection'], ['watch', 'On my watchlist']];
+const MINE = [['all', 'All cards'], ['own', 'In my collection'], ['not', 'Not in my collection'], ['watch', 'On my watchlist'], ['traded', 'Up for trade by others']];
 const SORTS = [['best', 'Best match'], ['high', 'Price: high to low'], ['low', 'Price: low to high'], ['played', 'Most played']];
 // Meta (from the daily tournament results, meta.json): cards in the top decks, in winning decks, or rising
 const METAS = [['any', 'Any'], ['top', 'In top decks'], ['won', 'In winning decks'], ['rising', 'Rising in the meta']];
@@ -49,7 +49,7 @@ export function metaInfo(meta) {
   return { stats, rising, byLead, leaders, total: decks.length };
 }
 
-export function applyFilters(list, f, d, mi) {
+export function applyFilters(list, f, d, mi, traded) {
   if (!filtOn(f)) return list;
   const meta = f.meta || 'any', lead = f.lead && mi ? mi.byLead.get(f.lead) : null;
   const played = x => (mi ? mi.stats.get(U(x.num)) : null);
@@ -78,6 +78,7 @@ export function applyFilters(list, f, d, mi) {
     if (f.mine === 'own' && !d.ownCount(x.k)) return false;
     if (f.mine === 'not' && d.ownCount(x.k)) return false;
     if (watch && !watch.has(x.k)) return false;
+    if (f.mine === 'traded' && !(traded && (traded.keys.has(x.k) || traded.nums.has(U(x.num))))) return false;
     return true;
   });
   if (f.sort === 'high') out.sort((a, b) => (b.m ?? -1) - (a.m ?? -1));

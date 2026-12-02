@@ -17,6 +17,7 @@ import { haptic } from '../../src/haptic';
 import { usePref } from '../../src/prefs';
 import { useKeys } from '../../src/keys';
 import { banInfo, banText, deckStats, useGame } from '../../src/game';
+import { UpForTrade } from '../../src/upfortrade';
 import { on, emit } from '../../src/bus';
 import { BuyBox, ProNote } from '../../src/buy';
 import { openBuy, usePlan, FREE_ALERTS } from '../../src/earn';
@@ -135,6 +136,7 @@ export default function CardScreen() {
       </View>
       {!card.mine && !card.jp && d.cat ? <T mute size={12} style={{ marginTop: 8 }}>{`TCGplayer prices updated ${agoDay(d.cat.meta.updated)} (${d.cat.meta.updated}) · US$1 = A$${d.cat.meta.fx}`}</T> : null}
       <BuyBox card={card} search={search} />
+      <UpForTrade card={card} versions={versions} />
       <LastSold key={card.k} card={card} cp={cp} w={w} search={search}
         onTrack={() => run(() => d.setTrack(card.k, { q: (w?.q || q).trim(), lang: w ? w.lang || null : lang || null, graded: w ? w.graded ?? null : graded === 'any' ? null : graded === 'true' }))} />
       {!card.mine && !card.jp ? <>

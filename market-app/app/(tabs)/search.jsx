@@ -10,6 +10,7 @@ import { CardRow } from '../../src/rows';
 import { SetRow, useSetInfo } from '../../src/setlist';
 import { FilterButton, FilterPills, FilterSheet, NO_FILT, applyFilters, filtCount, metaInfo } from '../../src/searchfilters';
 import { useGame } from '../../src/game';
+import { useTraded } from '../../src/traders';
 import { Chip, Empty, SearchBar, SkelRows, T } from '../../src/ui';
 import { BAR_SPACE, ChipRow, IconBtn, Title, useTop } from '../../src/screen';
 import { router } from 'expo-router';
@@ -38,6 +39,7 @@ export default function Search() {
   const [filtOpen, setFiltOpen] = useState(false);
   const { meta } = useGame();
   const mi = useMemo(() => (meta ? metaInfo(meta) : null), [meta]);
+  const traded = useTraded(filt.mine === 'traded');
   const browsing = !typed && filtCount(filt) > 0;      // filters on, nothing typed: browse every card that fits
   const searching = typed || browsing;
   // Japanese cards and sets have a chip of their own
@@ -48,8 +50,8 @@ export default function Search() {
     if (!d.cat) return [];
     const raw = typed ? searchCards(d.index, s, 1000) : browsing ? [...d.custom, ...d.cat.list.filter(x => x.t === 'card'), ...d.cat.jpList] : [];
     // browsing has no "best match": priciest first unless another sort is picked
-    return applyFilters(raw, browsing && filt.sort === 'best' ? { ...filt, sort: 'high' } : filt, d, mi);
-  }, [s, typed, browsing, filt, d.cat, d.custom, d.owned, d.favs, mi]);
+    return applyFilters(raw, browsing && filt.sort === 'best' ? { ...filt, sort: 'high' } : filt, d, mi, traded);
+  }, [s, typed, browsing, filt, d.cat, d.custom, d.owned, d.favs, mi, traded]);
 
   const setInfo = useSetInfo();
   const allSets = useMemo(() => {

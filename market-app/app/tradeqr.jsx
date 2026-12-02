@@ -7,7 +7,8 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, Field, Note, Panel, T } from '../src/ui';
+import { Button, Chip, Field, Note, Panel, T } from '../src/ui';
+import { STATES } from '../src/traders';
 import { Screen, Title } from '../src/screen';
 import { useBinders, colorOf } from '../src/binders';
 import { newLinkId, onList, tradeUrl, useTradeList } from '../src/tradelist';
@@ -22,7 +23,7 @@ export default function TradeQR() {
   const d = useData(), c = useTheme(), { width } = useWindowDimensions();
   const tl = useTradeList(), bs = useBinders();
   const [poster] = usePref('posterName', '');
-  const [name, setName] = useState(null);
+  const [name, setName] = useState(null), [place, setPlace] = useState(null);
   const row = tl.row;
   const binders = (bs.list || []).filter(b => b.source?.kind === 'group' || b.source?.kind === 'pick');
   const live = d.owned.filter(o => o.status !== 'sold');
@@ -84,6 +85,30 @@ export default function TradeQR() {
         <T mute size={12}>Leave it empty to show “A OneMate collector”.</T>
       </Panel>
 
+      <Panel title="Show in search" style={{ marginTop: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+          <View style={{ flex: 1 }}>
+            <T w="semi" size={14.5}>Let people find my trade list</T>
+            <T mute size={12}>Your cards show up when someone looks up a card, and in Find traders. They can send you a trade request; nothing else about you is shown.</T>
+          </View>
+          <Switch value={!!row?.listed} disabled={tl.status !== 'ok' || !row} accessibilityLabel="Let people find my trade list"
+            onValueChange={v => { haptic(); run({ listed: v }, v ? (row?.live ? 'Your list now shows in search' : 'Saved: it shows once your trade list is on') : 'Hidden from search (the QR still works)'); }}
+            trackColor={{ true: c.accent, false: c.raise }} thumbColor={row?.listed ? c.onAccent : '#ccc'} />
+        </View>
+        {row?.listed ? <>
+          <Field label="Where you are (suburb or city)" value={place ?? row?.place ?? ''} onChangeText={setPlace} placeholder="e.g. Clayton" maxLength={40}
+            onBlur={() => { if (place != null && place !== (row?.place || '')) run({ place: place.trim() }, 'Saved'); }} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {STATES.map(st => <Chip key={st} on={row?.state === st} onPress={() => run({ state: row?.state === st ? '' : st })}>{st}</Chip>)}
+          </View>
+          <T mute size={12}>Shown next to your name so people nearby can trade in person. Leave it empty to show none.</T>
+        </> : null}
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+          <Button ghost icon="paper-plane-outline" onPress={() => router.push('/trades')} style={{ flexGrow: 1 }}>Trade requests</Button>
+          <Button ghost icon="people-outline" onPress={() => router.push('/traders')} style={{ flexGrow: 1 }}>Find traders</Button>
+        </View>
+      </Panel>
+
       <Panel title="What’s on it" style={{ marginTop: 14 }}>
         <T mute size={12.5}>Switch on the groups and binders you’re happy to trade from. Cards you add to them later show up by themselves.</T>
         <T w="semi" size={13} mute style={{ marginTop: 6 }}>COLLECTION GROUPS</T>
@@ -109,7 +134,7 @@ export default function TradeQR() {
       </Panel> : row?.live ? <T mute size={12.5} style={{ marginTop: 10 }}>To keep a card off the list, open “See it as they do” and tap the eye on it.</T> : null}
 
       <Panel title="What people can see" style={{ marginTop: 14 }}>
-        <T mute size={13}>Anyone with the QR code or link sees your display name and the cards on the list: picture, version, condition, language, quantity and today’s price. Never your email, what you paid, your notes, your photos or anything else in your collection. Switch it off and the QR shows nothing.</T>
+        <T mute size={13}>Anyone with the QR code or link sees your display name and the cards on the list: picture, version, condition, language, quantity and today’s price. With “Let people find my trade list” on, they can also find it by card and see the place you entered. Never your email, what you paid, your notes, your photos or anything else in your collection. Switch it off and the QR shows nothing.</T>
         {row?.id ? <Button ghost danger onPress={newLink}>Make a new link (old QR codes stop working)</Button> : null}
       </Panel>
     </Screen>

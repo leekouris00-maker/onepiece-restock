@@ -17,7 +17,9 @@ export function newLinkId() {
   return out.join('');
 }
 
-const fromRow = r => (r ? { id: r.id, name: r.name || '', live: !!r.live, groups: r.groups || [], binders: r.binders || [], hidden: r.hidden || [] } : null);
+// listed / place / state: from supabase/2026-12-02-traders.sql (has = those columns exist)
+const fromRow = r => (r ? { id: r.id, name: r.name || '', live: !!r.live, groups: r.groups || [], binders: r.binders || [], hidden: r.hidden || [],
+  listed: !!r.listed, place: r.place || '', state: r.state || '', has: 'listed' in r } : null);
 
 // shared between screens
 let cache = { uid: null, status: 'idle', row: null };
@@ -46,10 +48,11 @@ export function useTradeList() {
     publish({ row: next });
     const body = { name: next.name || null, live: next.live, groups: next.groups, binders: next.binders, hidden: next.hidden, updated_at: new Date().toISOString() };
     if (patch.id) body.id = patch.id;
+    if (next.has || 'listed' in patch) Object.assign(body, { listed: !!next.listed, place: (next.place || '').trim() || null, state: next.state || null });
     const r = before
       ? await supabase.from('trade_lists').update(body).eq('user_id', uid).select('*').single()
       : await supabase.from('trade_lists').insert(body).select('*').single();
-    if (r.error) { publish({ row: before }); throw new Error(missingTable(r.error) ? 'Needs one database step first: run supabase/2026-11-30-trade-list.sql' : r.error.message); }
+    if (r.error) { publish({ row: before }); throw new Error(missingTable(r.error) || /listed|place|state/.test(r.error.message || '') && /column/i.test(r.error.message || '') ? ('listed' in patch ? 'Needs one database step first: run supabase/2026-12-02-traders.sql' : 'Needs one database step first: run supabase/2026-11-30-trade-list.sql') : r.error.message); }
     publish({ row: fromRow(r.data) });
     return fromRow(r.data);
   }, [uid]);
