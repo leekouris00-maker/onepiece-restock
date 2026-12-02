@@ -8,7 +8,8 @@ import { useTheme } from '../../src/theme';
 import { KINDS, track, useData } from '../../src/data';
 import { CardRow } from '../../src/rows';
 import { SetRow, useSetInfo } from '../../src/setlist';
-import { FilterButton, FilterPills, FilterSheet, NO_FILT, applyFilters, filtCount } from '../../src/searchfilters';
+import { FilterButton, FilterPills, FilterSheet, NO_FILT, applyFilters, filtCount, metaInfo } from '../../src/searchfilters';
+import { useGame } from '../../src/game';
 import { Chip, Empty, SearchBar, SkelRows, T } from '../../src/ui';
 import { BAR_SPACE, ChipRow, IconBtn, Title, useTop } from '../../src/screen';
 import { router } from 'expo-router';
@@ -35,6 +36,8 @@ export default function Search() {
   const typed = s.length >= 2;
   const [filt, setFilt] = useState(NO_FILT);
   const [filtOpen, setFiltOpen] = useState(false);
+  const { meta } = useGame();
+  const mi = useMemo(() => (meta ? metaInfo(meta) : null), [meta]);
   const browsing = !typed && filtCount(filt) > 0;      // filters on, nothing typed: browse every card that fits
   const searching = typed || browsing;
   // Japanese cards and sets have a chip of their own
@@ -45,8 +48,8 @@ export default function Search() {
     if (!d.cat) return [];
     const raw = typed ? searchCards(d.index, s, 1000) : browsing ? [...d.custom, ...d.cat.list.filter(x => x.t === 'card'), ...d.cat.jpList] : [];
     // browsing has no "best match": priciest first unless another sort is picked
-    return applyFilters(raw, browsing && filt.sort === 'best' ? { ...filt, sort: 'high' } : filt, d);
-  }, [s, typed, browsing, filt, d.cat, d.custom, d.owned, d.favs]);
+    return applyFilters(raw, browsing && filt.sort === 'best' ? { ...filt, sort: 'high' } : filt, d, mi);
+  }, [s, typed, browsing, filt, d.cat, d.custom, d.owned, d.favs, mi]);
 
   const setInfo = useSetInfo();
   const allSets = useMemo(() => {
@@ -114,11 +117,11 @@ export default function Search() {
         </ChipRow> : null}
         <T mute size={13} style={{ paddingHorizontal: px }}>
           {searching
-            ? (!results.length ? 'No matches' : `${results.length >= 300 ? 'First 300' : results.length} ${browsing ? (results.length === 1 ? 'card' : 'cards') : results.length === 1 ? 'match' : 'matches'}${kind === 'all' ? '' : ' in ' + label}${results.length > 1 ? (filt.sort === 'low' ? ', cheapest first' : filt.sort === 'high' || browsing ? ', priciest first' : ', best match first') : ''}${wide ? ' · ↓ ↑ and Enter to open' : ''}`)
+            ? (!results.length ? 'No matches' : `${results.length >= 300 ? 'First 300' : results.length} ${browsing ? (results.length === 1 ? 'card' : 'cards') : results.length === 1 ? 'match' : 'matches'}${kind === 'all' ? '' : ' in ' + label}${results.length > 1 ? (filt.sort === 'low' ? ', cheapest first' : filt.sort === 'played' ? ', most played first' : filt.sort === 'high' || browsing ? ', priciest first' : ', best match first') : ''}${wide ? ' · ↓ ↑ and Enter to open' : ''}`)
             : d.cat ? `${sets.length} sets${(d.favs || []).length ? ' · ★ = cards on your watchlist' : ''}` : ''}
         </T>
         {filtCount(filt) || filt.sort !== 'best' ? <View style={{ paddingHorizontal: px }}><FilterPills f={filt} set={setFilt} /></View> : null}
-        <FilterSheet open={filtOpen} onClose={() => setFiltOpen(false)} f={filt} set={setFilt} count={searching ? results.length : null} />
+        <FilterSheet open={filtOpen} onClose={() => setFiltOpen(false)} f={filt} set={setFilt} count={searching ? results.length : null} mi={mi} />
       </View>}
       ListEmptyComponent={!d.cat ? (d.catError ? <Empty>{d.catError}</Empty> : <View style={{ paddingHorizontal: px }}><SkelRows n={8} /></View>)
         : browsing ? <Empty>No cards fit these filters. Take one off above.</Empty>
