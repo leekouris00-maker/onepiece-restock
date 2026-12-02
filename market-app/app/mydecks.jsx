@@ -1,0 +1,55 @@
+// Your decks (2 Dec 2026): Collection → Decks. Each deck shows its leader, what it's worth and how much of it you own.
+import React, { useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { Stack, router } from 'expo-router';
+import { useData, useTrack } from '../src/data';
+import { useTheme } from '../src/theme';
+import { Button, CardArt, Empty, Panel, T } from '../src/ui';
+import { Screen } from '../src/screen';
+import { Progress } from '../src/progress';
+import { deckRows } from '../src/game';
+import { useDecks } from '../src/decks';
+import { toast } from '../src/toast';
+
+export default function MyDecks() {
+  useTrack('decks');
+  const d = useData(), c = useTheme(), ds = useDecks();
+  const [busy, setBusy] = useState(false);
+  const priced = useMemo(() => new Map(ds.decks.map(x => [x.id, deckRows(d, x)])), [ds.decks, d.cat, d.owned]);
+  const make = async () => {
+    if (busy) return; setBusy(true);
+    try { const x = await ds.create(); router.push({ pathname: '/mydeck/[id]', params: { id: x.id, edit: '1' } }); }
+    catch (e) { toast(e.message || String(e)); } finally { setBusy(false); }
+  };
+  return (
+    <Screen max={900}>
+      <Stack.Screen options={{ title: 'Decks' }} />
+      <T mute size={14} style={{ marginBottom: 12 }}>The decks you play: every card, what the deck is worth, and what you still need.</T>
+      {ds.local && d.session ? <T mute size={12} style={{ marginBottom: 10 }}>Decks are on this device until the decks database update (supabase/2026-12-02-decks.sql) is run.</T> : null}
+      {!ds.ready ? <T mute>Loading…</T> : null}
+      {ds.ready && !ds.decks.length ? <Empty>No decks yet. Make one and paste its list, or save a winning deck from Market → Decks.</Empty> : null}
+      <View style={{ gap: 12 }}>
+        {ds.decks.map(x => {
+          const p = priced.get(x.id), lead = p?.leader?.card;
+          return (
+            <Pressable key={x.id} onPress={() => router.push({ pathname: '/mydeck/[id]', params: { id: x.id } })} accessibilityRole="button"
+              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+              <Panel style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <CardArt k={lead?.k} photo={lead ? d.photoOf(lead.k) : null} num={p?.leader?.num} width={62} />
+                <View style={{ flex: 1, gap: 4 }}>
+                  <T w="bold" size={17} numberOfLines={1}>{x.name}</T>
+                  <T mute size={13} numberOfLines={1}>{[lead ? lead.n.replace(/\s*\(.*$/, '') : null, `${p?.count || 0} cards`].filter(Boolean).join(' · ')}</T>
+                  {p && p.count ? <>
+                    <T size={13}>{`Worth ${d.money(p.total)}`}{d.session ? <T mute size={13}>{` · you have ${p.have}/${p.count}`}</T> : null}</T>
+                    {d.session ? <Progress v={p.have / p.count} h={5} /> : null}
+                  </> : <T mute size={13}>No cards yet</T>}
+                </View>
+              </Panel>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Button icon="add" disabled={busy} onPress={make} style={{ marginTop: 16 }}>New deck</Button>
+    </Screen>
+  );
+}

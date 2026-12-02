@@ -14,6 +14,7 @@ import { toast } from '../../src/toast';
 import { haptic } from '../../src/haptic';
 import { banInfo, deckDecks, deckRows, deckStats, deckText, placeText, useGame, watchedNum } from '../../src/game';
 import { eventName } from '../../src/decksview';
+import { useDecks } from '../../src/decks';
 
 const pct = v => `${Math.round((v || 0) * 100)}%`;
 
@@ -23,6 +24,7 @@ export default function TopDeck() {
   const d = useData(), c = useTheme();
   const { meta, game, ready } = useGame();
   const [busy, setBusy] = useState(false);
+  const ds = useDecks();
   const dk = deckDecks(meta).find(x => x.id === id);
   if (!ready || !d.cat) return <Screen><T mute>Loading…</T></Screen>;
   if (!dk) return <Screen><Empty>This decklist has rolled off the list (we keep the last two weeks).</Empty>
@@ -113,6 +115,7 @@ export default function TopDeck() {
       </Panel>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
+        <Button ghost icon="add-circle-outline" onPress={async () => { try { const x = await ds.create({ name: `${dk.leader} (${eventName(dk.event)})`.slice(0, 60), cards: dk.cards }); toast('Saved to your decks', { action: { label: 'Open', onPress: () => router.push({ pathname: '/mydeck/[id]', params: { id: x.id } }) } }); } catch (e) { toast(e.message || String(e)); } }} style={{ flexGrow: 1 }}>Save to my decks</Button>
         {Platform.OS === 'web' ? <Button ghost icon="copy-outline" onPress={copy} style={{ flexGrow: 1 }}>Copy decklist</Button> : null}
         <Button ghost icon="open-outline" onPress={() => Linking.openURL(dk.url)} style={{ flexGrow: 1 }}>Event on Limitless</Button>
       </View>

@@ -162,6 +162,7 @@ export default function Collection() {
       <Title right={<View style={{ flexDirection: 'row', gap: wide ? 8 : 6 }}>
         {wide ? <IconBtn icon="refresh" label="Reload" keys="r" onPress={() => { d.refresh(); d.loadCatalog(true); }} /> : null}
         {wide ? <IconBtn icon="book-outline" label="Binders" keys="b" onPress={() => router.push('/binders')} /> : null}
+        {wide ? <IconBtn icon="layers-outline" label="Decks" onPress={() => router.push('/mydecks')} /> : null}
         <IconBtn icon={grid ? 'list' : 'grid-outline'} label={grid ? 'List view' : 'Grid view'} keys="v" onPress={() => setGrid(!grid)} />
         {wide ? <IconBtn icon={sel ? 'close' : 'checkmark-circle-outline'} label={sel ? 'Stop selecting' : 'Select several'} keys="e" on={!!sel} onPress={() => (sel ? setSel(null) : startSel())} /> : null}
         {wide ? <IconBtn icon="scan" label="Scan a card" keys="s" onPress={() => router.push('/scan')} /> : null}
@@ -185,9 +186,10 @@ export default function Collection() {
       {!empty && !firstLoad ? <RoundRow style={wide ? { justifyContent: 'flex-start', gap: 14 } : null}>
         <RoundAction featured icon="scan" label="Scan" onPress={() => router.push('/scan')} />
         <RoundAction icon="book-outline" label="Binders" onPress={() => router.push('/binders')} />
+        <RoundAction icon="layers-outline" label="Decks" onPress={() => router.push('/mydecks')} />
         <RoundAction icon="swap-horizontal" label="Trade" onPress={() => router.push('/trade')} />
         <RoundAction icon={sel ? 'checkmark' : 'checkmark-done-outline'} label={sel ? 'Selecting' : 'Select'} on={!!sel} onPress={() => (sel ? setSel(null) : startSel())} />
-        <RoundAction icon="share-outline" label="Export" locked={locked} onPress={() => exportCollection(d)} />
+        {wide ? <RoundAction icon="share-outline" label="Export" locked={locked} onPress={() => exportCollection(d)} /> : null}
       </RoundRow> : null}
 
       {d.loadError ? <Note tone="warn" title="Couldn’t load your collection" style={{ marginTop: 14 }} action="Retry" onAction={() => d.refresh()}>{d.loadError}</Note> : null}
@@ -254,6 +256,7 @@ export default function Collection() {
         <MenuItem icon="download-outline" label="Export as CSV" sub={locked ? 'Pro · opens in Excel or Google Sheets' : 'Opens in Excel or Google Sheets'} onPress={() => { setMore(false); exportCollection(d); }} />
         <MenuItem icon="star-outline" label="Watchlist and price alerts" onPress={() => { setMore(false); router.push('/watchlist'); }} />
         <MenuItem icon="book-outline" label="Binders" sub="Your cards page by page, like a real binder" onPress={() => { setMore(false); router.push('/binders'); }} />
+        <MenuItem icon="layers-outline" label="Decks" sub="The decks you play: cards, worth, what you still need" onPress={() => { setMore(false); router.push('/mydecks'); }} />
         <MenuItem icon="grid-outline" label="Set progress" sub="What’s missing from each set" onPress={() => { setMore(false); router.push('/sets'); }} />
         <MenuItem icon="share-outline" label="Share a group" sub="A read-only link for a buyer or a friend" onPress={() => { setMore(false); setShare(true); }} />
         <MenuItem icon="swap-horizontal" label="Trade calculator" onPress={() => { setMore(false); router.push('/trade'); }} />
