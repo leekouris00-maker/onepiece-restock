@@ -60,7 +60,8 @@ export function OwnedRow({ o, rank, swipe, actions, selecting, selected, onSelec
     onPanResponderTerminationRequest: () => false,
   }), [swipe, selecting]);
   const act = f => () => { close(); f(o); };
-  const right = sold ? <T size={12} mute>Sold</T> : showPL ? (plOf(d, o) ? <PL v={plOf(d, o)} /> : <T size={12} mute>no price paid</T>) : <Change now={now} then={then} aud={d.aud} size={12} pctOnly />;
+  const rv = !sold ? d.ownVal(o) : null;
+  const right = sold ? <T size={12} mute>Sold</T> : rv && rv.rawFor && !showPL ? <T size={11.5} style={{ color: c.gold }}>{rv.pending ? `raw · ${rv.rawFor} price coming` : `raw · no ${rv.rawFor} sales yet`}</T> : showPL ? (plOf(d, o) ? <PL v={plOf(d, o)} /> : <T size={12} mute>no price paid</T>) : <Change now={now} then={then} aud={d.aud} size={12} pctOnly />;
   return (
     <View nativeID={'own-' + o.id} style={{ overflow: 'hidden', borderRadius: 8 }}>
       {swipe && !selecting && shown ? <View style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: W, flexDirection: 'row' }}>
@@ -116,7 +117,8 @@ export function OwnedTile({ o, width, selecting, selected, onSelect, onLong, act
       </View>
       <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 6 }}>{clean(o.name)}</T>
       <T w="bold" size={14}>{d.aud(now == null ? null : now * q)}</T>
-      <Change now={now} then={then} aud={d.aud} size={11.5} pctOnly />
+      {o.status !== 'sold' && d.ownVal(o).rawFor ? <T size={11.5} style={{ color: c.gold }} numberOfLines={1}>{d.ownVal(o).pending ? `raw · ${d.ownVal(o).rawFor} price coming` : `raw · no ${d.ownVal(o).rawFor} sales yet`}</T>
+        : <Change now={now} then={then} aud={d.aud} size={11.5} pctOnly />}
     </Pressable>
   );
 }

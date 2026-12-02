@@ -316,8 +316,12 @@ def main():
     # Pro members' tracked cards first (only while Pro is on), then other tracked cards, then owned cards
     # (most valuable first), stalest first within each
     # (sweep: every Japanese card, valuable ones before cheap ones)
+    # Graded copies with no graded price yet go first of all: until they're looked up the app can only show the raw
+    # price, which is badly off for a slab (owned cards already have a TCGplayer price to fall back on).
+    def no_slab_price(w):
+        return bool(w.get("grade")) and not (items.get(w["id"]) or {}).get("at")
     due = sorted((w for w in watch if w.get("id") and w.get("q") and age(w) >= w.get("refresh", REFRESH_DAYS)),
-                 key=lambda w: (not w.get("pro"), w.get("tier", 1 if w.get("auto") else 0), -min(age(w), 10 ** 5), -w.get("value", 0)))
+                 key=lambda w: (not no_slab_price(w), not w.get("pro"), w.get("tier", 1 if w.get("auto") else 0), -min(age(w), 10 ** 5), -w.get("value", 0)))
     n_sweep = sum(1 for w in watch if w.get("sweep"))
     n_auto = sum(1 for w in watch if w.get("auto")) - n_sweep
     print(f"{len(ids)} card(s): {len(ids) - n_auto - n_sweep} tracked + {n_auto} owned (automatic) + {n_sweep} other Japanese cards; "

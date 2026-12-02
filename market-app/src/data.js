@@ -545,7 +545,7 @@ export function DataProvider({ children }) {
     const gs = salesOf(o.card).filter(x => gradeKey(x.grade) === g).map(x => toUsd(x.price, x.cur));
     if (gs.length) return { a: median(gs) * fx, src: `your logged ${g} sales`, gs: gs.length };
     const r = rawVal(o);
-    return r.a == null ? r : { ...r, src: `raw price (${r.src}), no ${g} sales found yet` };
+    return r.a == null ? r : { ...r, src: `raw price (${r.src}), no ${g} sales found yet`, rawFor: g, pending: !cg };   // pending: not looked up on eBay yet
   };
   const rawVal = o => {
     const c = card(o.card); if (!c) return { a: null, src: 'no price yet' };

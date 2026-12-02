@@ -385,7 +385,7 @@ function TableRow({ o, sel, toggle, onMenu, active }) {
         <OwnedArt o={o} d={d} card={card} k={o.card} photo={d.ownPhoto(o)} num={card?.num || o.num} width={30} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <T w="semi" size={14} numberOfLines={1}>{clean(o.name)}</T>
-          <T mute size={12} numberOfLines={1}>{[card?.num || o.num, o.cond !== 'Raw' ? o.cond : null, o.lang !== 'EN' ? o.lang : null].filter(Boolean).join(' · ')}</T>
+          <T mute size={12} numberOfLines={1}>{[card?.num || o.num, o.cond !== 'Raw' ? o.cond : null, o.lang !== 'EN' ? o.lang : null].filter(Boolean).join(' · ')}{!soldIt && d.ownVal(o).rawFor ? <T size={12} style={{ color: c.gold }}>{d.ownVal(o).pending ? `  raw price, ${d.ownVal(o).rawFor} price coming` : `  raw price, no ${d.ownVal(o).rawFor} sales yet`}</T> : null}</T>
         </View>
       </Pressable>
       <Cell w={64} value={q} label="Quantity" onSave={v => { const n = parseInt(v, 10); if (n > 0) save({ qty: n }); else if (n === 0) act.remove(o); }} />
