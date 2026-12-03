@@ -1,46 +1,46 @@
 {
- "updated": "2026-12-02T03:01:47+00:00",
+ "updated": "2026-12-03T20:44:53+00:00",
  "source": "Limitless TCG",
  "source_url": "https://play.limitlesstcg.com/tournaments?game=OP",
  "window_days": 14,
  "top": 8,
  "min_players": 16,
  "format": "OP18",
- "events": 12,
+ "events": 13,
  "decks_now": 8,
  "decks_before": 0,
  "finishes_now": 48,
- "finishes_before": 32,
+ "finishes_before": 40,
  "leaders": [
   {
    "name": "Monkey.D.Luffy",
-   "share": 0.229,
-   "prev": 0.281,
-   "top8": 11,
+   "share": 0.208,
+   "prev": 0.275,
+   "top8": 10,
    "wins": 0,
    "lists": 1
   },
   {
-   "name": "Rocks.D.Xebec",
-   "share": 0.167,
-   "prev": 0.188,
-   "top8": 8,
-   "wins": 1,
-   "lists": 2
-  },
-  {
    "name": "Buggy",
-   "share": 0.146,
-   "prev": 0.094,
-   "top8": 7,
+   "share": 0.188,
+   "prev": 0.075,
+   "top8": 9,
    "wins": 2,
    "lists": 2
   },
   {
-   "name": "Saint Gunko",
+   "name": "Rocks.D.Xebec",
    "share": 0.125,
-   "prev": 0.188,
+   "prev": 0.225,
    "top8": 6,
+   "wins": 0,
+   "lists": 2
+  },
+  {
+   "name": "Saint Gunko",
+   "share": 0.104,
+   "prev": 0.175,
+   "top8": 5,
    "wins": 1,
    "lists": 1
   },
@@ -53,23 +53,39 @@
    "lists": 1
   },
   {
-   "name": "Enel",
-   "share": 0.083,
-   "prev": 0.094,
-   "top8": 4,
-   "wins": 1,
-   "lists": 1
-  },
-  {
    "name": "Nico Robin",
    "share": 0.083,
-   "prev": 0.031,
+   "prev": 0.05,
    "top8": 4,
    "wins": 0,
    "lists": 0
   },
   {
-   "name": "Edward.Newgate",
+   "name": "Enel",
+   "share": 0.062,
+   "prev": 0.1,
+   "top8": 3,
+   "wins": 1,
+   "lists": 1
+  },
+  {
+   "name": "Spandam",
+   "share": 0.042,
+   "prev": 0,
+   "top8": 2,
+   "wins": 0,
+   "lists": 0
+  },
+  {
+   "name": "Marshall.D.Teach",
+   "share": 0.021,
+   "prev": 0.025,
+   "top8": 1,
+   "wins": 1,
+   "lists": 0
+  },
+  {
+   "name": "Trafalgar Law",
    "share": 0.021,
    "prev": 0,
    "top8": 1,
@@ -77,7 +93,7 @@
    "lists": 0
   },
   {
-   "name": "Spandam",
+   "name": "Edward.Newgate",
    "share": 0.021,
    "prev": 0,
    "top8": 1,
@@ -109,73 +125,7 @@
    "delta": 0.375
   },
   {
-   "num": "OP17-046",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-054",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-052",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP09-057",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP09-048",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP16-056",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-040",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-049",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-056",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP09-051",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-042",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP09-042",
+   "num": "OP09-078",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
@@ -187,7 +137,73 @@
    "delta": 0.25
   },
   {
-   "num": "OP17-045",
+   "num": "OP17-118",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP08-051",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP09-057",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP16-056",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-039",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP09-042",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-054",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-055",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "ST25-002",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "EB05-021",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-052",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP12-049",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
