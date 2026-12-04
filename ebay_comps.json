@@ -2357,16 +2357,7 @@
   }
  },
  "usage": {
-  "plan": "free",
-  "monthly_used": 19,
-  "monthly_quota": 100,
-  "rpm_limit": 10,
-  "day_utc": "2026-12-03",
-  "used": 19,
-  "daily_cap": null,
-  "expires": null,
-  "trial_hours": null,
-  "trial_started": null
+  "error": "that API key is not active. If you regenerated it, use the current key from your dashboard"
  },
- "updated": "2026-12-03"
+ "updated": "2026-12-04"
 }
