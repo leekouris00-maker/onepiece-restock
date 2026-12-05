@@ -81,7 +81,7 @@ export function FeedbackButton() {
       <Animated.View pointerEvents={away ? 'none' : 'box-none'} style={{ position: 'absolute', ...(wide ? { right: 22 } : { left: 12 }), bottom: wide ? 22 : ins.bottom + (tabs ? 74 : 16), zIndex: 900, opacity: fade }}>
         <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Report a problem or idea"
           style={({ pressed, hovered }) => ({ width: 40, height: 40, borderRadius: 20,
-            alignItems: 'center', justifyContent: 'center', backgroundColor: pressed || hovered ? c.raise : 'rgba(35,42,37,0.92)', borderWidth: 1, borderColor: c.line })}>
+            alignItems: 'center', justifyContent: 'center', backgroundColor: pressed || hovered ? c.raise : 'rgba(42,31,21,0.94)', borderWidth: 1, borderColor: c.line })}>
           <Ionicons name="chatbubble-ellipses-outline" size={19} color={c.mute} />
         </Pressable>
       </Animated.View>
