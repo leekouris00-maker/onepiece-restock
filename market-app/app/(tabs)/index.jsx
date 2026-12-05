@@ -7,13 +7,12 @@ import { useTheme } from '../../src/theme';
 import { BigMoney, Button, Change, Empty, GlowChart, Note, Skel, SkelRows, T } from '../../src/ui';
 import { AlertList } from '../../src/alerts';
 import { SignalsPanel } from '../../src/history';
-import { DealsPanel } from '../../src/deals';
 import { Heading, IconBtn, Screen, TileRail } from '../../src/screen';
 import { useTiles } from '../../src/layout';
 import { CardTile, OwnedRow } from '../../src/tiles';
 import { CardRow } from '../../src/rows';
 import { emit } from '../../src/bus';
-import { HomeRewardsCard } from '../../src/bounty';
+import { TodayStrip } from '../../src/today';
 import { Shortcuts } from '../../src/shortcuts';
 import { StoreRail } from '../../src/buy';
 import { Logo } from '../../src/logo';
@@ -85,7 +84,6 @@ function Home() {
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <IconBtn icon="flash-outline" label="Find anything" onPress={() => emit('palette')} />
           <IconBtn icon="scan" label="Scan a card" onPress={() => router.push('/scan')} />
-          <IconBtn icon="person-outline" label="Profile" onPress={() => router.push('/account')} />
         </View>
       </View>}
 
@@ -107,9 +105,8 @@ function Home() {
       ) : (
         <>
           {d.loadError ? <Note tone="warn" title="Couldn’t load your collection" style={{ marginTop: 14 }} action="Retry" onAction={() => d.refresh()}>{d.loadError}</Note> : null}
-          <HomeRewardsCard />
-          {d.alerts.length ? <View style={{ marginTop: 14 }}><AlertList max={4} /></View> : null}
-          <DealsPanel />
+          {/* what's new today (rewards, price alerts, your biggest mover, restocks, eBay deals): src/today.jsx */}
+          <TodayStrip />
           <View style={wide ? { flexDirection: 'row', gap: 28, alignItems: 'flex-start', marginTop: 8 } : null}>
           <View style={wide ? { flex: 1.35, minWidth: 0 } : null}>
           <View style={{ marginTop: 22 }}>
@@ -122,7 +119,7 @@ function Home() {
           </View>
 
           <View onLayout={e => setChartW(e.nativeEvent.layout.width)} style={{ marginTop: 18 }}>
-            <GlowChart values={values} width={chartW} height={wide ? 240 : Math.min(180, width * 0.44)} fmt={d.aud} />
+            <GlowChart values={values} width={chartW} height={wide ? 240 : Math.min(120, width * 0.3)} fmt={d.aud} />
           </View>
           <Segments value={days} options={RANGES} onChange={setDays} />
 

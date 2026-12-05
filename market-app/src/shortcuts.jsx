@@ -19,7 +19,10 @@ const SHORT = {
   sets: 'Sets', deals: 'eBay deals', movers: 'Movers', promos: 'Promos', meta: 'Meta', sales: 'Sales', import: 'Import',
   pnl: 'Profit & loss', add: 'Add item', addcard: 'Own card', rewards: 'Rewards', open: 'Open or keep', share: 'Share', export: 'Export', poster: 'Poster', store: 'Store', selling: 'Selling',
 };
-const DEFAULTS = ['trade', 'scan', 'binders', 'restocks', 'deck', 'watchlist', 'sets', 'deals'];
+const DEFAULTS = ['restocks', 'deck', 'watchlist', 'sets', 'deals', 'movers', 'promos', 'meta'];
+// Left out of the automatic row (6 Dec 2026): they already have their own button one tap away (Scan in Home's top bar,
+// Trade and Binders in Collection's button row), so the row was repeating them. You can still add them yourself (Edit).
+const ELSEWHERE = new Set(['scan', 'trade', 'binders']);
 const SHOW = 8;
 // pages that count as using a tool when you open them (however you got there)
 const PATHS = { '/trade': 'trade', '/scan': 'scan', '/binders': 'binders', '/deck': 'deck', '/watchlist': 'watchlist', '/sets': 'sets',
@@ -59,7 +62,7 @@ export function Shortcuts({ style }) {
   const [editing, setEditing] = useState(false);
   const list = useMemo(() => {
     if (mine) return mine.filter(id => available(d, id));
-    const used = Object.keys(uses || {}).filter(id => available(d, id) && score(uses[id]) >= 0.5).sort((a, b) => score(uses[b]) - score(uses[a]));
+    const used = Object.keys(uses || {}).filter(id => available(d, id) && !ELSEWHERE.has(id) && score(uses[id]) >= 0.5).sort((a, b) => score(uses[b]) - score(uses[a]));
     return [...new Set([...used, ...DEFAULTS])].filter(id => available(d, id)).slice(0, SHOW);
   }, [mine, uses, d.session]);
   const go = id => { haptic(); noteUse(id); byId[id].run(d); };

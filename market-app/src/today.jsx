@@ -1,0 +1,164 @@
+// "Today" on Home (6 Dec 2026): what's new since you last looked, in one swipeable row of small tiles, above your
+// collection value. It replaces the stack that used to sit there (rewards card, price alerts panel, eBay deals panel),
+// so the top of Home changes every day without pushing your value down the screen.
+// A tile only shows when it has something to say. Tap a tile to open the full page.
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { clean, supabase, useData } from './data';
+import { useTheme } from './theme';
+import { CardArt, Change, T } from './ui';
+import { useWide } from './layout';
+import { usePref } from './prefs';
+import { usePoints, berries, rankOf, CHECKIN } from './points';
+import { Bar, nextReward } from './bounty';
+import { useDeals } from './deals';
+
+const W = 212;                                         // tile width on a phone: one and a bit show, so it reads as a row you swipe
+const since = t => {
+  const m = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000));
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 24 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+};
+
+function Tile({ icon, art, kicker, title, children, onPress, a11y, strong, wide }) {
+  const c = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y || `${kicker}: ${title}`}
+      style={({ pressed, hovered }) => ({ width: wide ? undefined : W, flexGrow: wide ? 1 : 0, flexBasis: wide ? 220 : undefined, maxWidth: wide ? 340 : undefined,
+        minHeight: 84, padding: 12, gap: 6, borderRadius: 12, borderWidth: 1, borderColor: strong ? c.accentDim : c.line,
+        backgroundColor: pressed || hovered ? c.raise : c.panel })}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Ionicons name={icon} size={13} color={c.mute} />
+        <T size={11.5} w="semi" mute style={{ flex: 1, letterSpacing: 0.3 }} numberOfLines={1}>{kicker.toUpperCase()}</T>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        {art}
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <T w="semi" size={14} numberOfLines={1}>{title}</T>
+          {children}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+// the item in your collection whose value moved the most (in dollars): today if prices moved today, else this week
+function useMover() {
+  const d = useData();
+  return useMemo(() => {
+    if (!d.cat) return null;
+    const live = d.owned.filter(o => o.status !== 'sold');
+    for (const [days, word] of [[1, 'today'], [7, 'this week']]) {
+      let best = null;
+      for (const o of live) {
+        const a = d.unitAt(o, 0), b = d.unitAt(o, days), q = Number(o.qty) || 1;
+        if (!a || !b || a === b || Math.abs(a - b) / b < 0.005) continue;
+        const diff = Math.abs(a - b) * q;
+        if (diff >= 0.5 && (!best || diff > best.diff)) best = { o, now: a * q, then: b * q, diff, word };
+      }
+      if (best) return best;
+    }
+    return null;
+  }, [d.owned, d.cat, d.comps, d.sales]);
+}
+
+// newest restock posts for your state (the same feed as Market › Restocks), checked when Home opens, at most once a minute
+function useLatestRestock() {
+  const [state] = usePref('restockState', 'ALL');
+  const [post, setPost] = useState(null);
+  const last = useRef(0);
+  useFocusEffect(useCallback(() => {
+    if (!supabase || Date.now() - last.current < 60000) return;
+    last.current = Date.now();
+    supabase.rpc('restock_feed', { st: state === 'ALL' ? null : state, lim: 5 }).then(r => {
+      const p = !r.error && (r.data || []).find(x => x && x.created_at && Date.now() - new Date(x.created_at).getTime() < 2 * 864e5);
+      setPost(p || null);
+    }, () => {});
+  }, [state]));
+  return post;
+}
+
+export function TodayStrip({ style }) {
+  const d = useData(), c = useTheme(), wide = useWide();
+  const pts = usePoints();
+  const mover = useMover();
+  const restock = useLatestRestock();
+  const { list: deals } = useDeals();
+  const newDeals = (deals || []).filter(x => Date.now() - new Date(x.found_at).getTime() < 3 * 864e5);
+
+  const tiles = [];
+  // rewards: first when there's something to do (Morning Log not read yet, a bounty to claim), otherwise last
+  let rewards = null, rewardsFirst = false;
+  if (pts.mode === 'server' || pts.mode === 'device') {
+    const nr = nextReward(pts.pts), r = pts.bounty != null ? rankOf(pts.bounty) : null;
+    const ready = (pts.quests || []).filter(q => q.done && !q.claimed).length;
+    const left = (pts.quests || []).filter(q => !q.claimed).length;
+    rewardsFirst = !pts.checkedIn || ready > 0;
+    const title = !pts.checkedIn ? 'Today’s Morning Log' : ready ? `${ready} ${ready === 1 ? 'bounty' : 'bounties'} to claim` : r ? `${r.label} · ${berries(pts.bounty, true)}` : 'Rewards';
+    const sub = !pts.checkedIn ? `${pts.streak ? `${pts.streak}-day streak · ` : ''}+${pts.e(CHECKIN)} points`
+      : left ? `${left} weekly ${left === 1 ? 'bounty' : 'bounties'} left` : nr.next ? `${nr.toGo.toLocaleString()} points to ${nr.next.label}` : 'All done this week';
+    rewards = (
+      <Tile key="rewards" icon={pts.checkedIn ? 'gift-outline' : 'newspaper-outline'} kicker={pts.checkedIn ? 'Rewards' : 'Daily check-in'} title={title}
+        strong={rewardsFirst} wide={wide} onPress={() => router.push('/rewards')}>
+        <T mute size={12.5} numberOfLines={1} style={ready && pts.checkedIn ? { color: c.accent } : null}>{sub}</T>
+        {nr.next ? <View style={{ marginTop: 3 }}><Bar frac={nr.frac} h={4} /></View> : null}
+      </Tile>
+    );
+  }
+  if (rewards && rewardsFirst) tiles.push(rewards);
+
+  if (d.alerts.length) {
+    const { f, c: card, a, dir } = d.alerts[0], more = d.alerts.length - 1;
+    tiles.push(
+      <Tile key="alert" icon="notifications-outline" kicker={more ? `Price alerts · ${d.alerts.length}` : 'Price alert'} title={clean(card.n)} strong wide={wide}
+        art={<CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={30} noZoom />}
+        onPress={() => (more ? router.push('/watchlist') : router.push({ pathname: '/card/[k]', params: { k: f.card } }))}>
+        <T size={12.5} numberOfLines={1} style={{ color: dir === 'below' ? c.down : c.up }}>{`${dir === 'below' ? 'Dropped to' : 'Rose to'} ${d.aud(a)}`}</T>
+      </Tile>
+    );
+  }
+
+  if (mover) {
+    const card = d.card(mover.o.card);
+    tiles.push(
+      <Tile key="mover" icon={mover.now > mover.then ? 'trending-up' : 'trending-down'} kicker={`Top mover ${mover.word}`} a11y={`Your top mover ${mover.word}: ${card ? clean(card.n) : mover.o.name || 'Item'}`} wide={wide}
+        title={card ? clean(card.n) : mover.o.name || 'Item'}
+        art={card ? <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={30} noZoom /> : null}
+        onPress={() => router.push({ pathname: '/item/[id]', params: { id: mover.o.id } })}>
+        <Change now={mover.now} then={mover.then} aud={d.aud} size={12.5} />
+      </Tile>
+    );
+  }
+
+  if (restock) {
+    tiles.push(
+      <Tile key="restock" icon="radio-outline" kicker={`Restock · ${since(restock.created_at)}`} title={restock.title || 'Restock'} wide={wide}
+        onPress={() => router.navigate({ pathname: '/market', params: { tab: 'restocks' } })}>
+        <T mute size={12.5} numberOfLines={1}>{[restock.store, restock.suburb, restock.state === 'ONLINE' ? 'Online' : restock.state].filter(Boolean).join(' · ') || 'See Restocks'}</T>
+      </Tile>
+    );
+  }
+
+  if (newDeals.length) {
+    const x = newDeals[0];
+    tiles.push(
+      <Tile key="deals" icon="pricetag-outline" kicker="eBay deals" title={`${newDeals.length} new ${newDeals.length === 1 ? 'deal' : 'deals'}`} wide={wide}
+        onPress={() => router.push('/deals')}>
+        <T mute size={12.5} numberOfLines={1}>{`${clean(x.title || '')} · A$${Number(x.price).toLocaleString('en-AU', { maximumFractionDigits: 0 })}`}</T>
+      </Tile>
+    );
+  }
+
+  if (rewards && !rewardsFirst) tiles.push(rewards);
+  if (!tiles.length) return null;
+
+  return (
+    <View style={[{ marginTop: 14, gap: 8 }, style]} accessibilityLabel="Today">
+      <T w="semi" size={14}>Today</T>
+      {wide
+        ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{tiles}</View>
+        : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }} style={{ marginHorizontal: -18 }}>{tiles}</ScrollView>}
+    </View>
+  );
+}
