@@ -4,6 +4,7 @@ import { useData, useTrack } from '../src/data';
 import { CardRow } from '../src/rows';
 import { OwnedRow } from '../src/tiles';
 import { Chip, Empty, T } from '../src/ui';
+import { TcgCredit } from '../src/credit';
 
 const TABS = [['mine', 'My cards'], ['up', 'Market risers'], ['down', 'Market fallers']];
 
@@ -25,6 +26,7 @@ export default function Movers() {
           {TABS.map(([v, l]) => <Chip key={v} on={tab === v} onPress={() => setTab(v)}>{l}</Chip>)}
         </ScrollView>
         <T mute size={13}>{tab === 'mine' ? 'Your items with a price change over the last 7 days, biggest first.' : 'Cards worth US$2 or more, biggest 7-day change first.'}</T>
+        <TcgCredit style={{ marginTop: 0 }} />
       </View>}
       ListEmptyComponent={<Empty>{tab === 'mine' ? 'None of your items changed price this week.' : 'No changes yet.'}</Empty>}
       renderItem={({ item }) => item.o ? <View style={{ paddingHorizontal: 18 }}><OwnedRow o={item.o} /></View> : <CardRow card={item.card} showSet />}

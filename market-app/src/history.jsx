@@ -11,6 +11,7 @@ import { CardRow } from './rows';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { usePlan } from './earn';
 import { goPro, lockedFor } from './buy';
+import { TcgCredit } from './credit';
 
 // day numbers are Python date.toordinal(): 1970-01-01 = 719163
 export const ordOf = t => Math.floor(t / 864e5) + 719163;
@@ -82,7 +83,7 @@ export function PriceHistory({ card, width }) {
         ? <Chip key={n} on={false} onPress={() => goPro('history')} style={{ minHeight: 32 }}>{l} <Ionicons name="lock-closed" size={11} color={c.accent} /></Chip>
         : <Chip key={n} on={days === n} onPress={() => setDays(n)} style={{ minHeight: 32 }}>{l}</Chip>))}</ChipRow>
       <Line pts={shown} from={from} to={today} width={width} fmt={v => sym + Math.round(toA(v)).toLocaleString()} />
-      <T mute size={12.5}>TCGplayer market price{long && long.length ? `, since ${short(first)}` : ', last 35 days (longer history loading…)'}</T>
+      <TcgCredit size={12.5} style={{ marginTop: 0 }} extra={`market price${long && long.length ? `, since ${short(first)}` : ', last 35 days (longer history loading…)'}`} />
     </View>
   );
 }

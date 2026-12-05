@@ -281,7 +281,7 @@ function PickSheet({ open, onClose, lines, toggle }) {
   const all = useMemo(() => {
     if (!src) return [];
     let list;
-    if (binder) list = binderPockets(d, binder).filter(p => p && p.have && p.own).map(p => p.own);
+    if (binder) list = binderPockets(d, binder, { raw: true }).filter(p => p && p.have && p.own).map(p => p.own);
     else if (src.kind === 'group') list = live.filter(o => (o.group || 'Other') === src.name).sort((a, b) => (d.unitAt(b, 0) || 0) - (d.unitAt(a, 0) || 0));
     else list = [...live].sort((a, b) => (d.unitAt(b, 0) || 0) - (d.unitAt(a, 0) || 0));
     return list;
@@ -335,7 +335,7 @@ function PickSheet({ open, onClose, lines, toggle }) {
         <View style={{ gap: 8 }}>
           {binders.length ? <T mute size={12.5} w="semi">YOUR BINDERS</T> : null}
           {binders.map(b => {
-            const own = binderPockets(d, b).filter(p => p && p.have && p.own);
+            const own = binderPockets(d, b, { raw: true }).filter(p => p && p.have && p.own);
             const v = own.reduce((n, p) => n + (p.price || 0) * (Number(p.own.qty) || 1), 0);
             return <Row key={b.id} color={colorOf(b.color)} name={b.name} sub={`${own.length} card${own.length === 1 ? '' : 's'} · ${d.aud(v)}`}
               peek={own.slice(0, 3).map(p => p.own)} onPress={() => setSrc({ kind: 'binder', id: b.id })} />;

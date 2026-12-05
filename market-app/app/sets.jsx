@@ -9,6 +9,7 @@ import { Screen } from '../src/screen';
 import { setProgress, startedSets } from '../src/sets';
 import { usePref } from '../src/prefs';
 import { Progress } from '../src/progress';
+import { TcgCredit } from '../src/credit';
 
 export default function Sets() {
   useTrack('sets');
@@ -39,6 +40,7 @@ export default function Sets() {
           </Pressable>
         ))}
       </Panel>}
+      <TcgCredit />
     </Screen>
   );
 }

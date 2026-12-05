@@ -34,7 +34,7 @@ export default function BinderScreen() {
   const scroller = useRef(null);
   const [availW, setAvailW] = useState(0);
 
-  const pockets = useMemo(() => (b ? binderPockets(d, b, { stack: true }) : []), [b, d.owned, d.cat]);
+  const pockets = useMemo(() => (b ? binderPockets(d, b, { stack: b.stack === true }) : []), [b, d.owned, d.cat]);
   const st = binderStats(pockets);
   const [cols, rows] = GRIDS[b?.grid] || GRIDS['3x3'];
   const per = cols * rows;
@@ -74,7 +74,10 @@ export default function BinderScreen() {
   const update = async patch => { try { await bs.update(b.id, patch); } catch (e) { toast(e.message || String(e)); } };
   // the pockets' keys in order; extra rows stacked into a pocket go after, so they stay in the binder (and stack again)
   const stacked = () => pockets.flatMap(p => (p && p.keys ? p.keys.slice(1) : []));
-  const keysNow = () => [...pockets.map(p => (p ? p.key : null)), ...stacked()];
+  // the pockets as saved slots: a spread copy (one pocket each) stands for its card, and only its first pocket is kept,
+  // since the copies are laid out again right after it
+  const toSlots = arr => { const seen = new Set(); return arr.flatMap(k => { if (k == null) return [null]; const r = k.replace(/#\d+$/, ''); if (seen.has(r)) return []; seen.add(r); return [r]; }); };
+  const keysNow = () => toSlots([...pockets.map(p => (p ? p.key : null)), ...stacked()]);
   // drag and drop: onto an empty pocket it just moves there; onto a card it goes in that spot and the rest shift along
   function moveCard(a, z) {
     const arr = pockets.map(p => (p ? p.key : null)), extra = stacked();
@@ -83,7 +86,7 @@ export default function BinderScreen() {
     if (arr[z] == null) { arr[z] = k; arr[a] = null; } else { arr.splice(a, 1); arr.splice(z, 0, k); }
     setSel(null); haptic();
     const was = { slots: b.slots || [], sort: b.sort };
-    update(cur => ({ slots: [...arr, ...extra, ...hiddenOf(cur)], sort: kind === 'pick' ? cur.sort : 'custom' }));
+    update(cur => ({ slots: [...toSlots(arr), ...extra, ...hiddenOf(cur)], sort: kind === 'pick' ? cur.sort : 'custom' }));
     toast('Moved', { action: { label: 'Undo', onPress: () => update(was) } });
   }
   const tapPocket = i => {
@@ -100,7 +103,7 @@ export default function BinderScreen() {
     [arr[i], arr[sel]] = [arr[sel], arr[i]];
     setSel(null);
     const was = { slots: b.slots || [], sort: b.sort };
-    update(cur => ({ slots: [...arr, ...extra, ...hiddenOf(cur)], sort: kind === 'pick' ? cur.sort : 'custom' }));
+    update(cur => ({ slots: [...toSlots(arr), ...extra, ...hiddenOf(cur)], sort: kind === 'pick' ? cur.sort : 'custom' }));
     toast(p ? 'Swapped' : 'Moved', { action: { label: 'Undo', onPress: () => update(was) } });
   };
   // Take one card out of the binder (never out of the collection), with Undo
@@ -108,8 +111,8 @@ export default function BinderScreen() {
     const p = pockets[i]; if (!p) return;
     const before = b.slots || [];
     setSel(null); haptic('warn');
-    update(cur => (p.keys || [p.key]).reduce((x, k) => ({ ...x, slots: slotsWithout(x, k) }), cur));
-    toast(`Took out ${p.own ? clean(p.own.name) : p.num}. Still in your collection.`, { action: { label: 'Undo', onPress: () => update({ slots: before }) } });
+    update(cur => (p.keys || [p.copyOf || p.key]).reduce((x, k) => ({ ...x, slots: slotsWithout(x, k) }), cur));
+    toast(`Took out ${p.copies > 1 ? `all ${p.copies} of ` : ''}${p.own ? clean(p.own.name) : p.num}. Still in your collection.`, { action: { label: 'Undo', onPress: () => update({ slots: before }) } });
   }
   const openPocket = p => {
     if (p.own && p.rows && p.rows.length > 1 && p.card) router.push({ pathname: '/card/[k]', params: { k: p.card.k } });   // a stack: the card page shows every copy
@@ -273,6 +276,9 @@ function CustomiseSheet({ open, onClose, b, update }) {
         </View> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           <Choice label="Prices under cards" value={b.showPrices !== false} onChange={v => set({ showPrices: v })} options={[[true, 'Show'], [false, 'Hide']]} />
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          <Choice label="Copies of a card" value={b.stack === true} onChange={v => set({ stack: v })} options={[[false, 'One pocket each'], [true, 'Stack in one pocket']]} />
         </View>
         {hiddenOf(b).length ? <Button ghost icon="refresh" onPress={() => { const was = b.slots || [], n = hiddenOf(b).length; set(cur => ({ slots: (cur.slots || []).filter(k => !(typeof k === 'string' && k.startsWith('x:'))) })); toast(`Brought back ${n} ${n === 1 ? 'card' : 'cards'}`, { action: { label: 'Undo', onPress: () => set({ slots: was }) } }); }}>
           {`Bring back ${hiddenOf(b).length} removed ${hiddenOf(b).length === 1 ? 'card' : 'cards'}`}</Button> : null}

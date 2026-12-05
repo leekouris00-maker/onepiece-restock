@@ -10,8 +10,9 @@ export const COLORS = [['lime', '#7f9a2a'], ['red', '#a8403a'], ['blue', '#2f568
 export const colorOf = name => (COLORS.find(([n]) => n === name) || COLORS[0])[1];
 export const GRIDS = { '2x2': [2, 2], '3x3': [3, 3], '4x3': [4, 3] };   // [columns, rows]
 
-const fromRow = r => ({ id: r.id, name: r.name, color: r.color, grid: r.grid, source: r.source || { kind: 'pick' }, sort: r.sort, slots: r.slots || [], showPrices: r.show_prices !== false, position: r.position || 0 });
-const toRow = b => ({ id: b.id, name: b.name, color: b.color, grid: b.grid, source: b.source, sort: b.sort, slots: b.slots, show_prices: b.showPrices, position: b.position || 0, updated_at: new Date().toISOString() });
+// "Copies" (stack in one pocket / one pocket each) is kept inside source, so it needs no new column
+const fromRow = r => ({ id: r.id, name: r.name, color: r.color, grid: r.grid, source: r.source || { kind: 'pick' }, sort: r.sort, slots: r.slots || [], showPrices: r.show_prices !== false, stack: !!(r.source && r.source.stack), position: r.position || 0 });
+const toRow = b => ({ id: b.id, name: b.name, color: b.color, grid: b.grid, source: { ...(b.source || { kind: 'pick' }), stack: b.stack === true }, sort: b.sort, slots: b.slots, show_prices: b.showPrices, position: b.position || 0, updated_at: new Date().toISOString() });
 const missingTable = e => e && (e.code === '42P01' || e.code === 'PGRST205' || /could not find the table|does not exist/i.test(e.message || ''));
 
 // shared between screens
@@ -82,7 +83,7 @@ export function useBinders() {
     await persist(list);
     if (!cache.local) { const r = await supabase.from('binders').upsert(list.map(toRow)); if (r.error) throw new Error(r.error.message); }
   }, []);
-  const create = useCallback(async (init = {}) => save({ id: newId(), name: 'My binder', color: 'lime', grid: '3x3', source: { kind: 'pick' }, sort: 'number', slots: [], showPrices: true, position: cache.list.length, ...init }), [save]);
+  const create = useCallback(async (init = {}) => save({ id: newId(), name: 'My binder', color: 'lime', grid: '3x3', source: { kind: 'pick' }, sort: 'number', slots: [], showPrices: true, stack: false, position: cache.list.length, ...init }), [save]);
   return { binders: c.list, ready: c.ready, local: c.local, error: c.error, save, update, remove, create, moveTop, reload: () => load(uid) };
 }
 
@@ -101,7 +102,21 @@ export function slotsWithout(b, key) {
 
 export function binderPockets(d, b, opts) {
   const out = pocketsInOrder(d, b);
-  return opts && opts.stack ? stackCopies(out) : out;
+  // raw: one entry per collection row (qty as it is), for lists like Trade
+  return opts && opts.raw ? out : opts && opts.stack ? stackCopies(out) : spreadCopies(out);
+}
+// One pocket per copy: a row with qty 3 fills three pockets in a row. The extra pockets are copies
+// (copyOf = the real key) and each pocket counts qty 1, so the binder's value isn't counted twice.
+export function spreadCopies(list) {
+  const out = [];
+  for (const e of list) {
+    const n = e && e.own ? Math.max(1, Math.floor(Number(e.own.qty) || 1)) : 1;
+    if (n < 2) { out.push(e); continue; }
+    const one = { ...e.own, qty: 1 };
+    out.push({ ...e, own: one, copies: n });
+    for (let i = 1; i < n; i++) out.push({ ...e, own: one, key: e.key + '#' + i, copyOf: e.key, copies: n });
+  }
+  return out;
 }
 
 // Copies of the same card (same condition and language) kept as separate collection rows share one pocket,

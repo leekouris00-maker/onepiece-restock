@@ -15,6 +15,7 @@ import { DecksView } from '../../src/decksview';
 import { RestocksView } from '../../src/restocks';
 import { ValueView } from '../../src/value';
 import { usePref } from '../../src/prefs';
+import { TcgCredit } from '../../src/credit';
 
 const TABS = [['prices', 'Prices'], ['restocks', 'Restocks'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
 
@@ -123,6 +124,7 @@ export default function Market() {
       <Rail title="Rising this week" cards={r.up} onMore={() => router.push('/movers')} />
       <Rail title="Falling this week" cards={r.down} onMore={() => router.push('/movers')} />
       {r.newest ? <Rail title={`Newest: ${r.newest.code || r.newest.name}`} cards={r.newestTop} onMore={() => router.push({ pathname: '/set/[id]', params: { id: r.newest.id } })} /> : null}
+      <TcgCredit style={{ marginTop: 18 }} extra={`updated ${d.cat.meta.updated} · US$1 = A$${d.cat.meta.fx}`} />
 
       <Heading style={{ marginTop: 28 }} right={d.cat.jpSets.length ? <LangSwitch value={jpOn ? 'jp' : 'en'} onChange={v => { setLang(v); if (kind !== 'mine' && !(v === 'jp' ? d.cat.jpSets : d.cat.sets).some(st => st.kind === kind)) setKind('booster'); }} /> : null}>Sets</Heading>
       <ChipRow pad={wide ? 0 : 18} style={wide ? { marginVertical: 12 } : { marginHorizontal: -18, paddingVertical: 12 }}>

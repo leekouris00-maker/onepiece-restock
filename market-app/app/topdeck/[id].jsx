@@ -15,6 +15,7 @@ import { haptic } from '../../src/haptic';
 import { banInfo, deckDecks, deckRows, deckStats, deckText, placeText, useGame, watchedNum } from '../../src/game';
 import { eventName } from '../../src/decksview';
 import { useDecks } from '../../src/decks';
+import { TcgCredit } from '../../src/credit';
 
 const pct = v => `${Math.round((v || 0) * 100)}%`;
 
@@ -120,6 +121,7 @@ export default function TopDeck() {
         <Button ghost icon="open-outline" onPress={() => Linking.openURL(dk.url)} style={{ flexGrow: 1 }}>Event on Limitless</Button>
       </View>
       <T mute size={11.5} style={{ marginTop: 12 }}>Priced at the cheapest English print of each card (TCGplayer market), times the copies played. Stars add that print to your watchlist; any version of the number counts as watched.</T>
+      <TcgCredit />
     </Screen>
   );
 }

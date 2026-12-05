@@ -11,6 +11,7 @@ import { listingPrice } from '../../src/buy';
 import { usePlan } from '../../src/earn';
 import { toast } from '../../src/toast';
 import { haptic } from '../../src/haptic';
+import { TcgCredit } from '../../src/credit';
 
 const STATUS = { new: 'Sent, waiting for a reply', replied: 'Replied: check your email', done: 'Done', declined: 'Not this time' };
 
@@ -67,6 +68,7 @@ export default function Listing() {
         <Stat label="Ours" value={market > x.price ? `${Math.round((1 - x.price / market) * 100)}% under` : market < x.price * 0.97 ? `${Math.round((x.price / market - 1) * 100)}% over` : 'At market'}
           tone={market > x.price ? c.up : null} />
       </View> : null}
+      {market ? <TcgCredit style={{ marginTop: 0 }} /> : null}
       {x.note ? <Panel><T size={14.5} style={{ lineHeight: 21 }}>{x.note}</T></Panel> : null}
       {card ? <Chip onPress={() => router.push({ pathname: '/card/[k]', params: { k: card.k } })} style={{ alignSelf: 'flex-start' }}>Price history and eBay sales</Chip> : null}
 

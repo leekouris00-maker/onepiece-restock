@@ -11,6 +11,7 @@ import { BoxEV } from '../../src/ev';
 import { Progress } from '../../src/progress';
 import { ChipRow } from '../../src/screen';
 import { useWide } from '../../src/layout';
+import { TcgCredit } from '../../src/credit';
 
 const SORTS = [['price', 'Highest price'], ['num', 'Card number'], ['move', 'Biggest move']];
 
@@ -53,6 +54,7 @@ export default function SetScreen() {
             </View>
             <Progress v={prog.have / prog.total} />
             <T mute size={12.5}>{prog.missing.length ? `${prog.missing.length} to go · about ${d.money(prog.cost)} to finish at ${jp ? 'today’s prices' : 'TCGplayer prices'}${master ? '' : ', cheapest version of each'}${prog.unpriced ? ` (${prog.unpriced} without a price)` : ''}` : 'Complete!'}</T>
+            {!jp ? <TcgCredit style={{ marginTop: 0 }} /> : null}
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               <Chip on={missingOnly} onPress={() => { setMissingOnly(!missingOnly); setEbay(false); setType('card'); }}>{`Missing ${prog.missing.length}`}</Chip>
               <Chip on={!!master} onPress={() => setMaster(!master)}>Count every version</Chip>

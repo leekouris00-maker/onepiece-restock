@@ -9,6 +9,7 @@ import { clean, useData } from './data';
 import { useTheme } from './theme';
 import { Field, Panel, T } from './ui';
 import { usePref } from './prefs';
+import { TcgCredit } from './credit';
 
 export const CLASSES = [
   ['sr', 'Super rare (SR)', 4], ['sec', 'Secret rare (SEC)', 0.7], ['alt', 'Alt art / parallel', 1.5], ['sp', 'SP', 0.17],
@@ -91,7 +92,8 @@ export function BoxEV({ setId, compact }) {
             </View>
           ))}
         </View>
-        <T mute size={11.5}>Hits per box are community estimates for a 24-pack English box (Bandai doesn’t publish odds); tap a number to change it. Extra and premium boosters pack differently. Commons and uncommons aren’t counted. Prices: TCGplayer market.</T>
+        <T mute size={11.5}>Hits per box are community estimates for a 24-pack English box (Bandai doesn’t publish odds); tap a number to change it. Extra and premium boosters pack differently. Commons and uncommons aren’t counted.</T>
+        <TcgCredit style={{ marginTop: 0 }} extra="market price" />
         {compact ? <T size={13} w="semi" style={{ color: c.link }} onPress={() => router.push({ pathname: '/card/[k]', params: { k: box.k } })}>Open the box’s price page</T> : null}
       </> : null}
     </Panel>

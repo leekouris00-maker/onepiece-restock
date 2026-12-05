@@ -22,6 +22,7 @@ import { UpForTrade } from '../../src/upfortrade';
 import { on, emit } from '../../src/bus';
 import { BuyBox, ProNote } from '../../src/buy';
 import { openBuy, usePlan, FREE_ALERTS } from '../../src/earn';
+import { TcgCredit } from '../../src/credit';
 
 // Let long names wrap after the dots in "Monkey.D.Luffy" (an invisible break point) instead of mid-word
 const breakable = s => s.replace(/\.(?=\S)/g, '.​');
@@ -144,7 +145,7 @@ export default function CardScreen() {
         {card.x ? <Stat label="Sales (90 days)" value={card.n90 != null ? String(card.n90) : '–'} /> : null}
         {raw.length || card.mine ? <Stat label="Your logged sales, raw median" value={raw.length ? d.money(median(raw)) : '–'} /> : null}
       </View>
-      {!card.mine && !card.jp && !card.x && d.cat ? <T mute size={12} style={{ marginTop: 8 }}>{`TCGplayer prices updated ${agoDay(d.cat.meta.updated)} (${d.cat.meta.updated}) · US$1 = A$${d.cat.meta.fx}`}</T> : null}
+      {!card.mine && !card.jp && !card.x && d.cat ? <TcgCredit k={card.k} style={{ marginTop: 8 }} extra={`updated ${agoDay(d.cat.meta.updated)} (${d.cat.meta.updated}) · US$1 = A$${d.cat.meta.fx}`} /> : null}
       <BuyBox card={card} search={search} />
       <UpForTrade card={card} versions={versions} />
       <LastSold key={card.k} card={card} cp={cp} w={w} search={search}

@@ -17,6 +17,7 @@ import { HomeRewardsCard } from '../../src/bounty';
 import { Shortcuts } from '../../src/shortcuts';
 import { StoreRail } from '../../src/buy';
 import { Logo } from '../../src/logo';
+import { TcgCredit } from '../../src/credit';
 
 const CardRowLite = ({ card }) => <View style={{ marginHorizontal: -16 }}><CardRow card={card} /></View>;
 
@@ -170,6 +171,7 @@ export default function Home() {
           {(wide ? hot.slice(0, tiles.cols * Math.max(1, Math.floor(hot.length / tiles.cols))) : hot).map(x => <CardTile key={x.k} card={x} width={tiles.width} />)}
         </TileRail>
       </> : null}
+      <TcgCredit style={{ marginTop: 22 }} />
     </Screen>
   );
 }

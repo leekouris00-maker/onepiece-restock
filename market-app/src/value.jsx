@@ -13,6 +13,7 @@ import { Chip, Empty, Panel, SkelRows, T, ago } from './ui';
 import { ChipRow } from './screen';
 import { usePref } from './prefs';
 import { openBuy } from './earn';
+import { TcgCredit } from './credit';
 
 const aud = n => 'A$' + Number(n).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const since = t => { const m = Math.max(1, Math.round((Date.now() / 1000 - t) / 60)); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : ago(new Date(t * 1000).toISOString().slice(0, 10)); };
@@ -87,6 +88,7 @@ export function ValueView() {
         : 'English cards are compared with TCGplayer’s market price for the same version. '}
         Prices include postage (and GST from overseas). Buy It Now listings that post to Australia, sellers with 97%+ feedback. Always check the photos.
         {data && data.updated ? ` Checked ${since(data.updated)}.` : ''}</T>
+      {lang !== 'ja' ? <TcgCredit style={{ marginTop: 0 }} size={11.5} /> : null}
     </View>
   );
 }

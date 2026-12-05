@@ -11,6 +11,7 @@ import { versionTag } from '../src/find';
 import { toast } from '../src/toast';
 import { AlertList } from '../src/alerts';
 import { deckStats, useGame } from '../src/game';
+import { TcgCredit } from '../src/credit';
 
 export default function Watchlist() {
   useTrack('watchlist');
@@ -57,6 +58,7 @@ export default function Watchlist() {
             );
           })}
         </Panel>}
+        <TcgCredit style={{ marginTop: 0 }} />
         <T mute size={12}>Alerts are checked each time you open the app (prices update once a day). Phone notifications aren’t set up yet.</T>
       </View>
     </Screen>

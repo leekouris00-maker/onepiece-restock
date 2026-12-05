@@ -18,6 +18,7 @@ import { useKeys, web } from '../../src/keys';
 import { on } from '../../src/bus';
 import { usePlan } from '../../src/earn';
 import { goPro, lockedFor } from '../../src/buy';
+import { TcgCredit } from '../../src/credit';
 
 const SORTS = [['value', 'Highest value'], ['profit', 'Profit / loss'], ['move', 'Biggest change'], ['name', 'Name'], ['new', 'Newest']];
 const SHOW = [['owned', 'Owned'], ['sold', 'Sold']];
@@ -248,6 +249,7 @@ export default function Collection() {
         );
       })}
       {!empty ? <T mute size={12} style={{ marginTop: 22 }}>Values use your own estimate first, then the eBay median for cards you track, then your logged sales, then TCGplayer.</T> : null}
+      {!empty ? <TcgCredit style={{ marginTop: 4 }} /> : null}
 
       {menu ? <ItemMenu o={menu} onClose={() => setMenu(null)} onSelect={o => startSel(o)} /> : null}
       <Sheet open={more} onClose={() => setMore(false)} title="Collection">
