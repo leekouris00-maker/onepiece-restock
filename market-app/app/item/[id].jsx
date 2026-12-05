@@ -17,6 +17,7 @@ import { usePlan } from '../../src/earn';
 import { useListings } from '../../src/store';
 import { listingPrice } from '../../src/buy';
 import { GRADERS, OwnedArt, gradeText, gradesFor, parseGrade } from '../../src/slab';
+import { EbaySoldBox } from '../../src/soldbox';
 
 const num = v => (v === '' || v == null ? null : Number(String(v).replace(',', '.')));
 
@@ -108,9 +109,9 @@ export default function ItemScreen() {
           <T size={13.5} mute>Worth <T w="semi" size={13.5}>{d.aud(v.a)}</T> each · {v.src}</T>
           {existing ? <Confidence n={d.valCount(draft)} /> : null}
           {existing && plOf(d, existing) ? <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><T size={13} mute>Since you bought it</T><PL v={plOf(d, existing)} size={13} /></View> : null}
-          {card ? <Chip onPress={() => router.push({ pathname: '/card/[k]', params: { k: card.k } })} style={{ alignSelf: 'flex-start' }}>Card prices</Chip> : null}
         </View>
       </View>
+      {card ? <EbaySoldBox card={card} cond={f.cond} lang={f.lang} /> : null}
       <Sheet open={zoom} onClose={() => setZoom(false)} title={f.cond && parseGrade(f.cond) ? f.cond : f.name} maxWidth={460}>
         <Pressable onPress={() => setZoom(false)} style={{ alignItems: 'center', paddingVertical: 8 }}>
           <OwnedArt o={{ ...(existing || {}), name: f.name, kind: f.kind, lang: existing ? existing.lang : card?.lang || 'EN' }} cond={f.cond} d={d} card={card} k={card?.k} photo={photo}
