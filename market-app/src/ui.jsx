@@ -33,7 +33,7 @@ export function Chip({ on, onPress, children, style }) {
 }
 
 // Buttons share the round action buttons' feel (5 Dec 2026): a dark pill with a soft top highlight and a thin edge.
-// The main action gets the lime-to-teal ring (like Scan) with a lime icon; ghost = plain edge; danger = red ring.
+// The main action gets the brand ring (c.ring, like Scan) with a brand-coloured icon; ghost = plain edge; danger = red ring.
 // disabled: plain grey with grey text, so it reads as "not yet" rather than a faded version of the real button
 let btnN = 0;
 export function Button({ onPress, children, ghost, danger, style, disabled, icon }) {
@@ -56,9 +56,9 @@ export function Button({ onPress, children, ghost, danger, style, disabled, icon
               <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
             </RadialGradient>
             <LinearGradient id={`${id}r`} x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor="#c6f432" />
-              <Stop offset="0.55" stopColor="#4fd18b" />
-              <Stop offset="1" stopColor="#2dd4bf" />
+              <Stop offset="0" stopColor={c.ring[0]} />
+              <Stop offset="0.55" stopColor={c.ring[1]} />
+              <Stop offset="1" stopColor={c.ring[2]} />
             </LinearGradient>
           </Defs>
           <Rect x={1} y={1} width={box.w - 2} height={box.h - 2} rx={(box.h - 2) / 2} fill={disabled ? c.soft : pressed ? c.raise : c.panel} />
@@ -209,7 +209,7 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom }) {
             <T head size={big ? Math.min(20, width / 7) : Math.min(15, width / 7)} style={{ textAlign: 'center', color: c.mute }} numberOfLines={2}>{num || '★'}</T>
             {label ? <T size={11} mute style={{ textAlign: 'center', marginTop: 4 }}>{label}</T> : null}
           </> : <Ionicons name="image-outline" size={16} color={c.mute} />}
-      {qty > 1 ? <View style={{ position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(11,12,12,0.85)', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 }}>
+      {qty > 1 ? <View style={{ position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(10,16,32,0.85)', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 }}>
         <Text style={{ color: c.ink, fontFamily: F.mono, fontSize: 11 }}>×{qty}</Text></View> : null}
     </View>
   );
@@ -223,7 +223,7 @@ export function BigMoney({ text, size = 42 }) {
     <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
       <T w="medium" size={Math.round(size * 0.48)} mute style={{ marginTop: Math.round(size * 0.14), marginRight: 3 }}>{m[1]}</T>
       <T w="medium" size={size} style={{ letterSpacing: -size / 30 }}>{m[2]}</T>
-      {m[3] ? <T w="medium" size={size} style={{ letterSpacing: -size / 30, color: '#6b716d' }}>{m[3]}</T> : null}
+      {m[3] ? <T w="medium" size={size} style={{ letterSpacing: -size / 30, color: c.dim }}>{m[3]}</T> : null}
     </View>
   );
 }
@@ -483,9 +483,9 @@ export function RoundAction({ icon, label, onPress, onLongPress, featured, on, l
                 <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
               </RadialGradient>
               <LinearGradient id={`${id}r`} x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor="#c6f432" />
-                <Stop offset="0.55" stopColor="#4fd18b" />
-                <Stop offset="1" stopColor="#2dd4bf" />
+                <Stop offset="0" stopColor={c.ring[0]} />
+                <Stop offset="0.55" stopColor={c.ring[1]} />
+                <Stop offset="1" stopColor={c.ring[2]} />
               </LinearGradient>
             </Defs>
             <Circle cx={r} cy={r} r={r - 1} fill={on ? c.ink : pressed ? c.raise : c.panel} fillOpacity={overCamera && !on ? 0.88 : 1} />
@@ -502,7 +502,7 @@ export function RoundAction({ icon, label, onPress, onLongPress, featured, on, l
           {badge ? <View style={{ position: 'absolute', right: -4, top: -4, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
             <T w="semi" size={11} style={{ color: c.onBrand }}>{badge}</T></View> : null}
         </View>
-        <T size={12} w="medium" numberOfLines={2} style={[{ textAlign: 'center', lineHeight: 15, color: featured || on || overCamera ? c.ink : '#b9bfbb' },
+        <T size={12} w="medium" numberOfLines={2} style={[{ textAlign: 'center', lineHeight: 15, color: featured || on || overCamera ? c.ink : c.label },
           overCamera ? { textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } } : null]}>{label}</T>
       </>}
     </Pressable>

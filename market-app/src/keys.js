@@ -199,6 +199,6 @@ export function installFocusStyle() {
   if (!web || document.getElementById('kbd-focus')) return;
   const s = document.createElement('style');
   s.id = 'kbd-focus';
-  s.textContent = '[role="button"]:focus-visible,[role="link"]:focus-visible,[role="tab"]:focus-visible,[role="checkbox"]:focus-visible,a:focus-visible{outline:2px solid #c6f432 !important;outline-offset:2px;border-radius:12px}';
+  s.textContent = '[role="button"]:focus-visible,[role="link"]:focus-visible,[role="tab"]:focus-visible,[role="checkbox"]:focus-visible,a:focus-visible{outline:2px solid #46d6c7 !important;outline-offset:2px;border-radius:12px}';
   document.head.appendChild(s);
 }

@@ -103,7 +103,7 @@ export function IconBtn({ icon, onPress, label, on, keys }) {
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}
         onHoverIn={wide ? () => setTip(true) : undefined} onHoverOut={wide ? () => setTip(false) : undefined}
         style={({ pressed, hovered }) => ({ width: sz, height: sz, borderRadius: sz / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed || on ? c.soft : hovered ? c.soft : 'transparent' })}>
-        <Ionicons name={icon} size={20} color={on ? c.ink : '#a3a8a5'} />
+        <Ionicons name={icon} size={20} color={on ? c.ink : c.tabIcon} />
       </Pressable>
       {tip && label ? <View pointerEvents="none" style={{ position: 'absolute', top: 50, right: 0, zIndex: 60 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: c.paper }}>

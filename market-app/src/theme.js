@@ -1,13 +1,16 @@
-// "Terminal" look (1 Dec 2026): neutral near-black, thin lines instead of boxes, Geist type, tabular figures.
-// Lime is the brand colour and only marks the main action (primary buttons) and the logo; everything that
-// used to be lime for emphasis (links, selected chips, "You own", progress) is now plain white.
+// "Grand Line navy" (chosen 5 Dec 2026), on the Terminal layout (1 Dec): deep navy, thin lines instead of boxes,
+// Geist type, tabular figures. Sea-teal is the brand colour and only marks the main action (the ring on primary
+// buttons and Scan) and the logo; emphasis is plain light text. Up/down stay green/red.
 const dark = {
-  bg: '#0b0c0c', panel: '#121313', soft: '#181a19', raise: '#202221', ink: '#ededeb', mute: '#8b918d', line: '#1d201e', edge: '#2c2f2d',
-  accent: '#ededeb', accentDim: 'rgba(237,237,235,0.08)', onAccent: '#0b0c0c',
-  brand: '#c6f432', onBrand: '#0b0c0c',
-  gold: '#e2c46b', red: '#ff7a6b', band: '#0b0c0c', link: '#ededeb',
-  paper: '#f2f5f0', paperInk: '#0b0c0c', paperMute: '#5b655d', paperLine: '#d9ded6',
-  up: '#4fd18b', down: '#ff7a6b', upDim: 'rgba(79,209,139,0.12)', downDim: 'rgba(255,122,107,0.12)', hi: '#181a19',
+  bg: '#0a1020', panel: '#111a2e', soft: '#17223a', raise: '#1e2a45', ink: '#e8eef8', mute: '#8d9bb3', line: '#1a2540', edge: '#2a3756',
+  accent: '#e8eef8', accentDim: 'rgba(232,238,248,0.08)', onAccent: '#0a1020',
+  brand: '#46d6c7', onBrand: '#0a1020',
+  ring: ['#46d6c7', '#40aee6', '#3b82f6'],     // the main-action ring (buttons, Scan), sea-teal to blue
+  dim: '#5d6b85',                               // the cents in big money figures
+  label: '#b4c0d4', tabIcon: '#9aa7bd',         // round-button labels, inactive tab icons
+  gold: '#e8b85c', red: '#ff7a6b', band: '#0a1020', link: '#e8eef8',
+  paper: '#f2f5f0', paperInk: '#0a1020', paperMute: '#5b655d', paperLine: '#d9ded6',
+  up: '#5ee39a', down: '#ff7a6b', upDim: 'rgba(94,227,154,0.12)', downDim: 'rgba(255,122,107,0.12)', hi: '#17223a',
 };
 
 // One family (Geist) in three weights, plus Geist Mono for card numbers and price changes.

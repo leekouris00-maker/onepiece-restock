@@ -82,7 +82,7 @@ export function MiddleRings({ left, width }) {
 export function Sleeve({ width, picked, dim, children, style }) {
   return (
     <View style={[{ width, borderRadius: 3, overflow: 'hidden', padding: 4, paddingTop: 6,
-      backgroundColor: 'rgba(255,255,255,0.035)', borderWidth: 1, borderColor: picked ? '#ededeb' : dim ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.10)' }, style]}>
+      backgroundColor: 'rgba(255,255,255,0.035)', borderWidth: 1, borderColor: picked ? '#e8eef8' : dim ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.10)' }, style]}>
       {children}
       {/* the open top edge of the sleeve */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 2, backgroundColor: 'rgba(255,255,255,0.10)' }} />

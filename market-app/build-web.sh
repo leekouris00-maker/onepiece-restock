@@ -12,12 +12,12 @@ tags=('<meta name="apple-mobile-web-app-capable" content="yes">'
  '<meta name="mobile-web-app-capable" content="yes">'
  '<meta name="apple-mobile-web-app-status-bar-style" content="black">'
  '<meta name="apple-mobile-web-app-title" content="OneMate">'
- '<meta name="theme-color" content="#0b0c0c">'
+ '<meta name="theme-color" content="#0a1020">'
  '<link rel="apple-touch-icon" href="/apple-touch-icon.png">'
  '<link rel="icon" href="/favicon.ico" sizes="any">'
  '<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">'
  '<link rel="manifest" href="/manifest.json">'
- '<style>html,body{background:#0b0c0c}</style>')
+ '<style>html,body{background:#0a1020}</style>')
 import glob, os
 # Fonts the app waits for before it draws: ask for them straight away, alongside the app's code
 USED=('Geist_400Regular.','Geist_500Medium.','Geist_600SemiBold.','GeistMono_500Medium.')

@@ -8,7 +8,7 @@ const HANDLES = [0, 45, 90, 135, 180, 225, 270, 315].map(a => {
   return { x1: 50 + 26 * x, y1: 50 + 26 * y, x2: 50 + 34.5 * x, y2: 50 + 34.5 * y, kx: 50 + 36.6 * x, ky: 50 + 36.6 * y };
 });
 
-export function Logo({ size = 28, c = '#c6f432', bg = '#0b0c0c', tile = false, label = 'OneMate' }) {
+export function Logo({ size = 28, c = '#46d6c7', bg = '#0a1020', tile = false, label = 'OneMate' }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel={label} accessibilityRole="image">
       {tile ? <Rect width="100" height="100" rx="22.37" fill={bg} /> : null}
