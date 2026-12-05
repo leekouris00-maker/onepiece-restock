@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-03T20:44:53+00:00",
+ "updated": "2026-12-05T02:40:43+00:00",
  "source": "Limitless TCG",
  "source_url": "https://play.limitlesstcg.com/tournaments?game=OP",
  "window_days": 14,
  "top": 8,
  "min_players": 16,
  "format": "OP18",
- "events": 13,
+ "events": 12,
  "decks_now": 8,
  "decks_before": 0,
  "finishes_now": 48,
@@ -125,19 +125,19 @@
    "delta": 0.375
   },
   {
-   "num": "OP09-078",
+   "num": "OP17-045",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
   },
   {
-   "num": "ST25-003",
+   "num": "ST25-001",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
   },
   {
-   "num": "OP17-118",
+   "num": "OP09-051",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
@@ -149,13 +149,7 @@
    "delta": 0.25
   },
   {
-   "num": "OP09-057",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP16-056",
+   "num": "OP17-118",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
@@ -167,19 +161,19 @@
    "delta": 0.25
   },
   {
-   "num": "OP09-042",
+   "num": "OP17-050",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
   },
   {
-   "num": "OP17-054",
+   "num": "OP09-078",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
   },
   {
-   "num": "OP17-055",
+   "num": "OP17-046",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
@@ -191,19 +185,25 @@
    "delta": 0.25
   },
   {
+   "num": "OP17-055",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP16-056",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-049",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
    "num": "EB05-021",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-052",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP12-049",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
