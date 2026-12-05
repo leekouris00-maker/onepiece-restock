@@ -14,6 +14,7 @@ Layout (one record per line, so diffs stay small):
 """
 import datetime as dt
 import json
+import os
 import re
 import sys
 
@@ -59,6 +60,17 @@ def main(src="tcgplayer_prices.json", out="market_catalog.json"):
         rows.append([str(pid).split(":")[0], str(it.get("g", "")), it.get("num") or "", it.get("n", ""),
                      it.get("r") or "", it.get("t") or "card", it.get("m"), it.get("l"), hist])
     rows.sort(key=lambda r: (r[1], r[2], r[3]))
+
+    # cards TCGplayer doesn't sell (extra_cards.json, e.g. the Nike x One Piece DON!! cards): no TCGplayer price,
+    # the app prices them from eBay sold prices (ebay_comps.py looks each one up)
+    try:
+        extra = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra_cards.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        extra = {}
+    have = {s["id"] for s in sets}
+    sets += [s for s in extra.get("sets") or [] if s.get("id") not in have]
+    rows += [[x["id"], x["set"], x.get("num", ""), x["name"], x.get("rarity", ""), x.get("kind", "card"), None, None, [], x.get("lang", "")]
+             for x in extra.get("cards") or [] if x.get("id", "").startswith("x-")]
 
     meta = {"source": "TCGplayer market prices via tcgcsv.com", "updated": iso(today),
             "fx": fx.get("rate"), "fx_date": fx.get("date", ""), "cards": len(rows), "sets": len(sets)}

@@ -288,6 +288,10 @@ def main():
     a = ap.parse_args()
     key = os.environ.get("COMPSAPI_KEY", "").strip()
     watch = load(WATCH, [])
+    # catalogue cards TCGplayer doesn't sell (extra_cards.json): always looked up, for everyone
+    have = {w.get("id") for w in watch}
+    watch += [{"id": "t:" + x["id"], "q": x["q"], "lang": x.get("ebay_lang"), "graded": False, "always": True}
+              for x in load("extra_cards.json", {}).get("cards") or [] if x.get("q") and "t:" + x["id"] not in have]
     seen = {w.get("id") for w in watch}
     watch += [w for w in supabase_watch() if w["id"] not in seen]   # the app's tracked cards
     catalog = load("market_catalog.json", {})
@@ -352,7 +356,8 @@ def main():
         if not resp.get("ok", True):
             print(f"  ! {w['q']}: {resp.get('error')}")
             continue
-        items[w["id"]] = {"q": w["q"], "at": now.isoformat(timespec="minutes"), **({"auto": True} if w.get("auto") else {}), **slim(resp)}
+        items[w["id"]] = {"q": w["q"], "at": now.isoformat(timespec="minutes"), **({"auto": True} if w.get("auto") else {}),
+                          **({"always": True} if w.get("always") else {}), **slim(resp)}
         if w.get("grade"):
             items[w["id"]] = only_grade(items[w["id"]], w["grade"])
         r = items[w["id"]]

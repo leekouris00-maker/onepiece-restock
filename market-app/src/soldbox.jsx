@@ -17,6 +17,7 @@ export function compForItem(d, card, cond, lang) {
   if (g) { const cg = d.comps[card.k + '|' + g]; return { cp: cg && !cg.none && cg.sales && cg.sales.length ? cg : null, label: g }; }
   const cp = d.comps[card.k];
   if (!cp || cp.none || !cp.sales || !cp.sales.length) return { cp: null, label: '' };
+  if (card.x) return { cp, label: card.lang === 'JP' ? 'Japanese' : '' };     // Nike DON!! etc.: each language is its own card
   const w = d.watchOf(card.k), jp = !card.jp && (lang || 'EN') !== 'EN', jpSearch = w?.lang === 'ja';
   if (!card.jp && jp !== jpSearch) return { cp: null, label: '' };      // a Japanese copy never shows English sales, and the other way round
   return { cp, label: card.jp || jp ? 'Japanese' : '' };

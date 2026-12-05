@@ -36,7 +36,7 @@ export const newId = () => Date.now().toString(36) + Math.random().toString(36).
 // Today's date where you are (not UTC: before 11am in Melbourne, UTC is still yesterday)
 export const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 export const clean = n => String(n || '').replace(/\s*\((?:\d{3})\)/, '');
-export const tcgImage = (k, size = 200) => (k && k.startsWith('t:') ? `https://tcgplayer-cdn.tcgplayer.com/product/${k.slice(2)}_${size}w.jpg` : k && k.startsWith('j:') ? jpImage(k, size) : null);
+export const tcgImage = (k, size = 200) => (k && k.startsWith('t:x-') ? null : k && k.startsWith('t:') ? `https://tcgplayer-cdn.tcgplayer.com/product/${k.slice(2)}_${size}w.jpg` : k && k.startsWith('j:') ? jpImage(k, size) : null);
 // Japanese cards: Bandai's own picture from its official card list, always through an image
 // resizer (wsrv.nl). Bandai's server refuses pictures asked for straight from a phone or browser
 // (checked 30 Nov 2026 from Melbourne: every direct request failed, the resizer loaded them all).
@@ -84,6 +84,16 @@ export const ownImage = (k, big) => {
 const NF0 = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 const NF2 = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 // 'PSA 10' / 'Beckett 9.5' / 'cgc 9.0' -> 'PSA 10' / 'BGS 9.5' / 'CGC 9'; raw, sealed or 'Other graded' -> null
+// cards TCGplayer doesn't sell ('t:x-…'): their price is the eBay sold median (US$, like TCGplayer's), once looked up
+function pricedExtras(b, comps) {
+  if (!b.list.some(x => x.x)) return b;
+  const list = b.list.map(x => {
+    if (!x.x) return x;
+    const e = comps[x.k];
+    return e && !e.none && e.median != null ? { ...x, m: e.median, ms: 'ebay', n90: e.count } : { ...x, ms: null };
+  });
+  return { ...b, list, byKey: Object.fromEntries(list.map(x => [x.k, x])) };
+}
 export const gradeKey = cond => {
   const m = /^\s*(PSA|BGS|BECKETT|CGC|TAG|SGC)\s*(\d+(?:\.\d)?)/i.exec(cond || '');
   if (!m) return null;
@@ -146,7 +156,7 @@ const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 export const useData = () => useContext(Ctx);
 
 export function DataProvider({ children }) {
-  const [base, setCat] = useState(null);            // English cards (TCGplayer)
+  const [base0, setCat] = useState(null);            // English cards (TCGplayer)
   const [jpRaw, setJpRaw] = useState(null);            // Japanese cards (jp_catalog.json), priced below
   const [comps, setComps] = useState({});
   const [catError, setCatError] = useState(null);
@@ -170,7 +180,11 @@ export function DataProvider({ children }) {
 
   // prices
   const applyCat = useCallback(c => {
-    const list = c.cards.map(([id, g, num, n, r, t, m, l, h]) => ({ k: 't:' + id, g, num, n, r, t, m, l, h: h || [] }));
+    // 'x-…' ids: cards TCGplayer doesn't sell (extra_cards.json, the Nike DON!! cards); priced from eBay sold below
+    const list = c.cards.map(([id, g, num, n, r, t, m, l, h, lang]) => {
+      const x = String(id).startsWith('x-');
+      return x ? { k: 't:' + id, g, num, n, r, t, m: null, l: null, h: [], x: true, lang: lang || 'EN' } : { k: 't:' + id, g, num, n, r, t, m, l, h: h || [] };
+    });
     buildArtFallback(list, c.sets);
     setCat({ meta: c.meta, sets: c.sets, byId: Object.fromEntries(c.sets.map(s => [s.id, s])), list, byKey: Object.fromEntries(list.map(x => [x.k, x])) });
   }, []);
@@ -203,12 +217,13 @@ export function DataProvider({ children }) {
   // They stay out of cat.list and cat.sets (movers, promos, deck prices… are English); cat.jpList,
   // cat.jpSets and cat.inSet(id) reach them.
   const jpBase = useMemo(() => {
-    if (!base || !jpRaw) return null;
+    if (!base0 || !jpRaw) return null;
     const list = jpRaw.cards.map(([id, g, num, n, r, jn, en, eg, ver]) => ({ k: 'j:' + id, g, num, n, r, jn, en: en ? 't:' + en : null, eg: eg || 0, ver: ver || '', t: 'card', l: null, h: [], jp: true, lang: 'JP' }));
     return { meta: jpRaw.meta, sets: jpRaw.sets.map(x => ({ ...x, jp: true })), list };
-  }, [base, jpRaw]);
+  }, [base0, jpRaw]);
   const cat = useMemo(() => {
-    if (!base) return null;
+    if (!base0) return null;
+    const base = pricedExtras(base0, comps);
     if (!jpBase) return { ...base, jpList: [], jpSets: [], jpMeta: null, inSet: id => base.list.filter(x => x.g === id) };
     const jpList = jpBase.list.map(x => {
       const e = comps[x.k], en = x.en ? base.byKey[x.en] : null;
@@ -220,7 +235,7 @@ export function DataProvider({ children }) {
     for (const st of jpBase.sets) byId[st.id] = st;
     return { ...base, byKey, byId, jpList, jpSets: jpBase.sets, jpMeta: jpBase.meta,
       inSet: id => (String(id).startsWith('jp') ? bySet.get(id) || [] : base.list.filter(x => x.g === id)) };
-  }, [base, jpBase, comps]);
+  }, [base0, jpBase, comps]);
 
   // account
   useEffect(() => {
@@ -529,7 +544,7 @@ export function DataProvider({ children }) {
     return m;
   }, [owned]);
   const ownCount = k => ownedQty.get(k) || 0;
-  const compOf = k => { const w = watchOf(k), c = comps[k]; return w && c && !c.none && c.median != null ? c : null; };
+  const compOf = k => { const w = watchOf(k), c = comps[k]; return (w || (c && c.always)) && c && !c.none && c.median != null ? c : null; };
   const salesOf = k => [...(salesBy.get(k) || [])];
   const toUsd = (p, c) => (c === 'USD' ? Number(p) : Number(p) / fx);
   const photoOf = k => { const p = photos[k]; return p ? urls[p] || null : null; };
@@ -549,6 +564,7 @@ export function DataProvider({ children }) {
   };
   const rawVal = o => {
     const c = card(o.card); if (!c) return { a: null, src: 'no price yet' };
+    if (c.x) return c.m != null ? { a: c.m * fx, src: 'eBay sold median' } : { a: null, src: 'no eBay sales yet' };
     if (c.jp) {
       const raw = salesOf(c.k).filter(s => (s.grade || 'Raw') === 'Raw').map(s => toUsd(s.price, s.cur));
       if (c.ms === 'ebay') return { a: c.m * fx, src: 'eBay median, Japanese' };

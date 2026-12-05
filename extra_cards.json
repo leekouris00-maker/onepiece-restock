@@ -1,0 +1,14 @@
+{
+ "_about": "Cards that TCGplayer and Bandai's card list don't have, added to the OneMate catalogue by market_catalog.py. Their price is the eBay sold median (ebay_comps.py looks every one up, query q, lang ja = Japanese listings only). Keys in the app: t:<id>.",
+ "sets": [
+  {"id": "x-nike", "code": "NIKE", "name": "Nike x One Piece DON!! cards", "date": "", "kind": "promo"}
+ ],
+ "cards": [
+  {"id": "x-nike-gomu-en", "set": "x-nike", "name": "Gomu Gomu DON!! (Nike x One Piece) (English)", "rarity": "DON", "kind": "don", "lang": "EN", "q": "nike one piece gomu gomu don card english"},
+  {"id": "x-nike-gomu-ja", "set": "x-nike", "name": "Gomu Gomu DON!! (Nike x One Piece) (Japanese)", "rarity": "DON", "kind": "don", "lang": "JP", "q": "nike one piece gomu gomu don card", "ebay_lang": "ja"},
+  {"id": "x-nike-mera-en", "set": "x-nike", "name": "Mera Mera DON!! (Nike x One Piece) (English)", "rarity": "DON", "kind": "don", "lang": "EN", "q": "nike one piece mera mera don card english"},
+  {"id": "x-nike-mera-ja", "set": "x-nike", "name": "Mera Mera DON!! (Nike x One Piece) (Japanese)", "rarity": "DON", "kind": "don", "lang": "JP", "q": "nike one piece mera mera don card", "ebay_lang": "ja"},
+  {"id": "x-nike-ope-en", "set": "x-nike", "name": "Ope Ope DON!! (Nike x One Piece) (English)", "rarity": "DON", "kind": "don", "lang": "EN", "q": "nike one piece ope ope don card english"},
+  {"id": "x-nike-ope-ja", "set": "x-nike", "name": "Ope Ope DON!! (Nike x One Piece) (Japanese)", "rarity": "DON", "kind": "don", "lang": "JP", "q": "nike one piece ope ope don card", "ebay_lang": "ja"}
+ ]
+}

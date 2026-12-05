@@ -137,17 +137,19 @@ export default function CardScreen() {
 
       {card.jp ? <JpPrices card={card} enOf={enOf} cp={cp} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: card.jp ? 10 : 18 }}>
-        {!card.mine && !card.jp && <Stat label="TCGplayer market" value={d.money(card.m)} />}
-        {!card.mine && !card.jp && <Stat label="Lowest listing" value={d.money(card.l)} />}
-        {!card.mine && !card.jp && <Stat label="7-day change" value={mv == null ? '–' : `${mv > 0 ? '▲' : mv < 0 ? '▼' : ''}${Math.abs(mv).toFixed(1)}%`} tone={mv > 0.05 ? c.up : mv < -0.05 ? c.down : null} />}
+        {!card.mine && !card.jp && !card.x && <Stat label="TCGplayer market" value={d.money(card.m)} />}
+        {!card.mine && !card.jp && !card.x && <Stat label="Lowest listing" value={d.money(card.l)} />}
+        {!card.mine && !card.jp && !card.x && <Stat label="7-day change" value={mv == null ? '–' : `${mv > 0 ? '▲' : mv < 0 ? '▼' : ''}${Math.abs(mv).toFixed(1)}%`} tone={mv > 0.05 ? c.up : mv < -0.05 ? c.down : null} />}
+        {card.x ? <Stat label="eBay sold median" value={d.money(card.m)} /> : null}
+        {card.x ? <Stat label="Sales (90 days)" value={card.n90 != null ? String(card.n90) : '–'} /> : null}
         {raw.length || card.mine ? <Stat label="Your logged sales, raw median" value={raw.length ? d.money(median(raw)) : '–'} /> : null}
       </View>
-      {!card.mine && !card.jp && d.cat ? <T mute size={12} style={{ marginTop: 8 }}>{`TCGplayer prices updated ${agoDay(d.cat.meta.updated)} (${d.cat.meta.updated}) · US$1 = A$${d.cat.meta.fx}`}</T> : null}
+      {!card.mine && !card.jp && !card.x && d.cat ? <T mute size={12} style={{ marginTop: 8 }}>{`TCGplayer prices updated ${agoDay(d.cat.meta.updated)} (${d.cat.meta.updated}) · US$1 = A$${d.cat.meta.fx}`}</T> : null}
       <BuyBox card={card} search={search} />
       <UpForTrade card={card} versions={versions} />
       <LastSold key={card.k} card={card} cp={cp} w={w} search={search}
         onTrack={() => run(() => d.setTrack(card.k, { q: (w?.q || q).trim(), lang: w ? w.lang || null : lang || null, graded: w ? w.graded ?? null : graded === 'any' ? null : graded === 'true' }))} />
-      {!card.mine && !card.jp ? <>
+      {!card.mine && !card.jp && !card.x ? <>
         <SignalLine card={card} />
         <PriceHistory card={card} width={Math.min(width, 820) - 40} />
       </> : null}
