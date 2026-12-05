@@ -78,7 +78,7 @@ export function Shortcuts({ style }) {
           const all = id === 'all', x = byId[id];
           return (
             <RoundAction key={id} icon={all ? 'apps-outline' : x.icon} label={all ? 'All tools' : SHORT[id]} featured={id === 'scan'} dim={false}
-              size={54} width={74} onPress={() => (all ? router.push('/tools') : go(id))} onLongPress={() => { haptic(); setEditing(true); }}
+              size={58} width={76} onPress={() => (all ? router.push('/tools') : go(id))} onLongPress={() => { haptic(); setEditing(true); }}
               a11y={all ? 'All tools' : x.label} hint={all ? undefined : 'Hold to edit shortcuts'} />
           );
         })}

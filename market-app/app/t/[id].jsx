@@ -104,7 +104,7 @@ export default function TradeList() {
                   const on = picked.has(x.r.id);
                   return (
                     <Pressable key={x.r.id} onPress={() => (mine ? x.card && router.push({ pathname: '/card/[k]', params: { k: x.card.k } }) : toggle(x))}
-                      onLongPress={() => x.card && router.push({ pathname: '/card/[k]', params: { k: x.card.k } })}
+                      onLongPress={() => x.card && router.push({ pathname: '/card/[k]', params: { k: x.card.k } })} dataSet={{ nozoom: '' }}
                       accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${clean(x.r.name)}${on ? ', picked' : ''}`} style={{ width: w, gap: 3 }}>
                       <View style={{ borderRadius: Math.max(6, w / 18), borderWidth: 2, borderColor: on ? c.accent : 'transparent', padding: 1 }}>
                         <CardArt k={x.r.card} num={x.num} width={w - 6} qty={x.r.qty} big />

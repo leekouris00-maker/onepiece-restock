@@ -164,7 +164,7 @@ export default function BinderScreen() {
                       const pk = p < pageCount ? pockets[i] : null;
                       const picked = arrange && (sel === i || (drag.from != null && drag.over === i && drag.from !== i));
                       return (
-                        <Pressable key={i} nativeID={'pk-' + i} onPress={() => tapPocket(i)} style={drag.from === i ? { opacity: 0.3 } : null} onLongPress={pk && !arrange ? () => { haptic(); setPmenu(i); } : undefined} delayLongPress={380}
+                        <Pressable key={i} nativeID={'pk-' + i} onPress={() => tapPocket(i)} style={drag.from === i ? { opacity: 0.3 } : null} onLongPress={pk && !arrange ? () => { haptic(); setPmenu(i); } : undefined} delayLongPress={380} dataSet={{ nozoom: '' }}
                           disabled={p >= pageCount} accessibilityRole="button" accessibilityLabel={pk ? `${pk.num} ${pk.have ? '' : 'missing'}` : 'Empty pocket'}>
                           <Sleeve width={pocketW} picked={picked} dim={!pk}>
                             {pk ? <>

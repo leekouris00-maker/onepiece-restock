@@ -41,7 +41,7 @@ export default function Binders() {
           const first = pockets.find(p => p && p.have);
           return (
             <View key={x.id} style={{ width: coverW }}>
-              <Pressable onPress={() => router.push({ pathname: '/binder/[id]', params: { id: x.id } })} onLongPress={() => { haptic(); setMenu(x); }} delayLongPress={380}
+              <Pressable onPress={() => router.push({ pathname: '/binder/[id]', params: { id: x.id } })} onLongPress={() => { haptic(); setMenu(x); }} delayLongPress={380} dataSet={{ nozoom: '' }}
                 accessibilityRole="button" accessibilityLabel={x.name} accessibilityHint="Long-press for options" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
                 <BinderCover color={col} name={x.name} width={coverW}
                   window={first ? <CardArt k={first.card?.k || first.own?.card} photo={first.own ? d.ownPhoto(first.own) : null} num={first.num} width={Math.round(coverW * 0.34)} />

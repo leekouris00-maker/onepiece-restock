@@ -7,6 +7,7 @@ import Svg, { Path, Circle, Line, Defs, LinearGradient, RadialGradient, Stop, Re
 import { F, snap, useTheme } from './theme';
 import { artFallback, enImage, jpImage, ownImage, tcgImage } from './data';
 import { useModalPause } from './modal';
+import { useHoldToZoom } from './zoom';
 
 // Text. head = extra-bold for titles and big figures.
 // Sizes snap to the type scale in theme.js (raw = exact size, for text that is fitted to its space).
@@ -24,24 +25,50 @@ export function Chip({ on, onPress, children, style }) {
   const c = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!on }}
-      hitSlop={4} style={({ pressed }) => [{ minHeight: 36, paddingHorizontal: 12, borderRadius: 8, justifyContent: 'center', borderWidth: 1,
-        borderColor: on ? c.accent : c.edge, backgroundColor: on ? c.accent : pressed ? c.raise : 'transparent' }, style]}>
+      hitSlop={4} style={({ pressed }) => [{ minHeight: 36, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', borderWidth: 1,
+        borderColor: on ? c.accent : c.edge, backgroundColor: on ? c.accent : pressed ? c.raise : c.panel }, style]}>
       <Text style={{ color: on ? c.onAccent : c.ink, fontFamily: F.medium, fontSize: 13 }}>{children}</Text>
     </Pressable>
   );
 }
 
+// Buttons share the round action buttons' feel (5 Dec 2026): a dark pill with a soft top highlight and a thin edge.
+// The main action gets the lime-to-teal ring (like Scan) with a lime icon; ghost = plain edge; danger = red ring.
+// disabled: plain grey with grey text, so it reads as "not yet" rather than a faded version of the real button
+let btnN = 0;
 export function Button({ onPress, children, ghost, danger, style, disabled, icon }) {
   const c = useTheme();
-  // disabled: plain grey with grey text, so it reads as "not yet" rather than a faded version of the real button
-  // the main action is the one place lime appears; ghost buttons are outlined
-  const bg = disabled ? c.soft : ghost ? 'transparent' : danger ? c.down : c.brand, fg = disabled ? c.mute : ghost ? c.ink : danger ? c.bg : c.onBrand;
+  const id = useMemo(() => `bt${++btnN}`, []);
+  const [box, setBox] = useState(null);
+  const main = !ghost && !danger && !disabled;
+  const fg = disabled ? c.mute : danger ? c.down : c.ink;
+  const iconCol = disabled ? c.mute : danger ? c.down : main ? c.brand : c.ink;
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [{ minHeight: 46, paddingHorizontal: 18, borderRadius: 8, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8,
-        backgroundColor: ghost && pressed ? c.soft : bg, borderWidth: ghost ? 1 : 0, borderColor: c.edge, opacity: disabled ? 0.75 : pressed && !ghost ? 0.85 : 1 }, style]}>
-      <Text style={{ color: fg, fontFamily: ghost ? F.medium : F.semi, fontSize: 15 }}>{children}</Text>
-      {icon ? <Ionicons name={icon} size={17} color={fg} /> : null}
+      onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!box || Math.abs(box.w - w) > 0.5 || Math.abs(box.h - h) > 0.5) setBox({ w, h }); }}
+      style={({ pressed }) => [{ minHeight: 48, paddingHorizontal: 20, borderRadius: 999, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8,
+        backgroundColor: box ? 'transparent' : disabled ? c.soft : c.panel, borderWidth: box ? 0 : 1, borderColor: c.edge, transform: [{ scale: pressed ? 0.98 : 1 }] }, style]}>
+      {({ pressed }) => <>
+        {box ? <Svg width={box.w} height={box.h} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+          <Defs>
+            <RadialGradient id={`${id}h`} cx="50%" cy="0%" rx="60%" ry="110%">
+              <Stop offset="0" stopColor="#ffffff" stopOpacity={disabled ? 0 : pressed ? 0.14 : 0.08} />
+              <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+            </RadialGradient>
+            <LinearGradient id={`${id}r`} x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor="#c6f432" />
+              <Stop offset="0.55" stopColor="#4fd18b" />
+              <Stop offset="1" stopColor="#2dd4bf" />
+            </LinearGradient>
+          </Defs>
+          <Rect x={1} y={1} width={box.w - 2} height={box.h - 2} rx={(box.h - 2) / 2} fill={disabled ? c.soft : pressed ? c.raise : c.panel} />
+          <Rect x={1} y={1} width={box.w - 2} height={box.h - 2} rx={(box.h - 2) / 2} fill={`url(#${id}h)`} />
+          {main ? <Rect x={1.25} y={1.25} width={box.w - 2.5} height={box.h - 2.5} rx={(box.h - 2.5) / 2} fill="none" stroke={`url(#${id}r)`} strokeWidth={2} />
+            : <Rect x={0.5} y={0.5} width={box.w - 1} height={box.h - 1} rx={(box.h - 1) / 2} fill="none" stroke={danger ? 'rgba(255,122,107,0.55)' : c.edge} strokeWidth={1} />}
+        </Svg> : null}
+        <Text style={{ color: fg, fontFamily: main ? F.semi : F.medium, fontSize: 15 }}>{children}</Text>
+        {icon ? <Ionicons name={icon} size={17} color={iconCol} /> : null}
+      </>}
     </Pressable>
   );
 }
@@ -85,7 +112,7 @@ export function Select({ value, options, onChange, label, style }) {
   return (
     <>
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`${label || 'Choose'}: ${cur?.[1]}`}
-        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 34, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.soft : 'transparent' }, style]}>
+        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.raise : c.panel }, style]}>
         <T w="medium" size={13}>{cur?.[1]}</T>
         <Ionicons name="chevron-down" size={14} color={c.mute} />
       </Pressable>
@@ -140,8 +167,12 @@ export function Choice({ label, value, options, onChange, style }) {
 // (Bandai's through the resizer for Japanese cards), else the regular printing's or Bandai's picture when
 // TCGplayer has none yet, else the card number. Each one that won't load moves on to the next;
 // a Japanese picture is tried once more through the resizer's second address.
-export function CardArt({ k, photo, num, label, width, qty, big }) {
+export function CardArt({ k, photo, num, label, width, qty, big, noZoom }) {
   const c = useTheme();
+  // hold the picture to see it big (src/zoom.jsx)
+  const box = useRef(null), me = useRef(null);
+  me.current = { k, photo, num, label };
+  useHoldToZoom(box, me, !noZoom && !!(k || photo));
   const [failed, setFailed] = useState(0);
   useEffect(() => { setFailed(0); }, [k]);
   const jp = !!k && k.startsWith('j:');
@@ -168,7 +199,7 @@ export function CardArt({ k, photo, num, label, width, qty, big }) {
   const src = chain[failed] || null;
   const usrc = under ? under[underFailed] || null : null;
   return (
-    <View style={{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.raise,
+    <View ref={box} style={{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.raise,
       alignItems: 'center', justifyContent: 'center', padding: 6 }}>
       {usrc ? <Image source={{ uri: usrc }} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} onError={() => setUnderFailed(f => f + 1)}
           loading="eager" priority="high" accessible={false} /> : null}

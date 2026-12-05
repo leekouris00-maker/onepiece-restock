@@ -10,6 +10,8 @@ import { DataProvider } from '../src/data';
 import { F, useTheme } from '../src/theme';
 import { watchForUpdates } from '../src/update';
 import { ToastHost } from '../src/toast';
+import { ZoomHost, installPictureStyle } from '../src/zoom';
+import { CardArt } from '../src/ui';
 import { FeedbackButton, Tour, useTourStart } from '../src/feedback';
 import { KeyHost } from '../src/palette';
 import { useToolUseCounter } from '../src/shortcuts';
@@ -25,6 +27,7 @@ export default function Root() {
   useEffect(() => { if (loaded) SplashScreen.hideAsync().catch(() => {}); }, [loaded]);
   useEffect(() => watchForUpdates(), []);
   useEffect(() => registerOffline(), []);
+  useEffect(() => installPictureStyle(), []);
   if (!loaded) return null;
   return <DataProvider><Nav /></DataProvider>;
 }
@@ -97,6 +100,7 @@ function Nav() {
       <FeedbackButton />
       <Tour />
       <KeyHost />
+      <ZoomHost render={(card, w) => <CardArt {...card} width={w} big noZoom />} />
       <ToastHost />
     </View>
   );
