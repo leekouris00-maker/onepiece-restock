@@ -859,36 +859,52 @@
   },
   "t:718680": {
    "q": "one piece EB05-021 Alvida",
-   "at": "2026-11-27T03:48+00:00",
-   "count": 3,
-   "median": 1.57,
-   "p25": 1.5,
-   "p75": 6.99,
-   "min": 1.5,
-   "max": 6.99,
-   "newest": "2026-11-25",
+   "at": "2026-12-05T03:07+00:00",
+   "count": 5,
+   "median": 7.17,
+   "p25": 6.78,
+   "p75": 13.71,
+   "min": 6.64,
+   "max": 14.44,
+   "newest": "2026-12-04",
    "sales": [
+    {
+     "title": "Alvida (Alternate Art) Foil SR Heroines Edition Vol. 2 EB05-021 Japanese NM",
+     "url": "https://www.ebay.com/itm/800961236858?nordt=true",
+     "price": 12.99,
+     "sold": "2026-12-04",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "2026 One Piece Japanese Alvida Heroines Edition Vol.2 #EB05-021 Alt Art SR DP40",
+     "url": "https://www.ebay.com/itm/407396448779?nordt=true",
+     "price": 7.17,
+     "sold": "2026-12-04",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Alvida EB05-021 SR Holo Heroines Vol 2 One Piece TCG Japanese",
+     "url": "https://www.ebay.com/itm/267857592810?nordt=true",
+     "price": 6.64,
+     "sold": "2026-11-30",
+     "offer": false,
+     "grade": "Raw"
+    },
     {
      "title": "Alvida Foil SR Heroines Edition Vol. 2 EB05-021 Japanese NM",
      "url": "https://www.ebay.com/itm/117505457333?nordt=true",
-     "price": 6.99,
-     "sold": "2026-11-25",
+     "price": 6.92,
+     "sold": "2026-11-27",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Alvida EB05-021 SR Super Rare One Piece Heroines Edition Vol. 2 JAPANESE",
-     "url": "https://www.ebay.com/itm/227601758672?nordt=true",
-     "price": 1.57,
-     "sold": "2026-11-23",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "2026 One Piece ALVIDA #EB05-021 Heroines Edition Vol.2 Alt Art Super Rare JPN",
-     "url": "https://www.ebay.com/itm/307279945567?nordt=true",
-     "price": 1.5,
-     "sold": "2026-11-22",
+     "title": "Alvida (Alternate Art) Foil SR Heroines Edition Vol. 2 EB05-021 Japanese NM",
+     "url": "https://www.ebay.com/itm/117505457352?nordt=true",
+     "price": 14.44,
+     "sold": "2026-11-27",
      "offer": false,
      "grade": "Raw"
     }
@@ -2354,10 +2370,151 @@
     }
    ],
    "none": false
+  },
+  "j:EB05-057_p1": {
+   "q": "one piece EB05-057 Nojiko japanese parallel",
+   "at": "2026-12-05T03:07+00:00",
+   "count": 3,
+   "median": 11.42,
+   "p25": 8.75,
+   "p75": 12.2,
+   "min": 8.75,
+   "max": 12.2,
+   "newest": "2026-11-27",
+   "sales": [
+    {
+     "title": "Nojiko R EB05-057 Parallel ONE PIECE Heroines Edition vol2 One Piece Card JP",
+     "url": "https://www.ebay.com/itm/920091045926?nordt=true",
+     "price": 11.42,
+     "sold": "2026-11-27",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Nojiko EB05-057  R Parallel Heroines Edition Vol.2 One Piece Card Japan/A2",
+     "url": "https://www.ebay.com/itm/366775558744?nordt=true",
+     "price": 8.75,
+     "sold": "2026-11-12",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Nojiko Parallel R EB05-057 Heroines vol.2 ONE PIECE Card Game Japanese US SHIP",
+     "url": "https://www.ebay.com/itm/168828504225?nordt=true",
+     "price": 12.2,
+     "sold": "2026-11-11",
+     "offer": false,
+     "grade": "Raw"
+    }
+   ],
+   "none": false
+  },
+  "j:EB02-017": {
+   "q": "one piece EB02-017 Nami japanese",
+   "at": "2026-12-05T03:07+00:00",
+   "count": 49,
+   "median": 13.41,
+   "p25": 4.0,
+   "p75": 37.0,
+   "min": 1.32,
+   "max": 55.0,
+   "newest": "2026-12-01",
+   "sales": [
+    {
+     "title": "One Piece Card Game TCG Japanese EB02-017 Nami R Anime 25th NM",
+     "url": "https://www.ebay.com/itm/267694084451?nordt=true",
+     "price": 2.61,
+     "sold": "2026-12-01",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Nami EB02-017 Rare Anime 25th collection One Piece Japanese Near Mint",
+     "url": "https://www.ebay.com/itm/287490105288?nordt=true",
+     "price": 3.27,
+     "sold": "2026-12-01",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Nami EB02-017 Rare Anime 25th collection One Piece Japanese Near Mint",
+     "url": "https://www.ebay.com/itm/267783153838?nordt=true",
+     "price": 4.96,
+     "sold": "2026-12-01",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Nami EB02-017 One Piece Card Japanese Anime 25th Collection",
+     "url": "https://www.ebay.com/itm/800146982758?nordt=true",
+     "price": 3.97,
+     "sold": "2026-12-01",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "ONE PIECE TCG-Nami (R) EB02-017 Anime 25th Collection - Japanese NM",
+     "url": "https://www.ebay.com/itm/306698337939?nordt=true",
+     "price": 3.29,
+     "sold": "2026-11-29",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Bandai One Piece Card Game Nami EB02-017 R Character Japanese 2000 Cost 1",
+     "url": "https://www.ebay.com/itm/800938588022?nordt=true",
+     "price": 4.26,
+     "sold": "2026-11-27",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "Nami EB02-017 One Piece Japanese Anime 25th Collection",
+     "url": "https://www.ebay.com/itm/840161427505?nordt=true",
+     "price": 7.49,
+     "sold": "2026-11-27",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "ONE PIECE Card Game Nami Alt Art EB02-017 R Anime 25th Collection Japanese",
+     "url": "https://www.ebay.com/itm/127537855303?nordt=true",
+     "price": 40.17,
+     "sold": "2026-11-24",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Nami R EB02-017 Promo One Piece 3rd ANNIVERSARY COMPLETE GUIDE Japanese NM",
+     "url": "https://www.ebay.com/itm/366524654240?nordt=true",
+     "price": 40.22,
+     "sold": "2026-11-20",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Nami (Alternate Art) EB02-017: Anime 25th Collection Foil Japanese",
+     "url": "https://www.ebay.com/itm/137852873890?nordt=true",
+     "price": 15.0,
+     "sold": "2026-11-18",
+     "offer": false,
+     "grade": "Raw"
+    }
+   ],
+   "none": false
   }
  },
  "usage": {
-  "error": "that API key is not active. If you regenerated it, use the current key from your dashboard"
+  "plan": "free",
+  "monthly_used": 22,
+  "monthly_quota": 100,
+  "rpm_limit": 10,
+  "day_utc": "2026-12-05",
+  "used": 22,
+  "daily_cap": null,
+  "expires": null,
+  "trial_hours": null,
+  "trial_started": null
  },
- "updated": "2026-12-04"
+ "updated": "2026-12-05"
 }
