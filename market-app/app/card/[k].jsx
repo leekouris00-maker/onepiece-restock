@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { pickPhoto } from '../../src/photo';
+import { openZoom } from '../../src/zoom';
 import { clean, cols, median, today, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { Button, CardArt, Chip, Choice, Confidence, Empty, Field, Section, Sparkline, Stat, T, ago as agoDay } from '../../src/ui';
@@ -90,7 +91,11 @@ export default function CardScreen() {
     <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, maxWidth: 820, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: 'row', gap: 18 }}>
         <View style={{ gap: 8, width: artW }}>
-          <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={artW} big />
+          {/* tap the picture to see it full size (holding it does the same, src/zoom.jsx) */}
+          <Pressable onPress={() => openZoom({ k: card.k, photo: d.photoOf(card.k), num: card.num })} accessibilityRole="imagebutton" accessibilityLabel="See the picture full size"
+            style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+            <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={artW} big />
+          </Pressable>
           <Chip onPress={() => pickPhoto(uri => run(() => d.addPhoto({ card: card.k }, uri), 'Photo saved'))}>{d.photoOf(card.k) ? 'Change photo' : 'Add photo'}</Chip>
         </View>
         <View style={{ flex: 1, gap: 6 }}>
