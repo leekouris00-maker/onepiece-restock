@@ -215,6 +215,19 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom }) {
   );
 }
 
+// "A$2,911.40" → small "A$" + big "2,911" + ".40"
+export function BigMoney({ text, size = 42 }) {
+  const c = useTheme();
+  const m = /^([^\d]*)([\d,]+)(\.\d+)?$/.exec(text || '') || [null, '', text, ''];
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+      <T w="medium" size={Math.round(size * 0.48)} mute style={{ marginTop: Math.round(size * 0.14), marginRight: 3 }}>{m[1]}</T>
+      <T w="medium" size={size} style={{ letterSpacing: -size / 30 }}>{m[2]}</T>
+      {m[3] ? <T w="medium" size={size} style={{ letterSpacing: -size / 30, color: '#6b716d' }}>{m[3]}</T> : null}
+    </View>
+  );
+}
+
 // ▲ A$0.71 (5.32%) in green, ▼ … in red; nothing when flat
 export function Change({ now, then, aud, size = 14, pctOnly }) {
   const c = useTheme();

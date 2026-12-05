@@ -4,7 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
-import { Button, Change, Empty, GlowChart, Note, Skel, SkelRows, T } from '../../src/ui';
+import { BigMoney, Button, Change, Empty, GlowChart, Note, Skel, SkelRows, T } from '../../src/ui';
 import { AlertList } from '../../src/alerts';
 import { SignalsPanel } from '../../src/history';
 import { DealsPanel } from '../../src/deals';
@@ -37,19 +37,6 @@ function Segments({ value, options, onChange }) {
           </Pressable>
         );
       })}
-    </View>
-  );
-}
-
-// "A$2,911.40" → small "A$" + big "2,911" + ".40"
-function BigMoney({ text }) {
-  const c = useTheme();
-  const m = /^([^\d]*)([\d,]+)(\.\d+)?$/.exec(text || '') || [null, '', text, ''];
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-      <T w="medium" size={20} mute style={{ marginTop: 6, marginRight: 3 }}>{m[1]}</T>
-      <T w="medium" size={42} style={{ letterSpacing: -1.4 }}>{m[2]}</T>
-      {m[3] ? <T w="medium" size={42} style={{ letterSpacing: -1.4, color: '#6b716d' }}>{m[3]}</T> : null}
     </View>
   );
 }
