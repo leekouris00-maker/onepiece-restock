@@ -8,7 +8,8 @@ rm -rf web-dist
 CI=1 npx expo export --platform web --output-dir web-dist
 python3 - <<'PY'
 p='web-dist/index.html'; s=open(p).read()
-tags=('<meta name="apple-mobile-web-app-capable" content="yes">'
+tags=('<meta name="impact-site-verification" value="e6569d2e-99ef-4999-9abd-995c87ece3d0">'   # TCGplayer affiliate program (Impact) site check
+ '<meta name="apple-mobile-web-app-capable" content="yes">'
  '<meta name="mobile-web-app-capable" content="yes">'
  '<meta name="apple-mobile-web-app-status-bar-style" content="black">'
  '<meta name="apple-mobile-web-app-title" content="OneMate">'
