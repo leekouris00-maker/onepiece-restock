@@ -15,6 +15,7 @@ import { CardArt } from '../src/ui';
 import { FeedbackButton, Tour, useTourStart } from '../src/feedback';
 import { KeyHost } from '../src/palette';
 import { useToolUseCounter } from '../src/shortcuts';
+import { useReferralCapture } from '../src/referral';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -45,6 +46,7 @@ function Nav() {
   const c = useTheme();
   useTourStart();
   useToolUseCounter();
+  useReferralCapture();
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style="light" />

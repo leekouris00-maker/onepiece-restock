@@ -3,6 +3,7 @@
 // and one-off milestones for building your collection. Points are saved to your account (src/points.js).
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import { ShareAndRefer } from '../src/referral';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from '../src/data';
@@ -201,6 +202,7 @@ export default function Rewards() {
           })}
           {meta && meta.rising.length ? <T size={13.5} numberOfLines={2}>{`Showing up more in winning decks: ${meta.rising.slice(0, 3).map(r => r.num).join(', ')}`}</T> : null}
         </Panel> : null}
+        <ShareAndRefer e={e} />
       </> : null}
       </> : null}
 

@@ -1,0 +1,52 @@
+# eBay good value, English + Japanese (ebay_value.py): newest eBay AU Buy It Now listings well under what
+# the card is worth. English vs TCGplayer; Japanese vs other Japanese listings. Writes ebay_value.json,
+# shown in the OneMate app (Market > Restocks). Uses the EBAY_CLIENT_ID / EBAY_CLIENT_SECRET secrets.
+name: eBay good value
+
+on:
+  schedule:
+    - cron: "41 */2 * * *"    # every 2 hours
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "Dry run (print what it finds, save nothing)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ebay-value
+  cancel-in-progress: false
+
+jobs:
+  value:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Look for good value
+        env:
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+        run: python ebay_value.py ${{ inputs.dry && '--dry' || '' }}
+
+      - name: Save
+        if: ${{ !inputs.dry }}
+        run: |
+          git config user.name "market-data"
+          git config user.email "restock-bot@users.noreply.github.com"
+          [ -f ebay_value.json ] && git add ebay_value.json
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Update eBay good value"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

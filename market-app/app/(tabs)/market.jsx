@@ -13,6 +13,7 @@ import { PromosView } from '../../src/promosview';
 import { MetaView } from '../../src/metaview';
 import { DecksView } from '../../src/decksview';
 import { RestocksView } from '../../src/restocks';
+import { ValueView } from '../../src/value';
 import { usePref } from '../../src/prefs';
 
 const TABS = [['prices', 'Prices'], ['restocks', 'Restocks'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
@@ -99,6 +100,8 @@ export default function Market() {
     : langSets.filter(s => s.kind === kind).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
   const setInfo = useSetInfo();
+  // Restocks are quiet for now: the tab opens on eBay good value, the restock board one tap away (5 Dec 2026)
+  const [restockPart, setRestockPart] = usePref('restockPart', 'deals');
 
   if (!d.cat) return <Screen><Title>Market</Title>{d.catError ? <Empty>{d.catError}</Empty> : <View style={{ gap: 14, marginTop: 10 }}>
     <Skel h={48} r={14} />{[0, 1].map(i => <View key={i} style={{ gap: 10, marginTop: 14 }}><Skel w={140} h={16} />
@@ -106,9 +109,9 @@ export default function Market() {
   const favCards = d.favs.map(f => d.card(f.card)).filter(Boolean);
   return (
     <Screen onRefresh={() => d.loadCatalog(true)}>
-      <Title sub={tab === 'prices' ? `TCGplayer prices of ${d.cat.meta.updated} · US$1 = A$${d.cat.meta.fx}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? 'Live retail restocks across Australia' : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
+      <Title sub={tab === 'prices' ? `TCGplayer prices of ${d.cat.meta.updated} · US$1 = A$${d.cat.meta.fx}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' ? 'Live retail restocks across Australia' : 'eBay listings under what the card is worth') : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
       <Tabs tab={tab} setTab={setTab} />
-      {tab === 'promos' ? <PromosView /> : tab === 'decks' ? <DecksView cardFilter={cardParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView /> : tab === 'restocks' ? <RestocksView /> : <>
+      {tab === 'promos' ? <PromosView /> : tab === 'decks' ? <DecksView cardFilter={cardParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 10, backgroundColor: c.soft, paddingHorizontal: 14, marginTop: 10 }}>
         <Ionicons name="search" size={19} color={c.mute} />
@@ -130,5 +133,17 @@ export default function Market() {
       </View>
       </>}
     </Screen>
+  );
+}
+
+function RestockTab({ part, setPart }) {
+  return (
+    <View style={{ gap: 12, marginTop: 10 }}>
+      <ChipRow>
+        <Chip on={part !== 'live'} onPress={() => setPart('deals')}>eBay deals</Chip>
+        <Chip on={part === 'live'} onPress={() => setPart('live')}>Store restocks</Chip>
+      </ChipRow>
+      {part === 'live' ? <RestocksView /> : <ValueView />}
+    </View>
   );
 }
