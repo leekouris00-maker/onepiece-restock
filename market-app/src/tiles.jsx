@@ -36,7 +36,8 @@ export function PL({ v, size = 12 }) {
 
 // One owned item as a quiet list row: picture, name, number and set, value and weekly change.
 // swipe: drag left for −1 / +1 / Sold. Long-press opens the item menu. selecting: tap ticks it.
-export function OwnedRow({ o, rank, swipe, actions, selecting, selected, onSelect, onLong, showPL, active }) {
+// memo: a long collection doesn't redraw every row when you type in its search box or tick one row
+export const OwnedRow = React.memo(function OwnedRow({ o, rank, swipe, actions, selecting, selected, onSelect, onLong, showPL, active }) {
   const d = useData(), c = useTheme();
   const card = d.card(o.card), q = Number(o.qty) || 1, sold = o.status === 'sold';
   const now = d.unitAt(o, 0), then = d.unitAt(o, 7);
@@ -90,7 +91,7 @@ export function OwnedRow({ o, rank, swipe, actions, selecting, selected, onSelec
       </Animated.View>
     </View>
   );
-}
+});
 
 function SwipeBtn({ icon, label, bg, fg, onPress }) {
   const c = useTheme();
@@ -104,7 +105,7 @@ function SwipeBtn({ icon, label, bg, fg, onPress }) {
 }
 
 // Card-first tile for the grid view
-export function OwnedTile({ o, width, selecting, selected, onSelect, onLong, active }) {
+export const OwnedTile = React.memo(function OwnedTile({ o, width, selecting, selected, onSelect, onLong, active }) {
   const d = useData(), c = useTheme();
   const card = d.card(o.card), q = Number(o.qty) || 1, now = d.unitAt(o, 0), then = d.unitAt(o, 7);
   return (
@@ -121,7 +122,7 @@ export function OwnedTile({ o, width, selecting, selected, onSelect, onLong, act
         : <Change now={now} then={then} aud={d.aud} size={11.5} pctOnly />}
     </Pressable>
   );
-}
+});
 
 // Carousel tile for any card in the market
 export function CardTile({ card, width = 120 }) {

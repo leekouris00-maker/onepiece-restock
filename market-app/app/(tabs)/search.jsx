@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { searchCards } from '../../src/find';
 import { usePref } from '../../src/prefs';
 import { on } from '../../src/bus';
 import { useTheme } from '../../src/theme';
-import { KINDS, track, useData } from '../../src/data';
+import { KINDS, track, useData, gated } from '../../src/data';
 import { CardRow } from '../../src/rows';
 import { SetRow, useSetInfo } from '../../src/setlist';
 import { FilterButton, FilterPills, FilterSheet, NO_FILT, applyFilters, filtCount, metaInfo } from '../../src/searchfilters';
@@ -17,9 +17,10 @@ import { router } from 'expo-router';
 import { useWide } from '../../src/layout';
 import { useKeys, web } from '../../src/keys';
 
+const WIDE_CELL = { flex: 1, maxWidth: '50%' };
 const ORDER = ['all', 'booster', 'extra', 'premium', 'starter', 'promo', 'event', 'pre-release', 'other', 'jp', 'mine'];
 
-export default function Search() {
+function Search() {
   const d = useData(), top = useTop(), wide = useWide(), px = wide ? 32 : 18;
   const c = useTheme();
   const [q, setQ] = useState('');
@@ -30,9 +31,13 @@ export default function Search() {
   useEffect(() => on('focus-search', () => input.current && input.current.focus()), []);
   useEffect(() => on('search-for', v => { setQ(v); setKind('all'); }), []);
   const remember = () => { const t = q.trim(); if (t.length >= 2) track('search'); if (t.length >= 2) setRecent(r => [t, ...(r || []).filter(x => x.toLowerCase() !== t.toLowerCase())].slice(0, 8)); };
+  // the same function for every row, so typing doesn't redraw the rows (it always remembers the latest search)
+  const rememberRef = useRef(remember); rememberRef.current = remember;
+  const rememberRow = useCallback(() => rememberRef.current(), []);
   // search once typing pauses, not on every letter (clearing the box shows the sets straight away)
   const [dq, setDq] = useState(q);
-  useEffect(() => { if (!q.trim()) { setDq(q); return undefined; } const t = setTimeout(() => setDq(q), 140); return () => clearTimeout(t); }, [q]);
+  // the new results are drawn as a low-priority update: the next letter you type never waits for them
+  useEffect(() => { if (!q.trim()) { setDq(q); return undefined; } const t = setTimeout(() => startTransition(() => setDq(q)), 140); return () => clearTimeout(t); }, [q]);
   const s = dq.trim().toLowerCase().replace(/\s+/g, ' ');
   const typed = s.length >= 2;
   const [filt, setFilt] = useState(NO_FILT);
@@ -73,8 +78,8 @@ export default function Search() {
     return ORDER.filter(v => v === 'all' || v === kind || (allSets.some(x => x.kind === v) && (!searching || counts[v]))).map(v => [v, names[v] || v]);
   }, [allSets, searching, counts, kind]);
 
-  const results = searching ? (kind === 'all' ? matches : matches.filter(x => kindOf(x) === kind)).slice(0, 300) : [];
-  const sets = searching ? [] : kind === 'all' ? allSets.filter(x => x.kind !== 'jp') : allSets.filter(x => x.kind === kind);
+  const results = useMemo(() => (searching ? (kind === 'all' ? matches : matches.filter(x => kindOf(x) === kind)).slice(0, 300) : []), [searching, kind, matches]);
+  const sets = useMemo(() => (searching ? [] : kind === 'all' ? allSets.filter(x => x.kind !== 'jp') : allSets.filter(x => x.kind === kind)), [searching, kind, allSets]);
   const label = (chips.find(([v]) => v === kind) || [, ''])[1];
   const data = searching ? results : sets;
   useEffect(() => { setHi(-1); }, [s, kind]);
@@ -97,6 +102,11 @@ export default function Search() {
     { keys: ['enter'], label: 'Open the highlighted card or set', typing: true, when: () => hi >= 0, run: openHi },
     { keys: ['escape'], label: 'Clear the search', typing: true, when: () => !!q, run: () => setQ('') },
   ]);
+
+  const renderItem = useCallback(({ item, index }) => {
+    const row = searching ? <CardRow card={item} showSet onOpen={rememberRow} active={index === hi} /> : <SetRow s={item} info={setInfo.get(item.id)} compact active={index === hi} />;
+    return <View nativeID={'sr-' + index} style={wide ? WIDE_CELL : null}>{row}</View>;
+  }, [searching, hi, setInfo, wide, rememberRow]);
 
   return (
     <FlatList key={wide ? 'wide' : 'phone'} numColumns={wide ? 2 : 1} columnWrapperStyle={wide ? { paddingHorizontal: 14, gap: 12 } : undefined}
@@ -129,10 +139,10 @@ export default function Search() {
         : browsing ? <Empty>No cards fit these filters. Take one off above.</Empty>
         : searching ? <Empty>{filtCount(filt) ? `Nothing matches “${q}” with these filters. Take one off above.` : kind === 'all' ? `Nothing matches “${q}”. Try a card number like OP05-119, part of a name, or fewer words.` : `Nothing in ${label} matches “${q}”. Try All sets.`}</Empty>
         : <Empty>No sets here yet.</Empty>}
-      renderItem={({ item, index }) => {
-        const row = searching ? <CardRow card={item} showSet onOpen={remember} active={index === hi} /> : <SetRow s={item} info={setInfo.get(item.id)} compact active={index === hi} />;
-        return <View nativeID={'sr-' + index} style={wide ? { flex: 1, maxWidth: '50%' } : null}>{row}</View>;
-      }}
+      renderItem={renderItem}
       contentContainerStyle={{ paddingBottom: BAR_SPACE }} />
   );
 }
+
+// hidden behind other tabs: not redrawn by data changes until you come back (src/data.js DataGate)
+export default gated(Search);

@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useData } from '../../src/data';
+import { useData, gated } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { BigMoney, Button, Change, Empty, GlowChart, Note, Skel, SkelRows, T } from '../../src/ui';
 import { AlertList } from '../../src/alerts';
@@ -18,6 +18,7 @@ import { Shortcuts } from '../../src/shortcuts';
 import { StoreRail } from '../../src/buy';
 import { Logo } from '../../src/logo';
 import { TcgCredit } from '../../src/credit';
+import { useLater } from '../../src/later';
 
 const CardRowLite = ({ card }) => <View style={{ marginHorizontal: -16 }}><CardRow card={card} /></View>;
 
@@ -42,7 +43,7 @@ function Segments({ value, options, onChange }) {
   );
 }
 
-export default function Home() {
+function Home() {
   const d = useData(), c = useTheme();
   const { width } = useWindowDimensions();
   const [days, setDays] = useState(30);
@@ -64,6 +65,8 @@ export default function Home() {
   const hot = useMemo(() => (d.cat ? d.cat.list.filter(x => x.t === 'card' && x.m >= 5 && d.move(x) != null && Math.abs(d.move(x)) <= 75).sort((a, b) => d.move(b) - d.move(a)).slice(0, 12) : []), [d.cat]);
   const now = values[values.length - 1], then = values[0];
   const signedOut = !d.configured || (d.authReady && !d.session);
+  // below the value, chart and Add button (phone): drawn just after them, see src/later.js
+  const later = useLater(!!d.cat && (signedOut || d.loaded));
 
   return (
     <Screen onRefresh={() => { d.refresh(); d.loadCatalog(true); }} refreshing={d.busy} max={wide ? 1440 : undefined}>
@@ -135,7 +138,7 @@ export default function Home() {
           <Shortcuts />
           {wide ? <SignalsPanel style={{ marginTop: 24 }} /> : null}
           </View>
-          <View style={wide ? { flex: 1, minWidth: 0, marginTop: 18 } : null}>
+          {later ? <View style={wide ? { flex: 1, minWidth: 0, marginTop: 18 } : null}>
 
           <View style={{ marginTop: wide ? 0 : 28, gap: 2 }}>
             <Heading onMore={() => router.push('/portfolio')} style={{ marginBottom: 4 }}>Most valuable</Heading>
@@ -157,15 +160,15 @@ export default function Home() {
           </View> : null}
           {/* phone: below your own cards, so the first thing you see is what your collection is worth */}
           {wide ? null : <SignalsPanel max={4} />}
-          </View>
+          </View> : null}
           </View>
 
         </>
       )}
 
-      <StoreRail />
+      {later ? <StoreRail /> : null}
 
-      {hot.length ? <>
+      {later && hot.length ? <>
         <Heading style={{ marginTop: 26 }} onMore={() => router.push('/market')} more="Market">Rising this week</Heading>
         <TileRail>
           {(wide ? hot.slice(0, tiles.cols * Math.max(1, Math.floor(hot.length / tiles.cols))) : hot).map(x => <CardTile key={x.k} card={x} width={tiles.width} />)}
@@ -175,3 +178,6 @@ export default function Home() {
     </Screen>
   );
 }
+
+// hidden behind other tabs: not redrawn by data changes until you come back (src/data.js DataGate)
+export default gated(Home);

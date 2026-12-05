@@ -2,7 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { KINDS, useData } from '../../src/data';
+import { KINDS, useData, gated } from '../../src/data';
+import { useLater } from '../../src/later';
 import { SetRow, useSetInfo } from '../../src/setlist';
 import { useTheme } from '../../src/theme';
 import { Chip, Empty, Skel, T } from '../../src/ui';
@@ -61,7 +62,7 @@ function LangSwitch({ value, onChange }) {
   );
 }
 
-export default function Market() {
+function Market() {
   const d = useData(), c = useTheme(), wide = useTiles().wide;
   const { tab: tabParam, card: cardParam } = useLocalSearchParams();
   const [tab, setTabState] = useState(TABS.some(([v]) => v === tabParam) ? tabParam : 'prices');
@@ -101,6 +102,7 @@ export default function Market() {
     : langSets.filter(s => s.kind === kind).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
   const setInfo = useSetInfo();
+  const later = useLater(!!d.cat);                     // the sets list: drawn just after the rails above it (src/later.js)
   // Restocks are quiet for now: the tab opens on eBay good value, the restock board one tap away (5 Dec 2026)
   const [restockPart, setRestockPart] = usePref('restockPart', 'deals');
 
@@ -131,7 +133,7 @@ export default function Market() {
         {kinds.map(([v]) => <Chip key={v} on={kind === v} onPress={() => setKind(v)}>{SHORT[v] || v}</Chip>)}
       </ChipRow>
       <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 10 } : { gap: 8 }}>
-        {sets.map(s => <SetRow key={s.id} s={s} info={setInfo.get(s.id)} wide={wide} />)}
+        {later ? sets.map(s => <SetRow key={s.id} s={s} info={setInfo.get(s.id)} wide={wide} />) : null}
       </View>
       </>}
     </Screen>
@@ -149,3 +151,6 @@ function RestockTab({ part, setPart }) {
     </View>
   );
 }
+
+// hidden behind other tabs: not redrawn by data changes until you come back (src/data.js DataGate)
+export default gated(Market);

@@ -6,7 +6,8 @@ import { useData, clean } from './data';
 import { useTheme } from './theme';
 import { CardArt, T } from './ui';
 
-export function CardRow({ card, showSet, onOpen, active }) {
+// memo: long result lists don't redraw every row on each letter typed (each row still follows data changes)
+export const CardRow = React.memo(function CardRow({ card, showSet, onOpen, active }) {
   const d = useData(), c = useTheme();
   const sl = d.salesOf(card.k), last = sl[0], cp = d.compOf(card.k), mv = d.move(card), own = d.ownCount(card.k);
   const ebay = last ? d.money(d.toUsd(last.price, last.cur)) : cp ? d.money(cp.median) : null;
@@ -30,9 +31,9 @@ export function CardRow({ card, showSet, onOpen, active }) {
       </View>
     </Pressable>
   );
-}
+});
 
-export function SetRow({ set, count, active }) {
+export const SetRow = React.memo(function SetRow({ set, count, active }) {
   const c = useTheme();
   return (
     <Pressable onPress={() => router.push({ pathname: '/set/[id]', params: { id: set.id } })} accessibilityRole="button"
@@ -48,4 +49,4 @@ export function SetRow({ set, count, active }) {
       <Ionicons name="chevron-forward" size={16} color={c.mute} />
     </Pressable>
   );
-}
+});

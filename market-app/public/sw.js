@@ -5,11 +5,30 @@
 // Prices, your collection and TCGplayer card pictures come from other sites and are not touched here (your own photos are, below).
 const CACHE = 'opm-v1';   // change to clear every phone's saved copy
 const PHOTOS = 'opm-photos-v1';
-self.addEventListener('install', e => { self.skipWaiting(); });
+// Every screen's code file of this build (filled in by build-web.sh). Saved as soon as this version installs, so the
+// first tap on any screen opens it straight away instead of downloading its code first.
+const PRECACHE = [];
+const BUILT = '/_expo/static/js/web/';
+self.addEventListener('install', e => {
+  self.skipWaiting();
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE), base = self.registration.scope;
+    await Promise.all(PRECACHE.map(async p => {
+      const url = new URL(p, base).href;
+      if (await c.match(url)) return;
+      try { const res = await fetch(url); if (res.ok) await c.put(url, res); } catch {}   // missed: fetched when first needed, as before
+    }));
+  })());
+});
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     for (const k of await caches.keys()) if (k !== CACHE && k !== PHOTOS) await caches.delete(k);
     await self.clients.claim();
+    // code files of older builds are never asked for again: drop them so the saved copy doesn't grow with every update
+    if (PRECACHE.length) {
+      const c = await caches.open(CACHE), base = self.registration.scope, keep = new Set(PRECACHE.map(p => new URL(p, base).href));
+      for (const r of await c.keys()) if (new URL(r.url).pathname.includes(BUILT) && !keep.has(r.url)) await c.delete(r);
+    }
   })());
 });
 self.addEventListener('fetch', e => {

@@ -1,6 +1,7 @@
 import 'react-native-url-polyfill/auto';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { useIsFocused } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
@@ -103,22 +104,23 @@ export const gradeKey = cond => {
 export const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 // Prices: the saved copy shows at once (and offline); a fresh copy is fetched behind it.
-// Returns [data, failed] where failed = the network fetch didn't work and the saved copy was used.
+// Returns [data, failed, text] where failed = the network fetch didn't work and the saved copy was used,
+// and text = the file as it came (so a caller can tell an unchanged file from a new one).
 export async function loadJSON(name, fresh) {
   const key = 'cache:' + name;
   if (!fresh) {
     const c = await AsyncStorage.getItem(key).catch(() => null);
-    if (c) { refreshLater(name); try { return [JSON.parse(c), false]; } catch {} }
+    if (c) { refreshLater(name); try { return [JSON.parse(c), false, c]; } catch {} }
   }
   try {
     const r = await fetch(RAW + name + '?h=' + Math.floor(Date.now() / 36e5));
     if (!r.ok) throw new Error(String(r.status));
     const txt = await r.text();
     AsyncStorage.setItem(key, txt).catch(() => {});
-    return [JSON.parse(txt), false];
+    return [JSON.parse(txt), false, txt];
   } catch (e) {
     const c = await AsyncStorage.getItem(key).catch(() => null);
-    return [c ? JSON.parse(c) : null, true];
+    return [c ? JSON.parse(c) : null, true, c];
   }
 }
 const pending = {};
@@ -154,6 +156,16 @@ const moveMemo = new WeakMap();           // card -> 7-day move (a new price fil
 // same rows as before? (a reload that changed nothing shouldn't redraw the whole app)
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 export const useData = () => useContext(Ctx);
+// A tab you aren't looking at keeps the data it last drew with: a reload, a price update or a change made on another
+// screen no longer redraws every hidden tab (they stay open underneath). It catches up the moment you come back to it.
+export function DataGate({ children }) {
+  const d = useContext(Ctx), focused = useIsFocused();
+  const held = useRef(d);
+  if (focused || !held.current) held.current = d;
+  return <Ctx.Provider value={held.current}>{children}</Ctx.Provider>;
+}
+// tab screen -> the same screen behind a DataGate
+export const gated = Screen => { const G = props => <DataGate><Screen {...props} /></DataGate>; G.displayName = 'Gated(' + (Screen.name || 'Screen') + ')'; return G; };
 
 export function DataProvider({ children }) {
   const [base0, setCat] = useState(null);            // English cards (TCGplayer)
@@ -188,19 +200,35 @@ export function DataProvider({ children }) {
     buildArtFallback(list, c.sets);
     setCat({ meta: c.meta, sets: c.sets, byId: Object.fromEntries(c.sets.map(s => [s.id, s])), list, byKey: Object.fromEntries(list.map(x => [x.k, x])) });
   }, []);
+  // the text of each price file the app is showing: a reload that brings the same file changes nothing, so the
+  // whole app isn't redrawn for it (Reload buttons, coming back online)
+  const shown = useRef({});
+  const isNew = (name, t) => { if (t != null && shown.current[name] === t) return false; shown.current[name] = t; return true; };
   const loadCatalog = useCallback(async fresh => {
-    const [[c, f1], [e, f2], [j]] = await Promise.all([loadJSON('market_catalog.json', fresh), loadJSON('ebay_comps.json', fresh), loadJSON('jp_catalog.json', fresh)]);
+    const [[c, f1, ct], [e, f2, et], [j, , jt]] = await Promise.all([loadJSON('market_catalog.json', fresh), loadJSON('ebay_comps.json', fresh), loadJSON('jp_catalog.json', fresh)]);
     setStale(f1 || f2);
     if (!c) { setCatError('Prices could not load. Check your connection and pull down to try again.'); return; }
     setCatError(null);
-    applyCat(c);
-    if (j && j.cards) setJpRaw(j);
-    setComps((e && e.items) || {});
+    if (isNew('market_catalog.json', ct)) applyCat(c);
+    if (j && j.cards && isNew('jp_catalog.json', jt)) setJpRaw(j);
+    if (isNew('ebay_comps.json', et)) setComps((e && e.items) || {});
     // own picture copies: not needed to show prices, so loaded after and never an error
     loadJSON('card_images.json', fresh).then(([im]) => setOwnImages(im)).catch(() => {});
   }, [applyCat]);
   useEffect(() => {
-    onFresh = (name, t) => { try { const j = JSON.parse(t); if (name === 'market_catalog.json') applyCat(j); else if (name === 'jp_catalog.json') setJpRaw(j); else if (name === 'card_images.json') { setOwnImages(j); return; } else setComps(j.items || {}); setStale(false); } catch {} };
+    // a newer copy of a price file arrived behind the saved one. Only the price files are applied here: other files
+    // read through loadJSON (game.json, meta.json…) wiped the eBay prices when they changed.
+    onFresh = (name, t) => {
+      try {
+        const j = JSON.parse(t);
+        if (name === 'market_catalog.json') { shown.current[name] = t; applyCat(j); }
+        else if (name === 'jp_catalog.json') { shown.current[name] = t; setJpRaw(j); }
+        else if (name === 'ebay_comps.json') { shown.current[name] = t; setComps(j.items || {}); }
+        else if (name === 'card_images.json') { setOwnImages(j); return; }
+        else return;
+        setStale(false);
+      } catch {}
+    };
     return () => { onFresh = null; };
   }, [applyCat]);
   useEffect(() => {
@@ -300,7 +328,6 @@ export function DataProvider({ children }) {
   }, [session, uid]);
   const load = useCallback(async () => {
     if (!supabase || !session) return;
-    setBusy(true);
     try {
       if (!isOnline()) throw new Error('offline');
       const [o, s, c, w, p] = await Promise.all([
@@ -323,17 +350,26 @@ export function DataProvider({ children }) {
       const msg = e.message || String(e);
       if (msg === 'offline' || /fetch|network/i.test(msg)) { setOffline(!isOnline() || offline); setLoadError(''); }
       else setLoadError(msg);
-    } finally { setBusy(false); lastLoad.current = Date.now(); }
+    } finally { lastLoad.current = Date.now(); }
   }, [session, signUrls, cacheKey, loadFavs]);
   const inFlight = useRef(null);
-  const refresh = useCallback(() => {
+  const startLoad = useCallback(() => {
     if (!supabase || !session) return Promise.resolve();
     if (inFlight.current) return inFlight.current;         // already loading: share that load
     inFlight.current = load().finally(() => { inFlight.current = null; });
     return inFlight.current;
   }, [session, load]);
+  // Reload buttons, pull down and the first load show the spinner (busy). Background reloads (a tab opening, the app
+  // coming back to the front) load quietly: flipping busy on and off redrew every screen twice even when nothing changed.
+  const busyN = useRef(0);
+  const refresh = useCallback(() => {
+    if (!supabase || !session) return Promise.resolve();
+    busyN.current++; setBusy(true);
+    return startLoad().finally(() => { if (--busyN.current <= 0) { busyN.current = 0; setBusy(false); } });
+  }, [session, startLoad]);
   // when a screen opens: skip it if the collection was loaded in the last 30 s (Reload buttons still load straight away)
-  const refreshSoft = useCallback(() => (inFlight.current || Date.now() - lastLoad.current >= 30000 ? refresh() : Promise.resolve()), [refresh]);
+  const refreshSoft = useCallback(() => (inFlight.current || Date.now() - lastLoad.current >= 30000 ? startLoad() : Promise.resolve()), [startLoad]);
+  const startLoadRef = useRef(startLoad); startLoadRef.current = startLoad;
   const refreshRef = useRef(refresh); refreshRef.current = refresh;
   // the saved copy first, so the collection shows instantly and works without signal
   useEffect(() => {
@@ -352,9 +388,9 @@ export function DataProvider({ children }) {
   useEffect(() => { if (uid) refreshRef.current(); else { setOwned([]); setSales([]); setCards([]); setWatch([]); setPhotos({}); setLoadError(''); setLoaded(false); loadFavs(); } }, [uid]);
   // reload whenever the app comes back to the front (pull-to-refresh doesn't exist in the web version)
   useEffect(() => {
-    const sub = AppState.addEventListener('change', st => { if (st === 'active') track('open'); if (st === 'active' && Date.now() - lastLoad.current > 5000) refresh(); });
+    const sub = AppState.addEventListener('change', st => { if (st === 'active') track('open'); if (st === 'active' && Date.now() - lastLoad.current > 5000) startLoadRef.current(); });
     return () => sub.remove();
-  }, [refresh]);
+  }, []);
 
   const need = () => {
     if (!supabase) throw new Error('Saving is not set up in this build yet.');

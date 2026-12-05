@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useData, clean } from '../../src/data';
+import { useData, clean, gated } from '../../src/data';
 import { F, useTheme } from '../../src/theme';
 import { OwnedArt } from '../../src/slab';
 import { Button, CardArt, ChangePill, Change, Choice, Empty, Field, MenuItem, RoundAction, RoundRow, Note, Panel, SearchBar, Select, Sheet, SkelRows, Skel, T } from '../../src/ui';
@@ -20,6 +20,7 @@ import { usePlan } from '../../src/earn';
 import { goPro, lockedFor } from '../../src/buy';
 import { TcgCredit } from '../../src/credit';
 
+const FIRST_ROWS = 30, MORE_ROWS = 40;
 const SORTS = [['value', 'Highest value'], ['profit', 'Profit / loss'], ['move', 'Biggest change'], ['name', 'Name'], ['new', 'Newest']];
 const SHOW = [['owned', 'Owned'], ['sold', 'Sold']];
 // Advanced filters (Pro once Pro is on, 30 Nov 2026)
@@ -29,7 +30,7 @@ const condOf = o => (o.cond === 'Sealed' || o.kind === 'Sealed' ? 'sealed' : GRA
 const num = v => { const n = parseFloat(String(v || '').replace(/[^0-9.]/g, '')); return isNaN(n) ? null : n; };
 const filtCount = f => ['lang', 'cond', 'move', 'pl'].filter(k => f[k] !== 'any').length + (num(f.min) != null || num(f.max) != null ? 1 : 0);
 
-export default function Collection() {
+function Collection() {
   const d = useData(), c = useTheme(), act = useOwnedActions();
   const [q, setQ] = useState('');
   const [show, setShow] = useState('owned');
@@ -67,8 +68,10 @@ export default function Collection() {
     return { paid, d: now - paid, p: paid ? ((now - paid) / paid) * 100 : null };
   }, [d.owned, d.cat, d.comps]);
 
+  // the list follows the search box as a low-priority update, so letters appear the moment you type them
+  const dq = useDeferredValue(q);
   const groups = useMemo(() => {
-    const s = q.trim().toLowerCase();
+    const s = dq.trim().toLowerCase();
     let l = sold ? d.owned.filter(o => o.status === 'sold') : live;
     if (s) l = l.filter(o => { const k = d.card(o.card); return (clean(o.name) + ' ' + (k?.num || o.num || '') + ' ' + (o.group || '') + ' ' + (o.notes || '')).toLowerCase().includes(s); });
     const chg = o => { const a = d.unitAt(o, 0), b = d.unitAt(o, 7); return a && b ? (a - b) / b : 0; };
@@ -94,14 +97,25 @@ export default function Collection() {
     const m = {}; for (const o of l) (m[sold ? 'Sold' : o.group || 'Other'] ??= []).push(o);
     return Object.entries(m).map(([g, items]) => ({ g, items: items.sort(by[sort] || by.value), total: items.reduce((n, o) => n + (sold ? (Number(o.soldFor) || 0) * (Number(o.qty) || 1) : tot(o)), 0) }))
       .sort((a, b) => b.total - a.total);
-  }, [q, sold, sort, d.owned, d.cat, d.comps, filt, nFilt]);
+  }, [dq, sold, sort, d.owned, d.cat, d.comps, filt, nFilt]);
 
   const liftBy = sel ? 120 : wide ? 0 : 66;
   useFocusEffect(useCallback(() => { setToastLift(liftBy); return () => setToastLift(0); }, [liftBy]));
-  const toggle = o => setSel(s => { const n = new Set(s || []); n.has(o.id) ? n.delete(o.id) : n.add(o.id); return n; });
+  const toggle = useCallback(o => setSel(s => { const n = new Set(s || []); n.has(o.id) ? n.delete(o.id) : n.add(o.id); return n; }), []);
+  // the same actions object for every row (memoised rows); it always runs the latest actions
+  const actRef = useRef(act); actRef.current = act;
+  const rowAct = useMemo(() => ({ plus: o => actRef.current.plus(o), minus: o => actRef.current.minus(o), sold: o => actRef.current.sold(o), remove: o => actRef.current.remove(o) }), []);
   const startSel = o => setSel(new Set(o ? [o.id] : []));
   const chosen = sel ? d.owned.filter(o => sel.has(o.id)) : [];
   const shown = groups.flatMap(g => g.items);
+  // A big collection is drawn a screenful first, then the rest in small low-priority steps: the tab opens straight
+  // away instead of waiting for every row, and taps and typing are never stuck behind the rest being drawn.
+  const [limit, setLimit] = useState(FIRST_ROWS);
+  useEffect(() => {
+    if (limit >= shown.length) return undefined;
+    const t = setTimeout(() => startTransition(() => setLimit(l => l + MORE_ROWS)), 0);
+    return () => clearTimeout(t);
+  }, [limit, shown.length]);
   const filtered = !!q || sold || nFilt > 0;
   const clearAll = () => { setQ(''); setShow('owned'); setSel(null); setHi(null); setFilt(NO_FILT); };
 
@@ -112,6 +126,7 @@ export default function Collection() {
     if (!shown.length) return;
     const i = shown.findIndex(o => o.id === hi);
     const j = i < 0 ? (by > 0 ? 0 : shown.length - 1) : Math.max(0, Math.min(shown.length - 1, i + by));
+    if (j >= limit) setLimit(shown.length);          // the keyboard went past the rows drawn so far
     setShut({}); setHi(shown[j].id); scrollTo(shown[j].id);
   };
   const searchFocused = () => web && searchRef.current && document.activeElement === searchRef.current;
@@ -148,7 +163,8 @@ export default function Collection() {
 
   const firstLoad = !d.loaded && d.busy;
   const empty = !firstLoad && !d.owned.length;
-  const rowProps = o => ({ active: hi === o.id, swipe: !sold && !wide, actions: act, selecting: !!sel, selected: !!sel?.has(o.id), onSelect: toggle, onLong: sel ? toggle : setMenu, showPL: sort === 'profit' });
+  let left = limit;                                    // rows still to draw (see limit above)
+  const rowProps = o => ({ active: hi === o.id, swipe: !sold && !wide, actions: rowAct, selecting: !!sel, selected: !!sel?.has(o.id), onSelect: toggle, onLong: sel ? toggle : setMenu, showPL: sort === 'profit' });
 
   // phone: Scan / Add within thumb reach, or the selection bar while selecting
   const bottom = sel ? <SelBar n={chosen.length} all={shown.length} onAll={() => setSel(new Set(shown.map(o => o.id)))} onDone={() => setSel(null)}
@@ -225,8 +241,9 @@ export default function Collection() {
 
       {firstLoad ? <Panel style={{ marginTop: 14 }}><SkelRows n={6} art={38} /></Panel> : null}
       {!empty && !firstLoad && !groups.length ? <Empty>{q ? `Nothing in your collection matches “${q}”.` : sold ? 'Nothing sold yet.' : 'Nothing here yet.'}</Empty> : null}
-      {wide && !grid && !firstLoad && groups.length ? <Table groups={groups} sel={sel} toggle={toggle} onMenu={setMenu} sold={sold} hi={hi} /> : groups.map(({ g, items, total }) => {
+      {wide && !grid && !firstLoad && groups.length ? <Table groups={groups} sel={sel} toggle={toggle} onMenu={setMenu} sold={sold} hi={hi} limit={limit} /> : groups.map(({ g, items, total }) => {
         const closed = shut[g] && !q;
+        const vis = closed ? items : items.slice(0, Math.max(0, left)); if (!closed) left -= vis.length;
         return (
           <Panel key={g} style={{ marginTop: 14, gap: closed ? 0 : 4 }}>
             <Pressable onPress={() => setShut(s => ({ ...s, [g]: !s[g] }))} accessibilityRole="button" accessibilityState={{ expanded: !closed }}
@@ -242,9 +259,9 @@ export default function Collection() {
             </Pressable>
             {closed ? null : grid ? (
               <View onLayout={e => { const w = Math.floor(e.nativeEvent.layout.width); if (w > 0 && w !== gridW) setGridW(w); }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap, rowGap: 16, marginTop: 6 }}>
-                {items.map(o => <OwnedTile key={o.id} o={o} active={hi === o.id} width={tileW} selecting={!!sel} selected={!!sel?.has(o.id)} onSelect={toggle} onLong={sel ? toggle : setMenu} />)}
+                {vis.map(o => <OwnedTile key={o.id} o={o} active={hi === o.id} width={tileW} selecting={!!sel} selected={!!sel?.has(o.id)} onSelect={toggle} onLong={sel ? toggle : setMenu} />)}
               </View>
-            ) : items.map(o => <OwnedRow key={o.id} o={o} {...rowProps(o)} />)}
+            ) : vis.map(o => <OwnedRow key={o.id} o={o} {...rowProps(o)} />)}
           </Panel>
         );
       })}
@@ -332,10 +349,11 @@ function SelBar({ n, all, onAll, onDone, onMove, onPaid, onSold, onRemove }) {
 }
 
 // Computer: a table you can edit in place (quantity and price paid save when you leave the box)
-function Table({ groups, sel, toggle, onMenu, sold, hi }) {
+function Table({ groups, sel, toggle, onMenu, sold, hi, limit }) {
   const d = useData(), c = useTheme();
+  let left = limit;
   const H = ({ children, w, right }) => <T mute size={12} w="semi" style={{ width: w, flex: w ? undefined : 1, textAlign: right ? 'right' : 'left' }}>{children}</T>;
-  return groups.map(({ g, items, total }) => (
+  return groups.map(({ g, items, total }) => { const vis = items.slice(0, Math.max(0, left)); left -= vis.length; return (
     <Panel key={g} style={{ marginTop: 14, gap: 0, paddingVertical: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}>
         <T w="bold" size={15.5} style={{ flex: 1 }}>{g} <T mute size={12.5}>· {items.length}</T></T>
@@ -345,9 +363,9 @@ function Table({ groups, sel, toggle, onMenu, sold, hi }) {
         {sel ? <View style={{ width: 24 }} /> : null}
         <H>Card</H><H w={64} right>Qty</H><H w={96} right>Paid each</H><H w={96} right>Value each</H><H w={104} right>Total</H><H w={140} right>{sold ? 'Sold for' : 'Profit / loss'}</H><H w={78} right>7 days</H><View style={{ width: 32 }} />
       </View>
-      {items.map(o => <TableRow key={o.id} o={o} sel={sel} toggle={toggle} onMenu={onMenu} active={hi === o.id} />)}
+      {vis.map(o => <TableRow key={o.id} o={o} sel={sel} toggle={toggle} onMenu={onMenu} active={hi === o.id} />)}
     </Panel>
-  ));
+  ); });
 }
 
 // Prices in the table read like the rest of it ("A$2,378") until you click in; then the exact number to edit
@@ -372,7 +390,8 @@ function Cell({ value, onSave, w, prefix, money, label }) {
   );
 }
 
-function TableRow({ o, sel, toggle, onMenu, active }) {
+// memo: drawing more rows (or ticking one) doesn't redraw the rows already there
+const TableRow = React.memo(function TableRow({ o, sel, toggle, onMenu, active }) {
   const d = useData(), c = useTheme(), act = useOwnedActions();
   const card = d.card(o.card), q = Number(o.qty) || 1, each = d.unitAt(o, 0), soldIt = o.status === 'sold';
   const save = ch => { const was = { ...o }; return d.saveOwned({ ...o, ...ch }).then(() => toast('Saved', { action: { label: 'Undo', onPress: () => d.saveOwned(was).catch(e => toast(e.message || String(e))) } }), e => toast(e.message || String(e))); };
@@ -401,4 +420,7 @@ function TableRow({ o, sel, toggle, onMenu, active }) {
       </Pressable>
     </View>
   );
-}
+});
+
+// hidden behind other tabs: not redrawn by data changes until you come back (src/data.js DataGate)
+export default gated(Collection);

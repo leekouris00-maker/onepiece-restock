@@ -73,7 +73,7 @@ function SetCover({ info, code, w }) {
 
 // One set: its pack, code and date, name, a strip of cards (your watchlist ones first, starred), and how much of it
 // you own (else its card count and top price). compact = the smaller version on Search.
-export function SetRow({ s, info, wide, compact, active }) {
+export const SetRow = React.memo(function SetRow({ s, info, wide, compact, active }) {
   const d = useData(), c = useTheme();
   const date = setDate(s.date), pct = info && info.n ? info.own / info.n : 0;
   const want = info ? new Set(info.want.map(x => x.k)) : new Set();
@@ -115,4 +115,4 @@ export function SetRow({ s, info, wide, compact, active }) {
       <Ionicons name="chevron-forward" size={16} color={c.mute} />
     </Pressable>
   );
-}
+});

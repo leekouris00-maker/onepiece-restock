@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { supabase, useData } from '../../src/data';
+import { supabase, useData, gated } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { Button, Field, Panel, T } from '../../src/ui';
 import { Screen, Title } from '../../src/screen';
@@ -28,7 +28,7 @@ function Row({ icon, label, hint, onPress, last }) {
   );
 }
 
-export default function Account() {
+function Account() {
   const d = useData(), c = useTheme();
   const { back } = useLocalSearchParams();
   const pts = usePoints();
@@ -95,3 +95,6 @@ export default function Account() {
     </View></Screen>
   );
 }
+
+// hidden behind other tabs: not redrawn by data changes until you come back (src/data.js DataGate)
+export default gated(Account);

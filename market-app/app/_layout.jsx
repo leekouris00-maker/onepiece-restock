@@ -9,6 +9,7 @@ import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono';
 import { DataProvider } from '../src/data';
 import { F, useTheme } from '../src/theme';
 import { watchForUpdates } from '../src/update';
+import { preloadScreens } from '../src/preload';
 import { ToastHost } from '../src/toast';
 import { ZoomHost, installPictureStyle } from '../src/zoom';
 import { CardArt } from '../src/ui';
@@ -27,6 +28,7 @@ export default function Root() {
   const [loaded] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, GeistMono_500Medium });
   useEffect(() => { if (loaded) SplashScreen.hideAsync().catch(() => {}); }, [loaded]);
   useEffect(() => watchForUpdates(), []);
+  useEffect(() => preloadScreens(), []);
   useEffect(() => registerOffline(), []);
   useEffect(() => installPictureStyle(), []);
   if (!loaded) return null;
@@ -39,7 +41,9 @@ function registerOffline() {
   const src = [...document.scripts].map(s => s.src).find(s => s.includes('/_expo/static/js/web/'));
   if (!src) return;                                   // dev server
   const base = src.slice(0, src.indexOf('_expo/'));
-  navigator.serviceWorker.register(base + 'sw.js', { scope: base }).catch(() => {});
+  // update(): ask for the newest sw.js on every open, so a new version's code files are saved right after it goes
+  // live (registering again alone doesn't check; the browser's own check can come much later)
+  navigator.serviceWorker.register(base + 'sw.js', { scope: base }).then(r => r.update()).catch(() => {});
 }
 
 function Nav() {

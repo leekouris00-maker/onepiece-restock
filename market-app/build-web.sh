@@ -30,6 +30,22 @@ tags+=''.join('<link rel="preload" as="font" type="font/ttf" crossorigin href="/
 s=s.replace('</head>', tags+'</head>',1)
 s=s.replace('content="width=device-width, initial-scale=1, shrink-to-fit=no"','content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"')
 open(p,'w').write(s); open('web-dist/404.html','w').write(s); open('web-dist/.nojekyll','w').write(''); open('web-dist/CNAME','w').write('onemate.au\n')
+import json
+# The screens people open most (the five tabs, card and item pages, the scanner): the app loads their code ahead of time
+# (src/preload.js). Only these: loading every screen's code took more of the phone's time than it saved.
+FIRST=('index-','search-','market-','portfolio-','account-','[k]-','[id]-','scan-')
+chunks=[os.path.basename(f) for f in glob.glob('web-dist/_expo/static/js/web/*.js')]
+screens=sorted((c for c in chunks if c.startswith(FIRST)), key=lambda c: (next(i for i,f in enumerate(FIRST) if c.startswith(f)), c))
+page=open(p).read()
+assert page.count('</head>')==1
+# file names only: src/update.js spots a new version by the code-file paths in the page, which must stay the page's own scripts
+page=page.replace('</head>', '<script>window.__screens='+json.dumps(screens)+'</script></head>',1)
+open(p,'w').write(page); open('web-dist/404.html','w').write(page)
+# Offline copy: tell the service worker every screen's code file of this build, so it saves them all when it installs
+built=sorted('_expo/static/js/web/'+os.path.basename(f) for f in glob.glob('web-dist/_expo/static/js/web/*.js'))
+sw=open('web-dist/sw.js').read()
+assert sw.count('const PRECACHE = [];')==1
+open('web-dist/sw.js','w').write(sw.replace('const PRECACHE = [];', 'const PRECACHE = '+json.dumps(built)+';'))
 PY
 # Card scanner: the text reader (tesseract.js) runs on the phone; ship its files with the site so
 # nothing depends on another website. Only the LSTM engines are used (no legacy engine).
