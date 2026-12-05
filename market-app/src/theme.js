@@ -1,17 +1,18 @@
-// "Captain's cabin" (trying 5 Dec 2026, to suit the wooden wheel logo), on the Terminal layout (1 Dec): dark
-// stained-wood brown, cream text, thin lines instead of boxes, Geist type, tabular figures. Brass is the brand colour
-// and marks the main action (the ring on primary buttons and Scan); up/down stay green/red.
+// "Plain" (5 Dec 2026, after trying Captain's cabin brown): a simple neutral near-black so the wooden wheel logo is
+// the colour, on the Terminal layout (1 Dec): thin lines instead of boxes, Geist type, tabular figures. Brass is the
+// brand colour and marks the main action (the ring on primary buttons and Scan); up/down stay green/red.
+// Captain's cabin values: bg #16100b panel #1f1710 soft #2a1f15 raise #35281b ink #f3e6d3 mute #b09a80.
 // The previous "Grand Line navy" values: bg #0a1020 panel #111a2e soft #17223a raise #1e2a45 ink #e8eef8 brand #46d6c7.
 const dark = {
-  bg: '#16100b', panel: '#1f1710', soft: '#2a1f15', raise: '#35281b', ink: '#f3e6d3', mute: '#b09a80', line: '#2a1f15', edge: '#3e2f20',
-  accent: '#f3e6d3', accentDim: 'rgba(243,230,211,0.08)', onAccent: '#16100b',
+  bg: '#0c0c0d', panel: '#141416', soft: '#1c1c1f', raise: '#26262a', ink: '#f2f2f0', mute: '#9c9ca2', line: '#1f1f22', edge: '#303035',
+  accent: '#f2f2f0', accentDim: 'rgba(242,242,240,0.08)', onAccent: '#0c0c0d',
   brand: '#e2b23f', onBrand: '#2a1a04',
   ring: ['#f2c75c', '#e2a23f', '#c9783a'],     // the main-action ring (buttons, Scan), brass to copper
-  dim: '#7d6a55',                               // the cents in big money figures
-  label: '#d8c6ad', tabIcon: '#a8927a',         // round-button labels, inactive tab icons
-  gold: '#e8b85c', red: '#ff7a6b', band: '#16100b', link: '#f3e6d3',
-  paper: '#f6efe4', paperInk: '#16100b', paperMute: '#6b5a48', paperLine: '#e2d6c4',
-  up: '#5ee39a', down: '#ff7a6b', upDim: 'rgba(94,227,154,0.12)', downDim: 'rgba(255,122,107,0.12)', hi: '#2a1f15',
+  dim: '#66666c',                               // the cents in big money figures
+  label: '#c6c6ca', tabIcon: '#a2a2a8',         // round-button labels, inactive tab icons
+  gold: '#e8b85c', red: '#ff7a6b', band: '#0c0c0d', link: '#f2f2f0',
+  paper: '#f4f4f2', paperInk: '#0c0c0d', paperMute: '#5e5e63', paperLine: '#dcdcd8',
+  up: '#5ee39a', down: '#ff7a6b', upDim: 'rgba(94,227,154,0.12)', downDim: 'rgba(255,122,107,0.12)', hi: '#1c1c1f',
 };
 
 // One family (Geist) in three weights, plus Geist Mono for card numbers and price changes.

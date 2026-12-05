@@ -209,7 +209,7 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom }) {
             <T head size={big ? Math.min(20, width / 7) : Math.min(15, width / 7)} style={{ textAlign: 'center', color: c.mute }} numberOfLines={2}>{num || '★'}</T>
             {label ? <T size={11} mute style={{ textAlign: 'center', marginTop: 4 }}>{label}</T> : null}
           </> : <Ionicons name="image-outline" size={16} color={c.mute} />}
-      {qty > 1 ? <View style={{ position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(22,16,11,0.85)', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 }}>
+      {qty > 1 ? <View style={{ position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(12,12,13,0.85)', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 }}>
         <Text style={{ color: c.ink, fontFamily: F.mono, fontSize: 11 }}>×{qty}</Text></View> : null}
     </View>
   );

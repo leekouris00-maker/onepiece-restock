@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#16100b"
+      "backgroundColor": "#0c0c0d"
     },
     "ios": {
       "bundleIdentifier": "com.leekouris.onepiecemarket",
@@ -23,7 +23,7 @@
       "package": "com.leekouris.onepiecemarket",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#16100b"
+        "backgroundColor": "#0c0c0d"
       }
     },
     "web": {
@@ -31,8 +31,8 @@
       "output": "single",
       "name": "OneMate",
       "shortName": "OneMate",
-      "themeColor": "#16100b",
-      "backgroundColor": "#16100b",
+      "themeColor": "#0c0c0d",
+      "backgroundColor": "#0c0c0d",
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
