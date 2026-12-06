@@ -1,4 +1,4734 @@
 {
- "updated": "2026-12-06T13:47:12+00:00",
- "error": "Riftbound meta needs a free TopDeck.gg API key (repo secret TOPDECK_KEY)."
+ "updated": "2026-12-06T14:14:06+00:00",
+ "source": "TopDeck.gg",
+ "source_url": "https://topdeck.gg/",
+ "source_note": "online and store events on TopDeck.gg; events elsewhere aren't included",
+ "window_days": 14,
+ "top": 8,
+ "min_players": 16,
+ "format": "Constructed",
+ "events": 15,
+ "decks_now": 32,
+ "decks_before": 16,
+ "finishes_now": 32,
+ "finishes_before": 16,
+ "leaders": [
+  {
+   "name": "Vex, Gloomist",
+   "share": 0.125,
+   "prev": 0.062,
+   "top8": 4,
+   "wins": 1,
+   "lists": 4
+  },
+  {
+   "name": "Irelia, Blade Dancer",
+   "share": 0.125,
+   "prev": 0.125,
+   "top8": 4,
+   "wins": 0,
+   "lists": 4
+  },
+  {
+   "name": "Evelynn, Agony's Embrace",
+   "share": 0.094,
+   "prev": 0,
+   "top8": 3,
+   "wins": 1,
+   "lists": 3
+  },
+  {
+   "name": "Nasus, Curator of the Sands",
+   "share": 0.094,
+   "prev": 0,
+   "top8": 3,
+   "wins": 0,
+   "lists": 3
+  },
+  {
+   "name": "Azir, Emperor of the Sands",
+   "share": 0.094,
+   "prev": 0.062,
+   "top8": 3,
+   "wins": 0,
+   "lists": 3
+  },
+  {
+   "name": "Master Yi, Wuju Bladesman",
+   "share": 0.094,
+   "prev": 0.125,
+   "top8": 3,
+   "wins": 0,
+   "lists": 3
+  },
+  {
+   "name": "Kai'Sa, Daughter of the Void",
+   "share": 0.062,
+   "prev": 0.125,
+   "top8": 2,
+   "wins": 0,
+   "lists": 2
+  },
+  {
+   "name": "Rengar, Pridestalker",
+   "share": 0.031,
+   "prev": 0,
+   "top8": 1,
+   "wins": 1,
+   "lists": 1
+  },
+  {
+   "name": "Ornn, Fire Below the Mountain",
+   "share": 0.031,
+   "prev": 0,
+   "top8": 1,
+   "wins": 1,
+   "lists": 1
+  },
+  {
+   "name": "Sett, The Boss",
+   "share": 0.031,
+   "prev": 0.062,
+   "top8": 1,
+   "wins": 0,
+   "lists": 1
+  },
+  {
+   "name": "Mordekaiser, Iron Revenant",
+   "share": 0.031,
+   "prev": 0,
+   "top8": 1,
+   "wins": 0,
+   "lists": 1
+  },
+  {
+   "name": "Diana, Scorn of the Moon",
+   "share": 0.031,
+   "prev": 0,
+   "top8": 1,
+   "wins": 0,
+   "lists": 1
+  },
+  {
+   "name": "Lillia, Bashful Bloom",
+   "share": 0.031,
+   "prev": 0,
+   "top8": 1,
+   "wins": 0,
+   "lists": 1
+  },
+  {
+   "name": "Kennen, Heart of the Tempest",
+   "share": 0.031,
+   "prev": 0.125,
+   "top8": 1,
+   "wins": 0,
+   "lists": 1
+  },
+  {
+   "name": "Riven, The Exile",
+   "share": 0.031,
+   "prev": 0.188,
+   "top8": 1,
+   "wins": 0,
+   "lists": 1
+  },
+  {
+   "name": "Akali, Rogue Assassin",
+   "share": 0.031,
+   "prev": 0,
+   "top8": 1,
+   "wins": 0,
+   "lists": 1
+  }
+ ],
+ "rising": [
+  {
+   "num": "VEN-037",
+   "rate": 0.344,
+   "prev": 0.062,
+   "delta": 0.281
+  },
+  {
+   "num": "UNL-145",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "UNL-060",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "VEN-031",
+   "rate": 0.438,
+   "prev": 0.188,
+   "delta": 0.25
+  },
+  {
+   "num": "OGN-288",
+   "rate": 0.219,
+   "prev": 0,
+   "delta": 0.219
+  },
+  {
+   "num": "UNL-141",
+   "rate": 0.219,
+   "prev": 0,
+   "delta": 0.219
+  },
+  {
+   "num": "OGN-043",
+   "rate": 0.562,
+   "prev": 0.375,
+   "delta": 0.188
+  },
+  {
+   "num": "RAD-157",
+   "rate": 0.219,
+   "prev": 0.062,
+   "delta": 0.156
+  },
+  {
+   "num": "SFD-133",
+   "rate": 0.344,
+   "prev": 0.188,
+   "delta": 0.156
+  },
+  {
+   "num": "OGN-289",
+   "rate": 0.25,
+   "prev": 0.125,
+   "delta": 0.125
+  },
+  {
+   "num": "RAD-106",
+   "rate": 0.375,
+   "prev": 0.25,
+   "delta": 0.125
+  },
+  {
+   "num": "RAD-164",
+   "rate": 0.188,
+   "prev": 0.062,
+   "delta": 0.125
+  },
+  {
+   "num": "VEN-061",
+   "rate": 0.25,
+   "prev": 0.125,
+   "delta": 0.125
+  },
+  {
+   "num": "UNL-042",
+   "rate": 0.312,
+   "prev": 0.188,
+   "delta": 0.125
+  },
+  {
+   "num": "OGN-103",
+   "rate": 0.125,
+   "prev": 0,
+   "delta": 0.125
+  }
+ ],
+ "falling": [
+  {
+   "num": "RAD-105",
+   "rate": 0.156,
+   "prev": 0.438,
+   "delta": -0.281
+  },
+  {
+   "num": "OGN-185",
+   "rate": 0.062,
+   "prev": 0.312,
+   "delta": -0.25
+  },
+  {
+   "num": "OGN-172",
+   "rate": 0.219,
+   "prev": 0.438,
+   "delta": -0.219
+  },
+  {
+   "num": "RAD-043",
+   "rate": 0,
+   "prev": 0.188,
+   "delta": -0.188
+  },
+  {
+   "num": "VEN-102",
+   "rate": 0,
+   "prev": 0.188,
+   "delta": -0.188
+  },
+  {
+   "num": "SFD-048",
+   "rate": 0,
+   "prev": 0.188,
+   "delta": -0.188
+  },
+  {
+   "num": "UNL-215",
+   "rate": 0,
+   "prev": 0.188,
+   "delta": -0.188
+  },
+  {
+   "num": "OGN-077",
+   "rate": 0,
+   "prev": 0.188,
+   "delta": -0.188
+  },
+  {
+   "num": "OGN-295",
+   "rate": 0,
+   "prev": 0.188,
+   "delta": -0.188
+  },
+  {
+   "num": "RAD-150",
+   "rate": 0.031,
+   "prev": 0.188,
+   "delta": -0.156
+  }
+ ],
+ "decks": [
+  {
+   "id": "budapest-showdown-lunar-revel-challenge-standard-1",
+   "event": "Budapest Showdown - Lunar Revel Challenge - Standard",
+   "event_id": "budapest-showdown-lunar-revel-challenge-standard",
+   "date": "2026-11-29",
+   "players": 81,
+   "format": "Constructed",
+   "place": 1,
+   "player": "JSTR Fase",
+   "record": "7-0",
+   "leader": "Rengar, Pridestalker",
+   "deck_id": "",
+   "cards": [
+    [
+     "UNL-183",
+     1
+    ],
+    [
+     "UNL-120",
+     1
+    ],
+    [
+     "OGN-126",
+     8
+    ],
+    [
+     "OGN-007",
+     4
+    ],
+    [
+     "RAD-163",
+     1
+    ],
+    [
+     "SFD-217",
+     1
+    ],
+    [
+     "SFD-218",
+     1
+    ],
+    [
+     "RAD-081",
+     3
+    ],
+    [
+     "SFD-021",
+     3
+    ],
+    [
+     "OGN-132",
+     3
+    ],
+    [
+     "UNL-021",
+     3
+    ],
+    [
+     "UNL-002",
+     3
+    ],
+    [
+     "UNL-112",
+     3
+    ],
+    [
+     "OGN-039",
+     3
+    ],
+    [
+     "UNL-097",
+     3
+    ],
+    [
+     "UNL-114",
+     1
+    ],
+    [
+     "OGN-012",
+     3
+    ],
+    [
+     "OGN-136",
+     3
+    ],
+    [
+     "SFD-097",
+     3
+    ],
+    [
+     "VEN-083",
+     3
+    ],
+    [
+     "OGN-156",
+     3
+    ],
+    [
+     "UNL-184",
+     2
+    ],
+    [
+     "VEN-085",
+     2
+    ],
+    [
+     "UNL-106",
+     1
+    ],
+    [
+     "RAD-083",
+     3
+    ],
+    [
+     "OGN-145",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-lunar-revel-challenge-standard"
+  },
+  {
+   "id": "budapest-showdown-lunar-revel-challenge-standard-2",
+   "event": "Budapest Showdown - Lunar Revel Challenge - Standard",
+   "event_id": "budapest-showdown-lunar-revel-challenge-standard",
+   "date": "2026-11-29",
+   "players": 81,
+   "format": "Constructed",
+   "place": 2,
+   "player": "Heimerdinger IRL",
+   "record": "6-1",
+   "leader": "Irelia, Blade Dancer",
+   "deck_id": "",
+   "cards": [
+    [
+     "SFD-195",
+     1
+    ],
+    [
+     "SFD-057",
+     1
+    ],
+    [
+     "OGN-042",
+     6
+    ],
+    [
+     "OGN-166",
+     6
+    ],
+    [
+     "UNL-205",
+     1
+    ],
+    [
+     "SFD-218",
+     1
+    ],
+    [
+     "OGN-289",
+     1
+    ],
+    [
+     "RAD-032",
+     2
+    ],
+    [
+     "SFD-133",
+     3
+    ],
+    [
+     "OGN-043",
+     1
+    ],
+    [
+     "SFD-196",
+     3
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "SFD-139",
+     1
+    ],
+    [
+     "OGN-046",
+     1
+    ],
+    [
+     "SFD-051",
+     3
+    ],
+    [
+     "OGN-169",
+     2
+    ],
+    [
+     "RAD-042",
+     2
+    ],
+    [
+     "RAD-105",
+     3
+    ],
+    [
+     "OGN-173",
+     2
+    ],
+    [
+     "UNL-053",
+     3
+    ],
+    [
+     "UNL-128",
+     2
+    ],
+    [
+     "RAD-106",
+     2
+    ],
+    [
+     "OGN-199",
+     3
+    ],
+    [
+     "VEN-031",
+     1
+    ],
+    [
+     "UNL-150",
+     2
+    ],
+    [
+     "OGN-056",
+     2
+    ],
+    [
+     "VEN-038",
+     1
+    ],
+    [
+     "VEN-040",
+     2
+    ],
+    [
+     "RAD-041",
+     1
+    ],
+    [
+     "SFD-045",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-lunar-revel-challenge-standard"
+  },
+  {
+   "id": "budapest-showdown-lunar-revel-challenge-standard-3",
+   "event": "Budapest Showdown - Lunar Revel Challenge - Standard",
+   "event_id": "budapest-showdown-lunar-revel-challenge-standard",
+   "date": "2026-11-29",
+   "players": 81,
+   "format": "Constructed",
+   "place": 3,
+   "player": "Ronaldo",
+   "record": "5-1",
+   "leader": "Nasus, Curator of the Sands",
+   "deck_id": "",
+   "cards": [
+    [
+     "VEN-145",
+     1
+    ],
+    [
+     "VEN-046",
+     1
+    ],
+    [
+     "OGN-042",
+     6
+    ],
+    [
+     "OGN-089",
+     6
+    ],
+    [
+     "SFD-215",
+     1
+    ],
+    [
+     "SFD-216",
+     1
+    ],
+    [
+     "OGN-289",
+     1
+    ],
+    [
+     "SFD-080",
+     3
+    ],
+    [
+     "OGN-043",
+     2
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "OGN-047",
+     3
+    ],
+    [
+     "VEN-032",
+     2
+    ],
+    [
+     "RAD-041",
+     1
+    ],
+    [
+     "SFD-036",
+     3
+    ],
+    [
+     "OGN-103",
+     3
+    ],
+    [
+     "UNL-069",
+     1
+    ],
+    [
+     "OGN-095",
+     3
+    ],
+    [
+     "OGN-075",
+     2
+    ],
+    [
+     "VEN-066",
+     3
+    ],
+    [
+     "RAD-060",
+     2
+    ],
+    [
+     "OGN-116",
+     3
+    ],
+    [
+     "VEN-037",
+     3
+    ],
+    [
+     "SFD-070",
+     1
+    ],
+    [
+     "VEN-040",
+     2
+    ],
+    [
+     "VEN-061",
+     1
+    ],
+    [
+     "SFD-045",
+     1
+    ],
+    [
+     "SFD-074",
+     1
+    ],
+    [
+     "OGN-122",
+     1
+    ],
+    [
+     "VEN-031",
+     1
+    ],
+    [
+     "OGN-082",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-lunar-revel-challenge-standard"
+  },
+  {
+   "id": "budapest-showdown-lunar-revel-challenge-standard-4",
+   "event": "Budapest Showdown - Lunar Revel Challenge - Standard",
+   "event_id": "budapest-showdown-lunar-revel-challenge-standard",
+   "date": "2026-11-29",
+   "players": 81,
+   "format": "Constructed",
+   "place": 4,
+   "player": "SerY",
+   "record": "5-1-1",
+   "leader": "Sett, The Boss",
+   "deck_id": "",
+   "cards": [
+    [
+     "OGN-269",
+     1
+    ],
+    [
+     "OGN-240",
+     1
+    ],
+    [
+     "OGN-126",
+     7
+    ],
+    [
+     "OGN-214",
+     5
+    ],
+    [
+     "OGN-282",
+     1
+    ],
+    [
+     "RAD-164",
+     1
+    ],
+    [
+     "UNL-218",
+     1
+    ],
+    [
+     "OGN-207",
+     3
+    ],
+    [
+     "OGN-232",
+     3
+    ],
+    [
+     "OGN-132",
+     3
+    ],
+    [
+     "RAD-085",
+     2
+    ],
+    [
+     "UNL-112",
+     3
+    ],
+    [
+     "UNL-097",
+     3
+    ],
+    [
+     "RAD-073",
+     3
+    ],
+    [
+     "OGN-136",
+     3
+    ],
+    [
+     "SFD-097",
+     3
+    ],
+    [
+     "VEN-083",
+     3
+    ],
+    [
+     "UNL-120",
+     2
+    ],
+    [
+     "OGN-270",
+     3
+    ],
+    [
+     "RAD-129",
+     3
+    ],
+    [
+     "UNL-176",
+     2
+    ],
+    [
+     "VEN-085",
+     2
+    ],
+    [
+     "OGN-133",
+     1
+    ],
+    [
+     "OGN-221",
+     1
+    ],
+    [
+     "UNL-106",
+     2
+    ],
+    [
+     "SFD-105",
+     2
+    ],
+    [
+     "OGN-156",
+     2
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-lunar-revel-challenge-standard"
+  },
+  {
+   "id": "budapest-showdown-lunar-revel-challenge-standard-5",
+   "event": "Budapest Showdown - Lunar Revel Challenge - Standard",
+   "event_id": "budapest-showdown-lunar-revel-challenge-standard",
+   "date": "2026-11-29",
+   "players": 81,
+   "format": "Constructed",
+   "place": 5,
+   "player": "SKD Calvin",
+   "record": "5-1-1",
+   "leader": "Mordekaiser, Iron Revenant",
+   "deck_id": "",
+   "cards": [
+    [
+     "RAD-143",
+     1
+    ],
+    [
+     "RAD-020",
+     1
+    ],
+    [
+     "OGN-007",
+     6
+    ],
+    [
+     "OGN-214",
+     6
+    ],
+    [
+     "SFD-212",
+     1
+    ],
+    [
+     "RAD-166",
+     1
+    ],
+    [
+     "OGN-298",
+     1
+    ],
+    [
+     "RAD-003",
+     3
+    ],
+    [
+     "UNL-153",
+     3
+    ],
+    [
+     "OGN-029",
+     2
+    ],
+    [
+     "SFD-021",
+     3
+    ],
+    [
+     "OGN-213",
+     2
+    ],
+    [
+     "SFD-155",
+     3
+    ],
+    [
+     "OGN-221",
+     3
+    ],
+    [
+     "OGN-039",
+     3
+    ],
+    [
+     "SFD-022",
+     2
+    ],
+    [
+     "RAD-144",
+     3
+    ],
+    [
+     "SFD-029",
+     2
+    ],
+    [
+     "SFD-025",
+     1
+    ],
+    [
+     "OGN-241",
+     1
+    ],
+    [
+     "OGN-226",
+     3
+    ],
+    [
+     "RAD-129",
+     3
+    ],
+    [
+     "OGN-218",
+     3
+    ],
+    [
+     "UNL-176",
+     2
+    ],
+    [
+     "SFD-001",
+     1
+    ],
+    [
+     "RAD-119",
+     1
+    ],
+    [
+     "RAD-137",
+     1
+    ],
+    [
+     "OGN-018",
+     2
+    ],
+    [
+     "OGN-224",
+     2
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-lunar-revel-challenge-standard"
+  },
+  {
+   "id": "budapest-showdown-lunar-revel-challenge-standard-6",
+   "event": "Budapest Showdown - Lunar Revel Challenge - Standard",
+   "event_id": "budapest-showdown-lunar-revel-challenge-standard",
+   "date": "2026-11-29",
+   "players": 81,
+   "format": "Constructed",
+   "place": 6,
+   "player": "UC NaGa",
+   "record": "5-2",
+   "leader": "Azir, Emperor of the Sands",
+   "deck_id": "",
+   "cards": [
+    [
+     "SFD-197",
+     1
+    ],
+    [
+     "SFD-177",
+     1
+    ],
+    [
+     "OGN-042",
+     6
+    ],
+    [
+     "OGN-214",
+     6
+    ],
+    [
+     "SFD-210",
+     1
+    ],
+    [
+     "SFD-217",
+     1
+    ],
+    [
+     "OGN-294",
+     1
+    ],
+    [
+     "SFD-198",
+     3
+    ],
+    [
+     "SFD-161",
+     3
+    ],
+    [
+     "UNL-042",
+     2
+    ],
+    [
+     "RAD-032",
+     2
+    ],
+    [
+     "SFD-042",
+     3
+    ],
+    [
+     "SFD-163",
+     2
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "SFD-033",
+     3
+    ],
+    [
+     "SFD-153",
+     3
+    ],
+    [
+     "SFD-154",
+     3
+    ],
+    [
+     "VEN-027",
+     2
+    ],
+    [
+     "OGN-213",
+     3
+    ],
+    [
+     "UNL-039",
+     3
+    ],
+    [
+     "UNL-176",
+     2
+    ],
+    [
+     "OGN-043",
+     2
+    ],
+    [
+     "VEN-040",
+     2
+    ],
+    [
+     "VEN-131",
+     2
+    ],
+    [
+     "RAD-041",
+     2
+    ],
+    [
+     "OGN-224",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-lunar-revel-challenge-standard"
+  },
+  {
+   "id": "budapest-showdown-lunar-revel-challenge-standard-7",
+   "event": "Budapest Showdown - Lunar Revel Challenge - Standard",
+   "event_id": "budapest-showdown-lunar-revel-challenge-standard",
+   "date": "2026-11-29",
+   "players": 81,
+   "format": "Constructed",
+   "place": 7,
+   "player": "Claudiu Apetroaei ",
+   "record": "5-2",
+   "leader": "Azir, Emperor of the Sands",
+   "deck_id": "",
+   "cards": [
+    [
+     "SFD-197",
+     1
+    ],
+    [
+     "SFD-177",
+     1
+    ],
+    [
+     "OGN-042",
+     7
+    ],
+    [
+     "OGN-214",
+     5
+    ],
+    [
+     "SFD-210",
+     1
+    ],
+    [
+     "SFD-217",
+     1
+    ],
+    [
+     "OGN-294",
+     1
+    ],
+    [
+     "SFD-198",
+     3
+    ],
+    [
+     "SFD-161",
+     3
+    ],
+    [
+     "UNL-042",
+     2
+    ],
+    [
+     "RAD-032",
+     2
+    ],
+    [
+     "SFD-042",
+     3
+    ],
+    [
+     "SFD-163",
+     2
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "SFD-033",
+     3
+    ],
+    [
+     "SFD-153",
+     3
+    ],
+    [
+     "SFD-154",
+     3
+    ],
+    [
+     "VEN-027",
+     1
+    ],
+    [
+     "OGN-213",
+     2
+    ],
+    [
+     "VEN-135",
+     1
+    ],
+    [
+     "OGN-224",
+     2
+    ],
+    [
+     "UNL-039",
+     3
+    ],
+    [
+     "UNL-176",
+     2
+    ],
+    [
+     "OGN-043",
+     2
+    ],
+    [
+     "VEN-040",
+     2
+    ],
+    [
+     "VEN-131",
+     2
+    ],
+    [
+     "SFD-032",
+     1
+    ],
+    [
+     "RAD-041",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-lunar-revel-challenge-standard"
+  },
+  {
+   "id": "budapest-showdown-lunar-revel-challenge-standard-8",
+   "event": "Budapest Showdown - Lunar Revel Challenge - Standard",
+   "event_id": "budapest-showdown-lunar-revel-challenge-standard",
+   "date": "2026-11-29",
+   "players": 81,
+   "format": "Constructed",
+   "place": 8,
+   "player": "Amadeus",
+   "record": "5-2",
+   "leader": "Diana, Scorn of the Moon",
+   "deck_id": "",
+   "cards": [
+    [
+     "UNL-197",
+     1
+    ],
+    [
+     "UNL-079",
+     1
+    ],
+    [
+     "OGN-166",
+     7
+    ],
+    [
+     "OGN-089",
+     5
+    ],
+    [
+     "UNL-205",
+     1
+    ],
+    [
+     "RAD-164",
+     1
+    ],
+    [
+     "OGN-289",
+     1
+    ],
+    [
+     "RAD-101",
+     2
+    ],
+    [
+     "UNL-063",
+     2
+    ],
+    [
+     "SFD-140",
+     2
+    ],
+    [
+     "OGS-011",
+     1
+    ],
+    [
+     "OGN-169",
+     3
+    ],
+    [
+     "SFD-136",
+     2
+    ],
+    [
+     "UNL-080",
+     3
+    ],
+    [
+     "UNL-198",
+     3
+    ],
+    [
+     "OGN-103",
+     3
+    ],
+    [
+     "OGN-173",
+     3
+    ],
+    [
+     "OGN-093",
+     1
+    ],
+    [
+     "UNL-078",
+     3
+    ],
+    [
+     "UNL-128",
+     2
+    ],
+    [
+     "OGN-095",
+     3
+    ],
+    [
+     "OGN-199",
+     3
+    ],
+    [
+     "OGN-185",
+     2
+    ],
+    [
+     "UNL-150",
+     3
+    ],
+    [
+     "UNL-147",
+     2
+    ],
+    [
+     "VEN-061",
+     2
+    ],
+    [
+     "OGN-172",
+     1
+    ],
+    [
+     "OGN-105",
+     1
+    ],
+    [
+     "SFD-146",
+     2
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-lunar-revel-challenge-standard"
+  },
+  {
+   "id": "budapest-showdown-main-event-1",
+   "event": "Budapest Showdown - Main event",
+   "event_id": "budapest-showdown-main-event",
+   "date": "2026-11-28",
+   "players": 545,
+   "format": "Constructed",
+   "place": 1,
+   "player": "PoW Kapi",
+   "record": "12-0-2",
+   "leader": "Ornn, Fire Below the Mountain",
+   "deck_id": "",
+   "cards": [
+    [
+     "SFD-189",
+     1
+    ],
+    [
+     "SFD-058",
+     1
+    ],
+    [
+     "OGN-042",
+     9
+    ],
+    [
+     "OGN-089",
+     3
+    ],
+    [
+     "SFD-213",
+     1
+    ],
+    [
+     "SFD-217",
+     1
+    ],
+    [
+     "SFD-221",
+     1
+    ],
+    [
+     "SFD-061",
+     2
+    ],
+    [
+     "SFD-042",
+     3
+    ],
+    [
+     "OGN-043",
+     3
+    ],
+    [
+     "OGN-044",
+     3
+    ],
+    [
+     "SFD-064",
+     1
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "SFD-051",
+     2
+    ],
+    [
+     "OGN-060",
+     1
+    ],
+    [
+     "VEN-058",
+     3
+    ],
+    [
+     "OGN-091",
+     3
+    ],
+    [
+     "SFD-046",
+     3
+    ],
+    [
+     "UNL-053",
+     3
+    ],
+    [
+     "OGN-081",
+     3
+    ],
+    [
+     "UNL-078",
+     3
+    ],
+    [
+     "SFD-056",
+     3
+    ],
+    [
+     "VEN-031",
+     2
+    ],
+    [
+     "VEN-040",
+     3
+    ],
+    [
+     "VEN-061",
+     2
+    ],
+    [
+     "SFD-032",
+     3
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-main-event"
+  },
+  {
+   "id": "budapest-showdown-main-event-2",
+   "event": "Budapest Showdown - Main event",
+   "event_id": "budapest-showdown-main-event",
+   "date": "2026-11-28",
+   "players": 545,
+   "format": "Constructed",
+   "place": 2,
+   "player": "HXN Tats",
+   "record": "11-2-1",
+   "leader": "Irelia, Blade Dancer",
+   "deck_id": "",
+   "cards": [
+    [
+     "SFD-195",
+     1
+    ],
+    [
+     "SFD-057",
+     1
+    ],
+    [
+     "OGN-042",
+     6
+    ],
+    [
+     "OGN-166",
+     6
+    ],
+    [
+     "UNL-205",
+     1
+    ],
+    [
+     "SFD-218",
+     1
+    ],
+    [
+     "OGN-289",
+     1
+    ],
+    [
+     "RAD-032",
+     1
+    ],
+    [
+     "SFD-133",
+     3
+    ],
+    [
+     "OGN-043",
+     2
+    ],
+    [
+     "SFD-196",
+     3
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "SFD-139",
+     2
+    ],
+    [
+     "UNL-141",
+     1
+    ],
+    [
+     "OGN-047",
+     3
+    ],
+    [
+     "OGS-011",
+     1
+    ],
+    [
+     "SFD-051",
+     3
+    ],
+    [
+     "RAD-034",
+     2
+    ],
+    [
+     "RAD-042",
+     2
+    ],
+    [
+     "OGN-173",
+     1
+    ],
+    [
+     "UNL-053",
+     3
+    ],
+    [
+     "RAD-106",
+     3
+    ],
+    [
+     "OGN-199",
+     2
+    ],
+    [
+     "VEN-031",
+     2
+    ],
+    [
+     "UNL-150",
+     2
+    ],
+    [
+     "UNL-131",
+     1
+    ],
+    [
+     "OGN-056",
+     3
+    ],
+    [
+     "SFD-045",
+     1
+    ],
+    [
+     "UNL-128",
+     2
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-main-event"
+  },
+  {
+   "id": "budapest-showdown-main-event-3",
+   "event": "Budapest Showdown - Main event",
+   "event_id": "budapest-showdown-main-event",
+   "date": "2026-11-28",
+   "players": 545,
+   "format": "Constructed",
+   "place": 3,
+   "player": "Viktor ",
+   "record": "10-2-1",
+   "leader": "Master Yi, Wuju Bladesman",
+   "deck_id": "",
+   "cards": [
+    [
+     "OGS-019",
+     1
+    ],
+    [
+     "UNL-113",
+     1
+    ],
+    [
+     "OGN-126",
+     7
+    ],
+    [
+     "OGN-042",
+     5
+    ],
+    [
+     "OGN-280",
+     1
+    ],
+    [
+     "SFD-214",
+     1
+    ],
+    [
+     "SFD-217",
+     1
+    ],
+    [
+     "UNL-192",
+     3
+    ],
+    [
+     "OGN-043",
+     3
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "RAD-081",
+     3
+    ],
+    [
+     "OGN-046",
+     2
+    ],
+    [
+     "OGN-132",
+     3
+    ],
+    [
+     "SFD-036",
+     3
+    ],
+    [
+     "SFD-045",
+     2
+    ],
+    [
+     "VEN-081",
+     1
+    ],
+    [
+     "OGN-136",
+     3
+    ],
+    [
+     "SFD-097",
+     3
+    ],
+    [
+     "VEN-083",
+     1
+    ],
+    [
+     "UNL-120",
+     3
+    ],
+    [
+     "SFD-105",
+     3
+    ],
+    [
+     "UNL-053",
+     3
+    ],
+    [
+     "SFD-056",
+     1
+    ],
+    [
+     "VEN-040",
+     1
+    ],
+    [
+     "RAD-041",
+     1
+    ],
+    [
+     "UNL-052",
+     3
+    ],
+    [
+     "VEN-031",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-main-event"
+  },
+  {
+   "id": "budapest-showdown-main-event-4",
+   "event": "Budapest Showdown - Main event",
+   "event_id": "budapest-showdown-main-event",
+   "date": "2026-11-28",
+   "players": 545,
+   "format": "Constructed",
+   "place": 4,
+   "player": "Gillian Thomas ",
+   "record": "10-3",
+   "leader": "Irelia, Blade Dancer",
+   "deck_id": "",
+   "cards": [
+    [
+     "SFD-195",
+     1
+    ],
+    [
+     "SFD-057",
+     1
+    ],
+    [
+     "OGN-042",
+     6
+    ],
+    [
+     "OGN-166",
+     6
+    ],
+    [
+     "UNL-205",
+     1
+    ],
+    [
+     "SFD-218",
+     1
+    ],
+    [
+     "OGN-289",
+     1
+    ],
+    [
+     "RAD-032",
+     1
+    ],
+    [
+     "SFD-133",
+     3
+    ],
+    [
+     "OGN-043",
+     1
+    ],
+    [
+     "SFD-196",
+     3
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "SFD-139",
+     2
+    ],
+    [
+     "OGN-046",
+     2
+    ],
+    [
+     "SFD-051",
+     3
+    ],
+    [
+     "OGN-169",
+     2
+    ],
+    [
+     "SFD-045",
+     1
+    ],
+    [
+     "RAD-042",
+     3
+    ],
+    [
+     "RAD-105",
+     2
+    ],
+    [
+     "OGN-173",
+     1
+    ],
+    [
+     "UNL-053",
+     3
+    ],
+    [
+     "RAD-106",
+     2
+    ],
+    [
+     "OGN-199",
+     3
+    ],
+    [
+     "VEN-031",
+     2
+    ],
+    [
+     "UNL-150",
+     2
+    ],
+    [
+     "UNL-131",
+     1
+    ],
+    [
+     "OGN-056",
+     2
+    ],
+    [
+     "VEN-040",
+     1
+    ],
+    [
+     "RAD-041",
+     1
+    ],
+    [
+     "OGN-172",
+     1
+    ],
+    [
+     "UNL-128",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-main-event"
+  },
+  {
+   "id": "budapest-showdown-main-event-5",
+   "event": "Budapest Showdown - Main event",
+   "event_id": "budapest-showdown-main-event",
+   "date": "2026-11-28",
+   "players": 545,
+   "format": "Constructed",
+   "place": 5,
+   "player": "Redik",
+   "record": "9-2-1",
+   "leader": "Lillia, Bashful Bloom",
+   "deck_id": "",
+   "cards": [
+    [
+     "UNL-189",
+     1
+    ],
+    [
+     "UNL-082",
+     1
+    ],
+    [
+     "OGN-042",
+     7
+    ],
+    [
+     "OGN-089",
+     5
+    ],
+    [
+     "UNL-205",
+     1
+    ],
+    [
+     "UNL-209",
+     1
+    ],
+    [
+     "SFD-217",
+     1
+    ],
+    [
+     "RAD-032",
+     2
+    ],
+    [
+     "OGN-043",
+     2
+    ],
+    [
+     "OGN-083",
+     2
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "UNL-074",
+     3
+    ],
+    [
+     "RAD-034",
+     3
+    ],
+    [
+     "RAD-035",
+     1
+    ],
+    [
+     "SFD-057",
+     3
+    ],
+    [
+     "RAD-029",
+     3
+    ],
+    [
+     "OGN-103",
+     3
+    ],
+    [
+     "UNL-053",
+     2
+    ],
+    [
+     "UNL-083",
+     3
+    ],
+    [
+     "UNL-078",
+     2
+    ],
+    [
+     "OGN-095",
+     3
+    ],
+    [
+     "VEN-031",
+     2
+    ],
+    [
+     "VEN-040",
+     2
+    ],
+    [
+     "VEN-061",
+     1
+    ],
+    [
+     "SFD-053",
+     1
+    ],
+    [
+     "UNL-190",
+     1
+    ],
+    [
+     "SFD-045",
+     1
+    ],
+    [
+     "VEN-037",
+     2
+    ],
+    [
+     "OGN-123",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-main-event"
+  },
+  {
+   "id": "budapest-showdown-main-event-6",
+   "event": "Budapest Showdown - Main event",
+   "event_id": "budapest-showdown-main-event",
+   "date": "2026-11-28",
+   "players": 545,
+   "format": "Constructed",
+   "place": 6,
+   "player": "wojtek",
+   "record": "9-2-1",
+   "leader": "Nasus, Curator of the Sands",
+   "deck_id": "",
+   "cards": [
+    [
+     "VEN-145",
+     1
+    ],
+    [
+     "VEN-046",
+     1
+    ],
+    [
+     "OGN-042",
+     4
+    ],
+    [
+     "OGN-089",
+     8
+    ],
+    [
+     "SFD-209",
+     1
+    ],
+    [
+     "SFD-216",
+     1
+    ],
+    [
+     "OGN-287",
+     1
+    ],
+    [
+     "UNL-042",
+     1
+    ],
+    [
+     "SFD-080",
+     3
+    ],
+    [
+     "OGN-043",
+     1
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "OGN-047",
+     3
+    ],
+    [
+     "RAD-029",
+     3
+    ],
+    [
+     "SFD-036",
+     3
+    ],
+    [
+     "OGN-104",
+     3
+    ],
+    [
+     "UNL-053",
+     3
+    ],
+    [
+     "VEN-043",
+     3
+    ],
+    [
+     "VEN-066",
+     3
+    ],
+    [
+     "RAD-060",
+     3
+    ],
+    [
+     "OGN-116",
+     3
+    ],
+    [
+     "OGN-122",
+     1
+    ],
+    [
+     "VEN-061",
+     2
+    ],
+    [
+     "RAD-041",
+     1
+    ],
+    [
+     "SFD-045",
+     2
+    ],
+    [
+     "VEN-037",
+     2
+    ],
+    [
+     "VEN-031",
+     1
+    ],
+    [
+     "OGN-123",
+     1
+    ],
+    [
+     "UNL-060",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-main-event"
+  },
+  {
+   "id": "budapest-showdown-main-event-7",
+   "event": "Budapest Showdown - Main event",
+   "event_id": "budapest-showdown-main-event",
+   "date": "2026-11-28",
+   "players": 545,
+   "format": "Constructed",
+   "place": 7,
+   "player": "HXN TEMPETEDELANEIGE",
+   "record": "9-3",
+   "leader": "Irelia, Blade Dancer",
+   "deck_id": "",
+   "cards": [
+    [
+     "SFD-195",
+     1
+    ],
+    [
+     "SFD-057",
+     2
+    ],
+    [
+     "OGN-042",
+     6
+    ],
+    [
+     "OGN-166",
+     6
+    ],
+    [
+     "UNL-205",
+     1
+    ],
+    [
+     "SFD-218",
+     1
+    ],
+    [
+     "OGN-289",
+     1
+    ],
+    [
+     "SFD-133",
+     3
+    ],
+    [
+     "OGN-043",
+     2
+    ],
+    [
+     "SFD-196",
+     3
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "SFD-139",
+     2
+    ],
+    [
+     "OGN-046",
+     1
+    ],
+    [
+     "OGN-047",
+     3
+    ],
+    [
+     "OGS-011",
+     1
+    ],
+    [
+     "SFD-051",
+     3
+    ],
+    [
+     "RAD-034",
+     1
+    ],
+    [
+     "SFD-036",
+     1
+    ],
+    [
+     "UNL-145",
+     1
+    ],
+    [
+     "OGN-173",
+     2
+    ],
+    [
+     "UNL-053",
+     3
+    ],
+    [
+     "RAD-106",
+     2
+    ],
+    [
+     "OGN-199",
+     2
+    ],
+    [
+     "VEN-031",
+     1
+    ],
+    [
+     "UNL-150",
+     2
+    ],
+    [
+     "OGN-056",
+     2
+    ],
+    [
+     "VEN-040",
+     1
+    ],
+    [
+     "OGN-169",
+     2
+    ],
+    [
+     "RAD-041",
+     1
+    ],
+    [
+     "SFD-045",
+     1
+    ],
+    [
+     "UNL-128",
+     2
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-main-event"
+  },
+  {
+   "id": "budapest-showdown-main-event-8",
+   "event": "Budapest Showdown - Main event",
+   "event_id": "budapest-showdown-main-event",
+   "date": "2026-11-28",
+   "players": 545,
+   "format": "Constructed",
+   "place": 8,
+   "player": "CC Jey",
+   "record": "9-3",
+   "leader": "Kai'Sa, Daughter of the Void",
+   "deck_id": "",
+   "cards": [
+    [
+     "OGN-247",
+     1
+    ],
+    [
+     "OGN-039",
+     1
+    ],
+    [
+     "OGN-007",
+     6
+    ],
+    [
+     "OGN-089",
+     6
+    ],
+    [
+     "UNL-212",
+     1
+    ],
+    [
+     "OGN-291",
+     1
+    ],
+    [
+     "OGN-296",
+     1
+    ],
+    [
+     "SFD-080",
+     2
+    ],
+    [
+     "RAD-003",
+     2
+    ],
+    [
+     "OGN-029",
+     3
+    ],
+    [
+     "SFD-021",
+     2
+    ],
+    [
+     "OGN-009",
+     3
+    ],
+    [
+     "OGN-087",
+     2
+    ],
+    [
+     "OGN-012",
+     3
+    ],
+    [
+     "SFD-069",
+     3
+    ],
+    [
+     "OGN-105",
+     1
+    ],
+    [
+     "OGN-014",
+     3
+    ],
+    [
+     "OGN-093",
+     2
+    ],
+    [
+     "OGN-095",
+     3
+    ],
+    [
+     "VEN-066",
+     2
+    ],
+    [
+     "RAD-060",
+     3
+    ],
+    [
+     "OGN-116",
+     3
+    ],
+    [
+     "OGN-122",
+     2
+    ],
+    [
+     "OGN-024",
+     1
+    ],
+    [
+     "VEN-003",
+     1
+    ],
+    [
+     "VEN-061",
+     1
+    ],
+    [
+     "OGN-248",
+     1
+    ],
+    [
+     "OGN-018",
+     2
+    ],
+    [
+     "SFD-074",
+     2
+    ],
+    [
+     "OGN-022",
+     1
+    ],
+    [
+     "OGN-123",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/budapest-showdown-main-event"
+  },
+  {
+   "id": "riftbound-showdown-manila-2026-1",
+   "event": "Riftbound Showdown Manila 2026",
+   "event_id": "riftbound-showdown-manila-2026",
+   "date": "2026-11-27",
+   "players": 513,
+   "format": "Constructed",
+   "place": 1,
+   "player": "Andre Ryan See",
+   "record": "11-1-1",
+   "leader": "Evelynn, Agony's Embrace",
+   "deck_id": "",
+   "cards": [
+    [
+     "RAD-153",
+     1
+    ],
+    [
+     "UNL-141",
+     1
+    ],
+    [
+     "OGN-126",
+     6
+    ],
+    [
+     "OGN-166",
+     6
+    ],
+    [
+     "RAD-157",
+     1
+    ],
+    [
+     "RAD-164",
+     1
+    ],
+    [
+     "OGN-288",
+     1
+    ],
+    [
+     "RAD-107",
+     2
+    ],
+    [
+     "SFD-133",
+     2
+    ],
+    [
+     "SFD-139",
+     2
+    ],
+    [
+     "OGN-167",
+     2
+    ],
+    [
+     "SFD-149",
+     1
+    ],
+    [
+     "OGN-169",
+     2
+    ],
+    [
+     "RAD-103",
+     3
+    ],
+    [
+     "RAD-070",
+     3
+    ],
+    [
+     "RAD-086",
+     2
+    ],
+    [
+     "RAD-095",
+     1
+    ],
+    [
+     "SFD-097",
+     2
+    ],
+    [
+     "UNL-145",
+     3
+    ],
+    [
+     "VEN-083",
+     2
+    ],
+    [
+     "UNL-120",
+     3
+    ],
+    [
+     "UNL-128",
+     2
+    ],
+    [
+     "SFD-145",
+     2
+    ],
+    [
+     "RAD-106",
+     2
+    ],
+    [
+     "UNL-150",
+     3
+    ],
+    [
+     "UNL-131",
+     1
+    ],
+    [
+     "RAD-101",
+     1
+    ],
+    [
+     "VEN-085",
+     2
+    ],
+    [
+     "RAD-085",
+     2
+    ],
+    [
+     "SFD-105",
+     1
+    ],
+    [
+     "RAD-083",
+     2
+    ],
+    [
+     "OGN-145",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/riftbound-showdown-manila-2026"
+  },
+  {
+   "id": "riftbound-showdown-manila-2026-2",
+   "event": "Riftbound Showdown Manila 2026",
+   "event_id": "riftbound-showdown-manila-2026",
+   "date": "2026-11-27",
+   "players": 513,
+   "format": "Constructed",
+   "place": 2,
+   "player": "Elijah San Juan",
+   "record": "11-3",
+   "leader": "Evelynn, Agony's Embrace",
+   "deck_id": "",
+   "cards": [
+    [
+     "RAD-153",
+     1
+    ],
+    [
+     "UNL-141",
+     1
+    ],
+    [
+     "OGN-126",
+     5
+    ],
+    [
+     "OGN-166",
+     7
+    ],
+    [
+     "RAD-157",
+     1
+    ],
+    [
+     "RAD-165",
+     1
+    ],
+    [
+     "OGN-288",
+     1
+    ],
+    [
+     "RAD-107",
+     2
+    ],
+    [
+     "SFD-133",
+     2
+    ],
+    [
+     "SFD-139",
+     2
+    ],
+    [
+     "SFD-149",
+     1
+    ],
+    [
+     "SFD-140",
+     2
+    ],
+    [
+     "OGN-169",
+     2
+    ],
+    [
+     "RAD-103",
+     3
+    ],
+    [
+     "RAD-070",
+     3
+    ],
+    [
+     "RAD-086",
+     2
+    ],
+    [
+     "RAD-095",
+     2
+    ],
+    [
+     "SFD-097",
+     2
+    ],
+    [
+     "UNL-145",
+     3
+    ],
+    [
+     "VEN-083",
+     3
+    ],
+    [
+     "RAD-105",
+     2
+    ],
+    [
+     "UNL-120",
+     3
+    ],
+    [
+     "UNL-128",
+     3
+    ],
+    [
+     "SFD-145",
+     2
+    ],
+    [
+     "RAD-106",
+     2
+    ],
+    [
+     "UNL-150",
+     3
+    ],
+    [
+     "RAD-101",
+     2
+    ],
+    [
+     "RAD-085",
+     2
+    ],
+    [
+     "SFD-105",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/riftbound-showdown-manila-2026"
+  },
+  {
+   "id": "riftbound-showdown-manila-2026-3",
+   "event": "Riftbound Showdown Manila 2026",
+   "event_id": "riftbound-showdown-manila-2026",
+   "date": "2026-11-27",
+   "players": 513,
+   "format": "Constructed",
+   "place": 3,
+   "player": "Lorenzo Dyogi",
+   "record": "10-2-1",
+   "leader": "Kennen, Heart of the Tempest",
+   "deck_id": "",
+   "cards": [
+    [
+     "VEN-155",
+     1
+    ],
+    [
+     "VEN-113",
+     1
+    ],
+    [
+     "OGN-166",
+     7
+    ],
+    [
+     "OGN-214",
+     5
+    ],
+    [
+     "RAD-166",
+     1
+    ],
+    [
+     "OGN-287",
+     1
+    ],
+    [
+     "OGN-298",
+     1
+    ],
+    [
+     "UNL-147",
+     2
+    ],
+    [
+     "SFD-163",
+     2
+    ],
+    [
+     "SFD-140",
+     2
+    ],
+    [
+     "OGN-169",
+     2
+    ],
+    [
+     "VEN-156",
+     3
+    ],
+    [
+     "RAD-137",
+     2
+    ],
+    [
+     "OGN-181",
+     3
+    ],
+    [
+     "OGN-173",
+     2
+    ],
+    [
+     "UNL-179",
+     3
+    ],
+    [
+     "UNL-173",
+     2
+    ],
+    [
+     "OGN-216",
+     2
+    ],
+    [
+     "UNL-128",
+     2
+    ],
+    [
+     "SFD-145",
+     1
+    ],
+    [
+     "OGN-198",
+     1
+    ],
+    [
+     "OGN-199",
+     3
+    ],
+    [
+     "OGN-186",
+     3
+    ],
+    [
+     "RAD-129",
+     3
+    ],
+    [
+     "OGN-218",
+     2
+    ],
+    [
+     "UNL-131",
+     1
+    ],
+    [
+     "RAD-101",
+     2
+    ],
+    [
+     "UNL-132",
+     1
+    ],
+    [
+     "VEN-131",
+     1
+    ],
+    [
+     "OGN-196",
+     1
+    ],
+    [
+     "UNL-180",
+     1
+    ],
+    [
+     "UNL-150",
+     2
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/riftbound-showdown-manila-2026"
+  },
+  {
+   "id": "riftbound-showdown-manila-2026-4",
+   "event": "Riftbound Showdown Manila 2026",
+   "event_id": "riftbound-showdown-manila-2026",
+   "date": "2026-11-27",
+   "players": 513,
+   "format": "Constructed",
+   "place": 4,
+   "player": "Rey Andrian Perez",
+   "record": "10-2-1",
+   "leader": "Riven, The Exile",
+   "deck_id": "",
+   "cards": [
+    [
+     "RAD-149",
+     1
+    ],
+    [
+     "RAD-114",
+     1
+    ],
+    [
+     "OGN-042",
+     6
+    ],
+    [
+     "OGN-166",
+     6
+    ],
+    [
+     "SFD-208",
+     1
+    ],
+    [
+     "RAD-163",
+     1
+    ],
+    [
+     "RAD-165",
+     1
+    ],
+    [
+     "RAD-101",
+     1
+    ],
+    [
+     "VEN-044",
+     3
+    ],
+    [
+     "UNL-147",
+     1
+    ],
+    [
+     "RAD-107",
+     3
+    ],
+    [
+     "RAD-150",
+     3
+    ],
+    [
+     "OGN-067",
+     2
+    ],
+    [
+     "OGN-045",
+     2
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "OGN-169",
+     2
+    ],
+    [
+     "SFD-057",
+     2
+    ],
+    [
+     "SFD-045",
+     2
+    ],
+    [
+     "OGN-172",
+     1
+    ],
+    [
+     "RAD-105",
+     3
+    ],
+    [
+     "SFD-145",
+     2
+    ],
+    [
+     "RAD-106",
+     3
+    ],
+    [
+     "OGN-199",
+     2
+    ],
+    [
+     "OGN-185",
+     2
+    ],
+    [
+     "VEN-031",
+     1
+    ],
+    [
+     "UNL-150",
+     3
+    ],
+    [
+     "OGN-056",
+     1
+    ],
+    [
+     "VEN-040",
+     2
+    ],
+    [
+     "RAD-041",
+     2
+    ],
+    [
+     "UNL-128",
+     2
+    ],
+    [
+     "UNL-060",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/riftbound-showdown-manila-2026"
+  },
+  {
+   "id": "riftbound-showdown-manila-2026-5",
+   "event": "Riftbound Showdown Manila 2026",
+   "event_id": "riftbound-showdown-manila-2026",
+   "date": "2026-11-27",
+   "players": 513,
+   "format": "Constructed",
+   "place": 5,
+   "player": "Arcturus Gabriel Mendenilla",
+   "record": "9-1-2",
+   "leader": "Vex, Gloomist",
+   "deck_id": "",
+   "cards": [
+    [
+     "UNL-193",
+     1
+    ],
+    [
+     "UNL-150",
+     2
+    ],
+    [
+     "OGN-042",
+     6
+    ],
+    [
+     "OGN-166",
+     6
+    ],
+    [
+     "RAD-157",
+     1
+    ],
+    [
+     "RAD-163",
+     1
+    ],
+    [
+     "OGN-288",
+     1
+    ],
+    [
+     "UNL-131",
+     1
+    ],
+    [
+     "VEN-044",
+     3
+    ],
+    [
+     "UNL-042",
+     2
+    ],
+    [
+     "RAD-107",
+     3
+    ],
+    [
+     "SFD-133",
+     2
+    ],
+    [
+     "OGN-043",
+     1
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "UNL-141",
+     1
+    ],
+    [
+     "SFD-051",
+     2
+    ],
+    [
+     "OGN-169",
+     1
+    ],
+    [
+     "SFD-057",
+     1
+    ],
+    [
+     "UNL-145",
+     1
+    ],
+    [
+     "OGN-172",
+     1
+    ],
+    [
+     "OGN-176",
+     3
+    ],
+    [
+     "VEN-043",
+     3
+    ],
+    [
+     "SFD-145",
+     2
+    ],
+    [
+     "RAD-106",
+     2
+    ],
+    [
+     "OGN-199",
+     1
+    ],
+    [
+     "VEN-099",
+     3
+    ],
+    [
+     "RAD-101",
+     1
+    ],
+    [
+     "VEN-040",
+     2
+    ],
+    [
+     "RAD-041",
+     1
+    ],
+    [
+     "SFD-045",
+     1
+    ],
+    [
+     "UNL-128",
+     2
+    ],
+    [
+     "VEN-037",
+     1
+    ],
+    [
+     "UNL-060",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/riftbound-showdown-manila-2026"
+  },
+  {
+   "id": "riftbound-showdown-manila-2026-6",
+   "event": "Riftbound Showdown Manila 2026",
+   "event_id": "riftbound-showdown-manila-2026",
+   "date": "2026-11-27",
+   "players": 513,
+   "format": "Constructed",
+   "place": 6,
+   "player": "lovestorm",
+   "record": "9-2-1",
+   "leader": "Akali, Rogue Assassin",
+   "deck_id": "",
+   "cards": [
+    [
+     "VEN-139",
+     1
+    ],
+    [
+     "VEN-021",
+     1
+    ],
+    [
+     "OGN-042",
+     5
+    ],
+    [
+     "OGN-007",
+     7
+    ],
+    [
+     "OGN-289",
+     1
+    ],
+    [
+     "VEN-166",
+     1
+    ],
+    [
+     "OGN-296",
+     1
+    ],
+    [
+     "OGN-067",
+     2
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "OGN-046",
+     1
+    ],
+    [
+     "OGN-029",
+     3
+    ],
+    [
+     "SFD-021",
+     3
+    ],
+    [
+     "SFD-051",
+     2
+    ],
+    [
+     "UNL-022",
+     3
+    ],
+    [
+     "OGN-039",
+     3
+    ],
+    [
+     "SFD-036",
+     3
+    ],
+    [
+     "SFD-022",
+     3
+    ],
+    [
+     "SFD-045",
+     1
+    ],
+    [
+     "UNL-053",
+     3
+    ],
+    [
+     "VEN-140",
+     3
+    ],
+    [
+     "SFD-056",
+     1
+    ],
+    [
+     "UNL-060",
+     2
+    ],
+    [
+     "SFD-001",
+     1
+    ],
+    [
+     "VEN-038",
+     1
+    ],
+    [
+     "VEN-003",
+     1
+    ],
+    [
+     "VEN-040",
+     2
+    ],
+    [
+     "VEN-015",
+     1
+    ],
+    [
+     "RAD-041",
+     1
+    ],
+    [
+     "VEN-037",
+     1
+    ],
+    [
+     "OGN-034",
+     1
+    ],
+    [
+     "VEN-031",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/riftbound-showdown-manila-2026"
+  },
+  {
+   "id": "riftbound-showdown-manila-2026-7",
+   "event": "Riftbound Showdown Manila 2026",
+   "event_id": "riftbound-showdown-manila-2026",
+   "date": "2026-11-27",
+   "players": 513,
+   "format": "Constructed",
+   "place": 7,
+   "player": "Jude Kevin Chu",
+   "record": "9-3",
+   "leader": "Vex, Gloomist",
+   "deck_id": "",
+   "cards": [
+    [
+     "UNL-193",
+     1
+    ],
+    [
+     "UNL-150",
+     1
+    ],
+    [
+     "OGN-042",
+     6
+    ],
+    [
+     "OGN-166",
+     6
+    ],
+    [
+     "RAD-157",
+     1
+    ],
+    [
+     "RAD-163",
+     1
+    ],
+    [
+     "OGN-288",
+     1
+    ],
+    [
+     "UNL-131",
+     1
+    ],
+    [
+     "VEN-044",
+     3
+    ],
+    [
+     "UNL-042",
+     1
+    ],
+    [
+     "UNL-147",
+     1
+    ],
+    [
+     "RAD-107",
+     3
+    ],
+    [
+     "OGN-067",
+     1
+    ],
+    [
+     "SFD-133",
+     2
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     1
+    ],
+    [
+     "OGN-169",
+     2
+    ],
+    [
+     "SFD-053",
+     1
+    ],
+    [
+     "VEN-114",
+     1
+    ],
+    [
+     "UNL-145",
+     2
+    ],
+    [
+     "OGN-172",
+     1
+    ],
+    [
+     "UNL-053",
+     2
+    ],
+    [
+     "OGN-176",
+     3
+    ],
+    [
+     "UNL-128",
+     2
+    ],
+    [
+     "VEN-043",
+     3
+    ],
+    [
+     "SFD-145",
+     3
+    ],
+    [
+     "RAD-106",
+     2
+    ],
+    [
+     "VEN-099",
+     3
+    ],
+    [
+     "RAD-101",
+     1
+    ],
+    [
+     "VEN-040",
+     2
+    ],
+    [
+     "RAD-041",
+     1
+    ],
+    [
+     "SFD-045",
+     1
+    ],
+    [
+     "VEN-037",
+     2
+    ],
+    [
+     "UNL-060",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/riftbound-showdown-manila-2026"
+  },
+  {
+   "id": "riftbound-showdown-manila-2026-8",
+   "event": "Riftbound Showdown Manila 2026",
+   "event_id": "riftbound-showdown-manila-2026",
+   "date": "2026-11-27",
+   "players": 513,
+   "format": "Constructed",
+   "place": 8,
+   "player": "Simon Juleovenz Garnace",
+   "record": "9-3",
+   "leader": "Nasus, Curator of the Sands",
+   "deck_id": "",
+   "cards": [
+    [
+     "VEN-145",
+     1
+    ],
+    [
+     "VEN-046",
+     1
+    ],
+    [
+     "OGN-042",
+     6
+    ],
+    [
+     "OGN-089",
+     6
+    ],
+    [
+     "SFD-216",
+     1
+    ],
+    [
+     "OGN-287",
+     1
+    ],
+    [
+     "OGN-289",
+     1
+    ],
+    [
+     "VEN-044",
+     1
+    ],
+    [
+     "UNL-042",
+     2
+    ],
+    [
+     "SFD-080",
+     3
+    ],
+    [
+     "OGN-043",
+     1
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "OGN-046",
+     1
+    ],
+    [
+     "OGN-047",
+     3
+    ],
+    [
+     "RAD-041",
+     1
+    ],
+    [
+     "RAD-029",
+     1
+    ],
+    [
+     "SFD-036",
+     2
+    ],
+    [
+     "OGN-103",
+     3
+    ],
+    [
+     "UNL-053",
+     3
+    ],
+    [
+     "OGN-095",
+     3
+    ],
+    [
+     "VEN-066",
+     2
+    ],
+    [
+     "RAD-060",
+     3
+    ],
+    [
+     "OGN-116",
+     3
+    ],
+    [
+     "OGN-122",
+     1
+    ],
+    [
+     "VEN-037",
+     2
+    ],
+    [
+     "VEN-040",
+     2
+    ],
+    [
+     "VEN-061",
+     2
+    ],
+    [
+     "SFD-045",
+     1
+    ],
+    [
+     "VEN-031",
+     1
+    ],
+    [
+     "OGN-123",
+     1
+    ],
+    [
+     "UNL-060",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/riftbound-showdown-manila-2026"
+  },
+  {
+   "id": "the-rune-wars-riftbound-2k-1",
+   "event": "MFG's Riftbound $2k",
+   "event_id": "the-rune-wars-riftbound-2k",
+   "date": "2026-11-22",
+   "players": 37,
+   "format": "Constructed",
+   "place": 1,
+   "player": "Michael Chapman",
+   "record": "6-0-2",
+   "leader": "Vex, Gloomist",
+   "deck_id": "",
+   "cards": [
+    [
+     "UNL-193",
+     1
+    ],
+    [
+     "UNL-150",
+     1
+    ],
+    [
+     "OGN-042",
+     6
+    ],
+    [
+     "OGN-166",
+     6
+    ],
+    [
+     "RAD-157",
+     1
+    ],
+    [
+     "RAD-164",
+     1
+    ],
+    [
+     "OGN-288",
+     1
+    ],
+    [
+     "UNL-131",
+     1
+    ],
+    [
+     "VEN-044",
+     3
+    ],
+    [
+     "UNL-042",
+     2
+    ],
+    [
+     "RAD-107",
+     3
+    ],
+    [
+     "OGN-067",
+     1
+    ],
+    [
+     "SFD-133",
+     2
+    ],
+    [
+     "OGN-043",
+     1
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     2
+    ],
+    [
+     "UNL-141",
+     2
+    ],
+    [
+     "OGN-169",
+     2
+    ],
+    [
+     "UNL-143",
+     1
+    ],
+    [
+     "UNL-145",
+     3
+    ],
+    [
+     "OGN-172",
+     2
+    ],
+    [
+     "OGN-173",
+     1
+    ],
+    [
+     "UNL-128",
+     1
+    ],
+    [
+     "VEN-043",
+     3
+    ],
+    [
+     "SFD-145",
+     2
+    ],
+    [
+     "RAD-106",
+     2
+    ],
+    [
+     "OGN-199",
+     1
+    ],
+    [
+     "VEN-099",
+     3
+    ],
+    [
+     "RAD-101",
+     1
+    ],
+    [
+     "VEN-040",
+     1
+    ],
+    [
+     "RAD-041",
+     1
+    ],
+    [
+     "SFD-045",
+     1
+    ],
+    [
+     "VEN-037",
+     2
+    ],
+    [
+     "VEN-031",
+     1
+    ],
+    [
+     "UNL-060",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/the-rune-wars-riftbound-2k"
+  },
+  {
+   "id": "the-rune-wars-riftbound-2k-2",
+   "event": "MFG's Riftbound $2k",
+   "event_id": "the-rune-wars-riftbound-2k",
+   "date": "2026-11-22",
+   "players": 37,
+   "format": "Constructed",
+   "place": 2,
+   "player": "Haven Gilbert-Avila",
+   "record": "5-2-1",
+   "leader": "Evelynn, Agony's Embrace",
+   "deck_id": "",
+   "cards": [
+    [
+     "RAD-153",
+     1
+    ],
+    [
+     "UNL-141",
+     1
+    ],
+    [
+     "OGN-126",
+     6
+    ],
+    [
+     "OGN-166",
+     6
+    ],
+    [
+     "RAD-157",
+     1
+    ],
+    [
+     "RAD-163",
+     1
+    ],
+    [
+     "OGN-288",
+     1
+    ],
+    [
+     "RAD-107",
+     2
+    ],
+    [
+     "SFD-133",
+     1
+    ],
+    [
+     "SFD-139",
+     2
+    ],
+    [
+     "SFD-149",
+     1
+    ],
+    [
+     "SFD-140",
+     2
+    ],
+    [
+     "OGN-169",
+     2
+    ],
+    [
+     "RAD-103",
+     2
+    ],
+    [
+     "RAD-070",
+     2
+    ],
+    [
+     "UNL-097",
+     3
+    ],
+    [
+     "SFD-097",
+     2
+    ],
+    [
+     "UNL-145",
+     3
+    ],
+    [
+     "VEN-083",
+     3
+    ],
+    [
+     "RAD-105",
+     2
+    ],
+    [
+     "UNL-120",
+     3
+    ],
+    [
+     "UNL-128",
+     2
+    ],
+    [
+     "SFD-145",
+     1
+    ],
+    [
+     "VEN-104",
+     3
+    ],
+    [
+     "VEN-099",
+     3
+    ],
+    [
+     "UNL-150",
+     2
+    ],
+    [
+     "RAD-101",
+     1
+    ],
+    [
+     "RAD-085",
+     1
+    ],
+    [
+     "SFD-136",
+     1
+    ],
+    [
+     "VEN-081",
+     1
+    ],
+    [
+     "SFD-105",
+     2
+    ],
+    [
+     "RAD-106",
+     1
+    ],
+    [
+     "OGN-145",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/the-rune-wars-riftbound-2k"
+  },
+  {
+   "id": "the-rune-wars-riftbound-2k-3",
+   "event": "MFG's Riftbound $2k",
+   "event_id": "the-rune-wars-riftbound-2k",
+   "date": "2026-11-22",
+   "players": 37,
+   "format": "Constructed",
+   "place": 3,
+   "player": "Matthew Van Ginneken",
+   "record": "5-1-1",
+   "leader": "Rek'Sai, Void Burrower",
+   "deck_id": "",
+   "cards": [
+    [
+     "SFD-187",
+     1
+    ],
+    [
+     "SFD-029",
+     1
+    ],
+    [
+     "OGN-007",
+     6
+    ],
+    [
+     "OGN-214",
+     6
+    ],
+    [
+     "UNL-210",
+     1
+    ],
+    [
+     "OGN-291",
+     1
+    ],
+    [
+     "OGN-296",
+     1
+    ],
+    [
+     "RAD-003",
+     3
+    ],
+    [
+     "SFD-003",
+     1
+    ],
+    [
+     "UNL-153",
+     3
+    ],
+    [
+     "RAD-116",
+     2
+    ],
+    [
+     "OGN-209",
+     3
+    ],
+    [
+     "OGN-211",
+     3
+    ],
+    [
+     "OGN-029",
+     3
+    ],
+    [
+     "RAD-119",
+     2
+    ],
+    [
+     "OGN-221",
+     3
+    ],
+    [
+     "UNL-002",
+     3
+    ],
+    [
+     "OGN-012",
+     3
+    ],
+    [
+     "SFD-025",
+     1
+    ],
+    [
+     "RAD-014",
+     3
+    ],
+    [
+     "RAD-129",
+     3
+    ],
+    [
+     "SFD-175",
+     3
+    ],
+    [
+     "UNL-169",
+     2
+    ],
+    [
+     "VEN-003",
+     2
+    ],
+    [
+     "VEN-015",
+     2
+    ],
+    [
+     "VEN-131",
+     2
+    ],
+    [
+     "SFD-021",
+     1
+    ],
+    [
+     "UNL-176",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/the-rune-wars-riftbound-2k"
+  },
+  {
+   "id": "the-rune-wars-riftbound-2k-4",
+   "event": "MFG's Riftbound $2k",
+   "event_id": "the-rune-wars-riftbound-2k",
+   "date": "2026-11-22",
+   "players": 37,
+   "format": "Constructed",
+   "place": 4,
+   "player": "NG2Freestyle",
+   "record": "4-2-1",
+   "leader": "Master Yi, Wuju Bladesman",
+   "deck_id": "",
+   "cards": [
+    [
+     "OGS-019",
+     1
+    ],
+    [
+     "UNL-113",
+     1
+    ],
+    [
+     "OGN-126",
+     6
+    ],
+    [
+     "OGN-042",
+     6
+    ],
+    [
+     "OGN-280",
+     1
+    ],
+    [
+     "OGN-283",
+     1
+    ],
+    [
+     "RAD-164",
+     1
+    ],
+    [
+     "UNL-192",
+     1
+    ],
+    [
+     "OGN-043",
+     3
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "OGN-046",
+     2
+    ],
+    [
+     "OGN-132",
+     3
+    ],
+    [
+     "RAD-044",
+     2
+    ],
+    [
+     "SFD-057",
+     3
+    ],
+    [
+     "VEN-074",
+     3
+    ],
+    [
+     "SFD-036",
+     3
+    ],
+    [
+     "VEN-081",
+     1
+    ],
+    [
+     "SFD-097",
+     3
+    ],
+    [
+     "VEN-083",
+     3
+    ],
+    [
+     "UNL-120",
+     3
+    ],
+    [
+     "SFD-105",
+     3
+    ],
+    [
+     "UNL-053",
+     3
+    ],
+    [
+     "VEN-038",
+     1
+    ],
+    [
+     "OGN-156",
+     3
+    ],
+    [
+     "VEN-037",
+     3
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/the-rune-wars-riftbound-2k"
+  },
+  {
+   "id": "the-rune-wars-riftbound-2k-5",
+   "event": "MFG's Riftbound $2k",
+   "event_id": "the-rune-wars-riftbound-2k",
+   "date": "2026-11-22",
+   "players": 37,
+   "format": "Constructed",
+   "place": 5,
+   "player": "Kamryn Luppino-Copeland ",
+   "record": "4-2",
+   "leader": "Kai'Sa, Daughter of the Void",
+   "deck_id": "",
+   "cards": [
+    [
+     "OGN-247",
+     1
+    ],
+    [
+     "OGN-039",
+     1
+    ],
+    [
+     "OGN-007",
+     5
+    ],
+    [
+     "OGN-089",
+     7
+    ],
+    [
+     "UNL-212",
+     1
+    ],
+    [
+     "SFD-216",
+     1
+    ],
+    [
+     "OGN-296",
+     1
+    ],
+    [
+     "SFD-080",
+     1
+    ],
+    [
+     "RAD-003",
+     2
+    ],
+    [
+     "OGN-029",
+     3
+    ],
+    [
+     "SFD-021",
+     2
+    ],
+    [
+     "SFD-065",
+     3
+    ],
+    [
+     "OGN-009",
+     3
+    ],
+    [
+     "OGN-087",
+     2
+    ],
+    [
+     "OGN-012",
+     3
+    ],
+    [
+     "OGN-105",
+     1
+    ],
+    [
+     "OGN-014",
+     2
+    ],
+    [
+     "OGN-093",
+     2
+    ],
+    [
+     "OGN-095",
+     3
+    ],
+    [
+     "RAD-060",
+     3
+    ],
+    [
+     "OGN-116",
+     3
+    ],
+    [
+     "OGN-122",
+     2
+    ],
+    [
+     "OGN-024",
+     2
+    ],
+    [
+     "OGN-096",
+     2
+    ],
+    [
+     "VEN-003",
+     2
+    ],
+    [
+     "VEN-061",
+     2
+    ],
+    [
+     "VEN-015",
+     2
+    ],
+    [
+     "OGN-018",
+     2
+    ],
+    [
+     "OGN-123",
+     2
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/the-rune-wars-riftbound-2k"
+  },
+  {
+   "id": "the-rune-wars-riftbound-2k-6",
+   "event": "MFG's Riftbound $2k",
+   "event_id": "the-rune-wars-riftbound-2k",
+   "date": "2026-11-22",
+   "players": 37,
+   "format": "Constructed",
+   "place": 6,
+   "player": "Daniel oh",
+   "record": "3-1-2",
+   "leader": "Master Yi, Wuju Bladesman",
+   "deck_id": "",
+   "cards": [
+    [
+     "OGS-019",
+     1
+    ],
+    [
+     "UNL-113",
+     1
+    ],
+    [
+     "OGN-126",
+     7
+    ],
+    [
+     "OGN-042",
+     5
+    ],
+    [
+     "UNL-207",
+     1
+    ],
+    [
+     "OGN-280",
+     1
+    ],
+    [
+     "RAD-163",
+     1
+    ],
+    [
+     "VEN-038",
+     2
+    ],
+    [
+     "UNL-192",
+     1
+    ],
+    [
+     "UNL-042",
+     1
+    ],
+    [
+     "OGN-043",
+     2
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "OGN-046",
+     2
+    ],
+    [
+     "OGN-132",
+     2
+    ],
+    [
+     "RAD-085",
+     2
+    ],
+    [
+     "SFD-036",
+     3
+    ],
+    [
+     "SFD-045",
+     1
+    ],
+    [
+     "VEN-081",
+     1
+    ],
+    [
+     "OGN-136",
+     2
+    ],
+    [
+     "SFD-097",
+     3
+    ],
+    [
+     "VEN-083",
+     2
+    ],
+    [
+     "UNL-120",
+     3
+    ],
+    [
+     "SFD-105",
+     2
+    ],
+    [
+     "OGN-156",
+     2
+    ],
+    [
+     "UNL-053",
+     3
+    ],
+    [
+     "VEN-031",
+     1
+    ],
+    [
+     "VEN-040",
+     2
+    ],
+    [
+     "VEN-085",
+     1
+    ],
+    [
+     "RAD-041",
+     1
+    ],
+    [
+     "RAD-086",
+     1
+    ],
+    [
+     "UNL-114",
+     1
+    ],
+    [
+     "RAD-083",
+     1
+    ],
+    [
+     "VEN-037",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/the-rune-wars-riftbound-2k"
+  },
+  {
+   "id": "the-rune-wars-riftbound-2k-7",
+   "event": "MFG's Riftbound $2k",
+   "event_id": "the-rune-wars-riftbound-2k",
+   "date": "2026-11-22",
+   "players": 37,
+   "format": "Constructed",
+   "place": 7,
+   "player": "Clayton",
+   "record": "3-2-1",
+   "leader": "Vex, Gloomist",
+   "deck_id": "",
+   "cards": [
+    [
+     "UNL-193",
+     1
+    ],
+    [
+     "UNL-150",
+     1
+    ],
+    [
+     "OGN-042",
+     6
+    ],
+    [
+     "OGN-166",
+     6
+    ],
+    [
+     "RAD-157",
+     1
+    ],
+    [
+     "RAD-164",
+     1
+    ],
+    [
+     "OGN-288",
+     1
+    ],
+    [
+     "UNL-131",
+     2
+    ],
+    [
+     "VEN-044",
+     3
+    ],
+    [
+     "UNL-042",
+     2
+    ],
+    [
+     "RAD-107",
+     3
+    ],
+    [
+     "OGN-067",
+     1
+    ],
+    [
+     "SFD-133",
+     2
+    ],
+    [
+     "OGN-043",
+     1
+    ],
+    [
+     "OGN-045",
+     3
+    ],
+    [
+     "OGN-058",
+     2
+    ],
+    [
+     "UNL-141",
+     2
+    ],
+    [
+     "OGN-169",
+     2
+    ],
+    [
+     "UNL-143",
+     1
+    ],
+    [
+     "SFD-045",
+     2
+    ],
+    [
+     "UNL-145",
+     2
+    ],
+    [
+     "OGN-172",
+     2
+    ],
+    [
+     "OGN-173",
+     1
+    ],
+    [
+     "UNL-128",
+     1
+    ],
+    [
+     "VEN-043",
+     3
+    ],
+    [
+     "SFD-145",
+     2
+    ],
+    [
+     "RAD-106",
+     2
+    ],
+    [
+     "OGN-199",
+     1
+    ],
+    [
+     "VEN-099",
+     3
+    ],
+    [
+     "RAD-101",
+     1
+    ],
+    [
+     "VEN-040",
+     1
+    ],
+    [
+     "RAD-041",
+     1
+    ],
+    [
+     "VEN-037",
+     2
+    ],
+    [
+     "UNL-060",
+     1
+    ]
+   ],
+   "total": 66,
+   "url": "https://topdeck.gg/event/the-rune-wars-riftbound-2k"
+  },
+  {
+   "id": "the-rune-wars-riftbound-2k-8",
+   "event": "MFG's Riftbound $2k",
+   "event_id": "the-rune-wars-riftbound-2k",
+   "date": "2026-11-22",
+   "players": 37,
+   "format": "Constructed",
+   "place": 8,
+   "player": "Greedy",
+   "record": "3-3",
+   "leader": "Azir, Emperor of the Sands",
+   "deck_id": "",
+   "cards": [
+    [
+     "SFD-197",
+     1
+    ],
+    [
+     "SFD-177",
+     1
+    ],
+    [
+     "OGN-042",
+     7
+    ],
+    [
+     "OGN-214",
+     5
+    ],
+    [
+     "SFD-210",
+     1
+    ],
+    [
+     "SFD-217",
+     1
+    ],
+    [
+     "OGN-294",
+     1
+    ],
+    [
+     "SFD-198",
+     3
+    ],
+    [
+     "SFD-161",
+     3
+    ],
+    [
+     "UNL-042",
+     2
+    ],
+    [
+     "SFD-042",
+     3
+    ],
+    [
+     "OGN-043",
+     2
+    ],
+    [
+     "SFD-163",
+     2
+    ],
+    [
+     "OGN-045",
+     2
+    ],
+    [
+     "OGN-058",
+     3
+    ],
+    [
+     "SFD-033",
+     3
+    ],
+    [
+     "SFD-153",
+     3
+    ],
+    [
+     "SFD-154",
+     2
+    ],
+    [
+     "VEN-027",
+     2
+    ],
+    [
+     "OGN-213",
+     3
+    ],
+    [
+     "RAD-042",
+     1
+    ],
+    [
+     "UNL-039",
+     3
+    ],
+    [
+     "RAD-129",
+     1
+    ],
+    [
+     "UNL-176",
+     2
+    ],
+    [
+     "RAD-025",
+     2
+    ],
+    [
+     "VEN-040",
+     1
+    ],
+    [
+     "VEN-131",
+     2
+    ],
+    [
+     "VEN-135",
+     1
+    ],
+    [
+     "OGN-224",
+     2
+    ]
+   ],
+   "total": 65,
+   "url": "https://topdeck.gg/event/the-rune-wars-riftbound-2k"
+  }
+ ],
+ "matchups": {
+  "rows": [],
+  "games": 0
+ },
+ "note": "Online and store tournaments on TopDeck.gg."
 }
