@@ -1,7 +1,7 @@
 // Earn settings (29 Nov 2026, owner only): affiliate IDs, the store's tagline, Pro price and payment links,
 // gifting Pro, and the last 30 days of clicks, sales and members. Saved in app_settings (public values only).
 import React, { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { supabase, useData } from '../src/data';
 import { useTheme } from '../src/theme';
@@ -31,6 +31,16 @@ export default function Earn() {
     supabase.rpc('owner_members').then(r => !r.error && setMembers(r.data || []), () => {});
   };
   useFocusEffect(useCallback(() => { if (d.session) { load(); loadSettings(true); } }, [d.session]));
+  // accounts whose email looks like what's typed, so you can tap the right one (supabase/2026-12-06-find-accounts.sql)
+  const [found, setFound] = useState(null);
+  useEffect(() => {
+    const q = gift.email.trim();
+    if (!d.session || q.split('@')[0].length < 3) { setFound(null); return; }
+    const t = setTimeout(() => supabase.rpc('owner_find_accounts', { q }).then(r => setFound(r.error ? { error: /owner_find_accounts|schema cache/i.test(r.error.message) ? 'To search accounts as you type, run supabase/2026-12-06-find-accounts.sql once.' : nice(r.error) } : { list: r.data || [] }), () => {}), 350);
+    return () => clearTimeout(t);
+  }, [gift.email, d.session]);
+  const exact = found?.list?.some(a => a.email.toLowerCase() === gift.email.trim().toLowerCase());
+  const day = t => (t ? new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : 'never');
   if (!d.session) return <Screen><Empty>Sign in with the owner account.</Empty></Screen>;
   if (plan.owner === false) return <Screen><Note tone="warn" title="Only the owner can see this" /></Screen>;
   const set = (k, v) => setF(x => ({ ...x, [k]: v }));
@@ -124,6 +134,16 @@ export default function Earn() {
           <Field label="Their account email" value={gift.email} onChangeText={x => setGift(g => ({ ...g, email: x }))} autoCapitalize="none" keyboardType="email-address" />
           <Field label="Days (0 takes it away)" value={gift.days} onChangeText={x => setGift(g => ({ ...g, days: x }))} keyboardType="number-pad" style={{ flexBasis: 100 }} />
         </View>
+        {found?.list && !exact ? <View style={{ gap: 2 }}>
+          <T mute size={12.5}>{found.list.length ? 'Accounts like that (tap one):' : 'No account looks like that. Ask them which email they signed up with.'}</T>
+          {found.list.map(a => (
+            <Pressable key={a.email} onPress={() => setGift(g => ({ ...g, email: a.email }))} accessibilityRole="button" accessibilityLabel={`Use ${a.email}`}
+              style={({ pressed }) => ({ paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed ? c.raise : c.soft })}>
+              <T w="semi" size={14}>{a.email}</T>
+              <T mute size={12}>{`joined ${day(a.joined)} · last in ${day(a.last_in)}${a.confirmed ? '' : ' · email not confirmed'}${a.member ? ' · has Pro' : ''}`}</T>
+            </Pressable>))}
+        </View> : null}
+        {found?.error ? <T mute size={12.5}>{found.error}</T> : null}
         <Button ghost onPress={giftPro}>Gift Pro</Button>
         {members.length ? <View style={{ gap: 4 }}>{members.map(m => (
           <T key={m.email + m.until} size={13} mute={!m.active}>{`${m.email} · ${m.source === 'gift' ? 'gift' : m.status || 'paid'} · ${m.active ? 'until' : 'ended'} ${new Date(m.until).toLocaleDateString('en-AU')}`}</T>))}</View> : null}
