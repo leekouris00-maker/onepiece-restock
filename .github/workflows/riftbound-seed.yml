@@ -1,0 +1,32 @@
+# TEMPORARY (riftbound branch only, removed before merging): builds the first Riftbound price files on this branch
+# so the app can be tested with real data. The daily refresh is a step in "Market data prices" once merged.
+name: Riftbound seed (branch test)
+
+on:
+  push:
+    branches: [riftbound]
+    paths: ["riftbound_catalog.py", ".github/workflows/riftbound-seed.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Download Riftbound prices and build riftbound_catalog.json
+        run: python riftbound_catalog.py --force
+      - name: Save to the riftbound branch
+        run: |
+          git config user.name "market-data"
+          git config user.email "restock-bot@users.noreply.github.com"
+          git add riftbound_prices.json riftbound_catalog.json
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Riftbound prices (branch test)"
+          git push origin HEAD:riftbound
