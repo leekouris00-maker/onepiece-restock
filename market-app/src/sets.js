@@ -11,8 +11,10 @@ export function setProgress(d, setId, master = false) {
   const code = d.cat?.byId[setId]?.code || '';
   const pre = code.split(/[-\s]/).filter(p => /^[A-Z]+\d+$/.test(p)).map(p => p + '-');
   const own = pre.length ? list.filter(x => pre.some(p => x.num.startsWith(p))) : list;
+  // Riftbound: an alternate art (OGN-076a) or signature (OGN-303*) is another version of the same card number
+  const numOf = d.game === 'rb' ? x => x.num.replace(/[a-z*]+$/, '') : x => x.num;
   const byNum = new Map();
-  for (const x of own.length ? own : list) (byNum.get(x.num) || byNum.set(x.num, []).get(x.num)).push(x);
+  for (const x of own.length ? own : list) { const n = numOf(x); (byNum.get(n) || byNum.set(n, []).get(n)).push(x); }
   const missing = [];
   for (const [, vs] of byNum) {
     if (vs.some(x => mine.has(x.k))) continue;
