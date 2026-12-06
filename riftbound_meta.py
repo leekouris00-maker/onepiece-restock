@@ -180,6 +180,16 @@ def main():
     except Exception as e:  # noqa: BLE001
         print(f"::warning::TopDeck.gg not reachable: {e}")
         return 0
+    if os.environ.get("RB_META_DEBUG"):        # what TopDeck sends, for checking the parser (no player data kept)
+        sample = events[0] if isinstance(events, list) and events else events
+        st = (sample.get("standings") or [None])[0] if isinstance(sample, dict) else None
+        print("DEBUG tournament keys:", sorted(sample.keys()) if isinstance(sample, dict) else type(sample).__name__)
+        print("DEBUG standing keys:", sorted(st.keys()) if isinstance(st, dict) else st)
+        if isinstance(st, dict):
+            print("DEBUG decklist:", json.dumps(st.get("decklist"))[:700])
+            print("DEBUG deckObj:", json.dumps(st.get("deckObj"))[:900])
+            print("DEBUG leader:", st.get("leader"), "| standing:", st.get("standing"))
+        print("DEBUG sizes:", [len(t.get("standings") or []) for t in events[:15]] if isinstance(events, list) else None)
     events = events if isinstance(events, list) else []
     print(f"{len(events)} Riftbound Constructed tournaments on TopDeck.gg in the last {WINDOW * 2} days")
     out = build(events, names, now)
