@@ -14,6 +14,7 @@ import { ChipRow } from './screen';
 import { usePref } from './prefs';
 import { openBuy } from './earn';
 import { TcgCredit } from './credit';
+import { TopPickCard } from './toppick';
 
 const aud = n => 'A$' + Number(n).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const since = t => { const m = Math.max(1, Math.round((Date.now() / 1000 - t) / 60)); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : ago(new Date(t * 1000).toISOString().slice(0, 10)); };
@@ -68,6 +69,7 @@ export function ValueView() {
   const shown = useMemo(() => (items || []).filter(x => x.lang === lang).sort((a, b) => (sort === 'pct' ? b.pct - a.pct : b.found - a.found)), [items, lang, sort]);
   return (
     <View style={{ gap: 12 }}>
+      <TopPickCard more />
       <ChipRow>
         <Chip on={lang === 'en'} onPress={() => setLang('en')}>{`English ${n.en}`}</Chip>
         <Chip on={lang === 'ja'} onPress={() => setLang('ja')}>{`Japanese ${n.ja}`}</Chip>

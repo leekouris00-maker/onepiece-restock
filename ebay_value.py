@@ -27,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import deal_finder as df  # noqa: E402  (title reading: card numbers, version words, graded/lots/fakes)
 import ebay_watch as ew   # noqa: E402  (eBay sign-in, calls, delivered cost incl. GST)
+import top_pick as tp     # noqa: E402  (Our top pick, for Pro: the single best of these)
 
 OUT = os.path.join(HERE, "ebay_value.json")
 CATALOG = os.path.join(HERE, "market_catalog.json")
@@ -83,9 +84,13 @@ def language(title, country, aspects=None):
     return "en", "guess"
 
 
+# also out (6 Dec 2026): "DIY" proxies, graded copies written "PSA10", "with damage", and multi-card sets
+MORE_JUNK = re.compile(r"\b(diy|(psa|bgs|cgc) ?\d+|damage|deck parts|\d ?piece set)\b")
+
+
 def junk(title):
     t = df._plain(title)
-    return any(rx.search(t) for rx in (df.GRADED, df.LOTS, df.DAMAGED, df.FAKES)) or \
+    return any(rx.search(t) for rx in (df.GRADED, df.LOTS, df.DAMAGED, df.FAKES, MORE_JUNK)) or \
         any(ew._has(ew._norm(title), w) for w in ew.SKIP_ALL)
 
 
@@ -144,9 +149,13 @@ def ref_key(num, tags):
 
 
 def ja_ref(listings, num, tags, skip_id):
-    """Median delivered price of the other Japanese listings of this number + version, and how many."""
+    """Median delivered price of the other Japanese listings of this number + version, how many, the
+    cheapest, and the lower quartile (how tight the prices are: a wide spread means mixed versions)."""
     vals = sorted(x["total"] for x in listings if x["num"] == num and x["tags"] == tags and x["id"] != skip_id)
-    return (round(statistics.median(vals), 2), len(vals), vals[0]) if vals else (None, 0, None)
+    if not vals:
+        return None, 0, None, None
+    p25 = statistics.quantiles(vals, n=4)[0] if len(vals) >= 2 else vals[0]
+    return round(statistics.median(vals), 2), len(vals), vals[0], round(p25, 2)
 
 
 # ---------------------------------------------------------------- eBay
@@ -225,7 +234,7 @@ def run(cid, secret, cat, old, now, log=print):
         if not v:
             continue
         (m, key, name), num = v
-        if m < EN["min_value"]:
+        if m < EN["min_value"] or not tp.name_ok(b["title"], name):     # wrong number on the listing
             continue
         pct = (m - b["total"]) / m * 100
         if pct < EN["min_pct"] or m - b["total"] < EN["min_save"] or b["total"] < m * EN["floor_pct"] / 100:
@@ -236,9 +245,10 @@ def run(cid, secret, cat, old, now, log=print):
     searched = 0
     for b in seen_ja:
         k = ref_key(b["num"], b["tags"])
-        med, n, _low = ja_ref(seen_ja, b["num"], b["tags"], b["id"])
+        med, n, _low, p25 = ja_ref(seen_ja, b["num"], b["tags"], b["id"])
         if n < JA["min_others"] and k in refs:
             med, n = refs[k][0], refs[k][1]
+            p25 = refs[k][4] if len(refs[k]) > 4 else None
         elif n < JA["min_others"] and searched < CARD_SEARCHES:
             searched += 1
             calls += 1
@@ -256,16 +266,16 @@ def run(cid, secret, cat, old, now, log=print):
                 lg, _ = language(x["title"], x["country"])
                 if lg == "ja" and df.card_numbers(x["title"]) == {b["num"]}:
                     pool.append(dict(x, num=b["num"], tags=df.tags_of(x["title"])))
-            med, n, low = ja_ref(pool + [b], b["num"], b["tags"], b["id"])
+            med, n, low, p25 = ja_ref(pool + [b], b["num"], b["tags"], b["id"])
             if med is not None:
-                refs[k] = [med, n, low, now]
+                refs[k] = [med, n, low, now, p25]
         if med is None or n < JA["min_others"] or med < JA["min_value"]:
             continue
         pct = (med - b["total"]) / med * 100
         if pct < JA["min_pct"] or med - b["total"] < JA["min_save"] or b["total"] < med * JA["floor_pct"] / 100:
             continue
         found.append(dict(b, card=None, ref=med, ref_kind="listings", ref_n=n, ref_name=None, pct=round(pct, 1),
-                          profit=None, warn=False))
+                          profit=None, warn=False, ref_p25=p25))
     # Check the language field on new finds (eBay's item specifics beat the title)
     looked = 0
     for x in sorted(found, key=lambda x: -x["pct"]):
@@ -319,6 +329,39 @@ def run(cid, secret, cat, old, now, log=print):
             "counts": {"en": sum(1 for x in items if x["lang"] == "en"), "ja": sum(1 for x in items if x["lang"] == "ja")}}, calls
 
 
+def pick_now(cid, secret, out, cat, comps, prev, now, log=print, tries=3):
+    """Choose Our top pick and look at its listing once more right before showing it: still for sale, same price.
+    A listing that has gone is taken off the list; one whose price went up is passed over this time."""
+    calls, passed = 0, set()
+    for _ in range(tries):
+        pool = [x for x in out["items"] if x["id"] not in passed]
+        p = tp.choose(pool, cat, comps, prev, now)
+        if not p:
+            return None, calls
+        if prev and p["id"] == prev.get("id") and now - (prev.get("checked") or 0) < 3600:
+            return p, calls                                 # looked at within the hour
+        calls += 1
+        try:
+            full = get_item(cid, secret, p["id"], now)
+        except ew.EbayError as e:
+            log(f"top pick check: {e}")
+            return p, calls                                 # eBay busy: the 2-hourly recheck still applies
+        avail = ((full.get("estimatedAvailabilities") or [{}])[0] or {}).get("estimatedAvailabilityStatus")
+        c = ew.cost(full, add_gst=True) if not full.get("_gone") else None
+        if full.get("_gone") or avail == "OUT_OF_STOCK":
+            log(f"top pick {p['num']} has sold; trying the next")
+            out["items"] = [x for x in out["items"] if x["id"] != p["id"]]
+            prev = None if prev and prev.get("id") == p["id"] else prev
+            continue
+        if c and c[3] > p["total"] * 1.03:
+            log(f"top pick {p['num']} went up to A${c[3]:.2f}; trying the next")
+            passed.add(p["id"])
+            prev = None if prev and prev.get("id") == p["id"] else prev
+            continue
+        return p, calls
+    return None, calls
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true", help="print what it finds; write nothing")
@@ -333,7 +376,15 @@ def main():
     if out is None:
         print("::warning::eBay refused the key or the day's limit is used up; nothing written.")
         return 0
+    comps_p = os.path.join(HERE, "ebay_comps.json")
+    comps = json.load(open(comps_p, encoding="utf-8")) if os.path.exists(comps_p) else {}
+    out["pick"], more = pick_now(cid, secret, out, cat, comps, old.get("pick"), time.time())
+    calls += more
+    out["counts"] = {"en": sum(1 for x in out["items"] if x["lang"] == "en"), "ja": sum(1 for x in out["items"] if x["lang"] == "ja")}
     print(f"{calls} eBay calls · {out['counts']['en']} English, {out['counts']['ja']} Japanese good-value listings")
+    p = out["pick"]
+    print(f"Our top pick: {p['label']} · {p['num']} A${p['total']:.2f} vs A${p['ref']:.2f} ({p['pct']:.0f}% under) {p['title'][:60]}"
+          if p else "Our top pick: nothing good enough right now")
     for x in out["items"][:15]:
         print(f"  {x['lang']} {x['num']} A${x['total']:.2f} vs A${x['ref']:.2f} ({x['pct']:.0f}% under) {x['title'][:70]}")
     if not a.dry:

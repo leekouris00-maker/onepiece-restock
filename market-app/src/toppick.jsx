@@ -1,0 +1,131 @@
+// Our top pick (6 Dec 2026), for Pro: the single best eBay deal right now. Chosen every 2 hours by top_pick.py
+// (inside ebay_value.py) and saved as "pick" in ebay_value.json. A listing only becomes the pick if it's well under
+// what the card is worth, not suspiciously cheap, under eBay sold prices where we have them, from a strong seller,
+// language confirmed, nothing in the title saying fake/graded/damaged, and the card's price is holding up.
+// The listing is looked at again right before it's shown. Free accounts (while Pro is on) see how good it is, not what it is.
+import React, { useEffect, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { router } from 'expo-router';
+import { Image } from 'expo-image';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { loadJSON, track, useData } from './data';
+import { useTheme } from './theme';
+import { Button, Panel, Skel, T } from './ui';
+import { openBuy, usePlan } from './earn';
+import { ProTag, goPro, lockedFor } from './buy';
+
+const aud = n => 'A$' + Number(n).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const whole = n => 'A$' + Math.round(Number(n)).toLocaleString('en-AU');
+export const since = t => {
+  const m = Math.max(1, Math.round((Date.now() / 1000 - t) / 60));
+  return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+};
+
+// one copy of ebay_value.json for Home, the pick page and Market › eBay deals (fresh at most every 10 minutes)
+let cache = null, cacheAt = 0, inflight = null;
+const subs = new Set();
+function load(force) {
+  if (!force && cache && Date.now() - cacheAt < 10 * 60000) return Promise.resolve(cache);
+  if (inflight) return inflight;
+  inflight = loadJSON('ebay_value.json', true).then(([j]) => {
+    if (j) { cache = j; cacheAt = Date.now(); subs.forEach(f => f(j)); }
+    return cache;
+  }).finally(() => { inflight = null; });
+  return inflight;
+}
+// { ready, pick } — pick is null when nothing is good enough right now
+export function usePick() {
+  const [data, setData] = useState(cache);
+  useEffect(() => { subs.add(setData); load(); return () => subs.delete(setData); }, []);
+  return { ready: !!data, pick: data ? data.pick || null : null, updated: data ? data.updated : null, reload: () => load(true) };
+}
+
+function Why({ lines }) {
+  const c = useTheme();
+  return (
+    <View style={{ gap: 7 }}>
+      {lines.map(l => (
+        <View key={l} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+          <Ionicons name="checkmark-circle" size={16} color={c.up} style={{ marginTop: 1 }} />
+          <T size={13.5} style={{ flex: 1 }}>{l}</T>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// The full card: on the pick page and at the top of Market › eBay deals
+export function TopPickCard({ style, more }) {
+  const d = useData(), c = useTheme(), plan = usePlan(d.session);
+  const { ready, pick: p } = usePick();
+  const locked = lockedFor(plan);
+  const head = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Ionicons name="trophy" size={15} color={c.gold || c.accent} />
+      <T size={12} w="semi" mute style={{ letterSpacing: 0.4, flex: 1 }}>{`OUR TOP PICK${p && p.tier === 2 ? ' · BEST RIGHT NOW' : ''}`}</T>
+      <ProTag />
+    </View>
+  );
+  if (!ready) return <Panel style={style}>{head}<Skel h={120} /></Panel>;
+  if (!p) return (
+    <Panel style={style}>{head}
+      <T w="semi" size={15}>Nothing good enough right now</T>
+      <T mute size={13.5}>We only pick a listing that passes every check, so sometimes there isn’t one. New eBay listings are checked every 2 hours.</T>
+    </Panel>
+  );
+  const ja = p.lang === 'ja';
+  if (locked) return (
+    <Panel style={style}>{head}
+      <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+        <View style={{ width: 64, height: 89, borderRadius: 7, backgroundColor: c.raise, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="lock-closed" size={22} color={c.mute} />
+        </View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <T w="bold" size={20} style={{ color: c.up }}>{`${Math.round(p.pct)}% under`}</T>
+          <T size={14}>{`${ja ? 'A Japanese' : 'An English'} card worth about ${whole(p.worth)}, listed on eBay for ${whole(p.total)} delivered.`}</T>
+          <T mute size={12.5}>{`About ${whole(p.gain)} in it after fees · picked ${since(p.picked)}`}</T>
+        </View>
+      </View>
+      <Button onPress={() => { track('pick_locked'); goPro('pick'); }}>See today’s pick with Pro</Button>
+    </Panel>
+  );
+  return (
+    <Panel style={style}>{head}
+      <View style={{ flexDirection: 'row', gap: 14 }}>
+        <Pressable onPress={() => (p.card ? router.push({ pathname: '/card/[k]', params: { k: p.card } }) : null)} disabled={!p.card} accessibilityLabel="Card prices">
+          <View style={{ width: 96, height: 134, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise }}>
+            {p.image ? <Image source={{ uri: p.image.replace('s-l225', 's-l500') }} style={{ width: 96, height: 134 }} contentFit="cover" /> : null}
+          </View>
+        </Pressable>
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, borderWidth: 1, borderColor: c.edge }}><T size={10.5} w="semi">{ja ? 'JP' : 'EN'}</T></View>
+            <T mono size={12} mute>{p.num}</T>
+          </View>
+          <T w="semi" size={14.5} numberOfLines={3}>{p.title}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+            <T w="bold" size={22}>{aud(p.total)}</T>
+            <T w="semi" size={14} style={{ color: c.up }}>{`${Math.round(p.pct)}% under`}</T>
+          </View>
+          <T mute size={12.5}>{ja ? `Other Japanese copies: median ${aud(p.ref)}` : `TCGplayer market ${aud(p.ref)}`}</T>
+        </View>
+      </View>
+      <Why lines={p.why || []} />
+      <Button icon="open-outline" onPress={() => { track('pick_open'); openBuy(p.url, 'pick:' + (p.card || p.num)); }}>{`Open on eBay · ${aud(p.total)}`}</Button>
+      <T mute size={11.5}>{[`Picked ${since(p.picked)}`, `listing checked ${since(p.checked)}`, p.where ? `from ${p.where}` : null, p.offers ? 'takes offers' : null].filter(Boolean).join(' · ')}
+        {p.stale ? '. Nothing new has passed our checks since, so this one stays while it’s still for sale.' : '.'} Always look at the photos before you buy.</T>
+      {more ? <Pressable onPress={() => router.push('/pick')} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
+        <T size={13} w="medium" style={{ color: c.accent }}>How we pick</T><Ionicons name="chevron-forward" size={14} color={c.accent} />
+      </Pressable> : null}
+    </Panel>
+  );
+}
+
+// small tile for Home's Today row (src/today.jsx draws the tile; this gives it the words)
+export function pickTile(p, locked) {
+  if (!p) return null;
+  return {
+    title: locked ? `${Math.round(p.pct)}% under · ${p.lang === 'ja' ? 'Japanese' : 'English'} card` : p.title,
+    sub: locked ? `Worth ~${whole(p.worth)} · join Pro to see it` : `${aud(p.total)} · ${Math.round(p.pct)}% under`,
+  };
+}

@@ -1,0 +1,186 @@
+"""Tests for top_pick.py (Our top pick, for OneMate Pro) and its use in ebay_value.py. No network.
+
+Run:  python -m unittest tests.test_top_pick
+"""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import top_pick as tp  # noqa: E402
+import ebay_value as ev  # noqa: E402
+
+NOW = 1_800_000_000
+# fx 1.5: Shanks SP US$100 = A$150, steady; Luffy US$60 = A$90, falling fast; Zoro US$40 = A$60
+CAT = {"meta": {"fx": 1.5}, "cards": [
+    ["1", "s", "OP09-004", "Shanks (SP)", "SR", "card", 100.0, 90, [[30, 98.0], [7, 99.0], [1, 100.0]]],
+    ["2", "s", "OP05-119", "Monkey.D.Luffy (119) (Alternate Art)", "SEC", "card", 60.0, 50, [[30, 100.0], [7, 70.0]]],
+    ["3", "s", "OP06-118", "Roronoa Zoro (Alternate Art)", "SEC", "card", 40.0, 35, [[28, 39.0], [7, 40.0]]],
+]}
+
+
+def en(iid="a", title="One Piece Shanks OP09-004 SP English NM", total=90.0, ref=150.0, card="t:1", name="Shanks (SP)", **kw):
+    x = dict(id=iid, title=title, url="u", total=total, price=total, post=0, gst=0, lang="en", lang_by="ebay",
+             num="OP09-004", card=card, ref=ref, ref_kind="tcgplayer", ref_name=name, pct=round((ref - total) / ref * 100, 1),
+             seller=["100.0", 500], warn=False, post_guess=False, found=NOW - 600)
+    x.update(kw)
+    return x
+
+
+def ja(iid="j", total=100.0, ref=200.0, n=8, p25=170.0, **kw):
+    x = dict(id=iid, title="One Piece Nami OP01-016 SP Japanese", url="u", total=total, lang="ja", lang_by="ebay",
+             num="OP01-016", card=None, ref=ref, ref_kind="listings", ref_n=n, ref_p25=p25, ref_name=None,
+             pct=round((ref - total) / ref * 100, 1), seller=["100.0", 300], warn=False, post_guess=False, found=NOW)
+    x.update(kw)
+    return x
+
+
+def why_not(x, tier=1, comps=None):
+    return tp.assess(x, tier, tp.catalog_rows(CAT), comps, 1.5, NOW)
+
+
+class RealDeal(unittest.TestCase):
+    def test_clean_listing_passes_the_strict_checks(self):
+        score, facts = why_not(en())
+        self.assertIsNotNone(score)
+        self.assertAlmostEqual(facts["gain"], 150 * 0.87 - 90, places=2)
+
+    def test_title_red_flags(self):
+        for t in ("Bandai One Piece DIY Shanks OP09-004 SP", "Shanks OP09-004 SP PSA10", "Shanks OP09-004 SP with damage",
+                  "Shanks OP09-004 SP LP", "Shanks OP09-004 4 piece set", "Shanks OP09-004 proxy", "Shanks OP09-004 x3",
+                  "Shanks OP09-004 SP custom", "Shanks OP09-004 BGS 9.5"):
+            self.assertIsNone(why_not(en(title=t))[0], t)
+        self.assertIsNone(tp.red_flag("One Piece Shanks OP09-004 SP English NM"))
+
+    def test_too_cheap_is_suspicious(self):
+        self.assertEqual(why_not(en(total=50.0))[1], "too cheap to trust")       # 67% under
+        self.assertEqual(why_not(en(warn=True))[1], "too cheap to trust")
+
+    def test_wrong_name_for_the_number(self):
+        x = en(title="Bandai One Piece Trafalgar Law EB02-061 SEC Alt Art", card="t:2", name="Monkey.D.Luffy (061) (Alternate Art)", ref=90, total=50)
+        self.assertEqual(why_not(x, 2)[1], "card name doesn't match the number")
+        self.assertTrue(tp.name_ok("One Piece Portgas D. Ace OP02-013", "Portgas.D.Ace (SP)"))
+
+    def test_seller_language_postage(self):
+        self.assertEqual(why_not(en(seller=["98.5", 400]))[1], "seller feedback")
+        self.assertEqual(why_not(en(lang_by="guess"), 2)[1], "language not confirmed")
+        self.assertEqual(why_not(en(lang_by="title"))[1], "language not confirmed")       # strict needs the listing field
+        self.assertIsNotNone(why_not(en(lang_by="title"), 2)[0])
+        self.assertEqual(why_not(en(post_guess=True))[1], "postage not shown")
+
+    def test_sold_prices_must_agree(self):
+        comps = {"items": {"t:1": {"count": 9, "median": 70.0, "newest": "2027-01-10"}}}     # sells for A$105
+        self.assertEqual(why_not(en(total=95.0), comps=comps)[1], "not under eBay sold prices")
+        score, facts = why_not(en(total=70.0), comps=comps)
+        self.assertEqual(facts["sold"], 105.0)
+        self.assertAlmostEqual(facts["gain"], 105 * 0.87 - 70, places=2)                    # valued at the lower of the two
+        old = {"items": {"t:1": {"count": 9, "median": 30.0, "newest": "2026-01-01"}}}       # stale: ignored
+        self.assertIsNotNone(why_not(en(), comps=old)[0])
+
+
+class HasValue(unittest.TestCase):
+    def test_falling_price_is_out(self):
+        x = en(title="One Piece Monkey.D.Luffy OP05-119 Alt Art", card="t:2", name="Monkey.D.Luffy (119) (Alternate Art)", ref=90.0, total=55.0)
+        self.assertEqual(why_not(x, 2)[1], "price falling")
+
+    def test_worth_enough_and_enough_in_it(self):
+        x = en(title="One Piece Roronoa Zoro OP06-118 Alt Art", card="t:3", name="Roronoa Zoro (Alternate Art)", ref=60.0, total=40.0)
+        self.assertEqual(why_not(x, 1)[1], "not enough in it after fees")                  # A$12 after fees
+        self.assertIsNotNone(why_not(x, 2)[0])
+        self.assertEqual(why_not(en(ref=50.0, total=30.0), 1)[1], "card not worth enough")
+
+    def test_dollars_beat_percent(self):
+        big = en("big", total=95.0, ref=150.0)                           # 37% under, ~A$35 in it
+        small = en("small", total=36.0, ref=60.0, title="One Piece Roronoa Zoro OP06-118 Alt Art", card="t:3",
+                   name="Roronoa Zoro (Alternate Art)")                   # 40% under, ~A$16 in it
+        best = tp.ranked([small, big], CAT, None, NOW)
+        self.assertEqual(best[0][2]["id"], "big")
+
+
+class Japanese(unittest.TestCase):
+    def test_tight_prices_pass(self):
+        score, facts = why_not(ja())
+        self.assertIsNotNone(score)
+        self.assertEqual(facts["worth"], 170.0)                 # the cheaper quarter, not the median
+
+    def test_spread_out_prices_mean_mixed_versions(self):
+        self.assertEqual(why_not(ja(p25=60.0))[1], "Japanese prices too spread out")
+        self.assertEqual(why_not(ja(p25=None))[1], "Japanese prices too spread out")   # older data without the spread
+
+    def test_must_beat_the_cheaper_copies(self):
+        self.assertEqual(why_not(ja(total=120.0, p25=130.0))[1], "not under the cheaper Japanese copies")
+        self.assertEqual(why_not(ja(n=5))[1], "too few Japanese copies to compare")
+
+
+class AlwaysAPick(unittest.TestCase):
+    def test_strict_first_then_looser(self):
+        loose = en("loose", lang_by="title", total=95.0)
+        strict = en("strict", total=100.0)
+        p = tp.choose([loose, strict], CAT, None, None, NOW)
+        self.assertEqual((p["id"], p["tier"], p["label"]), ("strict", 1, "Top pick"))
+        p = tp.choose([loose], CAT, None, None, NOW)
+        self.assertEqual((p["id"], p["tier"], p["label"]), ("loose", 2, "Best right now"))
+        self.assertTrue(p["why"])
+
+    def test_pick_stays_until_something_clearly_better(self):
+        a, b = en("a", total=95.0), en("b", total=92.0)
+        first = tp.choose([a], CAT, None, None, NOW - 7200)
+        p = tp.choose([a, b], CAT, None, first, NOW)
+        self.assertEqual(p["id"], "a")                           # b is only a bit better
+        self.assertEqual(p["picked"], first["picked"])
+        c = en("c", total=75.0)
+        self.assertEqual(tp.choose([a, c], CAT, None, first, NOW)["id"], "c")
+
+    def test_last_pick_stands_in_while_still_listed(self):
+        a = en("a")
+        first = tp.choose([a], CAT, None, None, NOW - 3600)
+        worse = dict(a, seller=["95.0", 3])                      # now fails every check
+        p = tp.choose([worse], CAT, None, first, NOW)
+        self.assertEqual(p["id"], "a")
+        self.assertTrue(p["stale"])
+        self.assertIsNone(tp.choose([], CAT, None, first, NOW))  # listing gone: no pick
+        self.assertIsNone(tp.choose([worse], CAT, None, first, NOW + 4 * 86400))
+
+    def test_gone_listings_are_skipped(self):
+        self.assertIsNone(tp.choose([en(gone=NOW)], CAT, None, None, NOW))
+
+
+class CheckedBeforeShown(unittest.TestCase):
+    def setUp(self):
+        self._get = ev.get_item
+
+    def tearDown(self):
+        ev.get_item = self._get
+
+    def test_sold_pick_moves_to_the_next(self):
+        a, b = en("a", total=80.0), en("b", total=95.0)
+        out = {"items": [a, b]}
+        looked = []
+
+        def fake(cid, secret, iid, now):
+            looked.append(iid)
+            return {"_gone": True} if iid == "a" else {"price": {"value": "95", "currency": "AUD"},
+                                                       "shippingOptions": [{"shippingCost": {"value": "0", "currency": "AUD"}}],
+                                                       "itemLocation": {"country": "AU"}}
+        ev.get_item = fake
+        p, calls = ev.pick_now("id", "s", out, CAT, None, None, NOW, log=lambda *_: None)
+        self.assertEqual(p["id"], "b")
+        self.assertEqual(looked, ["a", "b"])
+        self.assertEqual([x["id"] for x in out["items"]], ["b"])     # the sold one is off the list too
+
+    def test_price_went_up(self):
+        out = {"items": [en("a", total=80.0)]}
+        ev.get_item = lambda *a: {"price": {"value": "120", "currency": "AUD"},
+                                  "shippingOptions": [{"shippingCost": {"value": "0", "currency": "AUD"}}], "itemLocation": {"country": "AU"}}
+        p, _ = ev.pick_now("id", "s", out, CAT, None, None, NOW, log=lambda *_: None)
+        self.assertIsNone(p)
+
+    def test_feed_drops_proxies_and_wrong_names(self):
+        self.assertTrue(ev.junk("Bandai One Piece DIY Enel OP05-100 SP"))
+        self.assertTrue(ev.junk("One Piece Card Boa Hancock ST03-013 PSA10"))
+        self.assertTrue(ev.junk("Nico Robin EB05-016 SR SP Parallel Japanese With Damage"))
+        self.assertFalse(ev.junk("One Piece Shanks OP09-004 SP English NM"))
+
+
+if __name__ == "__main__":
+    unittest.main()

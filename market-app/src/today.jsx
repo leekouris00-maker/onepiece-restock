@@ -6,6 +6,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { clean, supabase, useData } from './data';
 import { useTheme } from './theme';
 import { CardArt, Change, T } from './ui';
@@ -14,6 +15,9 @@ import { usePref } from './prefs';
 import { usePoints, berries, rankOf, CHECKIN } from './points';
 import { Bar, nextReward } from './bounty';
 import { useDeals } from './deals';
+import { usePick, pickTile, since as sinceSec } from './toppick';
+import { usePlan } from './earn';
+import { ProTag, lockedFor } from './buy';
 
 const W = 212;                                         // tile width on a phone: one and a bit show, so it reads as a row you swipe
 const since = t => {
@@ -85,6 +89,8 @@ export function TodayStrip({ style }) {
   const mover = useMover();
   const restock = useLatestRestock();
   const { list: deals } = useDeals();
+  const { pick } = usePick();
+  const locked = lockedFor(usePlan(d.session));
   const newDeals = (deals || []).filter(x => Date.now() - new Date(x.found_at).getTime() < 3 * 864e5);
 
   const tiles = [];
@@ -107,6 +113,19 @@ export function TodayStrip({ style }) {
     );
   }
   if (rewards && rewardsFirst) tiles.push(rewards);
+
+  // Our top pick (Pro): the best eBay deal right now; free accounts see how good it is, not what it is
+  const pt = pickTile(pick, locked);
+  if (pt) {
+    tiles.push(
+      <Tile key="pick" icon="trophy-outline" kicker={`Our top pick · ${sinceSec(pick.picked)}`} title={pt.title} strong wide={wide}
+        a11y={`Our top pick: ${pt.title}, ${pt.sub}`}
+        art={locked ? <ProTag /> : pick.image ? <Image source={{ uri: pick.image }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
+        onPress={() => router.push('/pick')}>
+        <T size={12.5} numberOfLines={1} style={{ color: c.up }}>{pt.sub}</T>
+      </Tile>
+    );
+  }
 
   if (d.alerts.length) {
     const { f, c: card, a, dir } = d.alerts[0], more = d.alerts.length - 1;

@@ -52,6 +52,7 @@ export const COMMANDS = [
   { id: 'promos', group: 'Prices and alerts', label: 'Promos & prize events', sub: 'Official events on now, their prize cards and every promo by price', icon: 'trophy-outline', keys: ['g x'], where: 'Market → Promos', run: () => router.navigate({ pathname: '/market', params: { tab: 'promos' } }) },
   { id: 'watchlist', group: 'Prices and alerts', label: 'Watchlist', sub: 'Cards you follow, with your price alerts', icon: 'star-outline', keys: ['g w'], run: page('/watchlist'), tile: true },
   { id: 'movers', group: 'Prices and alerts', label: 'Market movers', sub: 'Biggest risers and fallers this week', icon: 'trending-up-outline', run: page('/movers'), tile: true },
+  { id: 'pick', group: 'Prices and alerts', label: 'Our top pick', sub: 'The single best eBay deal right now (Pro)', icon: 'trophy-outline', run: page('/pick'), tile: true },
   { id: 'deals', group: 'Prices and alerts', label: 'eBay deals', sub: 'Listings under the deal prices you set', icon: 'pricetag-outline', keys: ['g e'], run: page('/deals'), need: 'session', tile: true },
   { id: 'alert', group: 'Prices and alerts', label: 'Price alert on a card', sub: 'Get told when it drops or rises past your price', icon: 'notifications-outline', where: 'Any card → Price alert', info: true },
   { id: 'ebay', group: 'Prices and alerts', label: 'eBay sold prices', sub: 'Last 5 sales and the 90-day median for a card', icon: 'pricetags-outline', where: 'Any card → Last sold on eBay', info: true },

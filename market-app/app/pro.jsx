@@ -19,6 +19,7 @@ const WHY = {
   history: 'The full price history is part of Pro',
   export: 'Exporting your collection is part of Pro',
   filters: 'Advanced filters are part of Pro',
+  pick: 'Our top pick is part of Pro',
 };
 // "A$59.99 a year" vs "A$7.99 a month" -> 37 (% saved), else null
 const dollars = t => { const m = String(t || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)/); return m ? Number(m[1]) : null; };
