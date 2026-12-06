@@ -28,7 +28,8 @@ def message(p):
     price = f" · A${p['price']:,.0f}" if p.get("price") else ""
     where = " ".join(x for x in [p.get("store"), p.get("suburb"), "Online" if p.get("state") == "ONLINE" else p.get("state")] if x)
     return {
-        "title": f"{p['title']}{price}",
+        # Riftbound posts (product key 'r:…', 7 Dec 2026) say so, as the feed is shared with One Piece
+        "title": f"{'Riftbound: ' if str(p.get('k') or '').startswith('r:') and 'riftbound' not in p['title'].lower() else ''}{p['title']}{price}",
         "body": f"{where} · {SOURCE_WORDS.get(p.get('source'), 'restock')}",
         "url": SITE + "market?tab=restocks",
         "tag": "restock-" + p["id"],
@@ -38,7 +39,7 @@ def message(p):
 def new_posts(now=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
     since = (now - datetime.timedelta(hours=LOOKBACK_HOURS)).isoformat()
-    q = ("restock_posts?select=id,source,title,price,store,suburb,state,kind,user_id"
+    q = ("restock_posts?select=id,source,k,title,price,store,suburb,state,kind,user_id"
          "&hidden=eq.false&gone_at=is.null&created_at=gte." + urllib.parse.quote(since) + "&order=created_at.asc")
     return sb("GET", q) or []
 

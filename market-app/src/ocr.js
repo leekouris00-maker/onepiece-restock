@@ -34,13 +34,16 @@ export function getReader(onProgress) {
         workerPath: base + 'worker.min.js', corePath: base, langPath: base,
         logger: m => { if (m && typeof m.progress === 'number' && /load|initializ/i.test(m.status || '')) progress(m.progress); },
       });
-      // Card numbers only use capitals, digits and "-"; "11" = find scattered bits of text anywhere
-      await w.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-', tessedit_pageseg_mode: '11' });
+      // Card numbers only use capitals, digits and "-" (Riftbound adds "/" and "*"); "11" = find scattered bits of text anywhere
+      await w.setParameters({ tessedit_char_whitelist: NUM_CHARS, tessedit_pageseg_mode: '11' });
       return w;
     })().catch(e => { readerP = null; throw e; });
   }
   return readerP;
 }
+
+// the characters a card number can have: One Piece "OP13-120", Riftbound "OGN 076a/298", "SFD 227*/221"
+export const NUM_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-/*';
 
 // Letters the reader often mistakes for digits inside the number part
 const AS_DIGIT = { O: '0', Q: '0', D: '0', U: '0', I: '1', L: '1', T: '1', J: '1', Z: '2', S: '5', G: '6', B: '8' };
@@ -55,11 +58,30 @@ const PREFIX = { '0P': 'OP', QP: 'OP', E8: 'EB', '5T': 'ST', PR8: 'PRB' };
 const PART = new RegExp(`([A-Z0-9]?)(${D2})\\s?-\\s?(${D3})`, 'g');
 const GUESS = { P: ['OP'], B: ['EB', 'PRB'], 8: ['EB', 'PRB'], T: ['ST'], 5: ['ST'] };
 
+// Riftbound (7 Dec 2026): set code then number, printed bottom left: "OGN • 076a/298". The code's letters with the
+// reader's usual slips (0 for O, 6 for G, 5 for S, M for N…), each mapped back to the real code.
+const RB_SETS = [['OGN', '[O0QD][G6C][NMH]'], ['OGS', '[O0QD][G6C][S5]'], ['SFD', '[S5][FE][D0O]'], ['UNL', '[UV][NM][L1I]'],
+  ['VEN', '[VU][EF][NM]'], ['RAD', '[R][A4][D0O]'], ['LGC', '[L1I][G6C][CG]'], ['SGN', '[S5][G6C][NM]']];
+const RB_CODE = new RegExp(`(?:^|[^A-Z0-9])(${RB_SETS.map(([, rx]) => rx).join('|')})[\\s.·•*-]{0,3}(${D3})([A-Z*]?)(?=\\s?/|[^0-9]|$)`, 'g');
+const RB_TOTAL = new RegExp(`(?:^|[^0-9])(${D3})([A-Z*]?)\\s?/\\s?(${D3})(?![0-9])`, 'g');
+const rbSet = s => (RB_SETS.find(([, rx]) => new RegExp(`^${rx}$`).test(s)) || [])[0];
+// Riftbound version mark after the number: alternate art "a" (often read as A or 4), signature "*"
+const rbMark = m => (m === '*' ? '*' : m === 'A' || m === '4' ? 'A' : '');
+
 // Every card number in a piece of read text: "0P13-12O" -> "OP13-120", "P-1O5" -> "P-105".
 // Pass the set of real card numbers as known to also rebuild numbers whose first letters were lost.
-export function findCodes(text, known) {
+// sizes (Riftbound): printed set size -> set code, so "076/298" alone can still be read as OGN-076.
+export function findCodes(text, known, sizes) {
   const t = ' ' + String(text || '').toUpperCase().replace(/[–—_=~]/g, '-') + ' ';
   const out = [];
+  const rbPush = (code, num, mark) => {
+    const base = `${code}-${digits(num)}`, k = base + rbMark(mark);
+    // the mark is easy to misread: keep the number as read when it's a real card, else the other versions
+    if (!known || known.has(k)) out.push(k);
+    else if (known.has(base)) out.push(base);
+  };
+  for (const m of t.matchAll(RB_CODE)) { const code = rbSet(m[1]); if (code) rbPush(code, m[2], m[3]); }
+  if (sizes) for (const m of t.matchAll(RB_TOTAL)) { const code = sizes.get(Number(digits(m[3]))); if (code) rbPush(code, m[1], m[2]); }
   for (const m of t.matchAll(SET_CODE)) out.push(`${PREFIX[m[1]] || m[1]}${digits(m[2])}-${digits(m[3])}`);
   for (const m of t.matchAll(PROMO)) out.push(`P-${digits(m[1])}`);
   if (known) {

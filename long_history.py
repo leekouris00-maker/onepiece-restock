@@ -34,8 +34,12 @@ FIRST = dt.date(2024, 2, 8)
 MIN_USD = 0.5
 
 
-def load_store():
-    return json.load(open(os.path.join(HERE, "tcgplayer_prices.json")))
+def load_store(name="tcgplayer_prices.json"):
+    return json.load(open(os.path.join(HERE, name)))
+
+
+RB_STORE = "riftbound_prices.json"            # Riftbound (7 Dec 2026): same files, its own archive list
+DONE_RB = os.path.join(OUT, "archives_rb.txt")
 
 
 def load_hist():
@@ -95,16 +99,17 @@ def fetch(url, path):
         shutil.copyfileobj(r, f)
 
 
-def backfill(store, hist, keys, every=7, limit=200):
+def backfill(store, hist, keys, every=7, limit=200, done_path=None, first=FIRST):
     cat = int(store.get("category") or 68)
-    done = set(open(DONE).read().split()) if os.path.exists(DONE) else set()
+    done_path = done_path or DONE
+    done = set(open(done_path).read().split()) if os.path.exists(done_path) else set()
     today = dt.date.today()
-    want, d = [], FIRST
+    want, d = [], first
     while d < today - dt.timedelta(days=36):          # the last 35 days come from tcgplayer_prices.json
         want.append(d)
         d += dt.timedelta(days=every)
     todo = [x for x in want if x.isoformat() not in done][:limit]
-    print(f"{len(todo)} archives to read (every {every} days from {FIRST})")
+    print(f"{len(todo)} archives to read (every {every} days from {first})")
     if not todo:
         return
     if not shutil.which("7z"):
@@ -159,7 +164,7 @@ def backfill(store, hist, keys, every=7, limit=200):
         time.sleep(1.5)
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(OUT, exist_ok=True)
-    open(DONE, "w").write("\n".join(sorted(done)) + "\n")
+    open(done_path, "w").write("\n".join(sorted(done)) + "\n")
     print(f"read {n} archives")
 
 
@@ -209,9 +214,15 @@ def main():
     store = load_store()
     keys = key_group(store)
     hist = load_hist()
+    rb = load_store(RB_STORE) if os.path.exists(os.path.join(HERE, RB_STORE)) else None
+    rb_keys = key_group(rb) if rb else {}
     if a.backfill:
         backfill(store, hist, keys, a.every, a.limit)
+        if rb:
+            backfill(rb, hist, rb_keys, a.every, a.limit, done_path=DONE_RB, first=dt.date(2025, 7, 1))   # Riftbound's first TCGplayer listings
     seed_recent(store, hist, keys)
+    if rb:
+        seed_recent(rb, hist, rb_keys)
     sig = signals(store, hist)
     save(hist, sig)
     pts = sum(len(v) for g in hist.values() for v in g.values())

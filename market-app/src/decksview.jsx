@@ -70,7 +70,7 @@ export function DecksView({ cardFilter, clearCard }) {
       </Panel>}
 
       <Pressable onPress={() => Linking.openURL(meta.source_url)}>
-        <T mute size={11.5}>{`Data: Limitless TCG, ${meta.events} online events with ${meta.min_players}+ players. Only public decklists are shown, so some winners are missing; official paper events aren’t included. Updated ${new Date(meta.updated).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}.`}</T>
+        <T mute size={11.5}>{`Data: ${meta.source || 'Limitless TCG'}, ${meta.events} online events with ${meta.min_players}+ players. Only public decklists are shown, so some winners are missing; official paper events aren’t included. Updated ${new Date(meta.updated).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}.`}</T>
       </Pressable>
     </View>
   );

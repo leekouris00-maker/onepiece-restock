@@ -17,10 +17,10 @@ export default function AddCard() {
       {msg ? <T style={{ color: c.down }}>{msg}</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         <Choice label="Language" value={f.lang} onChange={v => set('lang', v)} options={['JP', 'EN', 'CN']} />
-        <Field label="Card number" value={f.num} onChangeText={v => set('num', v)} placeholder="P-069" autoCapitalize="characters" />
+        <Field label="Card number" value={f.num} onChangeText={v => set('num', v)} placeholder={d.game === 'rb' ? 'OGN-066' : 'P-069'} autoCapitalize="characters" />
         <Field label="Rarity" value={f.rar} onChangeText={v => set('rar', v)} placeholder="P" />
-        <Field label="Name and version" value={f.name} onChangeText={v => set('name', v)} placeholder="Monkey.D.Luffy (ONE PIECE DAY '24)" style={{ flexBasis: '100%' }} />
-        <Field label="Set or release" value={f.set} onChangeText={v => set('set', v)} placeholder="Japanese promos" style={{ flexBasis: '100%' }} />
+        <Field label="Name and version" value={f.name} onChangeText={v => set('name', v)} placeholder={d.game === 'rb' ? 'Ahri, Alluring (Chinese launch promo)' : "Monkey.D.Luffy (ONE PIECE DAY '24)"} style={{ flexBasis: '100%' }} />
+        <Field label="Set or release" value={f.set} onChangeText={v => set('set', v)} placeholder={d.game === 'rb' ? 'Chinese promos' : 'Japanese promos'} style={{ flexBasis: '100%' }} />
         {sets.length ? <Choice label="Your sets" value={f.set} onChange={v => set('set', v)} options={sets} /> : null}
         <Field label="Note" value={f.note} onChangeText={v => set('note', v)} placeholder="Where it came from, print run…" style={{ flexBasis: '100%' }} />
       </View>

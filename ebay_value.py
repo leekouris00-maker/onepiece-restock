@@ -31,6 +31,7 @@ import top_pick as tp     # noqa: E402  (Our top pick, for Pro: the single best 
 
 OUT = os.path.join(HERE, "ebay_value.json")
 CATALOG = os.path.join(HERE, "market_catalog.json")
+RB_CATALOG = os.path.join(HERE, "riftbound_catalog.json")     # Riftbound (7 Dec 2026): English cards vs TCGplayer
 ITEM_URL = "https://api.ebay.com/buy/browse/v1/item/"
 
 EN = dict(min_value=30.0, min_pct=25.0, min_save=10.0, floor_pct=20.0, warn_pct=40.0, sell_fee=13.0)
@@ -39,6 +40,10 @@ SELLER = {"min_pct": 97.0, "min_n": 10}
 KEEP_DAYS = 3            # a listing not seen in search for 3 days drops off
 REF_HOURS = 12           # Japanese comparison prices are reused for 12 hours
 EN_PER_RUN, JA_PER_RUN, CARD_SEARCHES, LANG_LOOKUPS, RECHECKS = 4, 3, 8, 20, 10
+RB_PER_RUN = 2
+RB_SEARCHES = ["riftbound signature", "riftbound showcase", "riftbound overnumbered", "riftbound alt art", "riftbound epic foil"]
+# Riftbound numbers in listing titles: "OGN-076a", "OGN 076/298", "SFD #227*"
+RB_NUM = re.compile(r"(?<![a-z0-9])(ogn|ogs|sfd|unl|ven|rad|lgc|sgn)\s*[-#·•]?\s*(\d{1,3})([a-z*]?)(?:\s*/\s*\d{2,3})?(?![0-9])", re.I)
 JA_SEARCHES = ["one piece card japanese", "one piece japanese alt art", "one piece japanese manga",
                "one piece japanese sp parallel", "one piece japanese promo", "one piece japanese super parallel",
                "one piece card game japanese sec"]
@@ -109,6 +114,41 @@ def catalog_index(cat):
             continue
         by.setdefault(num.upper(), []).append((df.tags_of(versions(name)), round(float(m) * fx, 2), "t:" + str(pid), name))
     return by
+
+
+def rb_numbers(title):
+    return {f"{m.group(1).upper()}-{int(m.group(2)):03d}{m.group(3).lower()}" for m in RB_NUM.finditer(str(title or ""))}
+
+
+def rb_index(cat):
+    """Riftbound: card number (upper case, version letter/star included) -> [(market A$, app key, name)]."""
+    fx = float((cat.get("meta") or {}).get("fx") or 1.5)
+    by = {}
+    for row in cat.get("cards") or []:
+        pid, _set, num, name, _r, kind, m = row[:7]
+        if kind == "card" and num and m is not None:
+            by.setdefault(num.upper(), []).append((round(float(m) * fx, 2), "r:" + str(pid), name))
+    return by
+
+
+def rb_value(idx, title):
+    """((market A$, key, name), number) for a Riftbound listing: the version the title asks for (signature,
+    alternate art, overnumbered), else the number as written. None if it names 0 or 2+ cards."""
+    nums = rb_numbers(title)
+    if len(nums) != 1:
+        return None
+    num = next(iter(nums)).upper()
+    base = re.sub(r"[A-Z*]$", "", num)
+    t = df._plain(title)
+    tries = [num]
+    if re.search(r"\bsig(nature|ned)?\b", t):
+        tries.insert(0, base + "*")
+    elif re.search(r"\balt(ernate)? ?art\b", t):
+        tries.insert(0, base + "A")
+    for k in tries:
+        if k in idx:
+            return min(idx[k]), k
+    return None
 
 
 def en_value(idx, title):
@@ -197,7 +237,14 @@ def ja_queries(cat, hour):
 
 
 # ---------------------------------------------------------------- one run
-def run(cid, secret, cat, old, now, log=print):
+def rb_queries(cat, hour):
+    sets = [s["code"] for s in cat.get("sets") or [] if s.get("kind") == "booster" and s.get("date", "") <= time.strftime("%Y-%m-%d")][:6]
+    qs = RB_SEARCHES + [f"riftbound {c}" for c in sets]
+    start = (hour * RB_PER_RUN) % max(1, len(qs))
+    return (qs[start:] + qs[:start])[:RB_PER_RUN]
+
+
+def run(cid, secret, cat, old, now, log=print, rb_cat=None):
     idx = catalog_index(cat)
     hour = int(now // 3600)
     # listings kept from earlier runs go through today's junk and name checks too
@@ -205,7 +252,25 @@ def run(cid, secret, cat, old, now, log=print):
             and (x.get("lang") != "en" or tp.name_ok(x.get("title"), x.get("ref_name")))}
     refs = {k: v for k, v in (old.get("refs") or {}).items() if now - v[3] < REF_HOURS * 3600}
     calls = 0
-    seen_en, seen_ja, ids = [], [], set()
+    seen_en, seen_ja, seen_rb, ids = [], [], [], set()
+    if rb_cat:                       # Riftbound first: its card numbers aren't One Piece's, so it's read separately
+        for q in rb_queries(rb_cat, hour):
+            calls += 1
+            try:
+                items = search(cid, secret, q, now)
+            except ew.EbayError as e:
+                log(f"search '{q}': {e}")
+                if e.kind in ("key", "limit"):
+                    return None, calls
+                continue
+            for it in items:
+                b = basics(it)
+                if not b or b["id"] in ids:
+                    continue
+                ids.add(b["id"])
+                lang, by = language(b["title"], b["country"])
+                if lang == "en":
+                    seen_rb.append(dict(b, lang=lang, lang_by=by))
     for lang_wanted, qs in (("en", en_queries(cat, hour)), ("ja", ja_queries(cat, hour))):
         for q in qs:
             calls += 1
@@ -230,6 +295,20 @@ def run(cid, secret, cat, old, now, log=print):
                 b.update(lang=lang, lang_by=by, num=next(iter(nums)), tags=df.tags_of(b["title"]))
                 (seen_ja if lang == "ja" else seen_en).append(b)
     found = []
+    # Riftbound: against TCGplayer too
+    ridx = rb_index(rb_cat) if rb_cat else {}
+    for b in seen_rb:
+        v = rb_value(ridx, b["title"])
+        if not v:
+            continue
+        (m, key, name), num = v
+        if m < EN["min_value"] or not tp.name_ok(b["title"], name):
+            continue
+        pct = (m - b["total"]) / m * 100
+        if pct < EN["min_pct"] or m - b["total"] < EN["min_save"] or b["total"] < m * EN["floor_pct"] / 100:
+            continue
+        found.append(dict(b, num=num, game="rb", card=key, ref=m, ref_kind="tcgplayer", ref_n=None, ref_name=name, pct=round(pct, 1),
+                          profit=round(m * (1 - EN["sell_fee"] / 100) - b["total"], 2), warn=pct >= 100 - EN["warn_pct"]))
     # English: against TCGplayer
     for b in seen_en:
         v = en_value(idx, b["title"])
@@ -327,8 +406,13 @@ def run(cid, secret, cat, old, now, log=print):
     items = [x for x in keep.values() if not x.get("gone") and now - x["seen"] < KEEP_DAYS * 86400]
     items.sort(key=lambda x: -x["found"])
     refs = {k: v for k, v in refs.items() if now - v[3] < REF_HOURS * 3600}
-    return {"updated": int(now), "items": items, "refs": refs,
-            "counts": {"en": sum(1 for x in items if x["lang"] == "en"), "ja": sum(1 for x in items if x["lang"] == "ja")}}, calls
+    return {"updated": int(now), "items": items, "refs": refs, "counts": counts(items)}, calls
+
+
+def counts(items):
+    op = [x for x in items if x.get("game") != "rb"]
+    return {"en": sum(1 for x in op if x["lang"] == "en"), "ja": sum(1 for x in op if x["lang"] == "ja"),
+            "rb": sum(1 for x in items if x.get("game") == "rb")}
 
 
 def pick_now(cid, secret, out, cat, comps, prev, now, log=print, tries=3):
@@ -374,16 +458,26 @@ def main():
         return 0
     cat = json.load(open(CATALOG, encoding="utf-8"))
     old = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
-    out, calls = run(cid, secret, cat, old, time.time())
+    rb_cat = json.load(open(RB_CATALOG, encoding="utf-8")) if os.path.exists(RB_CATALOG) else None
+    out, calls = run(cid, secret, cat, old, time.time(), rb_cat=rb_cat)
     if out is None:
         print("::warning::eBay refused the key or the day's limit is used up; nothing written.")
         return 0
     comps_p = os.path.join(HERE, "ebay_comps.json")
     comps = json.load(open(comps_p, encoding="utf-8")) if os.path.exists(comps_p) else {}
+    # Our top pick, one per game: One Piece from One Piece listings ("pick"), Riftbound from Riftbound's ("pick_rb")
+    rb_items = [x for x in out["items"] if x.get("game") == "rb"]
+    out["items"] = [x for x in out["items"] if x.get("game") != "rb"]
     out["pick"], more = pick_now(cid, secret, out, cat, comps, old.get("pick"), time.time())
     calls += more
-    out["counts"] = {"en": sum(1 for x in out["items"] if x["lang"] == "en"), "ja": sum(1 for x in out["items"] if x["lang"] == "ja")}
-    print(f"{calls} eBay calls · {out['counts']['en']} English, {out['counts']['ja']} Japanese good-value listings")
+    if rb_cat:
+        rb = {"items": rb_items}
+        out["pick_rb"], more = pick_now(cid, secret, rb, rb_cat, comps, old.get("pick_rb"), time.time())
+        calls += more
+        rb_items = rb["items"]
+    out["items"] += rb_items
+    out["counts"] = counts(out["items"])
+    print(f"{calls} eBay calls · {out['counts']['en']} English, {out['counts']['ja']} Japanese, {out['counts']['rb']} Riftbound good-value listings")
     p = out["pick"]
     print(f"Our top pick: {p['label']} · {p['num']} A${p['total']:.2f} vs A${p['ref']:.2f} ({p['pct']:.0f}% under) {p['title'][:60]}"
           if p else "Our top pick: nothing good enough right now")

@@ -21,16 +21,23 @@ export const supabase = SB_URL && SB_KEY
 // sales, tracked cards) says which game it belongs to by its card key alone: no database change. Items added by hand
 // in Riftbound (no catalogue card) get 'r:m-<id>' so they stay in Riftbound too.
 export const GAMES = {
-  op: { id: 'op', name: 'One Piece', short: 'One Piece', file: 'market_catalog.json', prefix: 't:', word: 'one piece' },
-  rb: { id: 'rb', name: 'Riftbound', short: 'Riftbound', file: 'riftbound_catalog.json', prefix: 'r:', word: 'riftbound' },
+  op: { id: 'op', name: 'One Piece', short: 'One Piece', file: 'market_catalog.json', prefix: 't:', word: 'one piece',
+    deck: { size: 51, lead: 'Leader', whole: '1 leader + 50 cards', eg: '1xOP13-002\n4xOP13-005\n4xOP13-010\n…' } },
+  rb: { id: 'rb', name: 'Riftbound', short: 'Riftbound', file: 'riftbound_catalog.json', prefix: 'r:', word: 'riftbound',
+    deck: { size: 56, lead: 'Legend', whole: '1 legend, 40 main deck, 12 runes and 3 battlefields', eg: '1 OGN-299\n3 Jinx, Demolitionist\n3 OGN-030\n12 Fury Rune\n…' } },
 };
-export const gameOfKey = k => (String(k || '').startsWith('r:') ? 'rb' : 'op');
+// your own cards made in Riftbound get an id starting 'rb-' (card key 'u:rb-…'); decks made there too
+export const gameOfKey = k => (/^(r:|u:rb-)/.test(String(k || '')) ? 'rb' : 'op');
+export const gameOfId = id => (String(id || '').startsWith('rb-') ? 'rb' : 'op');
+export const RB_NUM = /^(OGN|OGS|SFD|UNL|VEN|RAD|LGC|SGN|OPP|JDG|PR)-/i;
 const GAME_KEY = 'onemate:game';
 function savedGame() {
   try { if (typeof localStorage !== 'undefined' && localStorage.getItem(GAME_KEY) === 'rb') return 'rb'; } catch {}
   return 'op';
 }
 // TCGplayer product id of a One Piece or Riftbound card key (null for own cards, hand-added items, Japanese cards)
+// the leader of a deck: One Piece rarity L, Riftbound card type Legend
+export const isLead = c => !!c && (c.r === 'L' || c.ct === 'Legend');
 export const tcgId = k => (k && /^[tr]:\d/.test(k) ? k.slice(2) : null);
 
 export const KINDS = [
@@ -200,10 +207,10 @@ export function DataProvider({ children }) {
   // latest collection, for Undo buttons that run long after the screen that offered them
   const ownedRef = useRef(owned); ownedRef.current = owned;
   const [salesAll, setSales] = useState([]);
-  const [cardsAll, setCards] = useState([]);           // your own cards (One Piece only for now)
+  const [cardsAll, setCards] = useState([]);           // your own cards ('rb-' ids are Riftbound's)
   const [watchAll, setWatch] = useState([]);
   const sales = useMemo(() => salesAll.filter(x => inGame(x.card)), [salesAll, inGame]);
-  const cards = useMemo(() => (game === 'op' ? cardsAll : []), [cardsAll, game]);
+  const cards = useMemo(() => cardsAll.filter(c => gameOfId(c.id) === game), [cardsAll, game]);
   const watch = useMemo(() => watchAll.filter(x => inGame(x.card)), [watchAll, inGame]);
   const [photos, setPhotos] = useState({});   // card key -> storage path
   const [urls, setUrls] = useState({});       // storage path -> signed url
@@ -220,7 +227,8 @@ export function DataProvider({ children }) {
     // 'x-…' ids: cards TCGplayer doesn't sell (extra_cards.json, the Nike DON!! cards); priced from eBay sold below
     const list = c.cards.map(([id, g, num, n, r, t, m, l, h, lang]) => {
       const x = String(id).startsWith('x-');
-      return x ? { k: prefix + id, g, num, n, r, t, m: null, l: null, h: [], x: true, lang: lang || 'EN' } : { k: prefix + id, g, num, n, r, t, m, l, h: h || [] };
+      if (x) return { k: prefix + id, g, num, n, r, t, m: null, l: null, h: [], x: true, lang: lang || 'EN' };
+      return prefix === 'r:' && lang ? { k: prefix + id, g, num, n, r, t, m, l, h: h || [], ct: lang } : { k: prefix + id, g, num, n, r, t, m, l, h: h || [] };   // Riftbound: card type in the 10th place
     });
     if (prefix === 't:') buildArtFallback(list, c.sets); else artFallback.clear();
     setCat({ meta: c.meta, sets: c.sets, byId: Object.fromEntries(c.sets.map(s => [s.id, s])), list, byKey: Object.fromEntries(list.map(x => [x.k, x])) });
@@ -500,7 +508,7 @@ export function DataProvider({ children }) {
     },
     async addSale(s) { need(); const row = { id: newId(), ...s }; check(await supabase.from('sales').insert(row)); setSales(a => [...a, row]); return row; },
     async removeSale(id) { need(); check(await supabase.from('sales').delete().eq('id', id)); setSales(a => a.filter(x => x.id !== id)); },
-    async addCard(c) { need(); const row = { id: c.id || newId(), lang: c.lang, num: c.num, name: c.name, set_name: c.set, rar: c.rar, note: c.note }; check(await supabase.from('cards').insert(row)); const card = fromCard(row); setCards(a => [...a, card]); return card; },
+    async addCard(c) { need(); const row = { id: c.id || (gameRef.current === 'rb' ? 'rb-' : '') + newId(), lang: c.lang, num: c.num, name: c.name, set_name: c.set, rar: c.rar, note: c.note }; check(await supabase.from('cards').insert(row)); const card = fromCard(row); setCards(a => [...a, card]); return card; },
     async removeCard(id) { need(); check(await supabase.from('cards').delete().eq('id', id)); setCards(a => a.filter(x => x.id !== id)); },
     async setTrack(card, w) { need(); const row = { card, q: w.q, lang: w.lang || null, graded: w.graded ?? null, updated_at: new Date().toISOString() }; check(await supabase.from('watch').upsert(row, { onConflict: 'user_id,card' })); setWatch(a => [...a.filter(x => x.card !== card), row]); },
     // Delete the account: photo files first (only the app can remove those), then the login, which takes

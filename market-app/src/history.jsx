@@ -56,7 +56,7 @@ export function PriceHistory({ card, width }) {
   const d = useData(), c = useTheme(), locked = lockedFor(usePlan(d.session));
   const [long, setLong] = useState(null);
   const [days, setDays] = useState(90);
-  useEffect(() => { let a = true; if (!card.mine && !card.k.startsWith('r:')) loadGroup(card.g).then(m => a && setLong(m[card.k.slice(2)] || [])); return () => { a = false; }; }, [card.k]);
+  useEffect(() => { let a = true; if (!card.mine) loadGroup(card.g).then(m => a && setLong(m[card.k.slice(2)] || [])); return () => { a = false; }; }, [card.k]);
   const today = todayOrd();
   const pts = useMemo(() => {
     const m = new Map();
@@ -117,7 +117,7 @@ function Line({ pts, from, to, width, height = 160, fmt }) {
 // One line under the chart: "At its 90-day high · It ranged …"
 export function SignalLine({ card }) {
   const d = useData(), c = useTheme(), s = useSignals();
-  const sg = s && !card.mine && !card.k.startsWith('r:') ? signalOf(s.items[card.k.slice(2)], card.m) : null;
+  const sg = s && !card.mine ? signalOf(s.items[card.k.slice(2)], card.m) : null;
   if (!sg) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: sg.tone === 'up' ? c.accentDim : 'rgba(255,91,91,0.12)', marginTop: 8 }}>
@@ -134,7 +134,7 @@ export function SignalsPanel({ style, max = 6 }) {
     if (!s || !d.cat) return [];
     const out = [], seen = new Set();
     for (const o of d.owned) {
-      if (o.status === 'sold' || !o.card || !o.card.startsWith('t:') || seen.has(o.card)) continue;
+      if (o.status === 'sold' || !o.card || !/^[tr]:\d/.test(o.card) || seen.has(o.card)) continue;
       const card = d.card(o.card); if (!card || card.m == null || card.m * d.fx < 10) continue;
       const sg = signalOf(s.items[o.card.slice(2)], card.m);
       if (sg && sg.tone === 'up') { out.push({ card, sg, why: '' }); seen.add(o.card); }   // the row already says "You own N"

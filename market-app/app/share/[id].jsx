@@ -2,13 +2,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { clean, supabase, useData } from '../../src/data';
+import { clean, gameOfKey, supabase, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { Button, CardArt, Empty, Panel, Skel, T } from '../../src/ui';
 import { Screen } from '../../src/screen';
 import { useLayout } from '../../src/layout';
 import { versionTag } from '../../src/find';
 import { OwnedArt } from '../../src/slab';
+import { OtherGameNote, useFollowGame } from '../../src/gamepick';
 
 export default function Shared() {
   const { id } = useLocalSearchParams();
@@ -19,10 +20,11 @@ export default function Shared() {
     supabase.rpc('get_share', { sid: String(id) }).then(r => { if (r.error) setErr('This link isn’t working.'); else setRows(r.data || []); });
   }, [id]);
   const { inner } = useLayout(900), gap = 12, cols = Math.max(3, Math.min(6, Math.floor((inner + gap) / (130 + gap)))), w = Math.floor((inner - gap * (cols - 1)) / cols);
-  const items = useMemo(() => (rows || []).map(r => {
+  const follow = useFollowGame(rows ? rows.map(r => r.card) : null);
+  const items = useMemo(() => (rows || []).filter(r => gameOfKey(r.card) === d.game).map(r => {
     const card = d.card(r.card), p = d.refPrice(card).usd;
     return { r, card, each: p == null ? null : p * d.fx };
-  }).sort((a, b) => (b.each || 0) * b.r.qty - (a.each || 0) * a.r.qty), [rows, d.cat, d.comps]);
+  }).sort((a, b) => (b.each || 0) * b.r.qty - (a.each || 0) * a.r.qty), [rows, d.cat, d.comps, d.game]);
   const total = items.reduce((n, x) => n + (x.each || 0) * x.r.qty, 0), count = items.reduce((n, x) => n + x.r.qty, 0);
   const title = rows && rows[0] ? rows[0].title || rows[0].grp : 'Shared cards';
   return (
@@ -32,6 +34,7 @@ export default function Shared() {
         <T mute size={13}>Shared from OneMate</T>
         <T head size={28}>{title}</T>
         <T mute size={14} style={{ marginTop: 2 }}>{count} cards · worth about <T w="bold" size={14}>{d.cat ? d.aud(total) : '…'}</T> at today’s prices</T>
+        <OtherGameNote other={follow.other} count={follow.otherCount} style={{ marginTop: 12 }} />
         <Panel style={{ marginTop: 16 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, rowGap: 16 }}>
             {items.map(({ r, card, each }, i) => (

@@ -107,10 +107,10 @@ export default function CardScreen() {
           <T serif size={tSize} style={{ lineHeight: Math.round(tSize * 1.16) }} accessibilityRole="header">{breakable(title)}</T>
           {card.jp && card.jn && card.jn !== title ? <T mute size={14}>{card.jn}</T> : null}
           <T size={13} w="semi" style={{ color: c.accent }}>{versionTag(d.cat, card)}</T>
-          {d.game === 'op' && banInfo(game, card.num) ? <Pressable onPress={() => router.push('/meta')} style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(255,91,91,0.12)' }}>
+          {banInfo(game, card.num) ? <Pressable onPress={() => router.push('/meta')} style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(255,91,91,0.12)' }}>
             <T size={12.5} w="semi" style={{ color: c.down }}>{banText(banInfo(game, card.num))} ›</T>
           </Pressable> : null}
-          {d.game === 'op' && (() => { const s = deckStats(meta), st = s.map.get(numU); return st ? (
+          {(() => { const s = deckStats(meta), st = s.map.get(numU); return st ? (
             <Pressable onPress={() => router.navigate({ pathname: '/market', params: { tab: 'decks', card: numU } })} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
               <T size={12.5} w="semi" style={{ color: c.up }}>{`In ${st.decks} of ${s.total} top decks${st.wins ? ` · ${st.wins} win${st.wins === 1 ? '' : 's'}` : ''} ›`}</T>
             </Pressable>) : null; })()}
@@ -150,7 +150,7 @@ export default function CardScreen() {
       </View>
       {!card.mine && !card.jp && !card.x && d.cat ? <TcgCredit k={card.k} style={{ marginTop: 8 }} extra={`updated ${agoDay(d.cat.meta.updated)} (${d.cat.meta.updated}) · US$1 = A$${d.cat.meta.fx}`} /> : null}
       <BuyBox card={card} search={search} />
-      {d.game === 'op' ? <UpForTrade card={card} versions={versions} /> : null}
+      <UpForTrade card={card} versions={versions} />
       <LastSold key={card.k} card={card} cp={cp} w={w} search={search}
         onTrack={() => run(() => d.setTrack(card.k, { q: (w?.q || q).trim(), lang: w ? w.lang || null : lang || null, graded: w ? w.graded ?? null : graded === 'any' ? null : graded === 'true' }))} />
       {!card.mine && !card.jp && !card.x ? <>
@@ -337,7 +337,7 @@ function AlertBox({ card, fav, refA, src, run }) {
 // Buying / selling / grading / opening / alert tools: one at a time so the page stays short
 function Tools({ card, ref_: ref, fav, run }) {
   const d = useData(), c = useTheme();
-  const box = d.game === 'op' && card.t === 'sealed' && /booster box$/i.test(clean(card.n));   // pull rates: One Piece only
+  const box = card.t === 'sealed' && /booster box$|booster display$/i.test(clean(card.n));
   const list = ref.usd == null ? [] : [['buy', 'Buying'], ['sell', 'Selling'], ...(box ? [['open', 'Open or keep']] : []), ...(card.t === 'card' ? [['grade', 'Grading']] : []), ['alert', 'Price alert']];
   const [tool, setTool] = usePref('cardTool', 'buy');
   const wideT = useWindowDimensions().width >= 1000;

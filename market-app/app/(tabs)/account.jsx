@@ -86,8 +86,8 @@ function Account() {
         <Row icon="swap-vertical-outline" label="Game" hint={d.G.name} onPress={() => setGameOpen(true)} />
         <Row icon="construct-outline" label="Tools" hint="Trade, deck, sets, sales" onPress={() => router.push('/tools')} />
         <Row icon="gift-outline" label="Rewards" hint={ptsHint} onPress={() => router.push('/rewards')} />
-        {d.session && d.game === 'op' ? <Row icon="qr-code-outline" label="My trade QR" hint="Let people scan your trade list" onPress={() => router.push('/tradeqr')} /> : null}
-        {(live.length && d.game === 'op') || plan.owner ? <Row icon="storefront-outline" label="Our store" hint={live.length ? `${live.length} for sale` : 'Nothing listed yet'} onPress={() => router.push('/store')} /> : null}
+        {d.session ? <Row icon="qr-code-outline" label="My trade QR" hint="Let people scan your trade list" onPress={() => router.push('/tradeqr')} /> : null}
+        {live.length || plan.owner ? <Row icon="storefront-outline" label="Our store" hint={live.length ? `${live.length} for sale` : 'Nothing listed yet'} onPress={() => router.push('/store')} /> : null}
         {plan.live || plan.owner ? <Row icon="flash-outline" label="Pro" hint={plan.member ? 'You have Pro' : plan.live ? plan.price || 'See what’s in it' : 'Off for now'} onPress={() => router.push('/pro')} /> : null}
         {plan.owner ? <Row icon="cash-outline" label="Earn settings" hint="Owner" onPress={() => router.push('/earn')} /> : null}
         {plan.owner ? <Row icon="create-outline" label="Store manager" hint="Owner" onPress={() => router.push('/selling')} /> : null}

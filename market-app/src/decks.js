@@ -3,7 +3,7 @@
 // and moved to the account the first time the table is there (same as Binders).
 import { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { supabase, useData, newId } from './data';
+import { supabase, useData, newId, gameOfId, isLead } from './data';
 import { parseDeck } from './deckparse';
 
 const fromRow = r => ({ id: r.id, name: r.name || 'My deck', cards: Array.isArray(r.cards) ? r.cards : [], note: r.note || '', position: r.position || 0, updated: r.updated_at || null });
@@ -63,14 +63,16 @@ export function useDecks() {
     if (!cache.local) { const r = await supabase.from('decks').delete().eq('id', id); if (r.error) throw new Error(r.error.message); }
     return gone;
   }, []);
-  const create = useCallback(async (init = {}) => save({ id: newId(), name: 'My deck', cards: [], note: '', position: cache.list.length, ...init }), [save]);
-  return { decks: c.list, ready: c.ready, local: c.local, error: c.error, save, remove, create, reload: () => load(uid) };
+  // decks belong to the game they were made in: Riftbound ones have ids starting 'rb-'
+  const game = d.game;
+  const create = useCallback(async (init = {}) => save({ id: (game === 'rb' ? 'rb-' : '') + newId(), name: 'My deck', cards: [], note: '', position: cache.list.length, ...init }), [save, game]);
+  return { decks: c.list.filter(x => gameOfId(x.id) === game), ready: c.ready, local: c.local, error: c.error, save, remove, create, reload: () => load(uid) };
 }
 
 // pasted decklist text → [[number, count]]; the leader (rarity L in the price list) goes first
-export function cardsFromText(text, byNum) {
-  const rows = parseDeck(text).map(x => [x.num, x.n]);
-  const isLeader = num => ((byNum && byNum.get(num)) || []).some(c => c.r === 'L');
+export function cardsFromText(text, byNum, names) {
+  const rows = parseDeck(text, names).map(x => [x.num, x.n]);
+  const isLeader = num => ((byNum && byNum.get(num)) || []).some(isLead);
   return [...rows.filter(([n]) => isLeader(n)), ...rows.filter(([n]) => !isLeader(n))];
 }
 export const deckCount = cards => cards.reduce((s, [, n]) => s + n, 0);

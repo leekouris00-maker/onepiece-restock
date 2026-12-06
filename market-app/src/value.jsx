@@ -7,7 +7,7 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { loadJSON } from './data';
+import { loadJSON, useData } from './data';
 import { useTheme } from './theme';
 import { Chip, Empty, Panel, SkelRows, T, ago } from './ui';
 import { ChipRow } from './screen';
@@ -59,11 +59,13 @@ function ValueRow({ x }) {
 }
 
 export function ValueView() {
-  const c = useTheme();
+  const c = useTheme(), rb = useData().game === 'rb';
   const { data, failed } = useValue();
-  const [lang, setLang] = usePref('valueLang', 'en');
+  const [lang0, setLang] = usePref('valueLang', 'en');
+  const lang = rb ? 'en' : lang0;                  // Riftbound: English cards only
   const [sort, setSort] = usePref('valueSort', 'new');
-  const items = data ? data.items || [] : null;
+  // each game sees its own listings (Riftbound ones have game: 'rb')
+  const items = data ? (data.items || []).filter(x => (x.game === 'rb') === rb) : null;
   const n = { en: 0, ja: 0 };
   (items || []).forEach(x => { n[x.lang] = (n[x.lang] || 0) + 1; });
   const shown = useMemo(() => (items || []).filter(x => x.lang === lang).sort((a, b) => (sort === 'pct' ? b.pct - a.pct : b.found - a.found)), [items, lang, sort]);
@@ -71,8 +73,10 @@ export function ValueView() {
     <View style={{ gap: 12 }}>
       <TopPickCard more />
       <ChipRow>
-        <Chip on={lang === 'en'} onPress={() => setLang('en')}>{`English ${n.en}`}</Chip>
-        <Chip on={lang === 'ja'} onPress={() => setLang('ja')}>{`Japanese ${n.ja}`}</Chip>
+        {rb ? <Chip on>{`Riftbound ${n.en}`}</Chip> : <>
+          <Chip on={lang === 'en'} onPress={() => setLang('en')}>{`English ${n.en}`}</Chip>
+          <Chip on={lang === 'ja'} onPress={() => setLang('ja')}>{`Japanese ${n.ja}`}</Chip>
+        </>}
         <Pressable onPress={() => setSort(sort === 'pct' ? 'new' : 'pct')} accessibilityRole="button" hitSlop={6}
           style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36 }}>
           <Ionicons name="swap-vertical" size={14} color={c.mute} /><T size={13} mute w="medium">{sort === 'pct' ? 'Most under' : 'Newest'}</T>
@@ -81,7 +85,7 @@ export function ValueView() {
       {!items ? <SkelRows n={4} art={54} /> : null}
       {failed ? <Empty>Couldn’t load eBay deals. Pull down to try again.</Empty> : null}
       {items && !failed && !shown.length ? <Panel>
-        <T w="semi" size={15}>No {lang === 'ja' ? 'Japanese' : 'English'} deals right now</T>
+        <T w="semi" size={15}>No {rb ? 'Riftbound' : lang === 'ja' ? 'Japanese' : 'English'} deals right now</T>
         <T mute size={13.5}>New eBay listings are checked every 2 hours. Good ones show up here.</T>
       </Panel> : null}
       {shown.length ? <Panel style={{ gap: 0, paddingVertical: 4 }}>{shown.map(x => <ValueRow key={x.id} x={x} />)}</Panel> : null}

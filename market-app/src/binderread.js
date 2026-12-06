@@ -2,7 +2,7 @@
 // The page is split into its pockets (4, 9 or 12), and each pocket is read like the single-card scanner:
 // the number corner first, then the lower half, and the name line to check the number (or to find the card
 // when the number can't be read). Runs on the phone with the same tesseract reader as the scanner.
-import { findCodes, grab, nameIn, neighbours, numsNamedIn } from './ocr';
+import { NUM_CHARS, findCodes, grab, nameIn, neighbours, numsNamedIn } from './ocr';
 
 const CARD_W = 63, CARD_H = 88;   // mm, a standard card
 
@@ -46,37 +46,41 @@ export function decidePocket(numA, numB, text, known, index) {
 
 // Read one page. img: a loaded <img>, reader: the tesseract worker, known: Map number → cards, index: nameIndex(known).
 // onPocket(i, result) is called as each pocket is done. Returns [{ i, nums, sure } | { i, none: true }]
-export async function readPage(img, cols, rows, reader, known, index, onPocket = () => {}) {
+// rb (Riftbound): { sizes } — the number is bottom left and the name across the middle of the card.
+export async function readPage(img, cols, rows, reader, known, index, onPocket = () => {}, rb = null) {
   const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
   const cells = pockets(pageRect(iw, ih, cols, rows), cols, rows);
   let wl = true;
   const setWl = async on => {
     if (on === wl) return;
-    await reader.setParameters({ tessedit_char_whitelist: on ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-' : '' });
+    await reader.setParameters({ tessedit_char_whitelist: on ? NUM_CHARS : '' });
     wl = on;
   };
   const out = [];
   try {
-    await reader.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-' });
+    await reader.setParameters({ tessedit_char_whitelist: NUM_CHARS });
     for (const p of cells) {
       // a pocket's card sits a little inside the sleeve; the crops are generous so a slightly off photo still works
       await setWl(true);
-      const a = await reader.recognize(grab(img, p.x + p.w * 0.38, p.y + p.h * 0.80, p.w * 0.64, p.h * 0.21, 280));
-      const numA = findCodes(a.data.text, known);
+      const a = await reader.recognize(rb ? grab(img, p.x - p.w * 0.02, p.y + p.h * 0.82, p.w * 0.64, p.h * 0.19, 280)
+        : grab(img, p.x + p.w * 0.38, p.y + p.h * 0.80, p.w * 0.64, p.h * 0.21, 280));
+      const sizes = rb ? rb.sizes : undefined;
+      const numA = findCodes(a.data.text, known, sizes);
       let numB = [];
       if (!numA.length) {
         const b = await reader.recognize(grab(img, p.x - p.w * 0.02, p.y + p.h * 0.48, p.w * 1.04, p.h * 0.54, 650));
-        numB = findCodes(b.data.text, known);
+        numB = findCodes(b.data.text, known, sizes);
       }
       await setWl(false);
-      const t = await reader.recognize(grab(img, p.x + p.w * 0.04, p.y + p.h * 0.74, p.w * 0.92, p.h * 0.22, 260));
+      const t = await reader.recognize(rb ? grab(img, p.x + p.w * 0.04, p.y + p.h * 0.48, p.w * 0.92, p.h * 0.2, 260)
+        : grab(img, p.x + p.w * 0.04, p.y + p.h * 0.74, p.w * 0.92, p.h * 0.22, 260));
       const got = decidePocket(numA, numB, t.data.text, known, index);
       const r = got ? { i: p.i, ...got } : { i: p.i, none: true };
       out.push(r);
       onPocket(p.i, r);
     }
   } finally {
-    await reader.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-' }).catch(() => {});
+    await reader.setParameters({ tessedit_char_whitelist: NUM_CHARS }).catch(() => {});
   }
   return out;
 }

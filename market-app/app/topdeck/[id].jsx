@@ -118,7 +118,7 @@ export default function TopDeck() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
         <Button ghost icon="add-circle-outline" onPress={async () => { try { const x = await ds.create({ name: `${dk.leader} (${eventName(dk.event)})`.slice(0, 60), cards: dk.cards }); toast('Saved to your decks', { action: { label: 'Open', onPress: () => router.push({ pathname: '/mydeck/[id]', params: { id: x.id } }) } }); } catch (e) { toast(e.message || String(e)); } }} style={{ flexGrow: 1 }}>Save to my decks</Button>
         {Platform.OS === 'web' ? <Button ghost icon="copy-outline" onPress={copy} style={{ flexGrow: 1 }}>Copy decklist</Button> : null}
-        <Button ghost icon="open-outline" onPress={() => Linking.openURL(dk.url)} style={{ flexGrow: 1 }}>Event on Limitless</Button>
+        <Button ghost icon="open-outline" onPress={() => Linking.openURL(dk.url)} style={{ flexGrow: 1 }}>{`Event on ${dk.url && dk.url.includes('topdeck.gg') ? 'TopDeck.gg' : 'Limitless'}`}</Button>
       </View>
       <T mute size={11.5} style={{ marginTop: 12 }}>Priced at the cheapest English print of each card (TCGplayer market), times the copies played. Stars add that print to your watchlist; any version of the number counts as watched.</T>
       <TcgCredit />

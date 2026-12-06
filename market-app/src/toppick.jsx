@@ -34,10 +34,12 @@ function load(force) {
   return inflight;
 }
 // { ready, pick } — pick is null when nothing is good enough right now
+// Riftbound has its own pick ("pick_rb", from Riftbound listings only)
 export function usePick() {
   const [data, setData] = useState(cache);
+  const rb = useData()?.game === 'rb';
   useEffect(() => { subs.add(setData); load(); return () => subs.delete(setData); }, []);
-  return { ready: !!data, pick: data ? data.pick || null : null, updated: data ? data.updated : null, reload: () => load(true) };
+  return { ready: !!data, pick: data ? (rb ? data.pick_rb : data.pick) || null : null, updated: data ? data.updated : null, reload: () => load(true) };
 }
 
 function Why({ lines }) {

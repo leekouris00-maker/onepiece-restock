@@ -12,6 +12,7 @@ import { Progress } from '../../src/progress';
 import { setPref } from '../../src/prefs';
 import { banInfo, deckRows, deckText, useGame, watchedNum } from '../../src/game';
 import { cardsFromText, deckCount, useDecks } from '../../src/decks';
+import { deckNames } from '../../src/deckparse';
 import { toast } from '../../src/toast';
 import { haptic } from '../../src/haptic';
 
@@ -30,7 +31,7 @@ export default function MyDeck() {
 
   const lead = p.leader?.card, rest = p.rows.filter(r => !r.leader);
   const unwatched = p.rows.filter(r => r.card && !watchedNum(d, r.num));
-  const copy = async () => { try { await navigator.clipboard.writeText(deckText(x)); toast('Decklist copied (works in OPTCGSim)'); } catch { toast('Couldn’t copy on this device'); } };
+  const copy = async () => { try { await navigator.clipboard.writeText(deckText(x)); toast(d.game === 'rb' ? 'Decklist copied' : 'Decklist copied (works in OPTCGSim)'); } catch { toast('Couldn’t copy on this device'); } };
   const watchAll = async () => {
     try { const added = await d.favMany(unwatched.map(r => r.card.k)); haptic('success'); toast(`Watching ${added.length} cards from ${x.name}`, { action: { label: 'Undo', onPress: () => d.unFavMany(added).catch(e => toast(e.message)) } }); }
     catch (e) { toast(e.message || String(e)); }
@@ -47,8 +48,8 @@ export default function MyDeck() {
         <CardArt k={lead?.k} photo={lead ? d.photoOf(lead.k) : null} num={p.leader?.num} width={96} big />
         <View style={{ flex: 1, gap: 4 }}>
           <T serif size={24}>{x.name}</T>
-          <T mute size={13.5}>{[lead ? clean(lead.n).replace(/\s*\(.*$/, '') : 'No leader yet', `${p.count} cards`].join(' · ')}</T>
-          {p.count && p.count !== 51 ? <T size={12.5} style={{ color: c.gold }}>{p.count < 51 ? `${51 - p.count} short of a full deck (1 leader + 50)` : `${p.count - 51} over a full deck (1 leader + 50)`}</T> : null}
+          <T mute size={13.5}>{[lead ? clean(lead.n).replace(/\s*\(.*$/, '') : `No ${d.G.deck.lead.toLowerCase()} yet`, `${p.count} cards`].join(' · ')}</T>
+          {p.count && p.count !== d.G.deck.size ? <T size={12.5} style={{ color: c.gold }}>{p.count < d.G.deck.size ? `${d.G.deck.size - p.count} short of a full deck (${d.G.deck.whole})` : `${p.count - d.G.deck.size} over a full deck (${d.G.deck.whole})`}</T> : null}
           {x.note ? <T mute size={13}>{x.note}</T> : null}
         </View>
       </View>
@@ -101,7 +102,7 @@ function EditSheet({ open, x, onClose, save }) {
   const d = useData();
   const [name, setName] = useState(x.name), [text, setText] = useState(deckText(x)), [note, setNote] = useState(x.note || ''), [busy, setBusy] = useState(false);
   useEffect(() => { if (open) { setName(x.name); setText(deckText(x)); setNote(x.note || ''); } }, [open]);
-  const cards = cardsFromText(text, d.byNum);
+  const cards = cardsFromText(text, d.byNum, d.game === 'rb' ? deckNames(d.cat) : null);
   const go = async () => {
     setBusy(true);
     try { await save({ ...x, name: name.trim() || 'My deck', cards, note: note.trim() }); haptic('success'); toast('Deck saved'); onClose(); }
@@ -113,11 +114,11 @@ function EditSheet({ open, x, onClose, save }) {
       footer={<Button disabled={busy} onPress={go}>{busy ? 'Saving…' : `Save · ${deckCount(cards)} cards`}</Button>}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <Field label="Name" value={name} onChangeText={setName} maxLength={60} style={{ flexBasis: '100%' }} />
-        <Field label="Cards (paste from OPTCGSim, Limitless or a chat)" value={text} onChangeText={setText} multiline numberOfLines={10}
-          placeholder={'1xOP17-039\n4xOP17-118\n4xOP17-046\n…'} style={{ flexBasis: '100%' }} />
+        <Field label={d.game === 'rb' ? 'Cards (paste from Piltover Archive, TCG Arena or a chat)' : 'Cards (paste from OPTCGSim, Limitless or a chat)'} value={text} onChangeText={setText} multiline numberOfLines={10}
+          placeholder={d.G.deck.eg} style={{ flexBasis: '100%' }} />
         <Field label="Notes (optional)" value={note} onChangeText={setNote} multiline maxLength={2000} style={{ flexBasis: '100%' }} placeholder="Tech choices, matchups…" />
       </View>
-      <T mute size={12}>{`${cards.length} different cards, ${deckCount(cards)} in total. Lines like “4xOP17-118”, “4 OP17-118 Xebec” or “OP17-118 x4” all work.`}</T>
+      <T mute size={12}>{`${cards.length} different cards, ${deckCount(cards)} in total. ${d.game === 'rb' ? 'Lines like “3 OGN-030”, “OGN-030 x3” or “3 Jinx, Demolitionist” all work.' : 'Lines like “4xOP17-118”, “4 OP17-118 Xebec” or “OP17-118 x4” all work.'}`}</T>
     </Sheet>
   );
 }

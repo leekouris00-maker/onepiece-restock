@@ -7,7 +7,7 @@ import { Image, Linking, Platform, Pressable, TextInput, View } from 'react-nati
 import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { clean, newId, supabase, useData, useTrack } from './data';
+import { clean, gameOfKey, newId, supabase, useData, useTrack } from './data';
 import { useTheme } from './theme';
 import { Button, Chip, Field, MenuItem, Note, Panel, SearchBar, Select, Sheet, T } from './ui';
 import { ChipRow } from './screen';
@@ -73,8 +73,10 @@ export function RestocksView() {
   useFocusEffect(useCallback(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]));
   useEffect(() => { if (d.session && supabase) supabase.rpc('am_owner').then(r => setOwner(!!r.data?.owner), () => {}); }, [d.session]);
 
-  const shown = (list || []).filter(p => kind === 'all' || p.kind === kind);
-  const kindsHere = useMemo(() => new Set((list || []).map(p => p.kind)), [list]);
+  // one feed for both games: a post's product key says which ('r:…' Riftbound; none or 't:…' One Piece)
+  const mineGame = (list || []).filter(p => gameOfKey(p.k) === d.game);
+  const shown = mineGame.filter(p => kind === 'all' || p.kind === kind);
+  const kindsHere = useMemo(() => new Set(mineGame.map(p => p.kind)), [list, d.game]);
   const needSignIn = () => { toast('Sign in to do that'); router.push({ pathname: '/account', params: { back: '1' } }); };
 
   const vote = async (p, still) => {
@@ -106,7 +108,7 @@ export function RestocksView() {
       {err ? <Note tone="warn" title="Couldn’t load restocks">{err}</Note> : null}
       {list && !shown.length && !notSetUp ? <Panel>
         <T w="semi" size={15}>No live restocks {state === 'ALL' ? 'right now' : `in ${state} right now`}</T>
-        <T mute size={13.5}>Seen One Piece stock in a shop? Post a photo of the shelf. When two people confirm it, you get ฿10M bounty.</T>
+        <T mute size={13.5}>Seen {d.G.name} stock in a shop? Post a photo of the shelf. When two people confirm it, you get ฿10M bounty.</T>
       </Panel> : null}
       {shown.map(p => <RestockCard key={p.id} p={p} onVote={vote} onMenu={() => setMenu(p)} />)}
 
@@ -206,11 +208,11 @@ function PostMenu({ p, owner, onClose, onDone }) {
     <Sheet open onClose={onClose} title={p.title}>
       {p.url ? <MenuItem icon="open-outline" label={`Open ${p.store}`} onPress={go(() => Linking.openURL(p.url))} /> : null}
       {p.photo ? <MenuItem icon="image-outline" label="See the photo" onPress={go(() => Linking.openURL(photoUrl(p.photo)))} /> : null}
-      {p.k ? <MenuItem icon="pricetags-outline" label="Market price" onPress={go(() => router.push({ pathname: '/card/[k]', params: { k: p.k } }))} /> : null}
+      {p.k && p.k.length > 2 ? <MenuItem icon="pricetags-outline" label="Market price" onPress={go(() => router.push({ pathname: '/card/[k]', params: { k: p.k } }))} /> : null}
       {p.mine ? <>
         <MenuItem icon="close-circle-outline" label="Sold out" sub="Take it off the feed" onPress={go(() => rpc('close_restock', { pid: p.id, remove: false }, 'Marked sold out', ['reopen_restock', { pid: p.id }]))} />
         <MenuItem icon="trash-outline" label="Delete my post" danger onPress={go(del)} />
-      </> : d.session ? <MenuItem icon="flag-outline" label="Report this post" sub="Fake, wrong, resale or not One Piece" onPress={go(() => rpc('report_restock', { pid: p.id, reason: 'reported' }, 'Reported. Thanks.'))} /> : null}
+      </> : d.session ? <MenuItem icon="flag-outline" label="Report this post" sub={`Fake, wrong, resale or not ${d.G.name}`} onPress={go(() => rpc('report_restock', { pid: p.id, reason: 'reported' }, 'Reported. Thanks.'))} /> : null}
       {owner ? <>
         <MenuItem icon="eye-off-outline" label="Owner: hide this post" danger onPress={go(() => rpc('owner_restock', { pid: p.id, action: 'hide' }, 'Hidden', ['owner_restock', { pid: p.id, action: 'show' }]))} />
         {p.source === 'sighting' && !p.mine ? <MenuItem icon="ban-outline" label="Owner: ban this poster" sub="Hides all their posts" danger onPress={go(() => rpc('owner_restock', { pid: p.id, action: 'ban' }, 'Poster banned'))} /> : null}
@@ -262,7 +264,7 @@ function PostSheet({ open, onClose, onPosted, defaultState }) {
       if (up.error) throw new Error(/bucket/i.test(up.error.message) ? 'Restocks need the database update first (supabase/2026-11-27-restocks.sql).' : up.error.message);
       const n = price.replace(/[^0-9.]/g, '');
       const r = await supabase.rpc('post_sighting', {
-        k: prod?.k || null, title: title.trim(), kind, price: n ? Number(n) : null, store: storeName, chain: chain && chain !== 'Other' ? chain : null,
+        k: prod?.k || (d.game === 'rb' ? 'r:' : null), title: title.trim(), kind, price: n ? Number(n) : null, store: storeName, chain: chain && chain !== 'Other' ? chain : null,
         suburb: suburb.trim() || null, state: st, url: null, photo: path, note: note.trim() || null,
       });
       if (r.error) { supabase.storage.from('sightings').remove([path]).catch(() => {}); throw r.error; }
@@ -275,7 +277,7 @@ function PostSheet({ open, onClose, onPosted, defaultState }) {
 
   return (
     <Sheet open={open} onClose={onClose} title="Report a restock">
-      <T mute size={13}>Seen One Piece stock on a shop shelf? Retail stock only, no resale listings.</T>
+      <T mute size={13}>Seen {d.G.name} stock on a shop shelf? Retail stock only, no resale listings.</T>
       {prod ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: c.soft }}>
         <Ionicons name="cube-outline" size={18} color={c.accent} />
         <T w="semi" size={14} style={{ flex: 1 }} numberOfLines={2}>{prod.title}</T>

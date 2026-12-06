@@ -77,11 +77,13 @@ def name_ok(title, ref_name):
 
 
 def catalog_rows(cat):
-    """app key 't:<id>' -> (market US$, [[days ago, US$], ...]) for every card with a market price."""
+    """app key 't:<id>' (One Piece) or 'r:<id>' (riftbound_catalog.json) -> (market US$, [[days ago, US$], ...])
+    for every card with a market price."""
+    pre = "r:" if (cat.get("meta") or {}).get("game") == "riftbound" else "t:"
     out = {}
     for row in cat.get("cards") or []:
         if len(row) > 6 and row[6] is not None:
-            out["t:" + str(row[0])] = (float(row[6]), row[8] if len(row) > 8 and isinstance(row[8], list) else [])
+            out[pre + str(row[0])] = (float(row[6]), row[8] if len(row) > 8 and isinstance(row[8], list) else [])
     return out
 
 

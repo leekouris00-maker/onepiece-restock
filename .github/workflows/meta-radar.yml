@@ -1,4 +1,5 @@
 # Meta Radar for OneMate (meta_radar.py): what is winning on Limitless TCG + the top decklists, daily.
+# Riftbound (riftbound_meta.py, 7 Dec 2026): TopDeck.gg, needs the free TOPDECK_KEY secret.
 name: Meta radar
 
 on:
@@ -26,12 +27,17 @@ jobs:
         env:
           LIMITLESS_KEY: ${{ secrets.LIMITLESS_KEY }}
         run: python meta_radar.py
+      - name: Riftbound tournaments (TopDeck.gg, riftbound_meta.json)
+        env:
+          TOPDECK_KEY: ${{ secrets.TOPDECK_KEY }}
+        run: python riftbound_meta.py
       - name: Save meta.json
         run: |
-          [ -f meta.json ] || exit 0
+          [ -f meta.json ] || [ -f riftbound_meta.json ] || exit 0
           git config user.name "market-data"
           git config user.email "restock-bot@users.noreply.github.com"
-          git add meta.json
+          [ -f meta.json ] && git add meta.json
+          [ -f riftbound_meta.json ] && git add riftbound_meta.json
           [ -f meta_pairs.json ] && git add meta_pairs.json
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git commit -m "Meta radar"

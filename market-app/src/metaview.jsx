@@ -75,7 +75,7 @@ export function MetaView() {
                 </Pressable>
               ))}
             </View>
-            {n.url ? <Pressable onPress={() => Linking.openURL(n.url)}><T size={12.5} style={{ color: c.accent }}>Bandai’s notice ›</T></Pressable> : null}
+            {n.url ? <Pressable onPress={() => Linking.openURL(n.url)}><T size={12.5} style={{ color: c.accent }}>{d.game === 'rb' ? 'Riot’s notice ›' : 'Bandai’s notice ›'}</T></Pressable> : null}
           </View>
         ))}
       </Panel> : null}
@@ -114,7 +114,7 @@ export function MetaView() {
           {(meta.decks || []).length ? <Pressable onPress={() => router.navigate({ pathname: '/market', params: { tab: 'decks' } })} style={{ marginTop: 4 }}>
             <T size={13} w="semi" style={{ color: c.accent }}>{`See the ${meta.decks.length} top decklists ›`}</T>
           </Pressable> : null}
-          <Pressable onPress={() => Linking.openURL(meta.source_url)}><T mute size={11.5}>{`Data: Limitless TCG (online community events; official paper events aren’t included). Updated ${new Date(meta.updated).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}.`}</T></Pressable>
+          <Pressable onPress={() => Linking.openURL(meta.source_url)}><T mute size={11.5}>{`Data: ${meta.source || 'Limitless TCG'} (${meta.source_note || 'online community events; official paper events aren’t included'}). Updated ${new Date(meta.updated).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}.`}</T></Pressable>
         </>}
       </Panel>
 
@@ -176,7 +176,7 @@ export function MetaView() {
           <T key={i} size={13.5}>{`${p.a.name} (${p.a.num}) + ${p.b.map(b => `${b.name} (${b.num})`).join(' or ')}`}{p.since && p.since > todayIso() ? <T size={12} style={{ color: c.accent }}>{`  from ${niceDate(p.since)}`}</T> : null}</T>
         ))}
         <T mute size={12.5}>{(game.restricted || []).length ? '' : 'Restricted cards: none right now.'}</T>
-        <Pressable onPress={() => Linking.openURL(game.banlist_url)}><T size={12.5} style={{ color: c.accent }}>{`Bandai’s official list ›  (checked ${niceDate(game.updated)})`}</T></Pressable>
+        <Pressable onPress={() => Linking.openURL(game.banlist_url)}><T size={12.5} style={{ color: c.accent }}>{`${d.game === 'rb' ? 'Riot’s' : 'Bandai’s'} official list ›  (checked ${niceDate(game.updated)})`}</T></Pressable>
       </Panel> : null}
 
     </View>

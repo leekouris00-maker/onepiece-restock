@@ -32,7 +32,7 @@ export const COMMANDS = [
   { id: 'scan', group: 'Add cards', label: 'Scan a card', sub: 'Point the camera at a card; Stack mode adds a pile in one go', icon: 'scan-outline', keys: ['s'], run: page('/scan') },
   { id: 'add', group: 'Add cards', label: 'Add an item', sub: 'Sealed product, a card or anything else, by hand', icon: 'add-circle-outline', keys: ['n'], run: page('/item/new'), need: 'session' },
   { id: 'find', group: 'Add cards', label: 'Search and add', sub: 'Find a card, then Add English or Japanese copy on its page', icon: 'search', keys: ['/'], run: () => { emit('focus-search'); router.navigate('/search'); } },
-  { id: 'addcard', group: 'Add cards', label: 'Add your own card', sub: 'Japanese cards and promos TCGplayer doesn’t list', icon: 'create-outline', run: page('/addcard'), need: 'session' },
+  { id: 'addcard', group: 'Add cards', label: 'Add your own card', sub: 'Cards and promos TCGplayer doesn’t list', icon: 'create-outline', run: page('/addcard'), need: 'session' },
   { id: 'import', group: 'Add cards', label: 'Import a CSV', sub: 'From Collectr, TCGplayer or a spreadsheet', icon: 'cloud-upload-outline', run: page('/import'), need: 'session', tile: true },
 
   { id: 'binders', group: 'Your collection', label: 'Binders', sub: 'Your cards page by page; fill from a group, a set, or pick them', icon: 'book-outline', keys: ['g i'], run: page('/binders'), tile: true },
@@ -113,10 +113,9 @@ export function keyParts(k) {
 }
 
 // may this person use it? ('session' = signed in, 'owner' = the owner's account)
-// One Piece-only tools, hidden while you're in Riftbound (7 Dec 2026): they read One Piece card numbers, One Piece
-// tournaments, Australian One Piece restocks and eBay searches, the trade lists, or your One Piece binders and decks.
-export const OP_ONLY = new Set(['scan', 'addcard', 'binderscan', 'binders', 'mydecks', 'share', 'meta', 'decks', 'promos', 'pick', 'deals',
-  'restocks', 'trade', 'tradeqr', 'traders', 'trades', 'deck', 'open', 'store', 'history']);
+// Tools that only one game has, hidden in the other. Since 7 Dec 2026 every tool works for Riftbound too (its own
+// scanner, decks, meta, restocks, eBay deals…), so the list is empty; add an id here to hide it in Riftbound.
+export const OP_ONLY = new Set([]);
 export const inThisGame = (x, d) => !(d && d.game === 'rb' && OP_ONLY.has(x.id));
 export const allowed = (x, d) => inThisGame(x, d) && (x.need === 'owner' ? !!(d && d.session) && ownerNow() : x.need !== 'session' || !!(d && d.session));
 export function commandsFor(d) {

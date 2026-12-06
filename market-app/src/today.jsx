@@ -2,12 +2,12 @@
 // collection value. It replaces the stack that used to sit there (rewards card, price alerts panel, eBay deals panel),
 // so the top of Home changes every day without pushing your value down the screen.
 // A tile only shows when it has something to say. Tap a tile to open the full page.
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { clean, supabase, useData } from './data';
+import { clean, gameOfKey, supabase, useData } from './data';
 import { useTheme } from './theme';
 import { CardArt, Change, T } from './ui';
 import { useWide } from './layout';
@@ -70,16 +70,18 @@ function useMover() {
 // newest restock posts for your state (the same feed as Market › Restocks), checked when Home opens, at most once a minute
 function useLatestRestock() {
   const [state] = usePref('restockState', 'ALL');
+  const game = useData().game;
   const [post, setPost] = useState(null);
   const last = useRef(0);
   useFocusEffect(useCallback(() => {
     if (!supabase || Date.now() - last.current < 60000) return;
     last.current = Date.now();
-    supabase.rpc('restock_feed', { st: state === 'ALL' ? null : state, lim: 5 }).then(r => {
-      const p = !r.error && (r.data || []).find(x => x && x.created_at && Date.now() - new Date(x.created_at).getTime() < 2 * 864e5);
+    supabase.rpc('restock_feed', { st: state === 'ALL' ? null : state, lim: 20 }).then(r => {
+      const p = !r.error && (r.data || []).find(x => x && gameOfKey(x.k) === game && x.created_at && Date.now() - new Date(x.created_at).getTime() < 2 * 864e5);
       setPost(p || null);
     }, () => {});
-  }, [state]));
+  }, [state, game]));
+  useEffect(() => { last.current = 0; setPost(null); }, [game]);
   return post;
 }
 
@@ -115,8 +117,7 @@ export function TodayStrip({ style }) {
   if (rewards && rewardsFirst) tiles.push(rewards);
 
   // Our top pick (Pro): the best eBay deal right now; free accounts see how good it is, not what it is
-  const op = d.game === 'op';                      // top pick, restocks and eBay deals are One Piece only
-  const pt = op ? pickTile(pick, locked) : null;
+  const pt = pickTile(pick, locked);
   if (pt) {
     tiles.push(
       <Tile key="pick" icon="trophy-outline" kicker={`Our top pick · ${sinceSec(pick.picked)}`} title={pt.title} strong wide={wide}
@@ -151,7 +152,7 @@ export function TodayStrip({ style }) {
     );
   }
 
-  if (restock && op) {
+  if (restock) {
     tiles.push(
       <Tile key="restock" icon="radio-outline" kicker={`Restock · ${since(restock.created_at)}`} title={restock.title || 'Restock'} wide={wide}
         onPress={() => router.navigate({ pathname: '/market', params: { tab: 'restocks' } })}>
@@ -160,7 +161,7 @@ export function TodayStrip({ style }) {
     );
   }
 
-  if (newDeals.length && op) {
+  if (newDeals.length) {
     const x = newDeals[0];
     tiles.push(
       <Tile key="deals" icon="pricetag-outline" kicker="eBay deals" title={`${newDeals.length} new ${newDeals.length === 1 ? 'deal' : 'deals'}`} wide={wide}

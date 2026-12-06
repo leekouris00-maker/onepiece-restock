@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { supabase } from './data';
+import { gameOfKey, useData, supabase } from './data';
 
 const SB_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 export const storePhoto = path => (path && SB_URL ? `${SB_URL}/storage/v1/object/public/store/${path}` : null);
@@ -30,13 +30,14 @@ export const storeReady = () => ready;
 
 // { all, live, byCard: Map(card key -> live listings), reload }
 export function useListings() {
+  const game = useData()?.game || 'op';               // the store shows the game you're in (all: every listing, for the owner)
   const [l, setL] = useState(listings);
   useEffect(() => { subs.add(setL); loadListings(); return () => subs.delete(setL); }, []);
   return useMemo(() => {
-    const all = l || [], live = all.filter(x => x.status === 'live' && x.qty > 0), byCard = new Map();
+    const all = l || [], live = all.filter(x => x.status === 'live' && x.qty > 0 && gameOfKey(x.k) === game), byCard = new Map();
     for (const x of live) if (x.k) (byCard.get(x.k) || byCard.set(x.k, []).get(x.k)).push(x);
     return { all, live, byCard, loaded: l != null, reload: () => loadListings(true) };
-  }, [l]);
+  }, [l, game]);
 }
 
 const err = (r, fallback) => {

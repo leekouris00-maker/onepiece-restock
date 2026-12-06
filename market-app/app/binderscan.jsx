@@ -78,7 +78,7 @@ export default function BinderScan() {
         await readPage(img, cols, rows, reader, byNum, index, (i, r) => {
           setBusy(b => (b ? { ...b, pocket: i + 1 } : b));
           setPages(ps => ps.map(p => (p.id === id ? { ...p, pockets: [...p.pockets, r.none ? r : { ...r, k: pick(r.nums, d.cat) }] } : p)));
-        });
+        }, d.game === 'rb' ? { sizes: new Map(d.cat.sets.filter(s => s.kind === 'booster' && s.size).map(s => [s.size, s.code])) } : null);
       }
       haptic('success');
       setPref('didScan', true);
@@ -266,7 +266,7 @@ function FixPocket({ x, byNum, onPick, onSkip }) {
   return (
     <View style={{ gap: 10 }}>
       <T mute size={13}>{x.none ? 'Nothing was read here. Type the number if there’s a card in this pocket.' : 'Pick the version in the pocket (alt arts share the number), or type the number.'}</T>
-      <TextInput value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} placeholder="Card number, e.g. OP13-120" placeholderTextColor={c.mute} keyboardAppearance="dark"
+      <TextInput value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} placeholder={d.game === 'rb' ? 'Card number, e.g. OGN-076' : 'Card number, e.g. OP13-120'} placeholderTextColor={c.mute} keyboardAppearance="dark"
         style={{ height: 46, borderRadius: 10, backgroundColor: c.soft, paddingHorizontal: 14, color: c.ink, fontFamily: F.bold, fontSize: 16, outlineStyle: 'none' }} />
       {list.map(v => (
         <Pressable key={v.k} onPress={() => onPick(v.k)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}>

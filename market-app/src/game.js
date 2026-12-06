@@ -2,35 +2,42 @@
 // and the weekly Meta Radar from Limitless TCG tournaments (meta.json, written by meta_radar.py).
 // Both are files in the repo, fetched like the price files, so they update without a new app build.
 import { useEffect, useState } from 'react';
-import { clean, loadJSON } from './data';
+import { clean, isLead, loadJSON, useData } from './data';
 import { parseDeck } from './deckparse';
 
-let cache = { game: null, meta: null, metaError: null, ready: false };
+// One Piece: game.json + meta.json. Riftbound (7 Dec 2026): riftbound_game.json (ban list, kept by hand from Riot's
+// announcements) + riftbound_meta.json (meta_radar.py --game rb, from TopDeck.gg). One cache per game.
+const FILES = { op: ['game.json', 'meta.json'], rb: ['riftbound_game.json', 'riftbound_meta.json'] };
+const EMPTY = { game: null, meta: null, metaError: null, ready: false };
+const caches = { op: EMPTY, rb: EMPTY };
 const subs = new Set();
-let started = false;
-async function start() {
-  if (started) return;
-  started = true;
-  const [[g], [m]] = await Promise.all([loadJSON('game.json'), loadJSON('meta.json')]);
-  cache = { game: g || null, meta: m && !m.error && m.leaders ? m : null, metaError: m && m.error ? m.error : null, ready: true };
-  subs.forEach(f => f(cache));
+const started = {};
+async function start(which) {
+  if (started[which]) return;
+  started[which] = true;
+  const [[g], [m]] = await Promise.all(FILES[which].map(f => loadJSON(f)));
+  caches[which] = { game: g || null, meta: m && !m.error && m.leaders ? m : null, metaError: m && m.error ? m.error : null, ready: true };
+  subs.forEach(f => f());
 }
 export function useGame() {
-  const [c, setC] = useState(cache);
-  useEffect(() => { subs.add(setC); setC(cache); start(); return () => { subs.delete(setC); }; }, []);
-  return c;
+  const which = useData()?.game === 'rb' ? 'rb' : 'op';
+  const [, tick] = useState(0);
+  useEffect(() => { const f = () => tick(n => n + 1); subs.add(f); start(which); return () => { subs.delete(f); }; }, [which]);
+  return caches[which];
 }
 
 export const todayIso = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 export const niceDate = iso => (iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : '');
 const U = s => String(s || '').toUpperCase();
+// Riftbound alt arts and signatures (OGN-077A, OGN-299*) share the ban of their card number
+const B = s => U(s).replace(/(\d)[A-Z*]+$/, '$1');
 
 // What the ban list says about one card number: { banned, restricted, pairs: [{ with: [{num,name}], since }] }
 export function banInfo(game, num) {
   if (!game || !num) return null;
-  const n = U(num);
-  const banned = (game.banned || []).find(b => U(b.num) === n);
-  const restricted = (game.restricted || []).find(b => U(b.num) === n);
+  const n = B(num);
+  const banned = (game.banned || []).find(b => B(b.num) === n);
+  const restricted = (game.restricted || []).find(b => B(b.num) === n);
   const pairs = [];
   for (const p of game.pairs || []) {
     if (U(p.a.num) === n) pairs.push({ with: p.b, since: p.since });
@@ -128,7 +135,7 @@ export function deckRows(d, dk) {
   const rows = dk.cards.map(([num, n]) => {
     const card = playableOf(d, num);
     const have = Math.min(ownBy.get(U(num)) || 0, n);
-    return { num: U(num), n, card, each: card?.m ?? null, have, miss: n - have, leader: !!card && card.r === 'L' };
+    return { num: U(num), n, card, each: card?.m ?? null, have, miss: n - have, leader: isLead(card) };
   }).sort((a, b) => (b.leader - a.leader) || (b.n - a.n) || a.num.localeCompare(b.num, undefined, { numeric: true }));
   const total = rows.reduce((s, r) => s + (r.each || 0) * r.n, 0);
   const finish = rows.reduce((s, r) => s + (r.each || 0) * r.miss, 0);

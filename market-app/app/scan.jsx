@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clean, newId, today, track, useData } from '../src/data';
 import { F, useTheme } from '../src/theme';
 import { CardArt, Choice, Field, T, RoundAction } from '../src/ui';
-import { decide, findCodes, getReader, grab, nameIndex } from '../src/ocr';
+import { NUM_CHARS, decide, findCodes, getReader, grab, nameIndex } from '../src/ocr';
 import { versionTag } from '../src/find';
 import { haptic } from '../src/haptic';
 import { usePref, getPref, setPref } from '../src/prefs';
@@ -108,6 +108,10 @@ export default function Scan() {
   }, [d.cat, d.custom]);
   const byNumRef = useRef(byNum);
   byNumRef.current = byNum;
+  // Riftbound: printed set size -> set code (main sets), so "076/298" read without its code still finds OGN-076
+  const sizes = useMemo(() => (d.game === 'rb' && d.cat ? new Map(d.cat.sets.filter(s => s.kind === 'booster' && s.size).map(s => [s.size, s.code])) : null), [d.cat, d.game]);
+  const sizesRef = useRef(sizes); sizesRef.current = sizes;
+  const rbRef = useRef(false); rbRef.current = d.game === 'rb';
   const names = useMemo(() => nameIndex(byNum), [byNum]);
   const namesRef = useRef(names);
   namesRef.current = names;
@@ -168,7 +172,7 @@ export default function Scan() {
     const recent = [], texts = [];
     const setWhitelist = async on => {                // numbers: capitals/digits only; names: anything
       if (on === wl) return;
-      await reader.setParameters({ tessedit_char_whitelist: on ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-' : '' });
+      await reader.setParameters({ tessedit_char_whitelist: on ? NUM_CHARS : '' });
       wl = on;
     };
     const tick = async () => {
@@ -184,12 +188,14 @@ export default function Scan() {
         // a card held off-centre), and the lower half (name + number when the card sits small or high)
         const mode = n++ % 4, plain = mode === 1 || mode === 3;
         await setWhitelist(!plain);
-        const canvas = mode === 0 ? grab(v, vx + vw * 0.45, vy + vh * 0.87, vw * 0.57, vh * 0.13, 300)
-          : mode === 1 ? grab(v, vx + vw * 0.05, vy + vh * 0.82, vw * 0.9, vh * 0.18, 240)
+        // One Piece: number bottom right, name along the bottom. Riftbound: number bottom left, name across the middle
+        const rb = rbRef.current;
+        const canvas = mode === 0 ? (rb ? grab(v, vx - vw * 0.03, vy + vh * 0.88, vw * 0.62, vh * 0.12, 300) : grab(v, vx + vw * 0.45, vy + vh * 0.87, vw * 0.57, vh * 0.13, 300))
+          : mode === 1 ? (rb ? grab(v, vx + vw * 0.04, vy + vh * 0.5, vw * 0.92, vh * 0.17, 240) : grab(v, vx + vw * 0.05, vy + vh * 0.82, vw * 0.9, vh * 0.18, 240))
           : mode === 2 ? grab(v, vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06, 1500)
           : grab(v, vx - vw * 0.04, vy + vh * 0.5, vw * 1.08, vh * 0.53, 700);
         const { data } = await reader.recognize(canvas);
-        const codes = findCodes(data.text, byNumRef.current);
+        const codes = findCodes(data.text, byNumRef.current, sizesRef.current);
         if (plain) { texts.push(data.text); while (texts.length > 2) texts.shift(); }
         if (codes.length) lastRead = Date.now();
         setStuck(Date.now() - lastRead > 6000);
@@ -219,11 +225,13 @@ export default function Scan() {
       const r = reader || await getReader(setLoad);
       const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
       const iw = img.naturalWidth, ih = img.naturalHeight;
-      const tries = [[iw * 0.45, ih * 0.86, iw * 0.57, ih * 0.14, 300], [iw * 0.3, ih * 0.75, iw * 0.7, ih * 0.25, 500], [0, 0, iw, ih, 2000]];
+      const tries = d.game === 'rb'
+        ? [[0, ih * 0.87, iw * 0.6, ih * 0.13, 300], [0, ih * 0.75, iw * 0.7, ih * 0.25, 500], [0, 0, iw, ih, 2000]]
+        : [[iw * 0.45, ih * 0.86, iw * 0.57, ih * 0.14, 300], [iw * 0.3, ih * 0.75, iw * 0.7, ih * 0.25, 500], [0, 0, iw, ih, 2000]];
       let code = null;
       for (const [x, y, w, h, out] of tries) {
         const { data } = await r.recognize(grab(img, x, y, w, h, out));
-        code = findCodes(data.text, byNumRef.current)[0] || null;
+        code = findCodes(data.text, byNumRef.current, sizesRef.current)[0] || null;
         if (code) break;
       }
       if (code) await scanned(code);
@@ -235,7 +243,7 @@ export default function Scan() {
 
   const lookUp = () => {
     const raw = typed.trim().toUpperCase().replace(/\s+/g, '');
-    const code = findCodes(raw, byNum)[0] || findCodes(raw)[0] || raw;
+    const code = findCodes(raw, byNum, sizes)[0] || findCodes(raw)[0] || raw;
     setTyping(false); setTyped('');
     if (byNum.has(code)) show(code); else setFound({ code, list: [] });
   };
@@ -269,7 +277,7 @@ export default function Scan() {
         {direct && auto.count ? <View style={{ position: 'absolute', left: -12, top: -12, minWidth: 30, height: 30, paddingHorizontal: 8, borderRadius: 15, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
           <T w="bold" size={14} style={{ color: c.onAccent }}>{auto.count}</T></View> : null}
         {/* where the number is */}
-        <View style={{ position: 'absolute', right: '3%', bottom: '2%', width: '52%', height: '10%', borderRadius: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.accent, opacity: 0.9 }} />
+        <View style={{ position: 'absolute', ...(d.game === 'rb' ? { left: '3%' } : { right: '3%' }), bottom: '2%', width: '52%', height: '10%', borderRadius: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.accent, opacity: 0.9 }} />
       </View>
 
       {/* top bar */}
@@ -328,9 +336,9 @@ export default function Scan() {
 
       {typing ? <Sheet onClose={() => setTyping(false)} ins={ins}>
         <T w="bold" size={17}>Type the card number</T>
-        <T mute size={13}>It's in the bottom-right corner, e.g. OP13-120, EB01-023, ST10-002, P-105.</T>
+        <T mute size={13}>{d.game === 'rb' ? 'It’s in the bottom-left corner, e.g. OGN 076/298 (type OGN-076), SFD-227, UNL-005.' : 'It’s in the bottom-right corner, e.g. OP13-120, EB01-023, ST10-002, P-105.'}</T>
         <TextInput value={typed} onChangeText={setTyped} autoFocus autoCapitalize="characters" autoCorrect={false} onSubmitEditing={lookUp} returnKeyType="search"
-          placeholder="OP13-120" placeholderTextColor={c.mute} keyboardAppearance="dark"
+          placeholder={d.game === 'rb' ? 'OGN-076' : 'OP13-120'} placeholderTextColor={c.mute} keyboardAppearance="dark"
           style={{ height: 50, borderRadius: 10, backgroundColor: c.soft, paddingHorizontal: 16, color: c.ink, fontFamily: F.bold, fontSize: 18, letterSpacing: 1, outlineStyle: 'none' }} />
         <Pressable onPress={lookUp} style={{ height: 48, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
           <T w="bold" size={15} style={{ color: c.onAccent }}>Look up</T>

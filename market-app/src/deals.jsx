@@ -1,9 +1,9 @@
 // eBay deals found for your deal alerts (deal_alerts.py on GitHub, every 2 hours)
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { useData } from './data';
+import { gameOfKey, useData } from './data';
 import { useTheme } from './theme';
 import { Heading } from './screen';
 import { T, ago } from './ui';
@@ -14,7 +14,9 @@ export function useDeals() {
   const [list, setList] = useState(null), [err, setErr] = useState('');
   const load = () => d.listDeals().then(l => { setList(l); setErr(''); }, e => { setErr(e.message); setList([]); });
   useEffect(() => { if (d.session) load(); }, [d.session]);
-  return { list, err, reload: load, setList };
+  // each game sees the deals for its own cards
+  const mine = useMemo(() => (list ? list.filter(x => gameOfKey(x.card) === d.game) : list), [list, d.game]);
+  return { list: mine, err, reload: load, setList };
 }
 
 export function DealRow({ x, onDismiss }) {

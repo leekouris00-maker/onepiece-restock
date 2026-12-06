@@ -20,7 +20,7 @@ PAGES = {
     "/tcgplayer/89/24344/products": {"results": [
         {"productId": 635368, "name": "Origins - Booster Display", "extendedData": []},
         {"productId": 652854, "name": "Yasuo, Remorseful (Alternate Art)", "extendedData": [{"name": "Number", "value": "076a/298"}, {"name": "Rarity", "value": "Showcase"}]},
-        {"productId": 652850, "name": "Sona, Harmonious", "extendedData": [{"name": "Number", "value": "073/298"}, {"name": "Rarity", "value": "Rare"}]}]},
+        {"productId": 652850, "name": "Sona, Harmonious", "extendedData": [{"name": "Number", "value": "073/298"}, {"name": "Rarity", "value": "Rare"}, {"name": "Card Type", "value": "Champion Unit"}]}]},
     "/tcgplayer/89/24344/prices": {"results": [
         {"productId": 635368, "marketPrice": 180.5, "lowPrice": 170, "subTypeName": "Normal"},
         {"productId": 652854, "marketPrice": 95.2, "lowPrice": 90, "subTypeName": "Foil"},
@@ -77,6 +77,9 @@ class Catalogue(unittest.TestCase):
         self.assertEqual(rows["652854"][2], "OGN-076a")
         self.assertEqual(rows["635368"][5], "sealed")
         self.assertEqual(rows["700001"][2], "PR-012")
+        self.assertEqual(rows["652850"][9], "Champion Unit")          # card type, 10th place
+        self.assertEqual(len(rows["635368"]), 9)                     # sealed: no card type
+        self.assertEqual({s["code"]: s.get("size") for s in d["sets"]}["OGN"], 298)
         self.assertEqual({s["kind"] for s in d["sets"]}, {"booster", "promo", "other"})
         # same TCGCSV day again: nothing to do
         self.assertEqual(rc.sync(store, sleep=lambda s: None, log=lambda *a: None), "same")
@@ -110,3 +113,52 @@ class EbayLookups(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EbayValue(unittest.TestCase):
+    """eBay good value for Riftbound listings: the number in the title, the version it asks for."""
+    CAT = {"meta": {"fx": 1.5, "game": "riftbound"}, "cards": [
+        ["653102", "24344", "OGN-303*", "Ahri, Nine-Tailed Fox (Signature)", "Showcase", "card", 4000.0],
+        ["653101", "24344", "OGN-303", "Ahri, Nine-Tailed Fox (Overnumbered)", "Showcase", "card", 300.0],
+        ["652803", "24344", "OGN-030a", "Jinx, Demolitionist (Alternate Art)", "Showcase", "card", 2.0],
+        ["652802", "24344", "OGN-030", "Jinx, Demolitionist", "Rare", "card", 0.5]]}
+
+    def test_numbers_and_versions(self):
+        import ebay_value as ev
+        idx = ev.rb_index(self.CAT)
+        (m, k, _), num = ev.rb_value(idx, "Riftbound Ahri Signature OGN 303/298 NM")
+        self.assertEqual((k, num, m), ("r:653102", "OGN-303*", 6000.0))
+        (_m, k, _), _ = ev.rb_value(idx, "Riftbound Ahri OGN-303 overnumbered")
+        self.assertEqual(k, "r:653101")
+        (_m, k, _), _ = ev.rb_value(idx, "Jinx Demolitionist OGN-030 alt art riftbound")
+        self.assertEqual(k, "r:652803")
+        self.assertIsNone(ev.rb_value(idx, "riftbound lot OGN 001 OGN 002"))
+
+    def test_top_pick_reads_riftbound_keys(self):
+        import top_pick as tpk
+        rows = tpk.catalog_rows(self.CAT)
+        self.assertIn("r:653102", rows)
+        self.assertNotIn("t:653102", rows)
+
+
+class Meta(unittest.TestCase):
+    def test_decklists_by_name_and_number(self):
+        import riftbound_meta as rm
+        cat = {"cards": [["1", "g", "OGN-030", "Jinx, Demolitionist", "Rare", "card", 1.0],
+                         ["2", "g", "OGN-030a", "Jinx, Demolitionist (Alternate Art)", "Showcase", "card", 2.0],
+                         ["3", "g", "OGN-251", "Jinx, Loose Cannon", "Rare", "card", 1.0]]}
+        names = rm.name_index(cat)
+        self.assertEqual(rm.cards_in({"Legend": {"Jinx - Loose Cannon": {"count": 1}}, "Mainboard": {"Jinx, Demolitionist": 3}}, names),
+                         {"OGN-251": 1, "OGN-030": 3})
+        self.assertEqual(rm.cards_in("3 OGN-030a\n1 Jinx, Loose Cannon", names), {"OGN-030": 3, "OGN-251": 1})
+
+    def test_no_key_writes_an_error_once(self):
+        import riftbound_meta as rm
+        old = rm.OUT
+        rm.OUT = os.path.join(tempfile.mkdtemp(), "m.json")
+        try:
+            os.environ.pop("TOPDECK_KEY", None)
+            rm.main()
+            self.assertIn("error", json.load(open(rm.OUT)))
+        finally:
+            rm.OUT = old

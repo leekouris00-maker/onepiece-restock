@@ -61,9 +61,12 @@ export function PromosView() {
   const promos = useMemo(() => {
     if (!d.cat) return [];
     const s = q.trim().toLowerCase();
-    const l = d.cat.list.filter(x => /^P-\d{3}$/i.test(String(x.num || '')) && x.t !== 'sealed' && (!s || `${x.n} ${x.num}`.toLowerCase().includes(s)));
+    // One Piece promos are numbered P-xxx; Riftbound's sit in their promo sets (PR, OPP prize wall, JDG judge)
+    const promoSet = new Set(d.cat.sets.filter(st => st.kind === 'promo').map(st => st.id));
+    const isPromo = d.game === 'rb' ? x => promoSet.has(x.g) : x => /^P-\d{3}$/i.test(String(x.num || ''));
+    const l = d.cat.list.filter(x => isPromo(x) && x.t !== 'sealed' && (!s || `${x.n} ${x.num}`.toLowerCase().includes(s)));
     return l.sort((a, b) => (sort === 'price' ? (b.m || 0) - (a.m || 0) : (d.move(b) ?? -999) - (d.move(a) ?? -999)));
-  }, [d.cat, q, sort]);
+  }, [d.cat, q, sort, d.game]);
   const shown = promos.slice(0, more ? 150 : 30);
   const events = [...now.map(e => [e, false]), ...soon.map(e => [e, true])];
 
@@ -75,7 +78,7 @@ export function PromosView() {
       </Panel> : null}
       <View style={{ gap: 10 }}>
         <T w="bold" size={18}>All promo cards</T>
-        <SearchBar value={q} onChangeText={setQ} placeholder="Search promos: P-101, Luffy, Sabo…" />
+        <SearchBar value={q} onChangeText={setQ} placeholder={d.game === 'rb' ? 'Search promos: OPP-255, Ahri, prize wall…' : 'Search promos: P-101, Luffy, Sabo…'} />
         <ChipRow>{[['price', 'Highest price'], ['move', 'Moved this week']].map(([v, l]) => <Chip key={v} on={sort === v} onPress={() => setSort(v)}>{l}</Chip>)}</ChipRow>
       </View>
       <View style={{ marginHorizontal: -18 }}>{shown.map(x => <CardRow key={x.k} card={x} showSet />)}</View>

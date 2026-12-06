@@ -59,7 +59,7 @@ async def main(width, tag):
         await pg.get_by_role('radio', name='Riftbound').first.click(); await pg.wait_for_timeout(3500)
         await go('/portfolio')
         await check('collection rb', ['Yasuo', 'Ahri', 'Riftbound playmat'], ['Eustass Kid', 'Starter deck']); await shot('3-collection-rb')
-        await go('/market', 5000); await check('market rb', ['Riftbound', 'Main sets', 'Origins', 'Rising this week'], ['Restocks', 'Ban list', 'Deck sets']); await shot('4-market-rb')
+        await go('/market', 5000); await check('market rb', ['Riftbound', 'Main sets', 'Origins', 'Rising this week', 'Restocks', 'Meta'], ['Deck sets']); await shot('4-market-rb')
         await go('/', 5000); await check('home rb', ['Riftbound', 'Collection value'], ['Scan your first card']); await shot('5-home-rb')
         await go('/search', 3000)
         inp = pg.locator('input').first; await inp.fill('ogn 76'); await pg.wait_for_timeout(1500)

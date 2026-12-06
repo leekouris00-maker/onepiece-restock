@@ -110,7 +110,7 @@ class Run(unittest.TestCase):
         self.items["x"] = {"price": {"value": "50", "currency": "AUD"}, "estimatedAvailabilities": [{"estimatedAvailabilityStatus": "IN_STOCK"}]}
         out, _ = ev.run("i", "s", CAT, old, NOW, log=lambda *a: None)
         self.assertEqual([x["id"] for x in out["items"]], ["x"])
-        self.assertEqual(out["counts"], {"en": 1, "ja": 0})
+        self.assertEqual(out["counts"], {"en": 1, "ja": 0, "rb": 0})
 
 
 if __name__ == "__main__":

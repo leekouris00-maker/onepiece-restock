@@ -67,7 +67,6 @@ function Home() {
   const now = values[values.length - 1], then = values[0];
   const flat = values.length > 1 && Math.max(...values) - Math.min(...values) < Math.max(0.005 * Math.max(...values), 0.01);
   const signedOut = !d.configured || (d.authReady && !d.session);
-  const op = d.game === 'op';                          // One Piece-only parts (scanner, store) hide in Riftbound
   // below the value, chart and Add button (phone): drawn just after them, see src/later.js
   const later = useLater(!!d.cat && (signedOut || d.loaded));
 
@@ -76,7 +75,7 @@ function Home() {
       {wide ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 5 }}>
         <T head size={28}>Home</T>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {op ? <IconBtn icon="scan" label="Scan a card" keys="s" onPress={() => router.push('/scan')} /> : null}
+          <IconBtn icon="scan" label="Scan a card" keys="s" onPress={() => router.push('/scan')} />
           {!signedOut ? <IconBtn icon="add" label="Add an item" keys="n" onPress={() => router.push('/item/new')} /> : null}
           <IconBtn icon="refresh" label="Reload prices" keys="r" onPress={() => { d.refresh(); d.loadCatalog(true); }} />
         </View>
@@ -88,7 +87,7 @@ function Home() {
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <IconBtn icon="flash-outline" label="Find anything" onPress={() => emit('palette')} />
-          {op ? <IconBtn icon="scan" label="Scan a card" onPress={() => router.push('/scan')} /> : null}
+          <IconBtn icon="scan" label="Scan a card" onPress={() => router.push('/scan')} />
         </View>
       </View>}
 
@@ -96,8 +95,8 @@ function Home() {
         <View style={{ marginTop: 40, gap: 12, alignItems: 'center' }}>
           <T head size={30} style={{ textAlign: 'center' }}>Know what your cards are worth</T>
           <T mute style={{ textAlign: 'center' }}>Prices for every {d.G.name} set and promo. No account needed to look around.</T>
-          {op ? <Button icon="scan" onPress={() => router.push('/scan')} style={{ alignSelf: 'stretch', marginTop: 8 }}>Scan a card</Button> : null}
-          <Button ghost={op} icon="search" onPress={() => router.push('/search')} style={{ alignSelf: 'stretch', marginTop: op ? 0 : 8 }}>Search prices</Button>
+          <Button icon="scan" onPress={() => router.push('/scan')} style={{ alignSelf: 'stretch', marginTop: 8 }}>Scan a card</Button>
+          <Button ghost icon="search" onPress={() => router.push('/search')} style={{ alignSelf: 'stretch' }}>Search prices</Button>
           {d.configured ? <T size={13.5} mute style={{ textAlign: 'center', marginTop: 6 }}>Want to track your own cards? <T size={13.5} w="semi" style={{ color: c.accent }} onPress={() => router.push('/account')}>Sign in or create an account</T></T> : null}
           {d.alerts.length ? <View style={{ alignSelf: 'stretch', marginTop: 12 }}><AlertList max={4} /></View> : null}
         </View>
@@ -149,8 +148,7 @@ function Home() {
             <Heading onMore={() => router.push('/portfolio')} style={{ marginBottom: 4 }}>Most valuable</Heading>
             {top.length ? top.map((o, i) => <OwnedRow key={o.id} o={o} rank={i + 1} />) : <View style={{ gap: 10, paddingVertical: 8 }}>
               <T mute size={14}>Nothing in your collection yet.</T>
-              {op ? <Button icon="scan" onPress={() => router.push('/scan')}>Scan your first card</Button>
-                : <Button icon="search" onPress={() => router.push('/search')}>Find your first card</Button>}
+              <Button icon="scan" onPress={() => router.push('/scan')}>Scan your first card</Button>
               <Button ghost icon="cloud-upload-outline" onPress={() => router.push('/import')}>Import from Collectr or a CSV</Button>
             </View>}
           </View>
@@ -172,7 +170,7 @@ function Home() {
         </>
       )}
 
-      {later && op ? <StoreRail /> : null}
+      {later ? <StoreRail /> : null}
 
       {later && hot.length ? <>
         <Heading style={{ marginTop: 26 }} onMore={() => router.push('/market')} more="Market">Rising this week</Heading>

@@ -12,7 +12,7 @@ TCGplayer's catalogue and prices). The same pipeline as One Piece, for a second 
 Files (both in the repo, committed by the "Market data prices" workflow):
   riftbound_prices.json    the saved copy: every product with its market price whenever it changed (35 days)
   riftbound_catalog.json   what the app reads, same layout as market_catalog.json:
-      {"meta": {...}, "sets": [...], "cards": [[id, set_id, number, name, rarity, type, market, low, [[days_ago, price], ...]], ...]}
+      {"meta": {...}, "sets": [...], "cards": [[id, set_id, number, name, rarity, type, market, low, [[days_ago, price], ...], card type?], ...]}
     The app keys these cards 'r:<TCGplayer product id>' (One Piece is 't:'), so a collection item says which
     game it belongs to by its card key alone.
 
@@ -73,6 +73,20 @@ def card_num(abbr, number):
     return f"{abbr.upper()}-{n}" if abbr and not n.startswith(abbr.upper()) else n
 
 
+def note_types(store, products):
+    """Riftbound card type (Legend, Champion Unit, Rune, Battlefield…) on each price row: the app uses Legend as a
+    deck's leader."""
+    items = store["items"]
+    for p in products or []:
+        ct = str(tp.extended(p).get("Card Type") or tp.extended(p).get("CardType") or "").strip()
+        if not ct:
+            continue
+        pid = str(p.get("productId"))
+        for k in (pid, pid + ":Normal", pid + ":Foil"):
+            if k in items:
+                items[k]["ct"] = ct
+
+
 def sync(store, force=False, log=print, sleep=time.sleep):
     """Like tcgplayer.sync, for Riftbound. -> 'same', 'done' or 'partial'."""
     stamp = tp._get(f"{tp.TCGCSV}/last-updated.txt").decode("utf-8", "replace").strip()
@@ -99,6 +113,7 @@ def sync(store, force=False, log=print, sleep=time.sleep):
             failed.add(str(gid))
             continue
         tp.apply_group(store, g, products, prices, day, seen)
+        note_types(store, products)
     for k in [k for k, it in store["items"].items() if k not in seen and it.get("g") not in failed]:
         del store["items"][k]
     tp.prune(store, day)
@@ -195,6 +210,17 @@ def build(store, out=OUT):
     groups = store.get("groups") or {}
     sets = [{"id": str(gid), "code": g.get("a", ""), "name": g.get("n", ""), "date": g.get("d", ""),
              "kind": kind_of(g.get("a", ""), g.get("n", ""))} for gid, g in groups.items()]
+    # the set's printed size: the most common "/298" on its cards (overnumbered cards go past it; the scanner and the
+    # box maths use it)
+    sizes = {}
+    for it in (store.get("items") or {}).values():
+        m = re.search(r"/(\d{2,3})$", str(it.get("num") or ""))
+        if m:
+            c = sizes.setdefault(str(it.get("g")), {})
+            c[m.group(1)] = c.get(m.group(1), 0) + 1
+    for s in sets:
+        if sizes.get(s["id"]):
+            s["size"] = int(max(sizes[s["id"]].items(), key=lambda kv: kv[1])[0])
     sets.sort(key=lambda s: (s["date"], s["code"]), reverse=True)
     abbr = {gid: g.get("a", "") for gid, g in groups.items()}
     # A product with two price rows (Normal and Foil) is saved as '<id>:Normal' and '<id>:Foil'. The app keys
@@ -212,8 +238,11 @@ def build(store, out=OUT):
         name = re.sub(r"\s+", " ", it.get("n", "")).strip()
         if sub:
             name = re.sub(r"\s*\(" + re.escape(sub) + r"\)$", "", name) + (" (Foil)" if sub == "Foil" and "foil" not in name.lower() else "")
-        uniq.append([pid, g, card_num(abbr.get(g, ""), it.get("num")), name, it.get("r") or "", it.get("t") or "card",
-                     it.get("m"), it.get("l"), hist])
+        row = [pid, g, card_num(abbr.get(g, ""), it.get("num")), name, it.get("r") or "", it.get("t") or "card",
+               it.get("m"), it.get("l"), hist]
+        if it.get("ct"):
+            row.append(it["ct"])          # 10th place: the card type (the app reads it as `ct`)
+        uniq.append(row)
     uniq.sort(key=lambda r: (r[1], r[2], r[3]))
     fx = store.get("fx") or {}
     meta = {"game": "riftbound", "source": "TCGplayer market prices via tcgcsv.com", "updated": iso(today),

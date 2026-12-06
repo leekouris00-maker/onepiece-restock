@@ -1,0 +1,149 @@
+{
+ "updated": "2026-12-07",
+ "about": "Riftbound ban list for OneMate, hand-kept from Riot's announcements (playriftbound.com news, Rules hub). Standard and 2v2 Constructed share the list; Riot has no restricted list. Alt arts and signatures of a banned card are banned too. Add new news entries at the top with a new id.",
+ "banlist_url": "https://playriftbound.com/en-us/rules-hub/",
+ "banned": [
+  {
+   "num": "UNL-215",
+   "name": "Star Spring",
+   "since": "2026-11-23"
+  },
+  {
+   "num": "SFD-207",
+   "name": "Emperor's Dais",
+   "since": "2026-11-23"
+  },
+  {
+   "num": "SFD-048",
+   "name": "Stellacorn Herder",
+   "since": "2026-11-23"
+  },
+  {
+   "num": "RAD-043",
+   "name": "Riven, Broken Blade",
+   "since": "2026-11-23"
+  },
+  {
+   "num": "OGN-242",
+   "name": "Baited Hook",
+   "since": "2026-11-23"
+  },
+  {
+   "num": "OGN-195",
+   "name": "Rhasa the Sunderer",
+   "since": "2026-11-23"
+  },
+  {
+   "num": "OGN-194",
+   "name": "Nocturne, Horrifying",
+   "since": "2026-11-23"
+  },
+  {
+   "num": "OGN-160",
+   "name": "Dazzling Aurora",
+   "since": "2026-11-23"
+  },
+  {
+   "num": "OGN-077",
+   "name": "Zhonya's Hourglass",
+   "since": "2026-11-23"
+  },
+  {
+   "num": "OGN-026",
+   "name": "Brynhir Thundersong",
+   "since": "2026-11-23"
+  },
+  {
+   "num": "OGN-183",
+   "name": "Stacked Deck",
+   "since": "2026-09-18"
+  },
+  {
+   "num": "OGN-110",
+   "name": "Ekko, Recurrent",
+   "since": "2026-09-18"
+  },
+  {
+   "num": "OGN-290",
+   "name": "The Arena's Greatest",
+   "since": "2026-07-24"
+  },
+  {
+   "num": "OGN-276",
+   "name": "Aspirant's Climb",
+   "since": "2026-07-24"
+  },
+  {
+   "num": "OGN-177",
+   "name": "Stealthy Pursuer",
+   "since": "2026-07-24"
+  },
+  {
+   "num": "SFD-122",
+   "name": "Called Shot",
+   "since": "2026-03-31"
+  },
+  {
+   "num": "SFD-020",
+   "name": "Draven, Vanquisher",
+   "since": "2026-03-31"
+  },
+  {
+   "num": "OGN-292",
+   "name": "The Dreaming Tree",
+   "since": "2026-03-31"
+  },
+  {
+   "num": "OGN-285",
+   "name": "Reaver's Row",
+   "since": "2026-03-31"
+  },
+  {
+   "num": "OGN-284",
+   "name": "Obelisk of Power",
+   "since": "2026-03-31"
+  },
+  {
+   "num": "OGN-182",
+   "name": "Scrapheap",
+   "since": "2026-03-31"
+  },
+  {
+   "num": "OGN-168",
+   "name": "Fight or Flight",
+   "since": "2026-03-31"
+  }
+ ],
+ "restricted": [],
+ "pairs": [],
+ "only_2v2": [
+  {
+   "num": "OGS-019",
+   "name": "Master Yi, Wuju Bladesman (Starter)"
+  }
+ ],
+ "news": [
+  {
+   "id": "rb-ban-2026-11-23",
+   "kind": "ban",
+   "announced": "2026-11-13",
+   "effective": "2026-11-23",
+   "title": "8 cards and 2 battlefields banned (Radiance ban list)",
+   "body": "From 23 November 2026, banned in Standard and 2v2 Constructed: Riven, Broken Blade; Zhonya's Hourglass; Stellacorn Herder; Nocturne, Horrifying; Rhasa the Sunderer; Brynhir Thundersong; Baited Hook; Dazzling Aurora, and the battlefields Emperor's Dais and Star Spring.",
+   "cards": [
+    "RAD-043",
+    "OGN-077",
+    "SFD-048",
+    "OGN-194",
+    "OGN-195",
+    "OGN-026",
+    "OGN-242",
+    "OGN-160",
+    "SFD-207",
+    "UNL-215"
+   ],
+   "url": "https://playriftbound.com/en-us/news/announcements/radiance-ban-list-updates-effective-november-23-2026/"
+  }
+ ],
+ "events": []
+}

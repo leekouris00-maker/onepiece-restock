@@ -16,6 +16,26 @@ export const CLASSES = [
   ['manga', 'Manga / super alt art', 0.04], ['tr', 'Treasure rare (TR)', 0.06], ['gold', 'Gold DON!!', 0.17], ['l', 'Leader', 5], ['r', 'Rare (R)', 8],
 ];
 
+// Riftbound (7 Dec 2026), from Riot's "Collectability in Riftbound: Origins": 14-card packs with 2 rare-or-better slots
+// (an Epic about 1 pack in 4), alt-art champions about 2 a box, an overnumbered card about 1 in 3 boxes, and 1 in 10
+// overnumbered cards is signed. A display is 24 packs: 48 rare-or-better = ~6 Epics + ~42 Rares.
+export const RB_CLASSES = [
+  ['sig', 'Signature (overnumbered, signed)', 0.033], ['over', 'Overnumbered', 0.3], ['alt', 'Alternate art', 2], ['epic', 'Epic', 6], ['rare', 'Rare', 42],
+];
+const RB_SIZE = { OGN: 298, SFD: 221, UNL: 219, RAD: 167 };
+export function rbCls(x, set) {
+  if (x.t !== 'card' || !x.num) return null;
+  const n = String(x.num), m = /-(\d+)([a-z*]?)$/i.exec(n);
+  if (!m) return null;
+  if (m[2] === '*') return 'sig';
+  if (m[2] && m[2].toLowerCase() === 'a') return 'alt';
+  const size = set?.size || RB_SIZE[set?.code];        // riftbound_catalog.json gives each set's printed size
+  if (x.r === 'Showcase' && (!size || Number(m[1]) > size)) return 'over';
+  if (x.r === 'Epic') return 'epic';
+  if (x.r === 'Rare') return 'rare';
+  return null;
+}
+
 export function cls(x) {
   const n = String(x.n || '').toLowerCase();
   if (x.t === 'don') return /gold/.test(n) ? 'gold' : null;
@@ -29,23 +49,24 @@ export function cls(x) {
 }
 
 export function boxOf(d, setId) {
-  return (d.cat?.list || []).filter(x => x.g === setId && x.t === 'sealed' && /booster box$/i.test(clean(x.n)) && x.m != null)[0] || null;
+  // One Piece "… Booster Box"; Riftbound "… - Booster Display" (24 packs; not the case of 6)
+  return (d.cat?.list || []).filter(x => x.g === setId && x.t === 'sealed' && /booster box$|booster display$/i.test(clean(x.n)) && x.m != null)[0] || null;
 }
 
 export function useEV(setId) {
-  const d = useData();
-  const [rates, setRates] = usePref('evRates', Object.fromEntries(CLASSES.map(([k, , v]) => [k, v])));
+  const d = useData(), rb = d.game === 'rb', LIST = rb ? RB_CLASSES : CLASSES;
+  const [rates, setRates] = usePref(rb ? 'evRatesRb' : 'evRates', Object.fromEntries(LIST.map(([k, , v]) => [k, v])));
   const res = useMemo(() => {
-    const groups = {};
-    for (const x of d.cat?.list || []) if (x.g === setId && x.m != null) { const k = cls(x); if (k) (groups[k] ||= []).push(x); }
-    const rows = CLASSES.map(([k, label, def]) => {
+    const groups = {}, set = d.cat?.byId[setId];
+    for (const x of d.cat?.list || []) if (x.g === setId && x.m != null) { const k = rb ? rbCls(x, set) : cls(x); if (k) (groups[k] ||= []).push(x); }
+    const rows = LIST.map(([k, label, def]) => {
       const g = groups[k] || [], avg = g.length ? g.reduce((n, x) => n + x.m, 0) / g.length : 0, rate = Number(rates?.[k] ?? def) || 0;
       const top = [...g].sort((a, b) => b.m - a.m)[0];
       return { k, label, n: g.length, avg, rate, ev: g.length ? avg * rate : 0, top };
     });
     const ev = rows.reduce((n, r) => n + r.ev, 0);
     return { rows, ev, box: boxOf(d, setId) };
-  }, [d.cat, setId, rates]);
+  }, [d.cat, setId, rates, rb]);
   return { ...res, rates, setRates };
 }
 
@@ -54,8 +75,7 @@ export function BoxEV({ setId, compact }) {
   const set = d.cat?.byId[setId];
   const { rows, ev, box, rates, setRates } = useEV(setId);
   const [open, setOpen] = useState(!compact);
-  // One Piece pull rates: no box maths for Riftbound
-  if (!set || d.game !== 'op' || !['booster', 'extra', 'premium'].includes(set.kind) || !box || ev <= 0) return null;
+  if (!set || !['booster', 'extra', 'premium'].includes(set.kind) || !box || ev <= 0) return null;
   const diff = ev - box.m, good = diff > 0;
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -93,7 +113,7 @@ export function BoxEV({ setId, compact }) {
             </View>
           ))}
         </View>
-        <T mute size={11.5}>Hits per box are community estimates for a 24-pack English box (Bandai doesn’t publish odds); tap a number to change it. Extra and premium boosters pack differently. Commons and uncommons aren’t counted.</T>
+        <T mute size={11.5}>{d.game === 'rb' ? 'Hits per box from Riot’s own odds for a 24-pack display (an Epic about 1 pack in 4, alt arts about 2 a box, an overnumbered card about 1 in 3 boxes and 1 in 10 of those signed); tap a number to change it. Commons, uncommons and foils aren’t counted.' : 'Hits per box are community estimates for a 24-pack English box (Bandai doesn’t publish odds); tap a number to change it. Extra and premium boosters pack differently. Commons and uncommons aren’t counted.'}</T>
         <TcgCredit style={{ marginTop: 0 }} extra="market price" />
         {compact ? <T size={13} w="semi" style={{ color: c.link }} onPress={() => router.push({ pathname: '/card/[k]', params: { k: box.k } })}>Open the box’s price page</T> : null}
       </> : null}

@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { GAMES, useData } from './data';
+import { GAMES, gameOfKey, useData } from './data';
 import { useTheme } from './theme';
 import { Sheet, T } from './ui';
 import { haptic } from './haptic';
@@ -70,4 +70,30 @@ export function GameSwitch({ small, style }) {
     </Pressable>
     <GameSheet open={open} onClose={() => setOpen(false)} />
   </>;
+}
+
+// Pages that show someone else's cards (a shared group, a trade list, a store): their cards may be One Piece,
+// Riftbound or both. If none are in the game you're in, the page switches to theirs; if both, a note offers it.
+export function useFollowGame(keys) {
+  const d = useData();
+  const n = { op: 0, rb: 0 };
+  for (const k of keys || []) n[gameOfKey(k)]++;
+  const other = d.game === 'rb' ? 'op' : 'rb';
+  const ready = !!keys;
+  React.useEffect(() => {
+    if (ready && !n[d.game] && n[other]) { d.setGame(other); toast(`Showing ${GAMES[other].name} cards`); }
+  }, [ready, n.op, n.rb]);
+  return { other, otherCount: n[d.game] ? n[other] : 0 };
+}
+export function OtherGameNote({ other, count, style }) {
+  const d = useData(), c = useTheme();
+  if (!count) return null;
+  return (
+    <Pressable onPress={() => { haptic(); d.setGame(other); }} accessibilityRole="button"
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: c.edge }, style]}>
+      <Mark id={other} size={26} />
+      <T size={13.5} style={{ flex: 1 }}>Also {count} {GAMES[other].name} {count === 1 ? 'item' : 'items'}</T>
+      <T w="semi" size={13.5}>Show ›</T>
+    </Pressable>
+  );
 }

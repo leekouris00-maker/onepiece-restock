@@ -20,7 +20,6 @@ import { TcgCredit } from '../../src/credit';
 import { GameSwitch } from '../../src/gamepick';
 
 const TABS = [['prices', 'Prices'], ['restocks', 'Restocks'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
-// Riftbound: prices only (restocks, prize events, top decks and the meta are One Piece's)
 
 // Prices | Restocks | Promos | Decks | Meta at the top of Market
 function Tabs({ tab, setTab }) {
@@ -70,8 +69,8 @@ function Market() {
   const { tab: tabParam, card: cardParam } = useLocalSearchParams();
   const [tab0, setTabState] = useState(TABS.some(([v]) => v === tabParam) ? tabParam : 'prices');
   React.useEffect(() => { if (TABS.some(([v]) => v === tabParam)) setTabState(tabParam); }, [tabParam]);
-  const op = d.game === 'op', tab = op ? tab0 : 'prices';
-  const short = v => (op ? SHORT[v] : SHORT_RB[v] || SHORT[v]) || v;
+  const tab = tab0;
+  const short = v => (d.game === 'op' ? SHORT[v] : SHORT_RB[v] || SHORT[v]) || v;
   const setTab = v => { setTabState(v); router.setParams({ tab: v }); };
   const [kind, setKind] = useState('booster');
   React.useEffect(() => { setKind('booster'); }, [d.game]);
@@ -119,7 +118,7 @@ function Market() {
   return (
     <Screen onRefresh={() => d.loadCatalog(true)}>
       <Title right={wide ? null : <GameSwitch small />} sub={tab === 'prices' ? `TCGplayer prices of ${d.cat.meta.updated} · US$1 = A$${d.cat.meta.fx}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' ? 'Live retail restocks across Australia' : 'eBay listings under what the card is worth') : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
-      {op ? <Tabs tab={tab} setTab={setTab} /> : null}
+      <Tabs tab={tab} setTab={setTab} />
       {tab === 'promos' ? <PromosView /> : tab === 'decks' ? <DecksView cardFilter={cardParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 10, backgroundColor: c.soft, paddingHorizontal: 14, marginTop: 10 }}>
@@ -128,7 +127,7 @@ function Market() {
       </Pressable>
 
       <Rail title="Your watchlist" cards={favCards} onMore={() => router.push('/watchlist')} />
-      <Rail title="Top promos" cards={r.promos} onMore={op ? () => setTab('promos') : undefined} />
+      <Rail title="Top promos" cards={r.promos} onMore={() => setTab('promos')} />
       <Rail title="Rising this week" cards={r.up} onMore={() => router.push('/movers')} />
       <Rail title="Falling this week" cards={r.down} onMore={() => router.push('/movers')} />
       {r.newest ? <Rail title={`Newest: ${r.newest.code || r.newest.name}`} cards={r.newestTop} onMore={() => router.push({ pathname: '/set/[id]', params: { id: r.newest.id } })} /> : null}

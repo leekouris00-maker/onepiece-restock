@@ -3,7 +3,7 @@
 // A binder's cards come from:  a collection group  |  a whole set (missing cards shown faded)  |  cards you pick.
 import { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { supabase, useData, newId } from './data';
+import { gameOfId, supabase, useData, newId } from './data';
 
 // Matte cover colours, like real binder covers (same names as before, so saved binders keep their colour)
 export const COLORS = [['lime', '#7f9a2a'], ['red', '#a8403a'], ['blue', '#2f5687'], ['gold', '#a8853a'], ['purple', '#5f4a8c'], ['teal', '#23766c'], ['black', '#2a2c2b']];
@@ -83,8 +83,10 @@ export function useBinders() {
     await persist(list);
     if (!cache.local) { const r = await supabase.from('binders').upsert(list.map(toRow)); if (r.error) throw new Error(r.error.message); }
   }, []);
-  const create = useCallback(async (init = {}) => save({ id: newId(), name: 'My binder', color: 'lime', grid: '3x3', source: { kind: 'pick' }, sort: 'number', slots: [], showPrices: true, stack: false, position: cache.list.length, ...init }), [save]);
-  return { binders: c.list, ready: c.ready, local: c.local, error: c.error, save, update, remove, create, moveTop, reload: () => load(uid) };
+  // binders belong to the game they were made in: Riftbound ones have ids starting 'rb-'
+  const game = d.game;
+  const create = useCallback(async (init = {}) => save({ id: (game === 'rb' ? 'rb-' : '') + newId(), name: 'My binder', color: 'lime', grid: '3x3', source: { kind: 'pick' }, sort: 'number', slots: [], showPrices: true, stack: false, position: cache.list.length, ...init }), [save, game]);
+  return { binders: c.list.filter(b => gameOfId(b.id) === game), ready: c.ready, local: c.local, error: c.error, save, update, remove, create, moveTop, reload: () => load(uid) };
 }
 
 const numCmp = (a, b) => String(a || '').localeCompare(String(b || ''), undefined, { numeric: true });

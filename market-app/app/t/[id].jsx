@@ -5,7 +5,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { clean, newId, supabase, useData, useTrack } from '../../src/data';
+import { clean, gameOfKey, newId, supabase, useData, useTrack } from '../../src/data';
+import { OtherGameNote, useFollowGame } from '../../src/gamepick';
 import { useTheme } from '../../src/theme';
 import { Button, CardArt, Chip, Empty, Field, Panel, SearchBar, Sheet, Skel, T } from '../../src/ui';
 import { askTrade, placeText, tradePlace } from '../../src/traders';
@@ -42,10 +43,11 @@ export default function TradeList() {
   useEffect(load, [id, d.session?.user?.id]);
 
   const { inner } = useLayout(900), gap = 12, cols = Math.max(3, Math.min(6, Math.floor((inner + gap) / (130 + gap)))), w = Math.floor((inner - gap * (cols - 1)) / cols);
-  const all = useMemo(() => (list?.items || []).map(r => {
+  const follow = useFollowGame(list ? (list.items || []).map(r => r.card) : null);
+  const all = useMemo(() => (list?.items || []).filter(r => gameOfKey(r.card) === d.game).map(r => {
     const card = d.card(r.card), p = d.refPrice(card).usd;
     return { r, card, each: p == null ? null : p * d.fx, num: card?.num || r.num || '' };
-  }), [list, d.cat, d.comps]);
+  }), [list, d.cat, d.comps, d.game]);
   const items = useMemo(() => {
     const s = q.trim().toLowerCase();
     const xs = s ? all.filter(x => (clean(x.r.name) + ' ' + x.num + ' ' + (x.card ? versionTag(d.cat, x.card) : '')).toLowerCase().includes(s)) : all;
@@ -91,6 +93,7 @@ export default function TradeList() {
           <T head size={28}>{list.name}</T>
           {placeText(where) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}><Ionicons name="location-outline" size={14} color={c.mute} /><T mute size={13.5}>{placeText(where)}</T></View> : null}
           <T mute size={14} style={{ marginTop: 2 }}>{count} {count === 1 ? 'card' : 'cards'} · about <T w="bold" size={14}>{d.cat ? d.aud(total) : '…'}</T> at today’s prices</T>
+          <OtherGameNote other={follow.other} count={follow.otherCount} style={{ marginTop: 10 }} />
           {mine && !list.live ? <T size={13} style={{ color: c.down, marginTop: 6 }}>Your list is off: only you can see this. Switch it on in My trade QR.</T> : null}
           {!all.length ? <Panel style={{ marginTop: 16 }}><T mute>{mine ? 'Nothing on your list yet. Switch on a group or binder in My trade QR.' : 'Nothing up for trade right now.'}</T></Panel> : <>
             <T mute size={12.5} style={{ marginTop: 10 }}>{mine ? 'Tap the eye to keep a card off your list.' : 'Tap the cards you want, then ask them to trade (or open them in your trade calculator). Hold a card for its prices.'}</T>

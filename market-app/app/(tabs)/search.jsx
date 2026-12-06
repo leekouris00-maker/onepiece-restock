@@ -123,7 +123,7 @@ function Search() {
         <View style={{ paddingHorizontal: px, gap: 10 }}>
           <Title>Search</Title>
           <SearchBar value={q} onChangeText={setQ} placeholder={d.game === 'rb' ? 'Jinx, ogn 76, ahri signature, sfd showcase…' : 'Sabo, op13 120, chopper re, luffy alt…'} inputRef={input} onSubmitEditing={() => (hi >= 0 ? openHi() : remember())} hint={wide && !q ? '/' : null}
-            right={d.game === 'op' ? <IconBtn icon="scan" label="Scan a card" keys="s" onPress={() => router.push('/scan')} /> : null} />
+            right={<IconBtn icon="scan" label="Scan a card" keys="s" onPress={() => router.push('/scan')} />} />
           {!q && recent && recent.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
             <Ionicons name="time-outline" size={16} color={c.mute} />
             {recent.map(r => <Chip key={r} onPress={() => setQ(r)} style={{ minHeight: 34 }}>{r}</Chip>)}

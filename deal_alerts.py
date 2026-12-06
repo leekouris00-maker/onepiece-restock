@@ -88,6 +88,12 @@ def main():
     cat = json.load(open(os.path.join(HERE, "market_catalog.json")))
     sets = {s["id"]: s for s in cat["sets"]}
     cards = {"t:" + c[0]: c for c in cat["cards"]}
+    try:                                      # Riftbound watchlist cards ('r:' keys, 7 Dec 2026)
+        rb = json.load(open(os.path.join(HERE, "riftbound_catalog.json")))
+        sets.update({s["id"]: s for s in rb["sets"]})
+        cards.update({"r:" + c[0]: c for c in rb["cards"]})
+    except (OSError, ValueError, KeyError):
+        pass
     campaign = os.environ.get("EBAY_CAMPAIGN_ID", "").strip() or None
     pem, _ = P.keys()
     subs = P.sb("GET", "push_subs?select=endpoint,user_id,sub") or []
@@ -103,10 +109,12 @@ def main():
         c = cards[k]
         pid, g, num, name = c[0], c[1], c[2], re.sub(r"\s*\((?:\d{3})\)", "", c[3])
         base = re.sub(r"\s*\(.*$", "", name)
-        q = f"one piece {num} {base}".strip()
+        q = f"{'riftbound' if k.startswith('r:') else 'one piece'} {num} {base}".strip()
         sname = (sets.get(g) or {}).get("name", "").lower()
         if "release event" in sname:
             q += " release event"
+        if k.startswith("r:") and re.search(r"signature", name, re.I):
+            q += " signature"
         if re.search(r"alternate art|parallel", name, re.I):
             q += " alt art"
         if re.search(r"\(sp\)", name, re.I):
@@ -119,7 +127,7 @@ def main():
         except urllib.error.HTTPError as e:
             print(f"  ! {num}: eBay said {e.code} {e.read().decode()[:160]}")
             continue
-        want = num.replace("-", "").lower()
+        want = re.sub(r"[^a-z0-9]", "", num.lower())
         hits = []
         for it in items:
             title = it.get("title") or ""
