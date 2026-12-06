@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05T02:40:43+00:00",
+ "updated": "2026-12-06T01:53:55+00:00",
  "source": "Limitless TCG",
  "source_url": "https://play.limitlesstcg.com/tournaments?game=OP",
  "window_days": 14,
@@ -125,43 +125,13 @@
    "delta": 0.375
   },
   {
-   "num": "OP17-045",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "ST25-001",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP09-051",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP08-051",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-118",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
    "num": "OP17-039",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
   },
   {
-   "num": "OP17-050",
+   "num": "OP12-049",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
@@ -173,13 +143,13 @@
    "delta": 0.25
   },
   {
-   "num": "OP17-046",
+   "num": "OP17-052",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
   },
   {
-   "num": "ST25-002",
+   "num": "OP17-048",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
@@ -191,7 +161,37 @@
    "delta": 0.25
   },
   {
-   "num": "OP16-056",
+   "num": "OP08-051",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "ST25-002",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-042",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP09-056",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "ST25-003",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-045",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
@@ -203,7 +203,7 @@
    "delta": 0.25
   },
   {
-   "num": "EB05-021",
+   "num": "OP16-056",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
