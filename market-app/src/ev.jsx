@@ -54,7 +54,8 @@ export function BoxEV({ setId, compact }) {
   const set = d.cat?.byId[setId];
   const { rows, ev, box, rates, setRates } = useEV(setId);
   const [open, setOpen] = useState(!compact);
-  if (!set || !['booster', 'extra', 'premium'].includes(set.kind) || !box || ev <= 0) return null;
+  // One Piece pull rates: no box maths for Riftbound
+  if (!set || d.game !== 'op' || !['booster', 'extra', 'premium'].includes(set.kind) || !box || ev <= 0) return null;
   const diff = ev - box.m, good = diff > 0;
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

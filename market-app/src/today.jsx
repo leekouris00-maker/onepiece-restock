@@ -115,7 +115,8 @@ export function TodayStrip({ style }) {
   if (rewards && rewardsFirst) tiles.push(rewards);
 
   // Our top pick (Pro): the best eBay deal right now; free accounts see how good it is, not what it is
-  const pt = pickTile(pick, locked);
+  const op = d.game === 'op';                      // top pick, restocks and eBay deals are One Piece only
+  const pt = op ? pickTile(pick, locked) : null;
   if (pt) {
     tiles.push(
       <Tile key="pick" icon="trophy-outline" kicker={`Our top pick · ${sinceSec(pick.picked)}`} title={pt.title} strong wide={wide}
@@ -150,7 +151,7 @@ export function TodayStrip({ style }) {
     );
   }
 
-  if (restock) {
+  if (restock && op) {
     tiles.push(
       <Tile key="restock" icon="radio-outline" kicker={`Restock · ${since(restock.created_at)}`} title={restock.title || 'Restock'} wide={wide}
         onPress={() => router.navigate({ pathname: '/market', params: { tab: 'restocks' } })}>
@@ -159,7 +160,7 @@ export function TodayStrip({ style }) {
     );
   }
 
-  if (newDeals.length) {
+  if (newDeals.length && op) {
     const x = newDeals[0];
     tiles.push(
       <Tile key="deals" icon="pricetag-outline" kicker="eBay deals" title={`${newDeals.length} new ${newDeals.length === 1 ? 'deal' : 'deals'}`} wide={wide}

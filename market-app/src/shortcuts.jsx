@@ -63,8 +63,10 @@ export function Shortcuts({ style }) {
   const list = useMemo(() => {
     if (mine) return mine.filter(id => available(d, id));
     const used = Object.keys(uses || {}).filter(id => available(d, id) && !ELSEWHERE.has(id) && score(uses[id]) >= 0.5).sort((a, b) => score(uses[b]) - score(uses[a]));
-    return [...new Set([...used, ...DEFAULTS])].filter(id => available(d, id)).slice(0, SHOW);
-  }, [mine, uses, d.session]);
+    // Riftbound hides the One Piece tools, so a few more general ones fill the row
+    const defaults = d.game === 'rb' ? [...DEFAULTS, 'pnl', 'sales', 'rewards', 'import'] : DEFAULTS;
+    return [...new Set([...used, ...defaults])].filter(id => available(d, id)).slice(0, SHOW);
+  }, [mine, uses, d.session, d.game]);
   const go = id => { haptic(); noteUse(id); byId[id].run(d); };
   const wide = useWide();
 

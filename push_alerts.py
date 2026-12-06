@@ -102,6 +102,11 @@ def prices():
         comps = {}
     fx = cat["meta"].get("fx") or 1.5
     cards = {"t:" + c[0]: {"num": c[2], "name": c[3], "m": c[6]} for c in cat["cards"]}
+    try:                                    # Riftbound cards ('r:' keys, 7 Dec 2026)
+        rb = json.load(open(os.path.join(HERE, "riftbound_catalog.json")))
+        cards.update({"r:" + c[0]: {"num": c[2], "name": c[3], "m": c[6]} for c in rb["cards"]})
+    except (OSError, ValueError, KeyError):
+        pass
 
     def ref_usd(k):
         c, e = cards.get(k), comps.get(k)
@@ -174,7 +179,7 @@ def main():
     sent = 0
     for w in rows:
         k = w["card"]
-        if not k.startswith("t:") or (w.get("below") is None and w.get("above") is None):
+        if not k.startswith(("t:", "r:")) or (w.get("below") is None and w.get("above") is None):
             continue
         usd = ref_usd(k)
         if usd is None:
@@ -247,7 +252,7 @@ def ban_alerts(cards, deliver, by_user):
 
 def card_num(k, cards, jp=None):
     """Card number for a watchlist key: t:<tcgplayer id> from the price list, j:<id> from the Japanese list."""
-    if k.startswith("t:"):
+    if k.startswith("t:"):                 # One Piece only: these are matched against One Piece tournament decks
         return (cards.get(k, {}).get("num") or "").upper()
     if k.startswith("j:"):
         if jp is None:

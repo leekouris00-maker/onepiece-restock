@@ -148,7 +148,7 @@ function Collection() {
     { keys: ['delete'], label: 'Remove ticked or highlighted (Undo)', when: () => chosen.length > 0 || !!cur(), run: () => { if (chosen.length) { act.removeMany(chosen); setSel(null); } else { const o = cur(); moveHi(1); act.remove(o); } } },
     { keys: ['/'], label: 'Search your collection', run: () => searchRef.current && searchRef.current.focus() },
     { keys: ['v'], label: 'Grid / list', run: () => setGrid(!grid) },
-    { keys: ['b'], label: 'Binders', run: () => router.push('/binders') },
+    { keys: ['b'], label: 'Binders', when: () => d.game === 'op', run: () => router.push('/binders') },
     { keys: ['o'], label: 'Owned / sold', run: () => { setShow(sold ? 'owned' : 'sold'); setSel(null); } },
     { keys: ['shift+x'], label: 'Clear search and filters', run: clearAll },
     { keys: ['escape'], typing: true, label: 'Stop selecting / clear search', when: () => !!sel || (!!q && (searchFocused() || !web || !document.activeElement || document.activeElement === document.body)),
@@ -160,11 +160,12 @@ function Collection() {
       <T head size={22}>Track what you own</T>
       <T mute>{d.configured ? 'Sign in to save your cards. They follow you to your phone and computer. You can browse and scan prices without an account.' : 'Saving isn’t set up in this build yet.'}</T>
       {d.configured ? <Button onPress={() => router.push('/account')}>Sign in or create an account</Button> : null}
-      <Button ghost icon="scan" onPress={() => router.push('/scan')}>Scan a card</Button>
+      {d.game === 'op' ? <Button ghost icon="scan" onPress={() => router.push('/scan')}>Scan a card</Button> : null}
     </View></Screen>
   );
 
   const firstLoad = !d.loaded && d.busy;
+  const op = d.game === 'op';                       // scanner, binders, decks and trades are One Piece only
   const empty = !firstLoad && !d.owned.length;
   let left = limit;                                    // rows still to draw (see limit above)
   const rowProps = o => ({ active: hi === o.id, swipe: !sold && !wide, actions: rowAct, selecting: !!sel, selected: !!sel?.has(o.id), onSelect: toggle, onLong: sel ? toggle : setMenu, showPL: sort === 'profit' });
@@ -181,11 +182,11 @@ function Collection() {
     <Screen onRefresh={async () => { d.loadCatalog(true); await d.refresh(); }} refreshing={d.busy} after={bottom}>
       <Title right={<View style={{ flexDirection: 'row', gap: wide ? 8 : 6 }}>
         {wide ? <IconBtn icon="refresh" label="Reload" keys="r" onPress={() => { d.refresh(); d.loadCatalog(true); }} /> : null}
-        {wide ? <IconBtn icon="book-outline" label="Binders" keys="b" onPress={() => router.push('/binders')} /> : null}
-        {wide ? <IconBtn icon="layers-outline" label="Decks" onPress={() => router.push('/mydecks')} /> : null}
+        {wide && op ? <IconBtn icon="book-outline" label="Binders" keys="b" onPress={() => router.push('/binders')} /> : null}
+        {wide && op ? <IconBtn icon="layers-outline" label="Decks" onPress={() => router.push('/mydecks')} /> : null}
         <IconBtn icon={grid ? 'list' : 'grid-outline'} label={grid ? 'List view' : 'Grid view'} keys="v" onPress={() => setGrid(!grid)} />
         {wide ? <IconBtn icon={sel ? 'close' : 'checkmark-circle-outline'} label={sel ? 'Stop selecting' : 'Select several'} keys="e" on={!!sel} onPress={() => (sel ? setSel(null) : startSel())} /> : null}
-        {wide ? <IconBtn icon="scan" label="Scan a card" keys="s" onPress={() => router.push('/scan')} /> : null}
+        {wide && op ? <IconBtn icon="scan" label="Scan a card" keys="s" onPress={() => router.push('/scan')} /> : null}
         {wide ? <IconBtn icon="add" label="Add item" keys="n" onPress={() => router.push('/item/new')} /> : null}
         <IconBtn icon="ellipsis-horizontal" label="More" onPress={() => setMore(true)} />
       </View>}>Collection</Title>
@@ -206,17 +207,21 @@ function Collection() {
       {/* phone: one slim row of pill buttons, so the list starts higher (launch polish, 7 Dec 2026) */}
       {!empty && !firstLoad && !wide ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14, marginHorizontal: -18 }}
         contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
-        <Pill featured icon="scan" label="Scan" onPress={() => router.push('/scan')} />
-        <Pill icon="book-outline" label="Binders" onPress={() => router.push('/binders')} />
-        <Pill icon="layers-outline" label="Decks" onPress={() => router.push('/mydecks')} />
-        <Pill icon="swap-horizontal" label="Trade" onPress={() => router.push('/trade')} />
+        {op ? <>
+          <Pill featured icon="scan" label="Scan" onPress={() => router.push('/scan')} />
+          <Pill icon="book-outline" label="Binders" onPress={() => router.push('/binders')} />
+          <Pill icon="layers-outline" label="Decks" onPress={() => router.push('/mydecks')} />
+          <Pill icon="swap-horizontal" label="Trade" onPress={() => router.push('/trade')} />
+        </> : <Pill featured icon="search" label="Find a card" onPress={() => router.push('/search')} />}
         <Pill icon={sel ? 'checkmark' : 'checkmark-done-outline'} label={sel ? 'Selecting' : 'Select'} on={!!sel} onPress={() => (sel ? setSel(null) : startSel())} />
       </ScrollView> : null}
       {!empty && !firstLoad && wide ? <RoundRow style={{ justifyContent: 'flex-start', gap: 14 }}>
-        <RoundAction featured icon="scan" label="Scan" onPress={() => router.push('/scan')} />
-        <RoundAction icon="book-outline" label="Binders" onPress={() => router.push('/binders')} />
-        <RoundAction icon="layers-outline" label="Decks" onPress={() => router.push('/mydecks')} />
-        <RoundAction icon="swap-horizontal" label="Trade" onPress={() => router.push('/trade')} />
+        {op ? <>
+          <RoundAction featured icon="scan" label="Scan" onPress={() => router.push('/scan')} />
+          <RoundAction icon="book-outline" label="Binders" onPress={() => router.push('/binders')} />
+          <RoundAction icon="layers-outline" label="Decks" onPress={() => router.push('/mydecks')} />
+          <RoundAction icon="swap-horizontal" label="Trade" onPress={() => router.push('/trade')} />
+        </> : <RoundAction featured icon="search" label="Find a card" onPress={() => router.push('/search')} />}
         <RoundAction icon={sel ? 'checkmark' : 'checkmark-done-outline'} label={sel ? 'Selecting' : 'Select'} on={!!sel} onPress={() => (sel ? setSel(null) : startSel())} />
         {wide ? <RoundAction icon="share-outline" label="Export" locked={locked} onPress={() => exportCollection(d)} /> : null}
       </RoundRow> : null}
@@ -225,9 +230,9 @@ function Collection() {
 
       {empty ? <Panel style={{ marginTop: 18, gap: 12 }}>
         <T head size={20}>Start your collection</T>
-        <T mute size={14}>Scan cards with your camera, search for them by name or number, or bring in a list from Collectr or a spreadsheet.</T>
-        <Button icon="scan" onPress={() => router.push('/scan')}>Scan your first card</Button>
-        <Button ghost icon="search" onPress={() => router.push('/search')}>Search and add</Button>
+        <T mute size={14}>{op ? 'Scan cards with your camera, search for them by name or number, or bring in a list from Collectr or a spreadsheet.' : `Search for your ${d.G.name} cards by name or number, or bring in a list from a spreadsheet.`}</T>
+        {op ? <Button icon="scan" onPress={() => router.push('/scan')}>Scan your first card</Button> : null}
+        <Button ghost={op} icon="search" onPress={() => router.push('/search')}>Search and add</Button>
         <Button ghost icon="cloud-upload-outline" onPress={() => router.push('/import')}>Import a CSV</Button>
       </Panel> : <>
         <View style={{ marginTop: 16 }}><SearchBar value={q} onChangeText={setQ} placeholder="Search your collection" inputRef={searchRef} hint={wide && !q ? '/' : null} /></View>
@@ -286,11 +291,11 @@ function Collection() {
         <MenuItem icon="cloud-upload-outline" label="Import a CSV" sub="From Collectr, TCGplayer or a spreadsheet" onPress={() => { setMore(false); router.push('/import'); }} />
         <MenuItem icon="download-outline" label="Export as CSV" sub={locked ? 'Pro · opens in Excel or Google Sheets' : 'Opens in Excel or Google Sheets'} onPress={() => { setMore(false); exportCollection(d); }} />
         <MenuItem icon="star-outline" label="Watchlist and price alerts" onPress={() => { setMore(false); router.push('/watchlist'); }} />
-        <MenuItem icon="book-outline" label="Binders" sub="Your cards page by page, like a real binder" onPress={() => { setMore(false); router.push('/binders'); }} />
-        <MenuItem icon="layers-outline" label="Decks" sub="The decks you play: cards, worth, what you still need" onPress={() => { setMore(false); router.push('/mydecks'); }} />
+        {op ? <MenuItem icon="book-outline" label="Binders" sub="Your cards page by page, like a real binder" onPress={() => { setMore(false); router.push('/binders'); }} /> : null}
+        {op ? <MenuItem icon="layers-outline" label="Decks" sub="The decks you play: cards, worth, what you still need" onPress={() => { setMore(false); router.push('/mydecks'); }} /> : null}
         <MenuItem icon="grid-outline" label="Set progress" sub="What’s missing from each set" onPress={() => { setMore(false); router.push('/sets'); }} />
-        <MenuItem icon="share-outline" label="Share a group" sub="A read-only link for a buyer or a friend" onPress={() => { setMore(false); setShare(true); }} />
-        <MenuItem icon="swap-horizontal" label="Trade calculator" onPress={() => { setMore(false); router.push('/trade'); }} />
+        {op ? <MenuItem icon="share-outline" label="Share a group" sub="A read-only link for a buyer or a friend" onPress={() => { setMore(false); setShare(true); }} /> : null}
+        {op ? <MenuItem icon="swap-horizontal" label="Trade calculator" onPress={() => { setMore(false); router.push('/trade'); }} /> : null}
         <MenuItem icon="trending-up-outline" label="Profit & loss" sub="What you’ve made from what you bought and sold for" onPress={() => { setMore(false); router.push('/pnl'); }} />
         <MenuItem icon="receipt-outline" label="Sales report" sub="Sold items and profit by year" onPress={() => { setMore(false); router.push('/sales'); }} />
       </Sheet>

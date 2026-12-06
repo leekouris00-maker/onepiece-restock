@@ -17,8 +17,10 @@ import { RestocksView } from '../../src/restocks';
 import { ValueView } from '../../src/value';
 import { usePref } from '../../src/prefs';
 import { TcgCredit } from '../../src/credit';
+import { GameSwitch } from '../../src/gamepick';
 
 const TABS = [['prices', 'Prices'], ['restocks', 'Restocks'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
+// Riftbound: prices only (restocks, prize events, top decks and the meta are One Piece's)
 
 // Prices | Restocks | Promos | Decks | Meta at the top of Market
 function Tabs({ tab, setTab }) {
@@ -46,6 +48,7 @@ function Rail({ title, cards, onMore }) {
   </>;
 }
 
+const SHORT_RB = { booster: 'Main sets', promo: 'Promos', other: 'Bundles & specials' };
 const SHORT = { booster: 'Boosters', extra: 'Extra boosters', premium: 'Premium', starter: 'Starter decks', promo: 'Promos', event: 'Release events', 'pre-release': 'Pre-release', other: 'Deck sets', mine: 'My cards' };
 // English | Japanese, small and to the right of the Sets heading
 function LangSwitch({ value, onChange }) {
@@ -65,10 +68,13 @@ function LangSwitch({ value, onChange }) {
 function Market() {
   const d = useData(), c = useTheme(), wide = useTiles().wide;
   const { tab: tabParam, card: cardParam } = useLocalSearchParams();
-  const [tab, setTabState] = useState(TABS.some(([v]) => v === tabParam) ? tabParam : 'prices');
+  const [tab0, setTabState] = useState(TABS.some(([v]) => v === tabParam) ? tabParam : 'prices');
   React.useEffect(() => { if (TABS.some(([v]) => v === tabParam)) setTabState(tabParam); }, [tabParam]);
+  const op = d.game === 'op', tab = op ? tab0 : 'prices';
+  const short = v => (op ? SHORT[v] : SHORT_RB[v] || SHORT[v]) || v;
   const setTab = v => { setTabState(v); router.setParams({ tab: v }); };
   const [kind, setKind] = useState('booster');
+  React.useEffect(() => { setKind('booster'); }, [d.game]);
   const [lang, setLang] = usePref('marketLang', 'en');           // which sets the Sets list shows: English or Japanese
   const jpOn = lang === 'jp' && !!d.cat?.jpSets?.length;
   const langSets = d.cat ? (jpOn ? d.cat.jpSets : d.cat.sets) : [];
@@ -106,14 +112,14 @@ function Market() {
   // Restocks are quiet for now: the tab opens on eBay good value, the restock board one tap away (5 Dec 2026)
   const [restockPart, setRestockPart] = usePref('restockPart', 'deals');
 
-  if (!d.cat) return <Screen><Title>Market</Title>{d.catError ? <Empty>{d.catError}</Empty> : <View style={{ gap: 14, marginTop: 10 }}>
+  if (!d.cat) return <Screen><Title right={wide ? null : <GameSwitch small />}>Market</Title>{d.catError ? <Empty>{d.catError}</Empty> : <View style={{ gap: 14, marginTop: 10 }}>
     <Skel h={48} r={14} />{[0, 1].map(i => <View key={i} style={{ gap: 10, marginTop: 14 }}><Skel w={140} h={16} />
       <View style={{ flexDirection: 'row', gap: 14 }}>{[0, 1, 2].map(j => <Skel key={j} w={120} h={168} r={8} />)}</View></View>)}</View>}</Screen>;
   const favCards = d.favs.map(f => d.card(f.card)).filter(Boolean);
   return (
     <Screen onRefresh={() => d.loadCatalog(true)}>
-      <Title sub={tab === 'prices' ? `TCGplayer prices of ${d.cat.meta.updated} · US$1 = A$${d.cat.meta.fx}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' ? 'Live retail restocks across Australia' : 'eBay listings under what the card is worth') : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
-      <Tabs tab={tab} setTab={setTab} />
+      <Title right={wide ? null : <GameSwitch small />} sub={tab === 'prices' ? `TCGplayer prices of ${d.cat.meta.updated} · US$1 = A$${d.cat.meta.fx}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' ? 'Live retail restocks across Australia' : 'eBay listings under what the card is worth') : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
+      {op ? <Tabs tab={tab} setTab={setTab} /> : null}
       {tab === 'promos' ? <PromosView /> : tab === 'decks' ? <DecksView cardFilter={cardParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 10, backgroundColor: c.soft, paddingHorizontal: 14, marginTop: 10 }}>
@@ -122,7 +128,7 @@ function Market() {
       </Pressable>
 
       <Rail title="Your watchlist" cards={favCards} onMore={() => router.push('/watchlist')} />
-      <Rail title="Top promos" cards={r.promos} onMore={() => setTab('promos')} />
+      <Rail title="Top promos" cards={r.promos} onMore={op ? () => setTab('promos') : undefined} />
       <Rail title="Rising this week" cards={r.up} onMore={() => router.push('/movers')} />
       <Rail title="Falling this week" cards={r.down} onMore={() => router.push('/movers')} />
       {r.newest ? <Rail title={`Newest: ${r.newest.code || r.newest.name}`} cards={r.newestTop} onMore={() => router.push({ pathname: '/set/[id]', params: { id: r.newest.id } })} /> : null}
@@ -130,7 +136,7 @@ function Market() {
 
       <Heading style={{ marginTop: 28 }} right={d.cat.jpSets.length ? <LangSwitch value={jpOn ? 'jp' : 'en'} onChange={v => { setLang(v); if (kind !== 'mine' && !(v === 'jp' ? d.cat.jpSets : d.cat.sets).some(st => st.kind === kind)) setKind('booster'); }} /> : null}>Sets</Heading>
       <ChipRow pad={wide ? 0 : 18} style={wide ? { marginVertical: 12 } : { marginHorizontal: -18, paddingVertical: 12 }}>
-        {kinds.map(([v]) => <Chip key={v} on={kind === v} onPress={() => setKind(v)}>{SHORT[v] || v}</Chip>)}
+        {kinds.map(([v]) => <Chip key={v} on={kind === v} onPress={() => setKind(v)}>{short(v)}</Chip>)}
       </ChipRow>
       <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 10 } : { gap: 8 }}>
         {later ? sets.map(s => <SetRow key={s.id} s={s} info={setInfo.get(s.id)} wide={wide} />) : null}

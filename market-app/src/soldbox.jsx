@@ -29,7 +29,7 @@ export function EbaySoldBox({ card, cond, lang }) {
   const [w, setW] = useState(0);
   if (!card) return null;
   const { cp, label } = compForItem(d, card, cond, lang);
-  const q = encodeURIComponent(`one piece ${card.num || ''} ${String(card.n || '').replace(/\s*\(.*?\)\s*/g, ' ')}${label && label !== 'Japanese' ? ' ' + label : ''}${label === 'Japanese' ? ' japanese' : ''}`.replace(/\s+/g, ' ').trim());
+  const q = encodeURIComponent(`${d.G.word} ${card.num || ''} ${String(card.n || '').replace(/\s*\(.*?\)\s*/g, ' ')}${label && label !== 'Japanese' ? ' ' + label : ''}${label === 'Japanese' ? ' japanese' : ''}`.replace(/\s+/g, ' ').trim());
   const soldUrl = `https://www.ebay.com.au/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1`;
   const sales = cp ? [...cp.sales].filter(x => x.price != null).sort((a, b) => String(b.sold).localeCompare(String(a.sold))) : [];
   const last = sales[0];

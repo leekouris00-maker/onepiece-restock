@@ -109,7 +109,7 @@ export function OwnedArt({ o, cond, d, card, width, qty, big, k, photo, num, fit
   if (!on || !g || (o?.kind === 'Sealed')) return <CardArt k={k} photo={photo} num={num} width={width} qty={qty} big={big} />;
   const lang = o?.lang || 'EN', set = card && d && !card.mine ? d.cat?.byId[card.g] : null;
   const year = set?.date ? set.date.slice(0, 4) : null, code = set?.code && !/^\d+$/.test(set.code) ? set.code : null;
-  const top = [year, 'ONE PIECE', lang === 'JP' ? 'JAPANESE' : lang !== 'EN' ? lang : null, code].filter(Boolean).join(' ');
+  const top = [year, (k || card?.k || '').startsWith('r:') ? 'RIFTBOUND' : 'ONE PIECE', lang === 'JP' ? 'JAPANESE' : lang !== 'EN' ? lang : null, code].filter(Boolean).join(' ');
   return <Slab grade={g} k={k} photo={photo} num={num} top={top} name={clean(o?.name || card?.n || '')} sub={num || ''} width={width} fit={fit} qty={qty} big={big} />;
 }
 

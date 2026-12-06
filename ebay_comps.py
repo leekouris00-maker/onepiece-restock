@@ -180,10 +180,23 @@ def grade_of(cond):
     return f"{'BGS' if by == 'BECKETT' else by} {m.group(2)}"
 
 
+def cards_of(catalog):
+    """Catalogue rows by app key: One Piece 't:<id>', plus Riftbound 'r:<id>' when riftbound_catalog.json was merged in
+    (catalog["rb_cards"], see main)."""
+    out = {"t:" + str(c[0]): c for c in (catalog.get("cards") or [])}
+    out.update({"r:" + str(c[0]): c for c in (catalog.get("rb_cards") or [])})
+    return out
+
+
+def game_word(k):
+    """What an eBay search starts with: the game's name ('r:' keys are Riftbound cards)."""
+    return "riftbound" if str(k).startswith("r:") else "one piece"
+
+
 def graded_watch(owned, catalog, skip, jpc=None):
     """Graded copies people own (PSA 10, BGS 9.5…): their own eBay lookup, key '<card>|<grade>', graded sales only."""
     jpc = jpc or {}
-    cards = {"t:" + str(c[0]): c for c in (catalog.get("cards") or [])}
+    cards = cards_of(catalog)
     by = {}
     for o in owned:
         g, k = grade_of(o.get("cond")), o.get("card")
@@ -207,7 +220,7 @@ def graded_watch(owned, catalog, skip, jpc=None):
             if not c or c[5] == "sealed":
                 continue
             num, name, m = c[2], re.sub(r"\s*\((?:\d{3})\)", "", c[3]), c[6]
-            q = re.sub(r"[\[\]()!]", " ", f"one piece {num} {name} {g}" if num else f"one piece {name} {g}")
+            q = re.sub(r"[\[\]()!]", " ", f"{game_word(k)} {num} {name} {g}" if num else f"{game_word(k)} {name} {g}")
             lang = "ja" if e["langs"] == {"JP"} else None
         # graded copies are usually worth several times the raw price: rank them that way among owned cards
         out.append({"id": wid, "q": re.sub(r"\s+", " ", q).strip(), "lang": lang, "graded": True, "grade": g, "auto": True,
@@ -234,9 +247,9 @@ def only_grade(r, grade):
 def auto_watch(owned, catalog, skip, jpc=None):
     """[{id, q, lang, graded, auto}] for the most valuable owned cards nobody tracks yet."""
     jpc = jpc or {}
-    cards = {"t:" + str(c[0]): c for c in (catalog.get("cards") or [])}
+    cards = cards_of(catalog)
     sets = {}
-    for g in catalog.get("sets") or []:
+    for g in (catalog.get("sets") or []) + (catalog.get("rb_sets") or []):
         if isinstance(g, dict):
             sets[str(g.get("id"))] = g.get("name") or ""
         elif isinstance(g, (list, tuple)) and len(g) > 1:
@@ -261,7 +274,7 @@ def auto_watch(owned, catalog, skip, jpc=None):
         if (m or 0) < 1:                      # under US$1: not worth a search
             continue
         name = re.sub(r"\s*\((?:\d{3})\)", "", name)
-        q = re.sub(r"[\[\]()!]", " ", f"one piece {num} {name}" if num else f"one piece {name}")
+        q = re.sub(r"[\[\]()!]", " ", f"{game_word(k)} {num} {name}" if num else f"{game_word(k)} {name}")
         setname = sets.get(str(_g), "").lower()   # special printings share the number: say which one
         for word, extra in (("pre-release", "pre-release"), ("release event", "release event"), ("treasure cup", "treasure cup")):
             if word in setname and extra not in q.lower():
@@ -295,6 +308,8 @@ def main():
     seen = {w.get("id") for w in watch}
     watch += [w for w in supabase_watch() if w["id"] not in seen]   # the app's tracked cards
     catalog = load("market_catalog.json", {})
+    rb = load("riftbound_catalog.json", {})        # Riftbound cards people own: looked up the same way ('r:' keys)
+    catalog["rb_cards"], catalog["rb_sets"] = rb.get("cards") or [], rb.get("sets") or []
     jpc = jp_cards(load("jp_catalog.json", {}), catalog)
     owned = supabase_owned()
     watch += auto_watch(owned, catalog, {w["id"] for w in watch}, jpc)

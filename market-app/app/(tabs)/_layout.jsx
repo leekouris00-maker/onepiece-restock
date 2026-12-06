@@ -9,6 +9,7 @@ import { SIDE, useWide } from '../../src/layout';
 import { emit } from '../../src/bus';
 import { keyParts } from '../../src/keys';
 import { Logo } from '../../src/logo';
+import { GameSwitch } from '../../src/gamepick';
 
 const ICONS = { index: 'home', search: 'search', market: 'compass', portfolio: 'albums', account: 'person' };
 
@@ -19,10 +20,11 @@ function Side({ state, descriptors }) {
   const c = useTheme();
   return (
     <View style={{ width: SIDE, backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.line, paddingTop: 26, paddingHorizontal: 14, gap: 4 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, marginBottom: 22 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, marginBottom: 14 }}>
         <Logo size={34} />
         <T w="semi" size={17} style={{ letterSpacing: -0.35 }}>OneMate</T>
       </View>
+      <GameSwitch style={{ alignSelf: 'flex-start', marginLeft: 8, marginBottom: 16 }} />
       <Pressable onPress={() => emit('palette')} accessibilityRole="button" accessibilityLabel="Search all functions and cards"
         style={({ hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 12, borderRadius: 8, marginBottom: 14,
           backgroundColor: hovered ? c.soft : 'transparent', borderWidth: 1, borderColor: c.edge })}>

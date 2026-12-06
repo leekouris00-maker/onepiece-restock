@@ -7,7 +7,7 @@ import { useTheme } from '../src/theme';
 import { Panel, SearchBar, T, Empty } from '../src/ui';
 import { Screen } from '../src/screen';
 import { useTouchOnly, useWide } from '../src/layout';
-import { COMMANDS, GROUPS, PAGE_KEYS, allowed } from '../src/keys';
+import { COMMANDS, GROUPS, PAGE_KEYS, allowed, inThisGame } from '../src/keys';
 import { Keys } from '../src/palette';
 
 const GESTURES = [
@@ -24,7 +24,7 @@ export default function Help() {
   const [q, setQ] = useState('');
   const s = q.trim().toLowerCase();
   const match = x => !s || `${x.label} ${x.sub} ${x.where || ''} ${x.group}`.toLowerCase().includes(s);
-  const list = COMMANDS.filter(x => match(x) && (x.need !== 'owner' || allowed(x, d)));
+  const list = COMMANDS.filter(x => match(x) && inThisGame(x, d) && (x.need !== 'owner' || allowed(x, d)));
   const gestures = (
     <Panel title="On your phone" style={{ marginTop: touch ? 26 : 14 }}>
       {GESTURES.map(([icon, a, b]) => (

@@ -1,7 +1,7 @@
 // Collection in and out as CSV (opens in Excel / Google Sheets). Import understands this app's own export,
 // Collectr and TCGplayer exports, and most hand-made sheets: columns are matched by their headings.
 import { Platform } from 'react-native';
-import { clean, newId, today, track } from './data';
+import { clean, newId, tcgId, today, track } from './data';
 import { versionTag } from './find';
 import { toast } from './toast';
 import { lockedNow } from './earn';
@@ -68,7 +68,7 @@ export function matchRows(rows, map, d, byNum) {
     const name = get('name'), num = get('num').toUpperCase().replace(/\s+/g, ''), pid = get('pid').replace(/\D/g, '');
     if (!name && !num && !pid) continue;
     let card = null, how = '';
-    if (pid && d.cat?.byKey['t:' + pid]) { card = d.cat.byKey['t:' + pid]; how = 'product id'; }
+    if (pid && d.cat?.byKey[d.G.prefix + pid]) { card = d.cat.byKey[d.G.prefix + pid]; how = 'product id'; }
     if (!card && num) {
       const opts = byNum.get(num) || [];
       if (opts.length === 1) { card = opts[0]; how = 'number'; }
@@ -115,7 +115,7 @@ export function exportRows(d) {
     const c = d.card(o.card), v = d.ownVal(o), q = Number(o.qty) || 1;
     return [clean(o.name), c?.num || o.num || '', c ? (c.mine ? c.setName : d.cat?.byId[c.g]?.name || '') : '', c ? versionTag(d.cat, c) : '',
       o.lang || 'EN', o.cond || '', o.group || '', q, o.paid ?? '', v.a == null ? '' : v.a.toFixed(2), v.src, v.a == null ? '' : (v.a * q).toFixed(2),
-      o.status || 'owned', o.soldFor ?? '', o.added || '', o.notes || '', o.card && o.card.startsWith('t:') ? o.card.slice(2) : ''];
+      o.status || 'owned', o.soldFor ?? '', o.added || '', o.notes || '', tcgId(o.card) || ''];
   });
   return [head, ...rows];
 }

@@ -19,7 +19,7 @@ export function GetStarted() {
   const d = useData(), c = useTheme(), p = usePoints();
   const [scanned] = usePref('didScan', false);
   const [closed, setClosed] = usePref('getStartedClosed', false);
-  if (!d.session || closed === true || closed == null || !d.loaded) return null;
+  if (!d.session || closed === true || closed == null || !d.loaded || d.game !== 'op') return null;   // One Piece steps (scanner)
   if (p.mode !== 'server' && p.mode !== 'device') return null;
   const items = d.owned.filter(o => o.status !== 'sold').length;
   const alert = (d.favs || []).some(f => f.below != null || f.above != null);

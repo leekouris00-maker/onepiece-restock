@@ -25,6 +25,7 @@ function Search() {
   const c = useTheme();
   const [q, setQ] = useState('');
   const [kind, setKind] = useState('all');
+  useEffect(() => { setKind('all'); }, [d.game]);              // a set chip from the other game would show nothing
   const [recent, setRecent] = usePref('recentSearches', []);
   const input = useRef(null);
   const [hi, setHi] = useState(-1);                 // highlighted result (keyboard)
@@ -79,7 +80,8 @@ function Search() {
   }, [searching, matches, allSets]);
 
   const chips = useMemo(() => {
-    const names = Object.fromEntries([['all', searching ? 'All sets' : 'All'], ...KINDS, ['jp', 'Japanese'], ['mine', 'My cards']]);
+    const names = Object.fromEntries([['all', searching ? 'All sets' : 'All'], ...KINDS, ['jp', 'Japanese'], ['mine', 'My cards'],
+      ...(d.game === 'rb' ? [['booster', 'Main sets'], ['other', 'Bundles & specials']] : [])]);
     return ORDER.filter(v => v === 'all' || v === kind || (allSets.some(x => x.kind === v) && (!searching || counts[v]))).map(v => [v, names[v] || v]);
   }, [allSets, searching, counts, kind]);
 
@@ -120,8 +122,8 @@ function Search() {
       ListHeaderComponent={<View style={{ paddingTop: top, paddingBottom: 6, gap: 10 }}>
         <View style={{ paddingHorizontal: px, gap: 10 }}>
           <Title>Search</Title>
-          <SearchBar value={q} onChangeText={setQ} placeholder="Sabo, op13 120, chopper re, luffy alt…" inputRef={input} onSubmitEditing={() => (hi >= 0 ? openHi() : remember())} hint={wide && !q ? '/' : null}
-            right={<IconBtn icon="scan" label="Scan a card" keys="s" onPress={() => router.push('/scan')} />} />
+          <SearchBar value={q} onChangeText={setQ} placeholder={d.game === 'rb' ? 'Jinx, ogn 76, ahri signature, sfd showcase…' : 'Sabo, op13 120, chopper re, luffy alt…'} inputRef={input} onSubmitEditing={() => (hi >= 0 ? openHi() : remember())} hint={wide && !q ? '/' : null}
+            right={d.game === 'op' ? <IconBtn icon="scan" label="Scan a card" keys="s" onPress={() => router.push('/scan')} /> : null} />
           {!q && recent && recent.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
             <Ionicons name="time-outline" size={16} color={c.mute} />
             {recent.map(r => <Chip key={r} onPress={() => setQ(r)} style={{ minHeight: 34 }}>{r}</Chip>)}

@@ -1,4 +1,5 @@
-# Refreshes TCGplayer's One Piece prices once a day for the market-data page (market_catalog.json).
+# Refreshes TCGplayer's One Piece prices once a day for the market-data page (market_catalog.json),
+# and Riftbound's (riftbound_catalog.json) since 7 Dec 2026.
 # Posts nothing to Discord and uses no secrets. Separate from the restock bot, so it keeps running
 # while the bot's workflows are switched off.
 name: Market data prices
@@ -37,11 +38,14 @@ jobs:
       - name: Build jp_catalog.json (Japanese cards from Bandai's card list)
         run: python jp_catalog.py market_catalog.json jp_catalog.json
 
+      - name: Riftbound prices (riftbound_catalog.json, same TCGCSV data, category 89)
+        run: python riftbound_catalog.py
+
       - name: Save
         run: |
           git config user.name "market-data"
           git config user.email "restock-bot@users.noreply.github.com"
-          git add tcgplayer_prices.json market_catalog.json jp_catalog.json
+          git add tcgplayer_prices.json market_catalog.json jp_catalog.json riftbound_prices.json riftbound_catalog.json
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git commit -m "Update market data prices"
           for i in 1 2 3 4 5; do

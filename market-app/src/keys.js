@@ -24,7 +24,7 @@ export const GROUPS = ['Go to', 'Add cards', 'Your collection', 'Prices and aler
 // tile: shown in the Profile tools grid; info: explains a function that lives on a page (no direct action)
 export const COMMANDS = [
   { id: 'home', group: 'Go to', label: 'Home', sub: 'Collection value, chart, alerts and movers', icon: 'home-outline', keys: ['1', 'g h'], run: tab('/') },
-  { id: 'search', group: 'Go to', label: 'Search', sub: 'Every One Piece set and card by name or number', icon: 'search-outline', keys: ['2', 'g s'], run: tab('/search') },
+  { id: 'search', group: 'Go to', label: 'Search', sub: 'Every set and card by name or number', icon: 'search-outline', keys: ['2', 'g s'], run: tab('/search') },
   { id: 'market', group: 'Go to', label: 'Market', sub: 'What’s rising and falling across all sets', icon: 'compass-outline', keys: ['3', 'g m'], run: tab('/market') },
   { id: 'collection', group: 'Go to', label: 'Collection', sub: 'Everything you own, grouped, with value and profit', icon: 'albums-outline', keys: ['4', 'g c'], run: tab('/portfolio') },
   { id: 'profile', group: 'Go to', label: 'Profile', sub: 'Account, tools, settings and privacy', icon: 'person-outline', keys: ['5', 'g p'], run: tab('/account') },
@@ -70,6 +70,7 @@ export const COMMANDS = [
 
   { id: 'settings', group: 'Settings', label: 'Settings', sub: 'Currency, phone notifications, feedback button, reset', icon: 'settings-outline', run: page('/settings') },
   { id: 'tools', group: 'Help', label: 'Tools', sub: 'Trade, deck price, set progress, sales and more', icon: 'construct-outline', keys: ['g k'], run: page('/tools') },
+  { id: 'game', group: 'Settings', label: 'Switch game', sub: 'One Piece or Riftbound: the whole app switches', icon: 'swap-vertical-outline', keys: ['g g'], run: d => { const v = d.game === 'rb' ? 'op' : 'rb'; d.setGame(v); toast(`Switched to ${v === 'rb' ? 'Riftbound' : 'One Piece'}`); } },
   { id: 'currency', group: 'Settings', label: 'Switch AUD / USD', sub: 'Show prices in the other currency', icon: 'repeat-outline', keys: ['c'], run: d => { const v = d.cur === 'AUD' ? 'USD' : 'AUD'; d.setCur(v); toast(`Showing ${v === 'AUD' ? 'A$' : 'US$'} prices`); } },
   { id: 'push', group: 'Settings', label: 'Phone notifications', sub: 'Price alerts and the weekly summary on your phone', icon: 'phone-portrait-outline', where: 'Profile → Settings', run: page('/settings'), need: 'session' },
   { id: 'feedback', group: 'Settings', label: 'Report a problem or idea', sub: 'Sends the page you’re on and your device', icon: 'chatbubble-ellipses-outline', run: () => emit('feedback') },
@@ -112,7 +113,12 @@ export function keyParts(k) {
 }
 
 // may this person use it? ('session' = signed in, 'owner' = the owner's account)
-export const allowed = (x, d) => (x.need === 'owner' ? !!(d && d.session) && ownerNow() : x.need !== 'session' || !!(d && d.session));
+// One Piece-only tools, hidden while you're in Riftbound (7 Dec 2026): they read One Piece card numbers, One Piece
+// tournaments, Australian One Piece restocks and eBay searches, the trade lists, or your One Piece binders and decks.
+export const OP_ONLY = new Set(['scan', 'addcard', 'binderscan', 'binders', 'mydecks', 'share', 'meta', 'decks', 'promos', 'pick', 'deals',
+  'restocks', 'trade', 'tradeqr', 'traders', 'trades', 'deck', 'open', 'store', 'history']);
+export const inThisGame = (x, d) => !(d && d.game === 'rb' && OP_ONLY.has(x.id));
+export const allowed = (x, d) => inThisGame(x, d) && (x.need === 'owner' ? !!(d && d.session) && ownerNow() : x.need !== 'session' || !!(d && d.session));
 export function commandsFor(d) {
   return COMMANDS.filter(x => allowed(x, d));
 }

@@ -63,7 +63,7 @@ export default function SetScreen() {
           {jp ? <T mute size={12.5}>{set.jname ? set.jname + ' · ' : ''}Bandai’s Japanese card list. Prices are Japanese eBay sold medians once a card has been looked up; until then the English price is shown as a guide (EN guide).</T> : null}
           {!mine && !jp && d.cat ? <BoxEV setId={id} compact /> : null}
           <ChipRow style={{ paddingVertical: 4 }}>
-            {!mine && !jp && [['card', 'Cards'], ['don', 'DON!!'], ['sealed', 'Sealed']].map(([v, l]) => <Chip key={v} on={!ebay && !missingOnly && type === v} onPress={() => { setEbay(false); setMissingOnly(false); setType(v); }}>{l}</Chip>)}
+            {!mine && !jp && [['card', 'Cards'], ...(d.game === 'op' ? [['don', 'DON!!']] : []), ['sealed', 'Sealed']].map(([v, l]) => <Chip key={v} on={!ebay && !missingOnly && type === v} onPress={() => { setEbay(false); setMissingOnly(false); setType(v); }}>{l}</Chip>)}
             <Chip on={ebay} onPress={() => { setEbay(!ebay); setMissingOnly(false); }}>Has eBay prices</Chip>
           </ChipRow>
           <ChipRow>

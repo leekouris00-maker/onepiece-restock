@@ -53,7 +53,7 @@ export function tcgLink(url, s = getSettings()) {
   return String(t).replace('{url}', encodeURIComponent(url));
 }
 export const earns = (s = getSettings()) => !!(s.ebay_campid || s.tcg_link);
-export const tcgProduct = k => (k && k.startsWith('t:') && !k.startsWith('t:x-') ? `https://www.tcgplayer.com/product/${k.slice(2)}` : null);
+export const tcgProduct = k => (/^[tr]:\d/.test(k || '') ? `https://www.tcgplayer.com/product/${k.slice(2)}` : null);
 export const ebaySearch = (q, { sold, us } = {}) =>
   `https://www.ebay.${us ? 'com' : 'com.au'}/sch/i.html?_nkw=${encodeURIComponent(q)}${sold ? '&LH_Sold=1&LH_Complete=1' : '&LH_BIN=1&_sop=15'}`;
 

@@ -56,7 +56,7 @@ export function PriceHistory({ card, width }) {
   const d = useData(), c = useTheme(), locked = lockedFor(usePlan(d.session));
   const [long, setLong] = useState(null);
   const [days, setDays] = useState(90);
-  useEffect(() => { let a = true; if (!card.mine) loadGroup(card.g).then(m => a && setLong(m[card.k.slice(2)] || [])); return () => { a = false; }; }, [card.k]);
+  useEffect(() => { let a = true; if (!card.mine && !card.k.startsWith('r:')) loadGroup(card.g).then(m => a && setLong(m[card.k.slice(2)] || [])); return () => { a = false; }; }, [card.k]);
   const today = todayOrd();
   const pts = useMemo(() => {
     const m = new Map();
@@ -117,7 +117,7 @@ function Line({ pts, from, to, width, height = 160, fmt }) {
 // One line under the chart: "At its 90-day high · It ranged …"
 export function SignalLine({ card }) {
   const d = useData(), c = useTheme(), s = useSignals();
-  const sg = s && !card.mine ? signalOf(s.items[card.k.slice(2)], card.m) : null;
+  const sg = s && !card.mine && !card.k.startsWith('r:') ? signalOf(s.items[card.k.slice(2)], card.m) : null;
   if (!sg) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: sg.tone === 'up' ? c.accentDim : 'rgba(255,91,91,0.12)', marginTop: 8 }}>

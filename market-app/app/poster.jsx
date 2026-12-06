@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { tcgImage, useData, useTrack } from '../src/data';
+import { tcgId, tcgImage, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Button, CardArt, Panel, T } from '../src/ui';
 import { usePref } from '../src/prefs';
@@ -27,7 +27,7 @@ export default function Poster() {
   const live = d.owned.filter(o => o.status !== 'sold');
   const value = live.reduce((s, o) => s + (d.unitAt(o, 0) || 0) * (Number(o.qty) || 1), 0);
   const count = live.reduce((s, o) => s + (Number(o.qty) || 1), 0);
-  const top = useMemo(() => live.filter(o => o.card && o.card.startsWith('t:')).sort((x, y) => (d.unitAt(y, 0) || 0) - (d.unitAt(x, 0) || 0))[0] || null, [d.owned, d.cat]);
+  const top = useMemo(() => live.filter(o => tcgId(o.card)).sort((x, y) => (d.unitAt(y, 0) || 0) - (d.unitAt(x, 0) || 0))[0] || null, [d.owned, d.cat]);
   const done = [...(pts.sets || [])].filter(k => k.endsWith(':100')).length;
   const stats = `${d.aud(value)} collection · ${count.toLocaleString()} ${count === 1 ? 'card' : 'cards'}${done ? ` · ${done} ${done === 1 ? 'set' : 'sets'} complete` : ''}`;
 

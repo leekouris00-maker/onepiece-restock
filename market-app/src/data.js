@@ -16,6 +16,23 @@ export const supabase = SB_URL && SB_KEY
   ? createClient(SB_URL, SB_KEY, { auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } })
   : null;
 
+// Games (7 Dec 2026): One Piece, and Riftbound (League of Legends TCG). Picking one switches the whole app to it.
+// Riftbound cards are keyed 'r:<TCGplayer product id>' (One Piece: 't:'), so every saved row (collection, watchlist,
+// sales, tracked cards) says which game it belongs to by its card key alone: no database change. Items added by hand
+// in Riftbound (no catalogue card) get 'r:m-<id>' so they stay in Riftbound too.
+export const GAMES = {
+  op: { id: 'op', name: 'One Piece', short: 'One Piece', file: 'market_catalog.json', prefix: 't:', word: 'one piece' },
+  rb: { id: 'rb', name: 'Riftbound', short: 'Riftbound', file: 'riftbound_catalog.json', prefix: 'r:', word: 'riftbound' },
+};
+export const gameOfKey = k => (String(k || '').startsWith('r:') ? 'rb' : 'op');
+const GAME_KEY = 'onemate:game';
+function savedGame() {
+  try { if (typeof localStorage !== 'undefined' && localStorage.getItem(GAME_KEY) === 'rb') return 'rb'; } catch {}
+  return 'op';
+}
+// TCGplayer product id of a One Piece or Riftbound card key (null for own cards, hand-added items, Japanese cards)
+export const tcgId = k => (k && /^[tr]:\d/.test(k) ? k.slice(2) : null);
+
 export const KINDS = [
   ['promo', 'Promos'], ['event', 'Release event cards'], ['booster', 'Booster sets'], ['extra', 'Extra boosters'],
   ['premium', 'Premium boosters'], ['pre-release', 'Pre-release'], ['starter', 'Starter decks'], ['other', 'Deck sets'],
@@ -37,7 +54,7 @@ export const newId = () => Date.now().toString(36) + Math.random().toString(36).
 // Today's date where you are (not UTC: before 11am in Melbourne, UTC is still yesterday)
 export const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 export const clean = n => String(n || '').replace(/\s*\((?:\d{3})\)/, '');
-export const tcgImage = (k, size = 200) => (k && k.startsWith('t:x-') ? null : k && k.startsWith('t:') ? `https://tcgplayer-cdn.tcgplayer.com/product/${k.slice(2)}_${size}w.jpg` : k && k.startsWith('j:') ? jpImage(k, size) : null);
+export const tcgImage = (k, size = 200) => (k && k.startsWith('t:x-') ? null : tcgId(k) ? `https://tcgplayer-cdn.tcgplayer.com/product/${k.slice(2)}_${size}w.jpg` : k && k.startsWith('j:') ? jpImage(k, size) : null);
 // Japanese cards: Bandai's own picture from its official card list, always through an image
 // resizer (wsrv.nl). Bandai's server refuses pictures asked for straight from a phone or browser
 // (checked 30 Nov 2026 from Melbourne: every direct request failed, the resizer loaded them all).
@@ -168,36 +185,44 @@ export function DataGate({ children }) {
 export const gated = Screen => { const G = props => <DataGate><Screen {...props} /></DataGate>; G.displayName = 'Gated(' + (Screen.name || 'Screen') + ')'; return G; };
 
 export function DataProvider({ children }) {
-  const [base0, setCat] = useState(null);            // English cards (TCGplayer)
+  const [game, setGameState] = useState(savedGame);   // 'op' One Piece | 'rb' Riftbound
+  const gameRef = useRef(game); gameRef.current = game;
+  const [base0, setCat] = useState(null);            // English cards (TCGplayer) of the game you're in
   const [jpRaw, setJpRaw] = useState(null);            // Japanese cards (jp_catalog.json), priced below
   const [comps, setComps] = useState({});
   const [catError, setCatError] = useState(null);
   const [cur, setCurState] = useState('AUD');
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(!supabase);
-  const [owned, setOwned] = useState([]);
+  const [ownedAll, setOwned] = useState([]);           // every game; `owned` below is the game you're in
+  const inGame = useCallback(k => gameOfKey(k) === game, [game]);
+  const owned = useMemo(() => ownedAll.filter(o => inGame(o.card)), [ownedAll, inGame]);
   // latest collection, for Undo buttons that run long after the screen that offered them
   const ownedRef = useRef(owned); ownedRef.current = owned;
-  const [sales, setSales] = useState([]);
-  const [cards, setCards] = useState([]);
-  const [watch, setWatch] = useState([]);
+  const [salesAll, setSales] = useState([]);
+  const [cardsAll, setCards] = useState([]);           // your own cards (One Piece only for now)
+  const [watchAll, setWatch] = useState([]);
+  const sales = useMemo(() => salesAll.filter(x => inGame(x.card)), [salesAll, inGame]);
+  const cards = useMemo(() => (game === 'op' ? cardsAll : []), [cardsAll, game]);
+  const watch = useMemo(() => watchAll.filter(x => inGame(x.card)), [watchAll, inGame]);
   const [photos, setPhotos] = useState({});   // card key -> storage path
   const [urls, setUrls] = useState({});       // storage path -> signed url
   const [busy, setBusy] = useState(false);
   const [stale, setStale] = useState(false);        // prices came from the saved copy because the update failed
   const [offline, setOffline] = useState(!isOnline());
   const [cachedAt, setCachedAt] = useState(null);   // your collection is the saved copy from this time
-  const [favs, setFavs] = useState([]);             // watchlist: { card, below, above, created_at }
+  const [favsAll, setFavs] = useState([]);          // watchlist: { card, below, above, created_at }, every game
+  const favs = useMemo(() => favsAll.filter(f => inGame(f.card)), [favsAll, inGame]);
   const [favLocal, setFavLocal] = useState(false);  // watchlist table not in the database yet: kept on this device
 
   // prices
-  const applyCat = useCallback(c => {
+  const applyCat = useCallback((c, prefix = 't:') => {
     // 'x-…' ids: cards TCGplayer doesn't sell (extra_cards.json, the Nike DON!! cards); priced from eBay sold below
     const list = c.cards.map(([id, g, num, n, r, t, m, l, h, lang]) => {
       const x = String(id).startsWith('x-');
-      return x ? { k: 't:' + id, g, num, n, r, t, m: null, l: null, h: [], x: true, lang: lang || 'EN' } : { k: 't:' + id, g, num, n, r, t, m, l, h: h || [] };
+      return x ? { k: prefix + id, g, num, n, r, t, m: null, l: null, h: [], x: true, lang: lang || 'EN' } : { k: prefix + id, g, num, n, r, t, m, l, h: h || [] };
     });
-    buildArtFallback(list, c.sets);
+    if (prefix === 't:') buildArtFallback(list, c.sets); else artFallback.clear();
     setCat({ meta: c.meta, sets: c.sets, byId: Object.fromEntries(c.sets.map(s => [s.id, s])), list, byKey: Object.fromEntries(list.map(x => [x.k, x])) });
   }, []);
   // the text of each price file the app is showing: a reload that brings the same file changes nothing, so the
@@ -205,11 +230,14 @@ export function DataProvider({ children }) {
   const shown = useRef({});
   const isNew = (name, t) => { if (t != null && shown.current[name] === t) return false; shown.current[name] = t; return true; };
   const loadCatalog = useCallback(async fresh => {
-    const [[c, f1, ct], [e, f2, et], [j, , jt]] = await Promise.all([loadJSON('market_catalog.json', fresh), loadJSON('ebay_comps.json', fresh), loadJSON('jp_catalog.json', fresh)]);
+    const g = gameRef.current, G = GAMES[g];
+    const [[c, f1, ct], [e, f2, et], [j, , jt]] = await Promise.all([loadJSON(G.file, fresh), loadJSON('ebay_comps.json', fresh),
+      g === 'op' ? loadJSON('jp_catalog.json', fresh) : Promise.resolve([null, false, null])]);
+    if (gameRef.current !== g) return;                 // switched game while this was loading
     setStale(f1 || f2);
     if (!c) { setCatError('Prices could not load. Check your connection and pull down to try again.'); return; }
     setCatError(null);
-    if (isNew('market_catalog.json', ct)) applyCat(c);
+    if (isNew(G.file, ct)) applyCat(c, G.prefix);
     if (j && j.cards && isNew('jp_catalog.json', jt)) setJpRaw(j);
     if (isNew('ebay_comps.json', et)) setComps((e && e.items) || {});
     // own picture copies: not needed to show prices, so loaded after and never an error
@@ -221,8 +249,9 @@ export function DataProvider({ children }) {
     onFresh = (name, t) => {
       try {
         const j = JSON.parse(t);
-        if (name === 'market_catalog.json') { shown.current[name] = t; applyCat(j); }
-        else if (name === 'jp_catalog.json') { shown.current[name] = t; setJpRaw(j); }
+        const G = GAMES[gameRef.current];
+        if (name === 'market_catalog.json' || name === 'riftbound_catalog.json') { if (name !== G.file) return; shown.current[name] = t; applyCat(j, G.prefix); }
+        else if (name === 'jp_catalog.json') { if (gameRef.current !== 'op') return; shown.current[name] = t; setJpRaw(j); }
         else if (name === 'ebay_comps.json') { shown.current[name] = t; setComps(j.items || {}); }
         else if (name === 'card_images.json') { setOwnImages(j); return; }
         else return;
@@ -239,16 +268,32 @@ export function DataProvider({ children }) {
   }, [loadCatalog]);
   useEffect(() => { loadCatalog(false); AsyncStorage.getItem('cur').then(v => v && setCurState(v)).catch(() => {}); }, [loadCatalog]);
   const setCur = v => { setCurState(v); AsyncStorage.setItem('cur', v).catch(() => {}); };
+  // Switch game: the other game's prices load (saved copy first, so it's instant after the first time); your
+  // collection, watchlist and sales show that game's rows. Nothing is deleted or moved.
+  const setGame = useCallback(v => {
+    const g = v === 'rb' ? 'rb' : 'op';
+    if (g === gameRef.current) return;
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem(GAME_KEY, g); } catch {}
+    AsyncStorage.setItem('game', g).catch(() => {});
+    gameRef.current = g;
+    shown.current = {};
+    setCat(null); setJpRaw(null); setCatError(null);
+    setGameState(g);
+  }, []);
+  // phone app (no localStorage): the saved choice comes from AsyncStorage
+  useEffect(() => { if (typeof localStorage === 'undefined') AsyncStorage.getItem('game').then(v => { if (v === 'rb' && gameRef.current !== 'rb') setGame('rb'); }).catch(() => {}); }, [setGame]);
+  const firstGame = useRef(true);
+  useEffect(() => { if (firstGame.current) { firstGame.current = false; return; } loadCatalog(false); }, [game]);
 
   // Japanese cards join the catalogue as 'j:<Bandai id>' (OP18-119_p1). Their price: Japanese eBay sold
   // median once looked up (3+ sales), else the matched English card's TCGplayer price as a guide (ms 'en').
   // They stay out of cat.list and cat.sets (movers, promos, deck prices… are English); cat.jpList,
   // cat.jpSets and cat.inSet(id) reach them.
   const jpBase = useMemo(() => {
-    if (!base0 || !jpRaw) return null;
+    if (!base0 || !jpRaw || game !== 'op') return null;
     const list = jpRaw.cards.map(([id, g, num, n, r, jn, en, eg, ver]) => ({ k: 'j:' + id, g, num, n, r, jn, en: en ? 't:' + en : null, eg: eg || 0, ver: ver || '', t: 'card', l: null, h: [], jp: true, lang: 'JP' }));
     return { meta: jpRaw.meta, sets: jpRaw.sets.map(x => ({ ...x, jp: true })), list };
-  }, [base0, jpRaw]);
+  }, [base0, jpRaw, game]);
   const cat = useMemo(() => {
     if (!base0) return null;
     const base = pricedExtras(base0, comps);
@@ -398,16 +443,18 @@ export function DataProvider({ children }) {
     if (!isOnline()) throw new Error('You’re offline. Changes can be saved once you have signal again.');
   };
   const saveCache = (o) => cacheKey && AsyncStorage.getItem(cacheKey).then(t => { const m = t ? JSON.parse(t) : {}; m.o = o.map(toOwned); return AsyncStorage.setItem(cacheKey, JSON.stringify(m)); }).catch(() => {});
-  useEffect(() => { if (loaded && cacheKey && !busy) saveCache(owned); }, [owned]);
+  useEffect(() => { if (loaded && cacheKey && !busy) saveCache(ownedAll); }, [ownedAll]);
   const check = r => { if (r.error) throw new Error(r.error.message); return r; };
 
+  // a hand-added item (no catalogue card) made while in Riftbound: keyed 'r:m-<id>' so it stays in Riftbound
+  const tagGame = o => (gameRef.current === 'rb' && !o.card ? { ...o, card: 'r:m-' + o.id } : o);
   const api = {
     ownedNow() { return ownedRef.current; },
-    async saveOwned(o) { need(); const row = toOwned(o); const isNew = !owned.some(x => x.id === o.id); check(await supabase.from('owned').upsert(row)); if (isNew) track('card_add'); setOwned(a => [...a.filter(x => x.id !== o.id), fromOwned(row)]); },
+    async saveOwned(o0) { need(); const o = tagGame(o0); const row = toOwned(o); const isNew = !owned.some(x => x.id === o.id); check(await supabase.from('owned').upsert(row)); if (isNew) track('card_add'); setOwned(a => [...a.filter(x => x.id !== o.id), fromOwned(row)]); },
     // several at once (bulk edits, scanned stacks, imports): one request
     async saveMany(list) {
       need(); if (!list.length) return;
-      const rows = list.map(toOwned);
+      const rows = list.map(o => toOwned(tagGame(o)));
       for (let i = 0; i < rows.length; i += 200) check(await supabase.from('owned').upsert(rows.slice(i, i + 200)));
       if (rows.some(r => !owned.some(x => x.id === r.id))) track('card_add');
       const ids = new Set(rows.map(r => r.id));
@@ -418,35 +465,35 @@ export function DataProvider({ children }) {
     // watchlist + price alerts (A$). Kept in the database when supabase/watchlist.sql has been run, else on this device.
     async setFav(card, f) {
       // fields left out keep their current value; pass null to clear one
-      const old = favs.find(x => x.card === card) || {};
+      const old = favsAll.find(x => x.card === card) || {};
       const pick = k => (f && k in f ? f[k] : old[k] ?? null);
       const row = { card, below: pick('below'), above: pick('above'), created_at: old.created_at || new Date().toISOString() };
       if (cols.deal) row.deal_below = pick('deal_below');
       if (cols.notified) { row.notified = null; row.notified_at = null; }   // a new price = a new alert
-      const next = [...favs.filter(x => x.card !== card), row];
+      const next = [...favsAll.filter(x => x.card !== card), row];
       if (!favLocal && supabase && session) { need(); check(await supabase.from('watchlist').upsert(row, { onConflict: 'user_id,card' })); if (row.below != null || row.above != null) track('alert_set'); }
       else await AsyncStorage.setItem('favs:' + (uid || 'guest'), JSON.stringify(next));
       setFavs(next);
     },
     // star several cards at once (Top decks → Watch the deck); cards already on the list keep their alerts
     async favMany(keys) {
-      const have = new Set(favs.map(x => x.card)), at = new Date().toISOString();
+      const have = new Set(favsAll.map(x => x.card)), at = new Date().toISOString();
       const rows = [...new Set(keys)].filter(k => !have.has(k)).map(card => ({ card, below: null, above: null, created_at: at }));
       if (!rows.length) return [];
-      const next = [...favs, ...rows];
+      const next = [...favsAll, ...rows];
       if (!favLocal && supabase && session) { need(); check(await supabase.from('watchlist').upsert(rows, { onConflict: 'user_id,card' })); }
       else await AsyncStorage.setItem('favs:' + (uid || 'guest'), JSON.stringify(next));
       setFavs(next);
       return rows.map(r => r.card);
     },
     async unFavMany(keys) {
-      const drop = new Set(keys), next = favs.filter(x => !drop.has(x.card));
+      const drop = new Set(keys), next = favsAll.filter(x => !drop.has(x.card));
       if (!favLocal && supabase && session) { need(); check(await supabase.from('watchlist').delete().in('card', [...drop])); }
       else await AsyncStorage.setItem('favs:' + (uid || 'guest'), JSON.stringify(next));
       setFavs(next);
     },
     async unFav(card) {
-      const next = favs.filter(x => x.card !== card);
+      const next = favsAll.filter(x => x.card !== card);
       if (!favLocal && supabase && session) { need(); check(await supabase.from('watchlist').delete().eq('card', card)); }
       else await AsyncStorage.setItem('favs:' + (uid || 'guest'), JSON.stringify(next));
       setFavs(next);
@@ -684,7 +731,7 @@ export function DataProvider({ children }) {
   }).filter(Boolean), [favs, cat, comps, cards, fx]);
 
   const value = {
-    cat, catError, comps, loadCatalog, cur, setCur, session, authReady, configured: !!supabase, busy, refresh, refreshSoft, loadError, loaded,
+    game, setGame, G: GAMES[game], cat, catError, comps, loadCatalog, cur, setCur, session, authReady, configured: !!supabase, busy, refresh, refreshSoft, loadError, loaded,
     stale, offline, cachedAt, favs, favLocal, isFav, alerts, refPrice, valCount,
     owned, sales, cards, watch, custom, card, fx, ownCount, watchOf, compOf, salesOf, toUsd, photoOf, ownPhoto, ownVal, money, aud, move, priceAt, unitAt, series, ...api,
   };

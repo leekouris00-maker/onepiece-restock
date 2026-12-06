@@ -22,6 +22,8 @@ export function normQuery(q) {
   s = s.replace(/(^|[^a-z])(op|eb|st|prb)\s*-?\s*(\d{1,2})\s*[-\s]\s*(\d{1,3})(?=[^\d]|$)/g, (m, a, p, x, y) => `${a}${p}${pad(x, 2)}-${pad(y, 3)}`);
   s = s.replace(/(^|[^a-z])(op|eb|st|prb)(\d{2})(\d{1,3})(?=[^\d]|$)/g, (m, a, p, x, y) => `${a}${p}${x}-${pad(y, 3)}`);
   s = s.replace(/(^|[^a-z])p\s*-?\s*(\d{1,3})(?=[^\d]|$)/g, (m, a, x) => `${a}p-${pad(x, 3)}`);
+  // Riftbound: "ogn 76", "sfd-227a", "unl 5" -> ogn-076, sfd-227a, unl-005
+  s = s.replace(/(^|[^a-z])(ogn|ogs|sfd|unl|ven|rad|lgc|sgn|opp|jdg)\s*-?\s*(\d{1,3})([a-z]?)(?=[^\da-z]|$)/g, (m, a, p, x, y) => `${a}${p}-${pad(x, 3)}${y}`);
   return s.trim().replace(/\s+/g, ' ');
 }
 
