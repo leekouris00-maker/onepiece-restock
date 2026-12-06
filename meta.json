@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T01:53:55+00:00",
+ "updated": "2026-12-06T10:18:58+00:00",
  "source": "Limitless TCG",
  "source_url": "https://play.limitlesstcg.com/tournaments?game=OP",
  "window_days": 14,
@@ -125,43 +125,13 @@
    "delta": 0.375
   },
   {
-   "num": "OP17-039",
+   "num": "OP17-040",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
   },
   {
-   "num": "OP12-049",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP09-078",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-052",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-048",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-055",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP08-051",
+   "num": "OP17-050",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
@@ -173,7 +143,55 @@
    "delta": 0.25
   },
   {
-   "num": "OP17-042",
+   "num": "OP09-048",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-056",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-054",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "ST25-005",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-046",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP12-049",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP09-051",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-055",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-118",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
@@ -185,25 +203,7 @@
    "delta": 0.25
   },
   {
-   "num": "ST25-003",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-045",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
    "num": "OP17-049",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP16-056",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
@@ -844,5 +844,464 @@
    "url": "https://play.limitlesstcg.com/tournament/6afdc376b2fccaf0272d582d/standings"
   }
  ],
+ "matchups": {
+  "days": 28,
+  "games": 1630,
+  "min": 5,
+  "leaders": [
+   "Monkey.D.Luffy",
+   "Buggy",
+   "Rocks.D.Xebec",
+   "Saint Gunko",
+   "Franky",
+   "Nico Robin",
+   "Enel",
+   "Spandam"
+  ],
+  "rows": [
+   {
+    "a": "Buggy",
+    "b": "Enel",
+    "w": 10,
+    "l": 12,
+    "t": 0
+   },
+   {
+    "a": "Buggy",
+    "b": "Franky",
+    "w": 5,
+    "l": 17,
+    "t": 0
+   },
+   {
+    "a": "Buggy",
+    "b": "Monkey.D.Luffy",
+    "w": 38,
+    "l": 28,
+    "t": 0
+   },
+   {
+    "a": "Buggy",
+    "b": "Nico Robin",
+    "w": 14,
+    "l": 12,
+    "t": 0
+   },
+   {
+    "a": "Buggy",
+    "b": "Rocks.D.Xebec",
+    "w": 35,
+    "l": 25,
+    "t": 0
+   },
+   {
+    "a": "Buggy",
+    "b": "Saint Gunko",
+    "w": 33,
+    "l": 27,
+    "t": 0
+   },
+   {
+    "a": "Buggy",
+    "b": "Spandam",
+    "w": 14,
+    "l": 1,
+    "t": 0
+   },
+   {
+    "a": "Enel",
+    "b": "Buggy",
+    "w": 12,
+    "l": 10,
+    "t": 0
+   },
+   {
+    "a": "Enel",
+    "b": "Franky",
+    "w": 6,
+    "l": 5,
+    "t": 0
+   },
+   {
+    "a": "Enel",
+    "b": "Monkey.D.Luffy",
+    "w": 15,
+    "l": 7,
+    "t": 0
+   },
+   {
+    "a": "Enel",
+    "b": "Nico Robin",
+    "w": 3,
+    "l": 6,
+    "t": 0
+   },
+   {
+    "a": "Enel",
+    "b": "Rocks.D.Xebec",
+    "w": 19,
+    "l": 18,
+    "t": 0
+   },
+   {
+    "a": "Enel",
+    "b": "Saint Gunko",
+    "w": 10,
+    "l": 8,
+    "t": 0
+   },
+   {
+    "a": "Enel",
+    "b": "Spandam",
+    "w": 5,
+    "l": 7,
+    "t": 0
+   },
+   {
+    "a": "Franky",
+    "b": "Buggy",
+    "w": 17,
+    "l": 5,
+    "t": 0
+   },
+   {
+    "a": "Franky",
+    "b": "Enel",
+    "w": 5,
+    "l": 6,
+    "t": 0
+   },
+   {
+    "a": "Franky",
+    "b": "Monkey.D.Luffy",
+    "w": 18,
+    "l": 21,
+    "t": 0
+   },
+   {
+    "a": "Franky",
+    "b": "Nico Robin",
+    "w": 8,
+    "l": 6,
+    "t": 0
+   },
+   {
+    "a": "Franky",
+    "b": "Rocks.D.Xebec",
+    "w": 18,
+    "l": 16,
+    "t": 0
+   },
+   {
+    "a": "Franky",
+    "b": "Saint Gunko",
+    "w": 13,
+    "l": 11,
+    "t": 0
+   },
+   {
+    "a": "Franky",
+    "b": "Spandam",
+    "w": 2,
+    "l": 8,
+    "t": 0
+   },
+   {
+    "a": "Monkey.D.Luffy",
+    "b": "Buggy",
+    "w": 28,
+    "l": 38,
+    "t": 0
+   },
+   {
+    "a": "Monkey.D.Luffy",
+    "b": "Enel",
+    "w": 7,
+    "l": 15,
+    "t": 0
+   },
+   {
+    "a": "Monkey.D.Luffy",
+    "b": "Franky",
+    "w": 21,
+    "l": 18,
+    "t": 0
+   },
+   {
+    "a": "Monkey.D.Luffy",
+    "b": "Nico Robin",
+    "w": 22,
+    "l": 13,
+    "t": 0
+   },
+   {
+    "a": "Monkey.D.Luffy",
+    "b": "Rocks.D.Xebec",
+    "w": 56,
+    "l": 64,
+    "t": 0
+   },
+   {
+    "a": "Monkey.D.Luffy",
+    "b": "Saint Gunko",
+    "w": 42,
+    "l": 27,
+    "t": 0
+   },
+   {
+    "a": "Monkey.D.Luffy",
+    "b": "Spandam",
+    "w": 8,
+    "l": 18,
+    "t": 0
+   },
+   {
+    "a": "Nico Robin",
+    "b": "Buggy",
+    "w": 12,
+    "l": 14,
+    "t": 0
+   },
+   {
+    "a": "Nico Robin",
+    "b": "Enel",
+    "w": 6,
+    "l": 3,
+    "t": 0
+   },
+   {
+    "a": "Nico Robin",
+    "b": "Franky",
+    "w": 6,
+    "l": 8,
+    "t": 0
+   },
+   {
+    "a": "Nico Robin",
+    "b": "Monkey.D.Luffy",
+    "w": 13,
+    "l": 22,
+    "t": 0
+   },
+   {
+    "a": "Nico Robin",
+    "b": "Rocks.D.Xebec",
+    "w": 24,
+    "l": 21,
+    "t": 0
+   },
+   {
+    "a": "Nico Robin",
+    "b": "Saint Gunko",
+    "w": 11,
+    "l": 19,
+    "t": 0
+   },
+   {
+    "a": "Nico Robin",
+    "b": "Spandam",
+    "w": 9,
+    "l": 5,
+    "t": 0
+   },
+   {
+    "a": "Rocks.D.Xebec",
+    "b": "Buggy",
+    "w": 25,
+    "l": 35,
+    "t": 0
+   },
+   {
+    "a": "Rocks.D.Xebec",
+    "b": "Enel",
+    "w": 18,
+    "l": 19,
+    "t": 0
+   },
+   {
+    "a": "Rocks.D.Xebec",
+    "b": "Franky",
+    "w": 16,
+    "l": 18,
+    "t": 0
+   },
+   {
+    "a": "Rocks.D.Xebec",
+    "b": "Monkey.D.Luffy",
+    "w": 64,
+    "l": 56,
+    "t": 0
+   },
+   {
+    "a": "Rocks.D.Xebec",
+    "b": "Nico Robin",
+    "w": 21,
+    "l": 24,
+    "t": 0
+   },
+   {
+    "a": "Rocks.D.Xebec",
+    "b": "Saint Gunko",
+    "w": 29,
+    "l": 37,
+    "t": 0
+   },
+   {
+    "a": "Rocks.D.Xebec",
+    "b": "Spandam",
+    "w": 14,
+    "l": 6,
+    "t": 0
+   },
+   {
+    "a": "Saint Gunko",
+    "b": "Buggy",
+    "w": 27,
+    "l": 33,
+    "t": 0
+   },
+   {
+    "a": "Saint Gunko",
+    "b": "Enel",
+    "w": 8,
+    "l": 10,
+    "t": 0
+   },
+   {
+    "a": "Saint Gunko",
+    "b": "Franky",
+    "w": 11,
+    "l": 13,
+    "t": 0
+   },
+   {
+    "a": "Saint Gunko",
+    "b": "Monkey.D.Luffy",
+    "w": 27,
+    "l": 42,
+    "t": 0
+   },
+   {
+    "a": "Saint Gunko",
+    "b": "Nico Robin",
+    "w": 19,
+    "l": 11,
+    "t": 0
+   },
+   {
+    "a": "Saint Gunko",
+    "b": "Rocks.D.Xebec",
+    "w": 37,
+    "l": 29,
+    "t": 0
+   },
+   {
+    "a": "Saint Gunko",
+    "b": "Spandam",
+    "w": 9,
+    "l": 5,
+    "t": 0
+   },
+   {
+    "a": "Spandam",
+    "b": "Buggy",
+    "w": 1,
+    "l": 14,
+    "t": 0
+   },
+   {
+    "a": "Spandam",
+    "b": "Enel",
+    "w": 7,
+    "l": 5,
+    "t": 0
+   },
+   {
+    "a": "Spandam",
+    "b": "Franky",
+    "w": 8,
+    "l": 2,
+    "t": 0
+   },
+   {
+    "a": "Spandam",
+    "b": "Monkey.D.Luffy",
+    "w": 18,
+    "l": 8,
+    "t": 0
+   },
+   {
+    "a": "Spandam",
+    "b": "Nico Robin",
+    "w": 5,
+    "l": 9,
+    "t": 0
+   },
+   {
+    "a": "Spandam",
+    "b": "Rocks.D.Xebec",
+    "w": 6,
+    "l": 14,
+    "t": 0
+   },
+   {
+    "a": "Spandam",
+    "b": "Saint Gunko",
+    "w": 5,
+    "l": 9,
+    "t": 0
+   }
+  ],
+  "overall": [
+   {
+    "name": "Monkey.D.Luffy",
+    "w": 252,
+    "l": 246,
+    "t": 0
+   },
+   {
+    "name": "Buggy",
+    "w": 200,
+    "l": 168,
+    "t": 0
+   },
+   {
+    "name": "Rocks.D.Xebec",
+    "w": 260,
+    "l": 244,
+    "t": 0
+   },
+   {
+    "name": "Franky",
+    "w": 99,
+    "l": 99,
+    "t": 0
+   },
+   {
+    "name": "Saint Gunko",
+    "w": 201,
+    "l": 186,
+    "t": 0
+   },
+   {
+    "name": "Nico Robin",
+    "w": 102,
+    "l": 116,
+    "t": 0
+   },
+   {
+    "name": "Enel",
+    "w": 98,
+    "l": 78,
+    "t": 0
+   },
+   {
+    "name": "Spandam",
+    "w": 64,
+    "l": 69,
+    "t": 0
+   }
+  ]
+ },
  "note": "Online community tournaments on Limitless; official paper events aren't included."
 }
