@@ -13,6 +13,7 @@ import { CardTile, OwnedRow } from '../../src/tiles';
 import { CardRow } from '../../src/rows';
 import { emit } from '../../src/bus';
 import { TodayStrip } from '../../src/today';
+import { GetStarted } from '../../src/getstarted';
 import { Shortcuts } from '../../src/shortcuts';
 import { StoreRail } from '../../src/buy';
 import { Logo } from '../../src/logo';
@@ -108,6 +109,8 @@ function Home() {
           {d.loadError ? <Note tone="warn" title="Couldn’t load your collection" style={{ marginTop: 14 }} action="Retry" onAction={() => d.refresh()}>{d.loadError}</Note> : null}
           {/* what's new today (rewards, price alerts, your biggest mover, restocks, eBay deals): src/today.jsx */}
           <TodayStrip />
+          {/* first steps for a new account (src/getstarted.jsx) */}
+          <GetStarted />
           <View style={wide ? { flexDirection: 'row', gap: 28, alignItems: 'flex-start', marginTop: 8 } : null}>
           <View style={wide ? { flex: 1.35, minWidth: 0 } : null}>
           <View style={{ marginTop: 22 }}>

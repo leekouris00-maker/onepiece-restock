@@ -116,7 +116,7 @@ export default function Earn() {
           <Chip on={!!s.pro_live} onPress={() => proSwitch(true)}>On</Chip>
           <Chip on={!s.pro_live} onPress={() => proSwitch(false)}>Off</Chip>
         </View>
-        <T mute size={12}>Payments are matched to accounts by the “Stripe sync” job on GitHub every 30 minutes. It needs the STRIPE_SECRET_KEY secret (a restricted key, read-only on Checkout Sessions, Subscriptions and Customers).</T>
+        <T mute size={12}>Payments are matched to accounts by the “Stripe sync” job on GitHub every 10 minutes. It needs the STRIPE_SECRET_KEY secret (a restricted key, read-only on Checkout Sessions, Subscriptions and Customers).</T>
       </Panel>
 
       <Panel title="Points rates" style={{ marginTop: 14 }}>

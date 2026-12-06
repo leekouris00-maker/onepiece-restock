@@ -7,7 +7,9 @@ import { clean, cols, median, today, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { Button, CardArt, Chip, Choice, Confidence, Empty, Field, Section, Sparkline, Stat, T, ago as agoDay } from '../../src/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ChipRow } from '../../src/screen';
+import { ChipRow, Heading, TileRail } from '../../src/screen';
+import { useTiles } from '../../src/layout';
+import { CardTile } from '../../src/tiles';
 import { versionTag } from '../../src/find';
 import { OfferPrices, SellCalc } from '../../src/money';
 import { GradeCalc } from '../../src/grade';
@@ -38,6 +40,7 @@ export default function CardScreen() {
   const [q, setQ] = useState(w?.q || (card ? jpQuery(card) || `one piece ${card.num} ${clean(card.n).replace(/[\[\]()!]/g, ' ')}`.replace(/\s+/g, ' ').trim() : ''));
   const [lang, setLang] = useState(w ? w.lang || '' : card?.lang === 'JP' ? 'ja' : '');
   const [graded, setGraded] = useState(w ? (w.graded == null ? 'any' : String(w.graded)) : 'false');
+  const [ebayOpen, setEbayOpen] = useState(false), [saleOpen, setSaleOpen] = useState(false);
   const [sale, setSale] = useState({ price: '', cur: d.cur, date: today(), grade: 'Raw', link: '', note: '' });
   const kb = useRef({});
   const { game, meta } = useGame();
@@ -162,6 +165,9 @@ export default function CardScreen() {
         <T style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>eBay US sold</T>
       </View>
 
+      {/* the set's most valuable other cards, to keep browsing (launch polish, 7 Dec 2026) */}
+      {!card.mine && !card.jp && !card.x ? <MoreFromSet card={card} /> : null}
+
       <Tools card={card} ref_={ref} fav={fav} run={run} />
 
       <Section title="My collection">
@@ -174,7 +180,8 @@ export default function CardScreen() {
         </View>
       </Section>
 
-      <Section title="eBay sold prices: search settings">
+      {!w && !ebayOpen ? <FoldRow icon="pricetags-outline" label="Track eBay sold prices" sub="Fetched each morning, then about weekly" onPress={() => setEbayOpen(true)} /> : null}
+      {w || ebayOpen ? <Section title="eBay sold prices: search settings">
         {!w ? <T mute size={14}>Track this card and its eBay sold prices are fetched in the morning, then refreshed about weekly. Cards you own are looked up automatically, most valuable first. The free plan covers about 20 cards ({d.watch.length} tracked now).</T>
           : !cp || cp.q !== w.q ? <T mute size={14}>Tracking. Prices arrive with the next morning update.</T>
           : cp.none || cp.median == null ? <T mute size={14}>No eBay sales matched this search in the last 90 days (checked {String(cp.at).slice(0, 10)}). Try fewer words.</T>
@@ -195,9 +202,10 @@ export default function CardScreen() {
           <Button onPress={() => run(() => d.setTrack(card.k, { q: q.trim(), lang: lang || null, graded: graded === 'any' ? null : graded === 'true' }), w ? 'Search saved' : 'Tracking this card')}>{w ? 'Save search' : 'Track eBay sold prices'}</Button>
           {w ? <Button ghost onPress={() => run(async () => { const was = w; await d.untrack(card.k); toast('Stopped tracking', { action: { label: 'Undo', onPress: () => d.setTrack(card.k, was).catch(e => toast(e.message)) } }); })}>Stop tracking</Button> : null}
         </View>
-      </Section>
+      </Section> : null}
 
-      <Section title="Sales you logged">
+      {!sl.length && !saleOpen ? <FoldRow icon="receipt-outline" label="Log a sale" sub="What one actually sold for, to sharpen its value" onPress={() => setSaleOpen(true)} /> : null}
+      {sl.length || saleOpen ? <Section title="Sales you logged">
         {!sl.length ? <T mute size={14}>None yet. Check the sold listings above and add what it actually sold for.</T> : sl.map(s => (
           <View key={s.id} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: c.line }}>
             <T serif size={16}>{(s.cur === 'USD' ? 'US$' : 'A$') + Number(s.price).toFixed(2)}</T>
@@ -220,7 +228,7 @@ export default function CardScreen() {
           setSale({ ...sale, price: '', link: '' });
           toast('Sale added', { action: { label: 'Undo', onPress: () => d.removeSale(row.id).catch(e => toast(e.message)) } });
         })}>Add sale</Button>
-      </Section>
+      </Section> : null}
 
       {card.mine ? <Section title="This card">
         {card.note ? <T size={14}>{card.note}</T> : null}
@@ -377,5 +385,31 @@ function JpPrices({ card, enOf, cp }) {
         : <T mute size={12.5}>No English version to use as a guide.</T>}
       <T mute size={11.5}>Picture and card list from Bandai’s official Japanese card list.</T>
     </View>
+  );
+}
+
+// Other cards from the same set, most valuable first; See all opens the set
+function MoreFromSet({ card }) {
+  const d = useData(), t = useTiles(820, 120);
+  const list = React.useMemo(() => (d.cat?.list || []).filter(x => x.g === card.g && x.k !== card.k && x.t === 'card' && x.m != null && x.num !== card.num)
+    .sort((a, b) => b.m - a.m).slice(0, t.wide ? Math.max(t.cols, 1) : 12), [d.cat, card.k, t.cols]);
+  if (!list.length) return null;
+  const name = d.cat?.byId[card.g]?.name || 'this set';
+  return <View style={{ marginTop: 22 }}>
+    <Heading onMore={() => router.push({ pathname: '/set/[id]', params: { id: card.g } })}>{`More from ${name.replace(/^[A-Z]{2,4}-?\d{2}:\s*/, '')}`}</Heading>
+    <TileRail pad={20}>{list.map(x => <CardTile key={x.k} card={x} width={t.width} />)}</TileRail>
+  </View>;
+}
+
+// A one-line row that opens a section only when someone wants it
+function FoldRow({ icon, label, sub, onPress }) {
+  const c = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.raise : c.panel })}>
+      <Ionicons name={icon} size={19} color={c.ink} />
+      <View style={{ flex: 1 }}><T w="semi" size={14.5}>{label}</T><T mute size={12.5}>{sub}</T></View>
+      <Ionicons name="chevron-forward" size={18} color={c.mute} />
+    </Pressable>
   );
 }

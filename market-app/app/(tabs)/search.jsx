@@ -5,14 +5,14 @@ import { searchCards } from '../../src/find';
 import { usePref } from '../../src/prefs';
 import { on } from '../../src/bus';
 import { useTheme } from '../../src/theme';
-import { KINDS, track, useData, gated } from '../../src/data';
+import { KINDS, clean, track, useData, gated } from '../../src/data';
 import { CardRow } from '../../src/rows';
 import { SetRow, useSetInfo } from '../../src/setlist';
 import { FilterButton, FilterPills, FilterSheet, NO_FILT, applyFilters, filtCount, metaInfo } from '../../src/searchfilters';
 import { useGame } from '../../src/game';
 import { useTraded } from '../../src/traders';
-import { Chip, Empty, SearchBar, SkelRows, T } from '../../src/ui';
-import { BAR_SPACE, ChipRow, IconBtn, Title, useTop } from '../../src/screen';
+import { CardArt, Chip, Empty, SearchBar, SkelRows, T } from '../../src/ui';
+import { BAR_SPACE, ChipRow, Heading, IconBtn, Title, useTop } from '../../src/screen';
 import { router } from 'expo-router';
 import { useWide } from '../../src/layout';
 import { useKeys, web } from '../../src/keys';
@@ -58,6 +58,11 @@ function Search() {
     return applyFilters(raw, browsing && filt.sort === 'best' ? { ...filt, sort: 'high' } : filt, d, mi, traded);
   }, [s, typed, browsing, filt, d.cat, d.custom, d.owned, d.favs, mi, traded]);
 
+  // before anything's typed: your watchlist and what's trending, so there's something to tap straight away
+  const idle = !q && kind === 'all' && !filtCount(filt);
+  const watched = useMemo(() => (idle ? (d.favs || []).map(f => d.card(f.card)).filter(Boolean).slice(0, 12) : []), [idle, d.favs, d.cat]);
+  const trending = useMemo(() => (idle && d.cat ? d.cat.list.filter(x => x.t === 'card' && x.m >= 15 && d.move(x) != null && d.move(x) > 0 && d.move(x) <= 75)
+    .sort((a, b) => d.move(b) - d.move(a)).slice(0, 12) : []), [idle, d.cat]);
   const setInfo = useSetInfo();
   const allSets = useMemo(() => {
     if (!d.cat) return [];
@@ -123,6 +128,14 @@ function Search() {
             <Pressable onPress={() => setRecent([])} hitSlop={8}><T size={12.5} mute>Clear</T></Pressable>
           </View> : null}
         </View>
+        {watched.length ? <View style={{ gap: 8 }}>
+          <View style={{ paddingHorizontal: px }}><Heading onMore={() => router.push('/watchlist')}>Your watchlist</Heading></View>
+          <ChipRow pad={px}>{watched.map(x => <MiniCard key={x.k} x={x} onOpen={() => router.push({ pathname: '/card/[k]', params: { k: x.k } })} />)}</ChipRow>
+        </View> : null}
+        {trending.length ? <View style={{ gap: 8 }}>
+          <View style={{ paddingHorizontal: px }}><Heading onMore={() => router.push('/movers')} more="Movers">Trending this week</Heading></View>
+          <ChipRow pad={px}>{trending.map(x => <MiniCard key={x.k} x={x} up onOpen={() => router.push({ pathname: '/card/[k]', params: { k: x.k } })} />)}</ChipRow>
+        </View> : null}
         {d.cat ? <ChipRow pad={px}>
           <FilterButton f={filt} onPress={() => setFiltOpen(true)} />
           {chips.map(([v, l]) => <Chip key={v} on={kind === v} onPress={() => setKind(v)}>{searching ? `${l} ${counts[v] || 0}` : l}</Chip>)}
@@ -146,3 +159,18 @@ function Search() {
 
 // hidden behind other tabs: not redrawn by data changes until you come back (src/data.js DataGate)
 export default gated(Search);
+
+// a small card chip (picture, name, price) for the rows above the sets
+function MiniCard({ x, onOpen, up }) {
+  const d = useData(), c = useTheme(), mv = d.move(x);
+  return (
+    <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${x.n}, ${d.money(x.m)}`}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, paddingRight: 12, borderRadius: 12, backgroundColor: pressed ? c.raise : c.soft, maxWidth: 240 })}>
+      <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={30} />
+      <View style={{ flexShrink: 1 }}>
+        <T size={12.5} w="semi" numberOfLines={1}>{clean(x.n)}</T>
+        <T size={12} mute numberOfLines={1}>{d.money(x.m)}{up && mv != null ? <T size={12} style={{ color: c.up }}>{`  ▲${mv.toFixed(0)}%`}</T> : null}</T>
+      </View>
+    </Pressable>
+  );
+}

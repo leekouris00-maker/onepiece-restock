@@ -1,5 +1,5 @@
 import React, { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, clean, gated } from '../../src/data';
@@ -203,7 +203,16 @@ function Collection() {
         </Pressable> : null}
       </>}
 
-      {!empty && !firstLoad ? <RoundRow style={wide ? { justifyContent: 'flex-start', gap: 14 } : null}>
+      {/* phone: one slim row of pill buttons, so the list starts higher (launch polish, 7 Dec 2026) */}
+      {!empty && !firstLoad && !wide ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14, marginHorizontal: -18 }}
+        contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
+        <Pill featured icon="scan" label="Scan" onPress={() => router.push('/scan')} />
+        <Pill icon="book-outline" label="Binders" onPress={() => router.push('/binders')} />
+        <Pill icon="layers-outline" label="Decks" onPress={() => router.push('/mydecks')} />
+        <Pill icon="swap-horizontal" label="Trade" onPress={() => router.push('/trade')} />
+        <Pill icon={sel ? 'checkmark' : 'checkmark-done-outline'} label={sel ? 'Selecting' : 'Select'} on={!!sel} onPress={() => (sel ? setSel(null) : startSel())} />
+      </ScrollView> : null}
+      {!empty && !firstLoad && wide ? <RoundRow style={{ justifyContent: 'flex-start', gap: 14 }}>
         <RoundAction featured icon="scan" label="Scan" onPress={() => router.push('/scan')} />
         <RoundAction icon="book-outline" label="Binders" onPress={() => router.push('/binders')} />
         <RoundAction icon="layers-outline" label="Decks" onPress={() => router.push('/mydecks')} />
@@ -427,3 +436,18 @@ const TableRow = React.memo(function TableRow({ o, sel, toggle, onMenu, active }
 
 // hidden behind other tabs: not redrawn by data changes until you come back (src/data.js DataGate)
 export default gated(Collection);
+
+// a slim pill button for the phone's action row
+function Pill({ icon, label, onPress, featured, on }) {
+  const c = useTheme();
+  const hi = featured || on;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={on != null ? { selected: !!on } : undefined}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingHorizontal: 14, borderRadius: 999,
+        borderWidth: 1, borderColor: featured ? c.brand || c.accent : on ? c.accent : c.edge,
+        backgroundColor: pressed ? c.raise : hi ? c.accentDim : c.panel })}>
+      <Ionicons name={icon} size={16} color={featured ? c.brand || c.accent : c.ink} />
+      <T w="semi" size={13.5}>{label}</T>
+    </Pressable>
+  );
+}

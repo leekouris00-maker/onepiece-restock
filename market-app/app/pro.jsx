@@ -1,5 +1,5 @@
 // Pro membership (29 Nov 2026): what it adds, the price, and Start / Manage. Paid through a Stripe payment link;
-// stripe_sync.py on GitHub matches the payment to your account (it can take up to 30 minutes).
+// stripe_sync.py on GitHub matches the payment to your account (it runs every 10 minutes; GitHub can start it a few minutes late).
 import React, { useCallback } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -25,6 +25,15 @@ const WHY = {
 // "A$59.99 a year" vs "A$7.99 a month" -> 37 (% saved), else null
 const dollars = t => { const m = String(t || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)/); return m ? Number(m[1]) : null; };
 const saving = (month, year) => { const a = dollars(month), b = dollars(year); return a && b && b < a * 12 ? Math.round((1 - b / (a * 12)) * 100) : null; };
+
+// Pro perks by group (icons from PRO_PERKS); a perk in no group lands in the last one
+const GROUPS_BASE = [
+  ['Scanning and your collection', ['scan-outline', 'layers-outline', 'funnel-outline', 'download-outline']],
+  ['Prices and deals', ['trending-up-outline', 'trophy-outline', 'flame-outline', 'pricetag-outline', 'pricetags-outline']],
+  ['Points, alerts and restocks', ['sparkles-outline', 'notifications-outline', 'flash-outline']],
+];
+const KNOWN = GROUPS_BASE.flatMap(g => g[1]);
+const GROUPS = GROUPS_BASE.map((g, i) => (i === GROUPS_BASE.length - 1 ? [g[0], [...g[1], ...PRO_PERKS.map(p => p[0]).filter(x => !KNOWN.includes(x))]] : g));
 
 const day = t => new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -72,19 +81,23 @@ export default function Pro() {
         </Panel> : null}
       {/* the plans first, so the price isn't hidden under the list (and again at the end) */}
       {buy}
-      <Panel style={{ marginTop: 12, gap: 16 }}>
-        {perks.map(([icon, title, sub]) => (
-          <View key={title} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name={icon} size={20} color={c.accent} />
-            </View>
-            <View style={{ flex: 1 }}><T w="semi" size={15}>{title}</T><T mute size={12.5}>{sub}</T></View>
-          </View>))}
-      </Panel>
+      {/* the perks in three groups, so a phone reader can skim to what they care about */}
+      {GROUPS.map(([name, icons]) => {
+        const list = perks.filter(p => icons.includes(p[0]));
+        return list.length ? <Panel key={name} title={name} style={{ marginTop: 12, gap: 16 }}>
+          {list.map(([icon, title, sub]) => (
+            <View key={title} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={icon} size={20} color={c.accent} />
+              </View>
+              <View style={{ flex: 1 }}><T w="semi" size={15}>{title}</T><T mute size={12.5}>{sub}</T></View>
+            </View>))}
+        </Panel> : null;
+      })}
       {plan.live && !plan.member ? <View style={{ marginTop: 16, gap: 10 }}>
         {buy}
         {d.session ? <>
-          <T mute size={12.5} style={{ textAlign: 'center' }}>After paying, Pro switches on within about 30 minutes.</T>
+          <T mute size={12.5} style={{ textAlign: 'center' }}>After paying, Pro usually switches on within 15 minutes.</T>
           <Button ghost onPress={() => plan.reload()}>I’ve paid: check again</Button>
         </> : null}
       </View> : null}
