@@ -116,9 +116,10 @@ export default function Rewards() {
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 60, gap: 16, width: '100%', maxWidth: 680, alignSelf: 'center' }}>
-      <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.soft }}>
-        <T size={12} w="semi" style={{ color: c.accent }}>{pts.mode === 'device' ? 'PREVIEW · points on this device only · nothing is sent' : 'TEST PHASE · swaps are recorded · nothing ships yet'}</T>
-      </View>
+      {/* launch (7 Dec 2026): the test-phase label is gone; only the device-only preview still says so */}
+      {pts.mode === 'device' ? <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.soft }}>
+        <T size={12} w="semi" style={{ color: c.accent }}>PREVIEW · points on this device only · nothing is sent</T>
+      </View> : null}
       <T w="bold" size={30}>Rewards</T>
 
       {pts.mode === 'signedout' ? <Panel>
@@ -162,6 +163,10 @@ export default function Rewards() {
           })}
         </View>
         <T mute size={12.5}>{`+${e(CHECKIN)} a day · +${e(nb.pts)} in ${nb.inDays} ${nb.inDays === 1 ? 'day' : 'days'}${pts.freezeLeft ? '' : ' · missed-day cover used'}`}</T>
+        {/* free accounts see what the same check-in pays with Pro, right where they earn it */}
+        {pts.mode === 'server' && pts.rate.live && pts.rate.pct < pts.rate.pro ? <Pressable onPress={() => router.push('/pro')} hitSlop={6} accessibilityRole="button" style={{ marginTop: -4 }}>
+          <T size={12.5} style={{ color: c.mute }}>{`With Pro: +${earnAt(CHECKIN, pts.rate.pro)} a day, ${timesMore(pts.rate)} on everything `}<T size={12.5} w="semi" style={{ color: c.accent }}>Pro ›</T></T>
+        </Pressable> : null}
         {pts.checkedIn ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
             <Ionicons name="checkmark-circle" size={20} color={c.accent} />
             <T w="semi" size={14.5}>Done for today. Back tomorrow for +{e(CHECKIN)}.</T>

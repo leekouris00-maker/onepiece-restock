@@ -63,6 +63,7 @@ function Home() {
     .sort((x, y) => Math.abs(y.a - y.b) / y.b - Math.abs(x.a - x.b) / x.b).slice(0, 4).map(x => x.o), [d.owned, d.cat]);
   const hot = useMemo(() => (d.cat ? d.cat.list.filter(x => x.t === 'card' && x.m >= 5 && d.move(x) != null && Math.abs(d.move(x)) <= 75).sort((a, b) => d.move(b) - d.move(a)).slice(0, 12) : []), [d.cat]);
   const now = values[values.length - 1], then = values[0];
+  const flat = values.length > 1 && Math.max(...values) - Math.min(...values) < Math.max(0.005 * Math.max(...values), 0.01);
   const signedOut = !d.configured || (d.authReady && !d.session);
   // below the value, chart and Add button (phone): drawn just after them, see src/later.js
   const later = useLater(!!d.cat && (signedOut || d.loaded));
@@ -119,7 +120,8 @@ function Home() {
           </View>
 
           <View onLayout={e => setChartW(e.nativeEvent.layout.width)} style={{ marginTop: 18 }}>
-            <GlowChart values={values} width={chartW} height={wide ? 240 : Math.min(120, width * 0.3)} fmt={d.aud} />
+            {/* a flat line (new collection, or nothing moved) gets a slim chart instead of a big empty box */}
+            <GlowChart values={values} width={chartW} height={flat ? (wide ? 72 : 48) : wide ? 240 : Math.min(120, width * 0.3)} fmt={d.aud} />
           </View>
           <Segments value={days} options={RANGES} onChange={setDays} />
 

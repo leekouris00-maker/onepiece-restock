@@ -18,7 +18,14 @@ tags=('<meta name="impact-site-verification" value="e6569d2e-99ef-4999-9abd-995c
  '<link rel="icon" href="/favicon.ico" sizes="any">'
  '<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">'
  '<link rel="manifest" href="/manifest.json">'
- '<style>html,body{background:#0c0c0d}</style>')
+ '<style>html,body{background:#0c0c0d}</style>'
+ # what search results and shared links (Messages, Discord, Instagram, Facebook) show
+ '<meta name="description" content="One Piece Card Game prices in A$ for every English and Japanese set and promo. Scan and track your collection, find eBay deals, restocks and the meta.">'
+ '<meta property="og:type" content="website"><meta property="og:site_name" content="OneMate"><meta property="og:url" content="https://onemate.au/">'
+ '<meta property="og:title" content="OneMate · One Piece card prices and collection">'
+ '<meta property="og:description" content="Prices for every One Piece set and promo in A$, a camera scanner, your collection, eBay deals and restocks.">'
+ '<meta property="og:image" content="https://onemate.au/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+ '<meta name="twitter:card" content="summary_large_image">')
 import glob, os
 # Fonts the app waits for before it draws: ask for them straight away, alongside the app's code
 USED=('Geist_400Regular.','Geist_500Medium.','Geist_600SemiBold.','GeistMono_500Medium.')

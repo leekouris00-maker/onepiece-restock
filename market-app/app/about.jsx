@@ -27,6 +27,8 @@ export default function About() {
       <Section title="Privacy">
         <T mute size={14}>No ads, no outside tracking, nothing sold. Card scans are read on your phone and never uploaded.</T>
         <Button ghost icon="shield-checkmark-outline" onPress={() => Linking.openURL(siteBase() + 'privacy.html')}>Privacy policy</Button>
+        <Button ghost icon="document-text-outline" onPress={() => Linking.openURL(siteBase() + 'terms.html')}>Terms of use</Button>
+        <T mute size={12.5}>Questions or problems: hello@onemate.au</T>
         {d.session ? <>
           {del === 0 ? <Button ghost danger onPress={() => { setDel(1); setDelMsg(''); }}>Delete my account</Button> : <>
             <T size={14}>This permanently deletes your login, your whole collection, logged sales, your own cards, tracked eBay searches, photos and Rewards points. It can't be undone.</T>

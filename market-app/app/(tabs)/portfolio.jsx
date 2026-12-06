@@ -10,7 +10,7 @@ import { IconBtn, Screen, Title } from '../../src/screen';
 import { OwnedRow, OwnedTile, PL, plOf } from '../../src/tiles';
 import { useLayout } from '../../src/layout';
 import { ItemMenu, MoveTo, SetPaid, useOwnedActions } from '../../src/ownact';
-import { usePref } from '../../src/prefs';
+import { getPref, setPref, usePref } from '../../src/prefs';
 import { exportCollection } from '../../src/csv';
 import { setToastLift, toast } from '../../src/toast';
 import { ShareSheet } from '../../src/share';
@@ -35,6 +35,9 @@ function Collection() {
   const [q, setQ] = useState('');
   const [show, setShow] = useState('owned');
   const [grid, setGrid] = usePref('colGrid', false);
+  // the swipe tip shows on the first 3 visits only (launch polish, 7 Dec 2026)
+  const [tipSeen] = usePref('swipeTip', 0);
+  useEffect(() => { getPref('swipeTip', 0).then(n => { if (n < 4) setPref('swipeTip', n + 1); }); }, []);
   const [sort, setSort] = usePref('colSort', 'value');
   const [shut, setShut] = useState({});
   const [menu, setMenu] = useState(null);          // entry whose long-press menu is open
@@ -235,7 +238,7 @@ function Collection() {
             <Ionicons name="close" size={14} color={c.ink} /><T w="semi" size={13}>Clear</T>
           </Pressable> : null}
           {wide ? <T size={12} mute style={{ marginLeft: 'auto' }}>J / K to move · Enter to open · ? for all keys</T> : null}
-          {!wide && !sel && !grid && !sold ? <T size={12} mute style={{ marginLeft: 4 }}>Swipe a row left for quick changes, hold for more</T> : null}
+          {!wide && !sel && !grid && !sold && tipSeen < 4 ? <T size={12} mute style={{ marginLeft: 4 }}>Swipe a row left for quick changes, hold for more</T> : null}
         </View>
       </>}
 

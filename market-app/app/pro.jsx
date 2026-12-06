@@ -1,7 +1,7 @@
 // Pro membership (29 Nov 2026): what it adds, the price, and Start / Manage. Paid through a Stripe payment link;
 // stripe_sync.py on GitHub matches the payment to your account (it can take up to 30 minutes).
 import React, { useCallback } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { track, useData, useTrack } from '../src/data';
@@ -11,6 +11,7 @@ import { Screen, Title } from '../src/screen';
 import { PRO_PERKS, earnRates, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
 import { ProTag } from '../src/buy';
 import { scanFree } from '../src/scans';
+import { siteBase } from '../src/ocr';
 
 // why someone was sent here (a locked feature)
 const WHY = {
@@ -41,6 +42,21 @@ export default function Pro() {
     track('pro_start');
     Linking.openURL(proCheckout(link, d.session));
   };
+  // Yearly leads only when it really is cheaper than 12 months of monthly; otherwise monthly leads
+  const yearFirst = !!(year && off);
+  const perMonth = year && dollars(year.price) ? `A$${(dollars(year.price) / 12).toFixed(2)} a month` : null;
+  const buy = plan.live && !plan.member ? <View style={{ gap: 10 }}>
+    {year && d.session ? (yearFirst ? <>
+        <Button onPress={() => start(year.link)}>{`Yearly${year.price ? ' · ' + year.price : ''}${off ? ` · save ${off}%` : ''}`}</Button>
+        {perMonth ? <T mute size={12.5} style={{ textAlign: 'center', marginTop: -4 }}>{`Works out at ${perMonth}`}</T> : null}
+        <Button ghost onPress={() => start()}>{`Monthly${plan.price ? ' · ' + plan.price : ''}`}</Button>
+      </> : <>
+        <Button onPress={() => start()}>{`Monthly${plan.price ? ' · ' + plan.price : ''}`}</Button>
+        <Button ghost onPress={() => start(year.link)}>{`Yearly${year.price ? ' · ' + year.price : ''}`}</Button>
+      </>)
+      : <Button onPress={() => start()}>{d.session ? `Start Pro${plan.price ? ' · ' + plan.price : ''}` : 'Sign in to start Pro'}</Button>}
+    <T mute size={12.5} style={{ textAlign: 'center' }}>Paid securely with Stripe. Cancel any time.</T>
+  </View> : null;
   return (
     <Screen max={720}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Title>OneMate</Title><ProTag /></View>
@@ -49,6 +65,13 @@ export default function Pro() {
         <Ionicons name="lock-open-outline" size={18} color={c.accent} /><T w="semi" size={14} style={{ flex: 1 }}>{WHY[why]}</T></View> : null}
       {!plan.live ? <Note tone="info" title={plan.owner ? 'Pro is switched off' : 'Pro is coming soon'} action={plan.owner ? 'Set it up' : null} onAction={() => router.push('/earn')}>
         {plan.owner ? 'Everyone has every feature until you switch Pro on in Earn settings.' : 'For now everyone gets every feature free.'}</Note> : null}
+      {plan.live && plan.member ? <Panel>
+          <T w="bold" size={18} style={{ color: c.accent }}>{plan.owner && !plan.source ? 'You have Pro (owner)' : 'You have Pro'}</T>
+          {plan.until && plan.source ? <T mute size={13.5}>{plan.source === 'gift' ? `Gift, until ${day(plan.until)}` : plan.status === 'canceled' ? `Cancelled: Pro until ${day(plan.until)}` : `Renews ${day(plan.until)}`}</T> : null}
+          {plan.portal && plan.source === 'stripe' ? <Button ghost onPress={() => Linking.openURL(plan.portal)}>Manage or cancel</Button> : null}
+        </Panel> : null}
+      {/* the plans first, so the price isn't hidden under the list (and again at the end) */}
+      {buy}
       <Panel style={{ marginTop: 12, gap: 16 }}>
         {perks.map(([icon, title, sub]) => (
           <View key={title} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
@@ -58,22 +81,17 @@ export default function Pro() {
             <View style={{ flex: 1 }}><T w="semi" size={15}>{title}</T><T mute size={12.5}>{sub}</T></View>
           </View>))}
       </Panel>
-      {plan.live ? <View style={{ marginTop: 16, gap: 10 }}>
-        {plan.member ? <Panel>
-            <T w="bold" size={18} style={{ color: c.accent }}>{plan.owner && !plan.source ? 'You have Pro (owner)' : 'You have Pro'}</T>
-            {plan.until && plan.source ? <T mute size={13.5}>{plan.source === 'gift' ? `Gift, until ${day(plan.until)}` : plan.status === 'canceled' ? `Cancelled: Pro until ${day(plan.until)}` : `Renews ${day(plan.until)}`}</T> : null}
-            {plan.portal && plan.source === 'stripe' ? <Button ghost onPress={() => Linking.openURL(plan.portal)}>Manage or cancel</Button> : null}
-          </Panel>
-          : <>
-            {year && d.session ? <>
-              <Button onPress={() => start(year.link)}>{`Yearly${year.price ? ' · ' + year.price : ''}${off ? ` · save ${off}%` : ''}`}</Button>
-              <Button ghost onPress={() => start()}>{`Monthly${plan.price ? ' · ' + plan.price : ''}`}</Button>
-            </> : <Button onPress={() => start()}>{d.session ? `Start Pro${plan.price ? ' · ' + plan.price : ''}` : 'Sign in to start Pro'}</Button>}
-            <T mute size={12.5} style={{ textAlign: 'center' }}>Paid securely with Stripe. Cancel any time. After paying, Pro switches on within about 30 minutes.</T>
-            {d.session ? <Button ghost onPress={() => plan.reload()}>I’ve paid: check again</Button> : null}
-          </>}
+      {plan.live && !plan.member ? <View style={{ marginTop: 16, gap: 10 }}>
+        {buy}
+        {d.session ? <>
+          <T mute size={12.5} style={{ textAlign: 'center' }}>After paying, Pro switches on within about 30 minutes.</T>
+          <Button ghost onPress={() => plan.reload()}>I’ve paid: check again</Button>
+        </> : null}
       </View> : null}
       <T mute size={12} style={{ marginTop: 20, textAlign: 'center' }}>The store and shop prices are the same for everyone. Pro earns points faster; points can’t be bought.</T>
+      <Pressable onPress={() => Linking.openURL(siteBase() + 'terms.html')} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'center', marginTop: 6 }}>
+        <T mute size={12} style={{ textDecorationLine: 'underline' }}>Terms of use</T>
+      </Pressable>
     </Screen>
   );
 }

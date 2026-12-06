@@ -41,9 +41,10 @@ export default function Shop() {
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 60, gap: 16, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
-      <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.soft }}>
-        <T size={12} w="semi" style={{ color: c.accent }}>{pts.mode === 'device' ? 'PREVIEW · points on this device only · nothing is sent' : 'TEST PHASE · swaps are recorded · nothing ships yet'}</T>
-      </View>
+      {/* launch (7 Dec 2026): the test-phase label is gone; only the device-only preview still says so */}
+      {pts.mode === 'device' ? <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.soft }}>
+        <T size={12} w="semi" style={{ color: c.accent }}>PREVIEW · points on this device only · nothing is sent</T>
+      </View> : null}
       <View style={{ gap: 4 }}>
         <T w="bold" size={30}>Points shop</T>
         <T mute size={14.5}>Swap the points you earn in Rewards. Points are earned, never bought.</T>
@@ -122,15 +123,15 @@ export default function Shop() {
         ))}
       </Panel> : null}
 
-      <Panel title="How points work (draft)">
-        <T size={13.5} mute>Earn points with the daily check-in, streak bonuses and milestones in Rewards. Every reward is fixed: nothing is left to chance. Points can’t be bought, sold or moved to another account, have no cash value. Once Pro membership starts, Pro members earn more points than free accounts (see Rewards). Swaps open once your account is 30 days old. Swapping is free, postage included.</T>
+      <Panel title="How points work">
+        <T size={13.5} mute>Earn points with the daily check-in, streak bonuses, milestones and weekly bounties in Rewards. Every reward is fixed: nothing is left to chance. Points can’t be bought, sold or moved to another account, and have no cash value. Pro members earn more points than free accounts (see Rewards). Swaps open once your account is 30 days old. Swapping is free, postage within Australia included. Full rules are in the Terms of use.</T>
       </Panel>
 
       <Sheet open={!!pick} onClose={() => setPick(null)} title={pick ? pick.label : ''}>
         {pick ? <View style={{ gap: 12 }}>
           <T size={15}>{`Costs ${pick.cost.toLocaleString()} points (about A$${pick.aud.toFixed(2)} of value). You have ${pts.pts.toLocaleString()}.`}</T>
           {pick.id.startsWith('single') ? <T mute size={13.5}>In the real shop you’d pick the card next, from anything in stock up to the limit.</T> : null}
-          <T mute size={13}>{pts.mode === 'server' ? 'Test phase: the swap is saved to your account and the points come off, but nothing ships yet and no address is asked for. You can undo it until it’s sent.' : 'Preview: swapping takes the points off on this device only. Nothing is sent.'}</T>
+          <T mute size={13}>{pts.mode === 'server' ? `We’ll email ${d.session?.user?.email || 'you'} within 2 days to confirm where to send it. You can undo the swap until it’s sent.` : 'Preview: swapping takes the points off on this device only. Nothing is sent.'}</T>
           {!can ? <Button ghost onPress={() => { setPick(null); router.push({ pathname: '/account', params: { back: '1' } }); }}>Sign in to swap</Button>
             : opens ? <Button ghost disabled>{`Swaps open on ${niceDay(opens)}`}</Button>
             : pts.pts >= pick.cost ? <Button icon="swap-horizontal" disabled={busy} onPress={() => redeem(pick)}>Swap {pick.cost.toLocaleString()} points</Button>

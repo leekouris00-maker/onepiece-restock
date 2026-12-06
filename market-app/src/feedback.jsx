@@ -38,7 +38,7 @@ export function FeedbackSheet({ open, onClose }) {
       if (e.message === 'NOT_SET_UP') {
         // database not updated yet: hand it over as an email-style note instead
         const body = encodeURIComponent(`${note.trim()}\n\nPage: ${path}\nDevice: ${device()}`);
-        Linking.openURL(`https://github.com/leekouris00-maker/onepiece-restock/issues/new?title=${encodeURIComponent('App feedback')}&body=${body}`);
+        Linking.openURL(`mailto:hello@onemate.au?subject=${encodeURIComponent('OneMate feedback')}&body=${body}`);
         onClose();
       } else toast(e.message || String(e));
     } finally { setBusy(false); }
@@ -59,7 +59,8 @@ export function FeedbackSheet({ open, onClose }) {
   );
 }
 
-// Small round button in the corner of every page (can be switched off in Profile)
+// Small round button in the corner of every page on a computer (can be switched off in Settings).
+// On a phone it sat over lists and buttons, so there it's a row in Profile instead (launch polish, 7 Dec 2026).
 export function FeedbackButton() {
   const c = useTheme(), ins = useSafeAreaInsets(), wide = useWide(), path = usePathname();
   const [on] = usePref('fbButton', true);
@@ -74,7 +75,7 @@ export function FeedbackButton() {
     document.addEventListener('scroll', onScroll, true);
     return () => { document.removeEventListener('scroll', onScroll, true); clearTimeout(t); };
   }, [wide]);
-  if (!on || /^\/(scan|share)/.test(path)) return null;
+  if (!on || !wide || /^\/(scan|share)/.test(path)) return null;
   const tabs = ['/', '/search', '/market', '/portfolio', '/account'].includes(path);
   return (
     <>
@@ -106,7 +107,7 @@ export function Tour() {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={done}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', alignItems: 'center', justifyContent: 'center', padding: 22 }}>
-        <View style={{ width: '100%', maxWidth: 420, borderRadius: 16, borderWidth: 1, borderColor: c.line, padding: 26, gap: 14, alignItems: 'center' }}>
+        <View style={{ width: '100%', maxWidth: 420, borderRadius: 16, borderWidth: 1, borderColor: c.edge, backgroundColor: c.panel, padding: 26, gap: 14, alignItems: 'center' }}>
           <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name={s.icon} size={36} color={c.accent} />
           </View>
@@ -123,13 +124,14 @@ export function Tour() {
   );
 }
 
-// First launch: show the intro once (existing users who already have a collection skip it)
+// First launch: show the intro once, after signing in (existing users who already have a collection skip it).
+// Signed out, Home's welcome panel already says what the app does, so the intro waits.
 export function useTourStart() {
   const d = useData();
   const [seen, setSeen] = usePref('toured', null);
   React.useEffect(() => {
-    if (seen !== null) return;
+    if (seen !== null || !d.session) return;
     const t = setTimeout(() => setSeen(d.owned.length > 0 ? true : false), 1500);
     return () => clearTimeout(t);
-  }, [seen, d.owned.length]);
+  }, [seen, d.owned.length, !!d.session]);
 }

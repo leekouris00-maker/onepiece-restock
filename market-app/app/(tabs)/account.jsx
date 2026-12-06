@@ -13,6 +13,7 @@ import { usePoints } from '../../src/points';
 import { usePlan } from '../../src/earn';
 import { useListings } from '../../src/store';
 import { VERSION } from '../../src/version';
+import { emit } from '../../src/bus';
 
 function Row({ icon, label, hint, onPress, last }) {
   const c = useTheme();
@@ -88,6 +89,7 @@ function Account() {
         {plan.owner ? <Row icon="cash-outline" label="Earn settings" hint="Owner" onPress={() => router.push('/earn')} /> : null}
         {plan.owner ? <Row icon="create-outline" label="Store manager" hint="Owner" onPress={() => router.push('/selling')} /> : null}
         <Row icon="settings-outline" label="Settings" hint="Currency, alerts" onPress={() => router.push('/settings')} />
+        <Row icon="chatbubble-ellipses-outline" label="Report a problem or idea" hint="Goes straight to us" onPress={() => emit('feedback')} />
         <Row icon="help-circle-outline" label="Help and privacy" onPress={() => router.push('/about')} last />
       </Panel>
       {d.favLocal && d.session ? <T mute size={12}>Watchlist is kept on this device for now (run supabase/watchlist.sql to save it to your account).</T> : null}

@@ -7,9 +7,11 @@ import { usePref, resetPrefs, restorePrefs } from '../src/prefs';
 import { supabase, useData } from '../src/data';
 import { Choice, MenuItem, Section } from '../src/ui';
 import { Screen } from '../src/screen';
+import { useWide } from '../src/layout';
 import { toast } from '../src/toast';
 
 export default function Settings() {
+  const wide = useWide();
   const d = useData();
   const [fbBtn, setFbBtn] = usePref('fbButton', true);
   const [slabs, setSlabs] = usePref('slabs', true);
@@ -29,7 +31,7 @@ export default function Settings() {
       </Section>
       <PushSection />
       <Section title="This device">
-        <MenuItem icon="eye-outline" label={fbBtn ? 'Hide the feedback button' : 'Show the feedback button'} sub="The small round button in the corner" onPress={() => setFbBtn(!fbBtn)} />
+        {wide ? <MenuItem icon="eye-outline" label={fbBtn ? 'Hide the feedback button' : 'Show the feedback button'} sub="The small round button in the corner" onPress={() => setFbBtn(!fbBtn)} /> : null}
         <MenuItem icon="albums-outline" label={slabs ? 'Show graded cards as plain cards' : 'Show graded cards in their slabs'} sub="PSA, BGS, CGC… cards in your collection drawn in a case with their grade label" onPress={() => setSlabs(!slabs)} />
         <MenuItem icon="refresh-circle-outline" label="Reset this device’s settings" sub="Sort orders, views, recent searches, calculator setups. Your collection isn’t touched; Undo for a few seconds." onPress={reset} />
       </Section>
