@@ -147,10 +147,10 @@ class AlwaysAPick(unittest.TestCase):
 
 class CheckedBeforeShown(unittest.TestCase):
     def setUp(self):
-        self._get = ev.get_item
+        self._get, self._search = ev.get_item, ev.search
 
     def tearDown(self):
-        ev.get_item = self._get
+        ev.get_item, ev.search = self._get, self._search
 
     def test_sold_pick_moves_to_the_next(self):
         a, b = en("a", total=80.0), en("b", total=95.0)
@@ -180,6 +180,14 @@ class CheckedBeforeShown(unittest.TestCase):
         self.assertTrue(ev.junk("One Piece Card Boa Hancock ST03-013 PSA10"))
         self.assertTrue(ev.junk("Nico Robin EB05-016 SR SP Parallel Japanese With Damage"))
         self.assertFalse(ev.junk("One Piece Shanks OP09-004 SP English NM"))
+
+    def test_old_junk_is_dropped_on_the_next_run(self):
+        old = {"items": [en("diy", title="Bandai One Piece DIY Shanks OP09-004 SP", found=NOW, seen=NOW),
+                         en("law", title="Trafalgar Law EB02-061", ref_name="Monkey.D.Luffy (061)", found=NOW, seen=NOW),
+                         en("ok", found=NOW, seen=NOW)]}
+        ev.search = lambda *a, **k: []
+        out, _ = ev.run("id", "s", CAT, old, NOW + 60, log=lambda *_: None)
+        self.assertEqual([x["id"] for x in out["items"]], ["ok"])
 
 
 if __name__ == "__main__":

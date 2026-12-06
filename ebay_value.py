@@ -200,7 +200,9 @@ def ja_queries(cat, hour):
 def run(cid, secret, cat, old, now, log=print):
     idx = catalog_index(cat)
     hour = int(now // 3600)
-    keep = {x["id"]: x for x in old.get("items") or []}
+    # listings kept from earlier runs go through today's junk and name checks too
+    keep = {x["id"]: x for x in old.get("items") or [] if not junk(x.get("title"))
+            and (x.get("lang") != "en" or tp.name_ok(x.get("title"), x.get("ref_name")))}
     refs = {k: v for k, v in (old.get("refs") or {}).items() if now - v[3] < REF_HOURS * 3600}
     calls = 0
     seen_en, seen_ja, ids = [], [], set()
