@@ -6,6 +6,8 @@ TCGplayer's catalogue and prices). The same pipeline as One Piece, for a second 
     python riftbound_catalog.py            sync today's prices, then write riftbound_catalog.json
     python riftbound_catalog.py --build    only rebuild riftbound_catalog.json from riftbound_prices.json
     python riftbound_catalog.py --force    sync even if TCGCSV hasn't changed
+    python riftbound_catalog.py --backfill once: the last 35 days of prices from tcgcsv.com's daily archives
+                                           (so 7-day moves and price lines work from the first day; needs 7z)
 
 Files (both in the repo, committed by the "Market data prices" workflow):
   riftbound_prices.json    the saved copy: every product with its market price whenever it changed (35 days)
@@ -19,11 +21,16 @@ No Discord, no secrets.
 """
 import argparse
 import datetime as dt
+import glob
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
+import urllib.request
 
 import tcgplayer as tp
 
@@ -106,6 +113,76 @@ def sync(store, force=False, log=print, sleep=time.sleep):
     return "done" if ok else "partial"
 
 
+def _insert(h, day, price):
+    """Put an older price into a history list (sorted by day, a point only where the price changed)."""
+    if price is None:
+        return
+    price = round(float(price), 2)
+    i = 0
+    while i < len(h) and h[i][0] < day:
+        i += 1
+    if i < len(h) and h[i][0] == day:
+        return                                     # the live sync already has this day
+    h.insert(i, [day, price])
+    # drop points that repeat the price before them
+    j = 1
+    while j < len(h):
+        if h[j][1] == h[j - 1][1]:
+            h.pop(j)
+        else:
+            j += 1
+
+
+def backfill(store, days=35, every=2, log=print):
+    """Market prices of the last `days` days from tcgcsv.com's daily archives (7z, one per day, all games;
+    only Riftbound's folder is unpacked). Their guidelines: custom User-Agent, each archive downloaded once."""
+    if not shutil.which("7z"):
+        raise SystemExit("7z is needed for --backfill (apt install p7zip-full)")
+    cat = int(store.get("category") or CATEGORY)
+    items = store["items"]
+    today = dt.date.fromordinal(int(store.get("day") or dt.date.today().toordinal()))
+    tmp = tempfile.mkdtemp()
+    n = 0
+    try:
+        for back in range(days, 0, -every):
+            day = today - dt.timedelta(days=back)
+            name = f"prices-{day.isoformat()}.ppmd.7z"
+            arc = os.path.join(tmp, name)
+            try:
+                req = urllib.request.Request(f"{tp.TCGCSV}/archive/tcgplayer/{name}", headers={"User-Agent": tp.UA})
+                with urllib.request.urlopen(req, timeout=120) as r, open(arc, "wb") as f:
+                    shutil.copyfileobj(r, f)
+            except Exception as e:  # noqa: BLE001
+                log(f"  ! {day}: {e}")
+                continue
+            out = os.path.join(tmp, "x")
+            subprocess.run(["7z", "x", "-y", f"-o{out}", arc, f"-ir!*/{cat}/*"], check=False, capture_output=True)
+            found = 0
+            for pf in glob.glob(os.path.join(out, "*", str(cat), "*", "prices")):
+                try:
+                    rows = json.load(open(pf)).get("results") or []
+                except Exception:  # noqa: BLE001
+                    continue
+                for r in rows:
+                    if r.get("productId") is None:
+                        continue
+                    pid, sub = str(r["productId"]), str(r.get("subTypeName") or "Normal")
+                    k = pid if pid in items else f"{pid}:{sub}"
+                    if k not in items:
+                        continue
+                    _insert(items[k].setdefault("h", []), day.toordinal(), r.get("marketPrice"))
+                    found += 1
+            shutil.rmtree(out, ignore_errors=True)
+            os.remove(arc)
+            n += 1
+            log(f"  {day}: {found} prices")
+            time.sleep(1.0)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    tp.prune(store, today.toordinal())
+    log(f"read {n} archives")
+
+
 def iso(day):
     try:
         return dt.date.fromordinal(int(day)).isoformat()
@@ -157,6 +234,7 @@ def main():
     ap = argparse.ArgumentParser(description="Riftbound prices from TCGCSV for OneMate")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--build", action="store_true", help="only rebuild riftbound_catalog.json")
+    ap.add_argument("--backfill", action="store_true", help="once: add the last 35 days from tcgcsv.com's archives")
     a = ap.parse_args()
     store = tp.load_store(PRICES)
     store["category"] = CATEGORY
@@ -168,6 +246,9 @@ def main():
             return 0 if os.path.exists(OUT) else 1      # keep yesterday's file rather than failing the whole job
         if result != "same":
             tp.save_store(store, PRICES)
+    if a.backfill and store["items"]:
+        backfill(store)
+        tp.save_store(store, PRICES)
     if not store["items"]:
         print("   ! Riftbound: no prices yet")
         return 1

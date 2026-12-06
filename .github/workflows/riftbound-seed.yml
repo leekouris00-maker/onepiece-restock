@@ -1,11 +1,11 @@
-# TEMPORARY (riftbound branch only, removed before merging): builds the first Riftbound price files on this branch
+# TEMPORARY, backfill run (riftbound branch only, removed before merging): builds the first Riftbound price files on this branch
 # so the app can be tested with real data. The daily refresh is a step in "Market data prices" once merged.
 name: Riftbound seed (branch test)
 
 on:
   push:
     branches: [riftbound]
-    paths: ["riftbound_catalog.py", ".github/workflows/riftbound-seed.yml"]
+    paths: [".github/workflows/riftbound-seed.yml"]
   workflow_dispatch:
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Download Riftbound prices and build riftbound_catalog.json
-        run: python riftbound_catalog.py --force
+        run: sudo apt-get install -y p7zip-full >/dev/null && python riftbound_catalog.py --build --backfill
       - name: Save to the riftbound branch
         run: |
           git config user.name "market-data"
