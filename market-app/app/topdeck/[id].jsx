@@ -96,7 +96,7 @@ export default function TopDeck() {
                 <CardArt k={r.card?.k} photo={r.card ? d.photoOf(r.card.k) : null} num={r.num} width={34} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <T w="semi" size={14} numberOfLines={1}>{`${r.n}× ${r.card ? clean(r.card.n).replace(/\s*\(.*$/, '') : r.num}`}</T>
-                  <T mute size={12} numberOfLines={1}>{[r.num, r.leader ? 'Leader' : null, r.n > 1 && r.each != null ? `${d.money(r.each)} each` : null, !r.leader && s && stats.total > 1 ? `in ${pct(s.rate)} of decks` : null].filter(Boolean).join(' · ')}</T>
+                  <T mute size={12} numberOfLines={1}>{[r.num, r.leader ? d.G.deck.lead : null, r.n > 1 && r.each != null ? `${d.money(r.each)} each` : null, !r.leader && s && stats.total > 1 ? `in ${pct(s.rate)} of decks` : null].filter(Boolean).join(' · ')}</T>
                   {d.session && r.miss ? <T size={11.5} style={{ color: c.down }}>{`need ${r.miss}`}</T> : null}
                   {ban ? <T size={11.5} style={{ color: c.down }}>On the ban list</T> : null}
                 </View>

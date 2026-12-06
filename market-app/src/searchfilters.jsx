@@ -5,11 +5,15 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from './theme';
+import { useData } from './data';
 import { Button, Chip, Sheet, T } from './ui';
 
 export const NO_FILT = { rar: [], ver: [], price: 'any', mine: 'all', meta: 'any', lead: '', sort: 'best' };
 const RARITIES = [['L', 'Leader'], ['SEC', 'Secret'], ['SR', 'Super rare'], ['SP', 'SP'], ['R', 'Rare'], ['UC', 'Uncommon'], ['C', 'Common'], ['P', 'Promo'], ['TR', 'Treasure']];
 const VERSIONS = [['regular', 'Regular'], ['alt', 'Alt art / parallel'], ['sp', 'SP'], ['manga', 'Manga'], ['reprint', 'Reprint']];
+// Riftbound's rarities (TCGplayer's words) and versions
+const RARITIES_RB = ['Common', 'Uncommon', 'Rare', 'Epic', 'Showcase', 'Promo'].map(r => [r, r]);
+const VERSIONS_RB = [['regular', 'Regular'], ['alt', 'Alternate art'], ['over', 'Overnumbered'], ['sig', 'Signature']];
 const PRICES = [['any', 'Any price'], ['u5', 'Under A$5'], ['5-50', 'A$5–50'], ['50-200', 'A$50–200'], ['200', 'A$200+']];
 const MINE = [['all', 'All cards'], ['own', 'In my collection'], ['not', 'Not in my collection'], ['watch', 'On my watchlist'], ['traded', 'Up for trade by others']];
 const SORTS = [['best', 'Best match'], ['high', 'Price: high to low'], ['low', 'Price: low to high'], ['played', 'Most played']];
@@ -22,6 +26,8 @@ export const filtOn = f => filtCount(f) > 0 || f.sort !== 'best';
 // which version a card is, from its name (English: "(Alternate Art)", "(SP)"…) or Japanese version label
 function versionOf(x) {
   const v = x.jp ? String(x.ver || '') : (String(x.n || '').match(/\(([^)]*)\)/g) || []).join(' ');
+  if (/signature/i.test(v)) return 'sig';
+  if (/overnumbered/i.test(v)) return 'over';
   if (/manga/i.test(v)) return 'manga';
   if (/\bSP\b/.test(v) || x.r === 'SP') return 'sp';
   if (/alternate art|parallel|full art|foil|textured/i.test(v)) return 'alt';
@@ -131,6 +137,7 @@ function Group({ title, children }) {
 }
 
 export function FilterSheet({ open, onClose, f, set, count, mi }) {
+  const rb = useData()?.game === 'rb';
   const tog = (key, v) => set({ ...f, [key]: f[key].includes(v) ? f[key].filter(x => x !== v) : [...f[key], v] });
   return (
     <Sheet open={open} onClose={onClose} title="Filters"
@@ -142,8 +149,8 @@ export function FilterSheet({ open, onClose, f, set, count, mi }) {
       <Group title="Meta">{METAS.map(([v, l]) => <Chip key={v} on={(f.meta || 'any') === v} onPress={() => set({ ...f, meta: v, sort: v !== 'any' && f.sort === 'best' ? 'played' : f.sort })}>{l}</Chip>)}</Group>
       {mi && mi.leaders.length ? <Group title="Played in decks of">{mi.leaders.slice(0, 10).map(l => <Chip key={l} on={f.lead === l} onPress={() => set({ ...f, lead: f.lead === l ? '' : l, sort: f.lead !== l && f.sort === 'best' ? 'played' : f.sort })}>{l}</Chip>)}</Group> : null}
       {mi && !mi.total ? <T mute size={12}>Tournament decklists arrive with the daily update.</T> : mi ? <T mute size={12}>{`From the last two weeks’ top ${mi.total} decklists (online tournaments, Market → Decks).`}</T> : null}
-      <Group title="Rarity">{RARITIES.map(([v, l]) => <Chip key={v} on={f.rar.includes(v)} onPress={() => tog('rar', v)}>{v === l ? v : `${v} · ${l}`}</Chip>)}</Group>
-      <Group title="Version">{VERSIONS.map(([v, l]) => <Chip key={v} on={f.ver.includes(v)} onPress={() => tog('ver', v)}>{l}</Chip>)}</Group>
+      <Group title="Rarity">{(rb ? RARITIES_RB : RARITIES).map(([v, l]) => <Chip key={v} on={f.rar.includes(v)} onPress={() => tog('rar', v)}>{v === l ? v : `${v} · ${l}`}</Chip>)}</Group>
+      <Group title="Version">{(rb ? VERSIONS_RB : VERSIONS).map(([v, l]) => <Chip key={v} on={f.ver.includes(v)} onPress={() => tog('ver', v)}>{l}</Chip>)}</Group>
       <Group title="Price">{PRICES.map(([v, l]) => <Chip key={v} on={f.price === v} onPress={() => set({ ...f, price: v })}>{l}</Chip>)}</Group>
       <Group title="Your cards">{MINE.map(([v, l]) => <Chip key={v} on={f.mine === v} onPress={() => set({ ...f, mine: v })}>{l}</Chip>)}</Group>
     </Sheet>

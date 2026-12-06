@@ -56,7 +56,7 @@ export default function Deck() {
         <View style={{ gap: 6, marginTop: 12 }}>
           <T size={13} w="semi">You have {haveN} of {cards} cards</T>
           <Progress v={cards ? haveN / cards : 0} />
-          {cards !== D.size ? <T mute size={12}>{cards < D.size ? `${D.size - cards} short of a full deck (${D.whole}).` : `${cards - D.size} over a full deck (${D.whole}).`}</T> : null}
+          {cards < D.size || cards > (D.max || D.size) ? <T mute size={12}>{cards < D.size ? `${D.size - cards} short of a full deck (${D.whole}).` : `${cards - (D.max || D.size)} over a full deck (${D.whole}${D.max ? ', plus sideboard' : ''}).`}</T> : null}
           {unknown ? <T mute size={12}>{unknown} number{unknown === 1 ? '' : 's'} not in the price list, so not counted.</T> : null}
         </View>
         <Panel style={{ marginTop: 14, gap: 2 }}>

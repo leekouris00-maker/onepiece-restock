@@ -24,7 +24,8 @@ export const GAMES = {
   op: { id: 'op', name: 'One Piece', short: 'One Piece', file: 'market_catalog.json', prefix: 't:', word: 'one piece',
     deck: { size: 51, lead: 'Leader', whole: '1 leader + 50 cards', eg: '1xOP13-002\n4xOP13-005\n4xOP13-010\n…' } },
   rb: { id: 'rb', name: 'Riftbound', short: 'Riftbound', file: 'riftbound_catalog.json', prefix: 'r:', word: 'riftbound',
-    deck: { size: 56, lead: 'Legend', whole: '1 legend, 40 main deck, 12 runes and 3 battlefields', eg: '1 OGN-299\n3 Jinx, Demolitionist\n3 OGN-030\n12 Fury Rune\n…' } },
+    // tournament lists also carry a sideboard (8) and the chosen champion, so up to 66 is still a full deck
+    deck: { size: 56, max: 66, lead: 'Legend', whole: '1 legend, 40 main deck, 12 runes and 3 battlefields', eg: '1 OGN-299\n3 Jinx, Demolitionist\n3 OGN-030\n12 Fury Rune\n…' } },
 };
 // your own cards made in Riftbound get an id starting 'rb-' (card key 'u:rb-…'); decks made there too
 export const gameOfKey = k => (/^(r:|u:rb-)/.test(String(k || '')) ? 'rb' : 'op');

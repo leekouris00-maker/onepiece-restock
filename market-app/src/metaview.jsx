@@ -83,7 +83,7 @@ export function MetaView() {
       {/* meta */}
       <Panel title="What’s winning" right={meta ? <T mute size={12}>{`last ${meta.window_days} days · ${meta.finishes_now ?? meta.decks_now} top-${meta.top} finishes`}</T> : null}>
         {!meta ? <T mute size={13.5}>{metaError ? 'Tournament data isn’t available yet (the data source needs an access key).' : 'Tournament results arrive with the weekly update.'}</T> : <>
-          <T mute size={12.5}>Leaders in the top 8 of online tournaments, and how that changed from the two weeks before.</T>
+          <T mute size={12.5}>{`${d.G.deck.lead}s in the top 8 of ${d.game === 'rb' ? 'tournaments on TopDeck.gg' : 'online tournaments'}, and how that changed from the two weeks before.`}</T>
           {meta.leaders.slice(0, 8).map(l => (
             <View key={l.name} style={{ gap: 4 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>

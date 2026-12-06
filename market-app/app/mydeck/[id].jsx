@@ -49,7 +49,7 @@ export default function MyDeck() {
         <View style={{ flex: 1, gap: 4 }}>
           <T serif size={24}>{x.name}</T>
           <T mute size={13.5}>{[lead ? clean(lead.n).replace(/\s*\(.*$/, '') : `No ${d.G.deck.lead.toLowerCase()} yet`, `${p.count} cards`].join(' · ')}</T>
-          {p.count && p.count !== d.G.deck.size ? <T size={12.5} style={{ color: c.gold }}>{p.count < d.G.deck.size ? `${d.G.deck.size - p.count} short of a full deck (${d.G.deck.whole})` : `${p.count - d.G.deck.size} over a full deck (${d.G.deck.whole})`}</T> : null}
+          {p.count && (p.count < d.G.deck.size || p.count > (d.G.deck.max || d.G.deck.size)) ? <T size={12.5} style={{ color: c.gold }}>{p.count < d.G.deck.size ? `${d.G.deck.size - p.count} short of a full deck (${d.G.deck.whole})` : `${p.count - (d.G.deck.max || d.G.deck.size)} over a full deck (${d.G.deck.whole}${d.G.deck.max ? ', plus sideboard' : ''})`}</T> : null}
           {x.note ? <T mute size={13}>{x.note}</T> : null}
         </View>
       </View>
