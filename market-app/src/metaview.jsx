@@ -6,9 +6,12 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from './data';
 import { useTheme } from './theme';
-import { CardArt, Panel, T } from './ui';
+import { CardArt, Chip, Panel, T } from './ui';
+import { ChipRow } from './screen';
+import { usePlan } from './earn';
+import { ProNote, ProTag, lockedFor } from './buy';
 import { usePref } from './prefs';
-import { affected, banText, cardsFor, myNums, nameFor, newsWithin, niceDate, todayIso, useGame } from './game';
+import { affected, banText, beforeSpike, cardsFor, matchupsFor, myNums, nameFor, newsWithin, niceDate, todayIso, useGame } from './game';
 
 const pct = v => `${Math.round((v || 0) * 100)}%`;
 
@@ -23,6 +26,12 @@ export function MetaView() {
   const open = num => { const x = cardsFor(d, num)[0]; if (x) router.push({ pathname: '/card/[k]', params: { k: x.k } }); };
   const price = num => { const x = cardsFor(d, num)[0]; return x && x.m ? d.money(x.m) : ''; };
   const move = num => { const x = cardsFor(d, num)[0]; return x ? d.move(x) : null; };
+  const spikes = useMemo(() => beforeSpike(d, meta, game), [d.cat, meta, game]);
+  const locked = lockedFor(usePlan(d.session));
+  const [muPick, setMuPick] = usePref('muLeader', '');
+  const muLeaders = (meta && meta.matchups && meta.matchups.leaders) || [];
+  const muLeader = muLeaders.includes(muPick) ? muPick : muLeaders[0] || '';
+  const mu = useMemo(() => matchupsFor(meta, muLeader), [meta, muLeader]);
 
   return (
     <View style={{ gap: 14, marginTop: 14 }}>
@@ -108,6 +117,50 @@ export function MetaView() {
           <Pressable onPress={() => Linking.openURL(meta.source_url)}><T mute size={11.5}>{`Data: Limitless TCG (online community events; official paper events aren’t included). Updated ${new Date(meta.updated).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}.`}</T></Pressable>
         </>}
       </Panel>
+
+      {/* before it spikes: climbing the meta, price hasn't caught up (src/game.js beforeSpike) */}
+      {meta ? <Panel title="Before it spikes" right={<ProTag />}>
+        <T mute size={12.5}>{`Showing up in more winning decks, but the price hasn’t moved yet. Compared over the same ${meta.window_days} days, from ${meta.decks_now} top decklists.`}</T>
+        {!spikes.before.length ? <T size={13.5}>Nothing right now: every card climbing the meta has already gone up in price.</T> : null}
+        {spikes.before.slice(0, locked ? 2 : 12).map(r => (
+          <Pressable key={r.num} onPress={() => router.push({ pathname: '/card/[k]', params: { k: r.watch.x.k } })} accessibilityRole="link"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <CardArt k={r.watch.x.k} num={r.num} width={34} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={13.5} w="semi" numberOfLines={1}>{clean(r.watch.x.n)}</T>
+              <T mute size={11.5}>{`${r.num} · in ${r.inLists} of ${r.lists} top lists (was ${pct(r.prev)})${own.has(r.num) ? ' · you own it' : ''}`}</T>
+              {r.play && r.play.k !== r.watch.x.k && r.play.m != null ? <T mute size={11.5}>{`To play: ${d.money(r.play.m)}${r.more ? ` · ${r.more} more version${r.more === 1 ? '' : 's'} still flat` : ''}`}</T> : null}
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <T size={13.5} w="semi">{d.money(r.watch.x.m)}</T>
+              <T size={11.5} style={{ color: r.watch.chg < -0.5 ? c.down : c.mute }}>{`${r.watch.chg >= 0.5 ? '+' : r.watch.chg <= -0.5 ? '−' : ''}${Math.abs(r.watch.chg).toFixed(0)}% ${meta.window_days}d`}</T>
+            </View>
+          </Pressable>
+        ))}
+        {locked && spikes.before.length > 2 ? <ProNote>{`${spikes.before.length - 2} more card${spikes.before.length - 2 === 1 ? '' : 's'} before they spike, with Pro`}</ProNote> : null}
+        {spikes.moving.length ? <T mute size={12}>{`Already moving: ${spikes.moving.slice(0, 4).map(r => `${clean(r.watch.x.n).replace(/\s*\(.*\)\s*$/, '')} +${r.watch.chg.toFixed(0)}%`).join(' · ')}`}</T> : null}
+        <T mute size={11.5}>Online events only, and a small sample: a price check, not financial advice.</T>
+      </Panel> : null}
+
+      {/* matchups: leader vs leader from every round (meta_radar.py) */}
+      {meta && meta.matchups && muLeaders.length ? <Panel title="Matchups" right={<T mute size={12}>{`${meta.matchups.games.toLocaleString()} games · ${meta.matchups.days} days`}</T>}>
+        <ChipRow>{muLeaders.map(l => <Chip key={l} on={l === muLeader} onPress={() => setMuPick(l)}>{l.replace(/^(Monkey|Portgas|Rocks|Trafalgar|Roronoa|Charlotte|Vinsmoke|Nefeltari)\.?\s?D?\.?\s?/, '')}</Chip>)}</ChipRow>
+        {mu && mu.overall ? <T size={13.5}>{`${muLeader}: `}<T w="semi" size={13.5}>{pct(mu.overall.pct)}</T>{` overall (${mu.overall.w}–${mu.overall.l}${mu.overall.t ? `–${mu.overall.t}` : ''})`}</T> : null}
+        {mu && !mu.rows.length ? <T mute size={13}>No games against the other top leaders yet.</T> : null}
+        {mu ? mu.rows.map(r => (
+          <View key={r.vs} style={{ gap: 4 }}>
+            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'baseline' }}>
+              <T size={13.5} style={{ flex: 1 }} numberOfLines={1}>{`vs ${r.vs}`}</T>
+              <T mute size={12}>{`${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`}</T>
+              <T w="semi" size={13.5} style={{ width: 48, textAlign: 'right', color: !r.enough ? c.mute : r.pct >= 0.55 ? c.up : r.pct <= 0.45 ? c.down : c.ink }}>{r.enough ? pct(r.pct) : '—'}</T>
+            </View>
+            <View style={{ height: 5, borderRadius: 3, backgroundColor: c.soft, overflow: 'hidden' }}>
+              {r.enough ? <View style={{ width: pct(r.pct), height: 5, backgroundColor: r.pct >= 0.55 ? c.up : r.pct <= 0.45 ? c.down : c.mute }} /> : null}
+            </View>
+          </View>
+        )) : null}
+        <T mute size={11.5}>{`Win rate from ${muLeader}’s side, ties count as half. “—” = fewer than ${mu ? mu.min : 5} games so far. Every round of online events, all players, mirrors left out.`}</T>
+      </Panel> : null}
 
       {/* the list */}
       {game ? <Panel title="Current ban list">

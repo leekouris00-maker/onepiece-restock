@@ -44,14 +44,20 @@ STANDINGS = {
 }
 
 
+PAIRINGS = {}
+
+
 def fake_get(path):
     tid = path.split("/")[2]
+    if path.endswith("/pairings"):
+        return PAIRINGS.get(tid, [])
     return STANDINGS.get(tid, [])
 
 
 def run():
     out = os.path.join(tempfile.mkdtemp(), "meta.json")
     mr.OUT = out
+    mr.PAIRS = os.path.join(os.path.dirname(out), "meta_pairs.json")
     mr.build(EVENTS, fake_get, NOW)
     return json.load(open(out))
 
@@ -95,3 +101,54 @@ if __name__ == "__main__":
         if k.startswith("test_"):
             f()
             print("ok", k)
+
+
+# ---- matchups (6 Dec 2026) ----
+def test_games_of_reads_rounds():
+    st = [{"player": "a1", "deck": {"name": "Buggy"}}, {"player": "b1", "deck": {"name": "Rocks.D.Xebec"}},
+          {"player": "c1", "deck": {"name": "Buggy"}}, {"player": "d1", "deck": {}}]
+    pr = [{"round": 1, "player1": "a1", "player2": "b1", "winner": "a1"},
+          {"round": 2, "player1": "b1", "player2": "a1", "winner": "b1"},
+          {"round": 3, "player1": "a1", "player2": "c1", "winner": 0},        # tie (a mirror)
+          {"round": 4, "player1": "a1", "player2": "", "winner": "a1"},       # bye
+          {"round": 5, "player1": "a1", "player2": "b1", "winner": -1},       # double loss
+          {"round": 6, "player1": "a1", "player2": "d1", "winner": "a1"}]     # no deck type
+    assert mr.games_of(st, pr) == [["Buggy", "Rocks.D.Xebec", 1], ["Rocks.D.Xebec", "Buggy", 1], ["Buggy", "Buggy", 0]]
+
+
+def test_matchups_both_sides_no_mirrors():
+    leaders = [{"name": "Buggy"}, {"name": "Rocks.D.Xebec"}, {"name": "Enel"}]
+    pairs = {"e1": {"date": "2026-12-01", "games": [["Buggy", "Rocks.D.Xebec", 1], ["Rocks.D.Xebec", "Buggy", 1],
+                                                    ["Buggy", "Rocks.D.Xebec", 1], ["Buggy", "Buggy", 1], ["Enel", "Nami", 0]]}}
+    mu = mr.matchups(pairs, leaders, NOW, 28)
+    rows = {(r["a"], r["b"]): (r["w"], r["l"], r["t"]) for r in mu["rows"]}
+    assert rows[("Buggy", "Rocks.D.Xebec")] == (2, 1, 0)
+    assert rows[("Rocks.D.Xebec", "Buggy")] == (1, 2, 0)
+    assert ("Buggy", "Buggy") not in rows and mu["games"] == 4
+    over = {o["name"]: (o["w"], o["l"], o["t"]) for o in mu["overall"]}
+    assert over["Enel"] == (0, 0, 1) and "Nami" not in over
+
+
+def test_pairings_fetched_once_and_saved():
+    calls = []
+    PAIRINGS["e2"] = [{"player1": "p1", "player2": "p2", "winner": "p1"}]      # e1 ended under 8 hours ago: not yet
+    STANDINGS["e2"][0]["player"] = "p1"
+    STANDINGS["e2"][1]["player"] = "p2"
+
+    def get(path):
+        calls.append(path)
+        return fake_get(path)
+    d = tempfile.mkdtemp()
+    mr.OUT, mr.PAIRS = os.path.join(d, "meta.json"), os.path.join(d, "meta_pairs.json")
+    mr.build(EVENTS, get, NOW)
+    out = json.load(open(mr.OUT))
+    assert out["matchups"]["games"] == 1
+    assert {"a": "Rocks.D.Xebec", "b": "Buggy", "w": 1, "l": 0, "t": 0} in out["matchups"]["rows"]
+    assert "/tournaments/e3/pairings" not in calls and "/tournaments/e4/pairings" not in calls   # side format, old format
+    assert "/tournaments/e1/pairings" not in calls
+    saved = json.load(open(mr.PAIRS))
+    calls.clear()
+    mr.build(EVENTS, get, NOW, saved)
+    assert not [c for c in calls if c.endswith("/pairings") and c.split("/")[2] in saved]
+    PAIRINGS.clear()
+    STANDINGS["e2"][0].pop("player"); STANDINGS["e2"][1].pop("player")

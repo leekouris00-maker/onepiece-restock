@@ -136,3 +136,46 @@ export function deckRows(d, dk) {
   return { rows, total, finish, count, have, leader: rows.find(r => r.leader) || null };
 }
 export const deckText = dk => dk.cards.map(([num, n]) => `${n}x${num}`).join('\n');
+
+// ---- Before it spikes (6 Dec 2026) ----
+// Cards showing up in more winning decks (meta.json "rising") whose price hasn't caught up yet. For each card number:
+// the version worth watching = the most valuable English print worth A$10+ whose price is flat or down over the same
+// 2 weeks (+5% at most). If every version worth A$10+ has already gone up more than that, it's "already moving".
+// Bulk-only cards (no version worth A$10) are left out: nothing worth buying ahead. Banned cards are left out.
+export const SPIKE_MIN_AUD = 10, SPIKE_MAX_UP = 5;
+export function beforeSpike(d, meta, game) {
+  const before = [], moving = [];
+  if (!meta || !d.cat || !d.priceAt) return { before, moving };
+  const days = meta.window_days || 14, lists = meta.decks_now || 0;
+  for (const r of meta.rising || []) {
+    if (r.rate < 0.2 || r.delta < 0.1) continue;
+    const info = banInfo(game, r.num);
+    if (info && info.banned) continue;
+    const vs = ((d.byNum && d.byNum.get(U(r.num))) || []).filter(x => x.t === 'card' && !x.mine && !x.jp && x.m != null);
+    const withChg = vs.map(x => { const o = d.priceAt(x, days); return { x, aud: x.m * d.fx, chg: o ? ((x.m - o) / o) * 100 : null }; })
+      .filter(v => v.aud >= SPIKE_MIN_AUD && v.chg != null);
+    if (!withChg.length) continue;
+    const play = playableOf(d, r.num);
+    const row = { num: r.num, rate: r.rate, prev: r.prev, delta: r.delta, lists, inLists: Math.round(r.rate * lists), play };
+    const calm = withChg.filter(v => v.chg <= SPIKE_MAX_UP).sort((a, b) => b.aud - a.aud);
+    if (calm.length) before.push({ ...row, watch: calm[0], more: calm.length - 1 });
+    else moving.push({ ...row, watch: withChg.sort((a, b) => b.chg - a.chg)[0] });
+  }
+  const order = (a, b) => b.delta - a.delta || b.watch.aud - a.watch.aud;
+  return { before: before.sort(order), moving: moving.sort(order) };
+}
+
+// ---- Matchups (6 Dec 2026) ----
+// meta.json "matchups": every round of current-format events in the last 28 days, leader vs leader (mirrors left out).
+// For one leader: its overall record and each matchup, best first. A matchup needs `min` games before it shows a %.
+export function matchupsFor(meta, leader) {
+  const mu = meta && meta.matchups;
+  if (!mu || !leader) return null;
+  const rows = (mu.rows || []).filter(r => r.a === leader).map(r => {
+    const n = r.w + r.l + r.t;
+    return { vs: r.b, w: r.w, l: r.l, t: r.t, n, pct: n ? (r.w + r.t / 2) / n : null, enough: n >= (mu.min || 5) };
+  }).sort((a, b) => (b.enough - a.enough) || (b.pct ?? 0) - (a.pct ?? 0));
+  const o = (mu.overall || []).find(x => x.name === leader);
+  const n = o ? o.w + o.l + o.t : 0;
+  return { rows, overall: o ? { ...o, n, pct: n ? (o.w + o.t / 2) / n : null } : null, games: mu.games, days: mu.days, min: mu.min || 5 };
+}

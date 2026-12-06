@@ -117,6 +117,7 @@ export const PRO_PERKS = [
   ['funnel-outline', 'Advanced filters', 'Filter your collection by language, condition, value and gain or loss'],
   ['download-outline', 'Export your collection', 'A CSV file for Excel or Google Sheets, any time'],
   ['trophy-outline', 'Our top pick', 'The single best eBay deal right now: well under value, price holding up, checked every 2 hours'],
+  ['flame-outline', 'Before it spikes', 'Every card climbing the meta while its price is still flat (free accounts see 2)'],
   ['sparkles-outline', 'More points on everything', 'Check-ins, streaks, milestones and weekly bounties all pay more'],
   ['flash-outline', 'Restocks 10 minutes sooner', 'Shop and watcher restocks reach you first, on the feed and as phone alerts'],
   ['pricetag-outline', 'eBay deal alerts', 'Live eBay listings under the price you set, checked every 2 hours'],

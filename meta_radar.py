@@ -6,6 +6,9 @@ event with 16+ players, and compares the last 14 days with the 14 days before:
   - leaders: share of top-8 decks per leader / deck type
   - rising / falling: cards whose share of top-8 decklists moved the most
   - decks: the top-8 decklists themselves (current format only), for the app's Top decks page
+  - matchups (6 Dec 2026): leader vs leader results from every round of current-format events in the last
+    28 days (all players, not just the top 8), from /pairings + each player's deck in /standings. An event's
+    games are saved in meta_pairs.json once it's over, so each event's pairings are fetched only once.
 Writes meta.json (the app shows it on the Ban & Meta page, Top decks, card pages and the Morning Log).
 Side formats (EXTRA, "[EB05+EGB]") are left out so they don't skew the main meta.
 
@@ -25,6 +28,8 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 API = "https://play.limitlesstcg.com/api"
 OUT = os.path.join(HERE, "meta.json")
+PAIRS = os.path.join(HERE, "meta_pairs.json")     # event id -> {"date", "games": [[leader A, leader B, 1|2|0]]}
+MATCH_MIN = 5                                      # games before the app shows a matchup win rate
 CARD = re.compile(r"(?<![A-Z0-9])((?:OP|ST|EB|PRB)\d{2}-\d{3}|P-\d{3})(?![0-9])", re.I)
 MIN_PLAYERS, TOP, WINDOW, MAX_EVENTS = 16, 8, 14, 30
 
@@ -105,15 +110,65 @@ def main():
     except Exception as e:
         print(f"::warning::Limitless not reachable: {e}")
         return 0
-    return build(events, get, now)
+    pairs = json.load(open(PAIRS, encoding="utf-8")) if os.path.exists(PAIRS) else {}
+    return build(events, get, now, pairs)
 
 
-def build(events, get, now):
+def games_of(standings, pairings):
+    """[[leader A, leader B, result]] for one event: result 1 = A won, 2 = B won, 0 = tie.
+    Byes, double losses and players without a deck type are left out."""
+    lead = {}
+    for s in standings if isinstance(standings, list) else []:
+        d = s.get("deck") or {}
+        name = d.get("name") or d.get("id")
+        if s.get("player") and name:
+            lead[str(s["player"])] = name
+    out = []
+    for m in pairings if isinstance(pairings, list) else []:
+        a, b, w = str(m.get("player1") or ""), str(m.get("player2") or ""), m.get("winner")
+        if not a or not b or a not in lead or b not in lead or w in (-1, "-1", None):
+            continue
+        r = 0 if w in (0, "0") else 1 if str(w) == a else 2 if str(w) == b else None
+        if r is not None:
+            out.append([lead[a], lead[b], r])
+    return out
+
+
+def matchups(pairs, leaders, now, days):
+    """Leader vs leader for the leaders shown in the app: wins, losses, ties from A's side. Mirrors left out."""
+    names = [l["name"] for l in leaders[:8]]
+    keep = set(names)
+    tally, overall = {}, {}
+    n = 0
+    for ev_ in pairs.values():
+        for a, b, r in ev_.get("games") or []:
+            if a == b:
+                continue
+            n += 1
+            for x, y, res in ((a, b, r), (b, a, {1: 2, 2: 1, 0: 0}[r])):
+                o = overall.setdefault(x, [0, 0, 0])
+                o[{1: 0, 2: 1, 0: 2}[res]] += 1
+                if x in keep and y in keep:
+                    t = tally.setdefault((x, y), [0, 0, 0])
+                    t[{1: 0, 2: 1, 0: 2}[res]] += 1
+    rows = [{"a": a, "b": b, "w": w, "l": l, "t": t} for (a, b), (w, l, t) in sorted(tally.items())]
+    return {"days": days, "games": n, "min": MATCH_MIN, "leaders": names, "rows": rows,
+            "overall": [{"name": k, "w": v[0], "l": v[1], "t": v[2]} for k, v in overall.items() if k in keep]}
+
+
+def build(events, get, now, pairs=None):
+    pairs = dict(pairs or {})
     def age(t):
         try:
             return (now - datetime.datetime.fromisoformat(t["date"].replace("Z", "+00:00"))).days
         except Exception:
             return 999
+
+    def hours(t):
+        try:
+            return (now - datetime.datetime.fromisoformat(t["date"].replace("Z", "+00:00"))).total_seconds() / 3600
+        except Exception:
+            return 0
     use = [t for t in events if (t.get("players") or 0) >= MIN_PLAYERS and age(t) < WINDOW * 2 and fmt_of(t) is not None]
     use.sort(key=lambda t: t["date"], reverse=True)
     use = use[:MAX_EVENTS]
@@ -132,6 +187,12 @@ def build(events, get, now):
             print(f"  {t['name']}: standings failed ({e})")
             continue
         w = "now" if age(t) < WINDOW else "before"
+        # every round of current-format events, for matchups (fetched once per event: results don't change)
+        if t["id"] not in pairs and fmt_of(t) in ("", current) and hours(t) >= 8:      # over by now
+            try:
+                pairs[t["id"]] = {"date": t["date"][:10], "games": games_of(st, get(f"/tournaments/{t['id']}/pairings"))}
+            except Exception as e:
+                print(f"  {t['name']}: pairings failed ({e})")
         n = 0
         for s in st if isinstance(st, list) else []:
             if not s.get("placing") or s["placing"] > TOP:
@@ -193,16 +254,23 @@ def build(events, get, now):
                       for k, v in lead_now.items()), key=lambda x: (-x["share"], -x["wins"]))[:16]
 
     decks.sort(key=lambda d: (d["date"], -d["place"]), reverse=True)
+    # matchups: only events still in the 4-week window, and only the current format's
+    cutoff = (now - datetime.timedelta(days=WINDOW * 2)).strftime("%Y-%m-%d")
+    fmt_ok = {t["id"] for t in use if fmt_of(t) in ("", current)}
+    pairs = {k: v for k, v in pairs.items() if v.get("date", "") >= cutoff and (k in fmt_ok or k not in {t["id"] for t in use})}
+    mu = matchups({k: v for k, v in pairs.items() if k in fmt_ok}, leaders, now, WINDOW * 2)
+    json.dump(pairs, open(PAIRS, "w", encoding="utf-8"), separators=(",", ":"))
     out = {
         "updated": now.isoformat(timespec="seconds"), "source": "Limitless TCG", "source_url": "https://play.limitlesstcg.com/tournaments?game=OP",
         "window_days": WINDOW, "top": TOP, "min_players": MIN_PLAYERS, "format": current,
         "events": len(use), "decks_now": len(now_d), "decks_before": len(before_d),
         "finishes_now": len(places["now"]), "finishes_before": len(places["before"]),
-        "leaders": leaders, "rising": rising, "falling": falling, "decks": decks[:KEEP_DECKS],
+        "leaders": leaders, "rising": rising, "falling": falling, "decks": decks[:KEEP_DECKS], "matchups": mu,
         "note": "Online community tournaments on Limitless; official paper events aren't included.",
     }
     json.dump(out, open(OUT, "w"), indent=1)
-    print(f"wrote meta.json: {len(places['now'])} top-{TOP} finishes, {len(decks)} decklists ({current}), {len(rising)} rising cards")
+    print(f"wrote meta.json: {len(places['now'])} top-{TOP} finishes, {len(decks)} decklists ({current}), {len(rising)} rising cards, "
+          f"{mu['games']} games for matchups")
     return 0
 
 
