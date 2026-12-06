@@ -61,7 +61,7 @@ async def main(width, tag):
         await go('/card/r:652855', 4000); await check('ban on card', ['Banned']); await shot('5-banned')
         await go('/deck', 3000)
         await pg.locator('textarea').first.fill('1 Jinx, Loose Cannon\n3 OGN-030\n12 Fury Rune'); await pg.wait_for_timeout(1500)
-        await check('deck price', ['Whole deck (16 cards)', 'Jinx, Demolitionist', 'You have 2 of 16']); await shot('6-deck')
+        await check('deck price', ['Whole deck (16 cards)', 'Jinx, Demolitionist', 'You have 2 of 16', 'Legend']); await shot('6-deck')
         await go('/binders', 3500); await check('binders per game', ['Rift binder'], ['OP binder']); await shot('7-binders')
         await go('/set/24344', 5000); await check('box maths', ['Open or keep sealed?']); await shot('8-set')
         await go('/scan', 4000); await check('scanner opens', ['bottom-left'] if False else []); await shot('9-scan')
