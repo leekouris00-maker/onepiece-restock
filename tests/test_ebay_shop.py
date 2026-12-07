@@ -172,7 +172,10 @@ class Value(unittest.TestCase):
     def test_raw_english_against_tcgplayer(self):
         x = es.listing(row("latest_set"), item("1", "Saint Shamrock SEC OP18-119 One Piece DOMINANCE OF GOD ENGLISH", 33.4, post=5), NOW)
         v, _ = self.judge("latest_set", x)
-        self.assertEqual((v["r"], v["by"], v["s"], v["pct"]), (30.0, "tcg", "high", 28))   # A$38.40 delivered vs US$20 x 1.5
+        self.assertEqual((v["r"], v["by"], v["s"], v["pct"]), (30.0, "tcg", "high", 11))   # A$33.40 (post left out) vs US$20 x 1.5
+        # from the first live run: the base card's price for a listing that's really another version
+        x = es.listing(row("latest_set"), item("2", "Bandai One Piece Saint Shamrock OP18-119 SEC Gold Foil EN", 1002.43, post=5), NOW)
+        self.assertIsNone(self.judge("latest_set", x)[0])
         self.assertEqual(self.asked, [])                                              # no eBay search needed
 
     def test_graded_against_same_grade_listings(self):

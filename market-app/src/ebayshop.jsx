@@ -161,7 +161,7 @@ export function EbayShopView({ inline = false, style }) {
 
       {rows && rows.length ? <T mute size={11.5} style={{ marginTop: 12 }}>
         Live eBay listings that post to Australia, prices in A$ (overseas listings may add GST at checkout). Sellers with 97%+ feedback.
-        {' '}Price dots compare the price with post against the same card, version and grade: other Buy It Now listings for graded and Japanese cards, the TCGplayer price for raw English cards. Green is 10%+ under, yellow within 10%, red over. Auctions are judged on the current bid.
+        {' '}Price dots compare against the same card, version and grade: other Buy It Now listings for graded and Japanese cards (price with post), the TCGplayer price for raw English cards. Green is 10%+ under, yellow within 10%, red over. Auctions are judged on the current bid.
         {newest ? ` Updated ${left(now - Date.parse(newest))} ago.` : ''}{earns(s) ? ' Tapping a listing opens eBay; OneMate may earn a commission if you buy.' : ' Tapping a listing opens eBay.'} Always check the photos.
       </T> : null}
     </View>

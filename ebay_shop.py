@@ -16,7 +16,9 @@ eBay Partner Network link (src/earn.js), so nothing here needs the campaign ID.
 
 Price check (8 Dec 2026): each listing of a single card gets a green / yellow / red verdict, its delivered price
 (price + cheapest post) against a reference for exactly that card, version, language and grade:
-    raw English            TCGplayer market price (market_catalog.json, the cheapest fitting version)
+    raw English            TCGplayer market price (market_catalog.json, the cheapest fitting version) against the
+                           item price without post (TCGplayer's price has none); A$5+ only, and none when the
+                           listing is over 3x or under 0.3x it (sellers often leave "alt art" out of the title)
     graded (any grader), raw Japanese
                            the median asking price of the other Buy It Now listings of the same card + version +
                            language + grade (PSA 10 vs PSA 10 only, never PSA 9 or BGS 10), at least 3 of them
@@ -269,8 +271,10 @@ def value_rows(done, cat, cache, lookup, now, budget=NEW_REFS, log=print):
     import ebay_value as ev
     idx = ev.catalog_index(cat or {})
     fresh, asked = [], 0
-    for row, items in done:
-        for x in items or []:
+    # first tiles of every row first, so the lookups this run spread over all the rows
+    order = sorted(((i, n, row, x) for n, (row, items) in enumerate(done) for i, x in enumerate(items or [])), key=lambda t: (t[0], t[1]))
+    for _i, _n, row, x in order:
+        if True:
             if row["need"] == "sealed":
                 continue
             idn = identity(x["t"], x.get("loc"))
@@ -281,8 +285,8 @@ def value_rows(done, cat, cache, lookup, now, budget=NEW_REFS, log=print):
             ref, by, n = None, None, 0
             if lang == "en" and not grade:
                 hit = ev.en_value(idx, x["t"])
-                if hit:
-                    ref, by, n = hit[0][0], "tcg", 0
+                if hit and hit[0][0] >= 5 and 0.3 <= x["p"] / hit[0][0] <= 3:
+                    ref, by, n, total = hit[0][0], "tcg", 0, x["p"]
             else:
                 key = ref_key(*idn)
                 c = cache.get(key)
