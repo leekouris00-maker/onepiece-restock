@@ -16,6 +16,7 @@ import { haptic } from '../src/haptic';
 import { usePref, getPref, setPref } from '../src/prefs';
 import { toast } from '../src/toast';
 import { usePlan } from '../src/earn';
+import { BINDER_SCAN_LIVE } from '../src/soon';
 import { ProTag, goPro } from '../src/buy';
 import { resetsText, spendScan, useScans } from '../src/scans';
 import { AddedBar, DestPicker, Finish, baseVersion, useAutoScan } from '../src/autoscan';
@@ -316,9 +317,9 @@ export default function Scan() {
           <RoundAction overCamera size={56} width={68} icon="layers-outline" label={stack ? 'Stack on' : 'Stack'} on={stack} locked={limited}
             a11y={limited ? 'Stack mode, a Pro feature: scan many cards in a row' : stack ? 'Stack mode is on. Tap to turn it off' : 'Stack mode: scan many cards in a row'}
             onPress={() => { if (limited) { goPro('stack'); return; } haptic(); if (stack) setStack(false); else { setStack(true); if (d.session) setPickDest(true); } }} />
-          <RoundAction overCamera size={56} width={68} icon="grid-outline" label="Binder" locked={limited}
+          {BINDER_SCAN_LIVE || plan.owner ? <RoundAction overCamera size={56} width={68} icon="grid-outline" label="Binder" locked={limited}
             a11y={limited ? 'Binder page, a Pro feature: one photo adds every card on a page' : 'Scan a whole binder page from one photo'}
-            onPress={() => { if (limited) { goPro('binderscan'); return; } haptic(); router.push('/binderscan'); }} />
+            onPress={() => { if (limited) { goPro('binderscan'); return; } haptic(); router.push('/binderscan'); }} /> : null}
           {torch != null ? <RoundAction overCamera size={56} width={68} icon={torch ? 'flashlight' : 'flashlight-outline'} label={torch ? 'Light on' : 'Light'} on={torch}
             a11y={torch ? 'Turn the light off' : 'Turn the light on'}
             onPress={async () => { try { await stream.current.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: !torch }] }); setTorch(!torch); } catch {} }} /> : null}

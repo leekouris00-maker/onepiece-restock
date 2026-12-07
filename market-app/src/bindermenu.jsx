@@ -6,6 +6,7 @@ import { Sheet, MenuItem } from './ui';
 import { toast } from './toast';
 import { haptic } from './haptic';
 import { useBinders } from './binders';
+import { binderScanOn } from './soon';
 
 export function useBinderActions() {
   const bs = useBinders();
@@ -40,7 +41,7 @@ export function BinderMenu({ b, onClose, inside, onCustomise, onArrange, onAdd }
     <Sheet open onClose={onClose} title={b.name}>
       {!inside ? <MenuItem icon="book-outline" label="Open" onPress={go(() => router.push({ pathname: '/binder/[id]', params: { id: b.id } }))} /> : null}
       {inside && onAdd && kind !== 'set' ? <MenuItem icon="add-circle-outline" label="Add cards" onPress={go(onAdd)} /> : null}
-      {inside ? <MenuItem icon="camera-outline" label="Scan a page" sub="One photo of a binder page adds every card" onPress={go(() => router.push({ pathname: '/binderscan', params: { binder: b.id } }))} /> : null}
+      {inside && binderScanOn() ? <MenuItem icon="camera-outline" label="Scan a page" sub="One photo of a binder page adds every card" onPress={go(() => router.push({ pathname: '/binderscan', params: { binder: b.id } }))} /> : null}
       {inside && onArrange && kind !== 'set' ? <MenuItem icon="swap-horizontal" label="Arrange or remove cards" sub="Tap the − on a card to take it out" onPress={go(onArrange)} /> : null}
       <MenuItem icon="options-outline" label="Customise" sub="Name, colour, page size, where cards come from" onPress={go(() => (onCustomise ? onCustomise() : router.push({ pathname: '/binder/[id]', params: { id: b.id, edit: '1' } })))} />
       <MenuItem icon="copy-outline" label="Duplicate" onPress={go(() => a.dup(b))} />

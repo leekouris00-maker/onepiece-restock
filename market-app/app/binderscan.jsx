@@ -21,6 +21,7 @@ import { versionTag } from '../src/find';
 import { GRIDS, useBinders } from '../src/binders';
 import { usePlan } from '../src/earn';
 import { goPro } from '../src/buy';
+import { BINDER_SCAN_LIVE } from '../src/soon';
 
 const LAYOUTS = [['3x3', '9 pockets'], ['4x3', '12 pockets'], ['2x2', '4 pockets']];
 
@@ -136,6 +137,16 @@ export default function BinderScan() {
   };
 
   if (Platform.OS !== 'web') return <Screen><Empty>Binder scanning works in the web app for now.</Empty></Screen>;
+  if (!BINDER_SCAN_LIVE && !plan.owner) return (
+    <Screen max={720}>
+      <Stack.Screen options={{ title: 'Scan a binder page' }} />
+      <Panel style={{ gap: 10 }}>
+        <T w="bold" size={18}>Binder page scanning is coming soon</T>
+        <T mute size={14}>Scanning a whole page from one photo isn’t ready yet. Scan your cards one at a time for now; Stack scans a pile in a row.</T>
+        <Button icon="scan-outline" onPress={() => router.replace('/scan')}>Open the scanner</Button>
+      </Panel>
+    </Screen>
+  );
   if (locked) return (
     <Screen max={720}>
       <Stack.Screen options={{ title: 'Scan a binder page' }} />
