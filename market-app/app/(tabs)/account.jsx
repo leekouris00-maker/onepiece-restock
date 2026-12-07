@@ -43,7 +43,10 @@ function Account() {
       if (r.error) throw r.error;
       if (up && !r.data.session) setMsg('Account made. Check your email for the confirmation link, then sign in here.');
       else if (back && router.canGoBack()) router.back();
-    } catch (e) { setMsg(e.message || String(e)); } finally { setWait(false); }
+    } catch (e) {
+      const m = e.message || String(e);
+      setMsg(/invalid login credentials/i.test(m) ? 'Wrong email or password. Forgot it? Tap “Forgot password?” below.' : m);
+    } finally { setWait(false); }
   };
   const email0 = d.session?.user?.email || '';
   const ptsHint = pts.mode === 'server' || pts.mode === 'device' ? `${pts.pts.toLocaleString()} pts${pts.checkedIn ? '' : ' · check in'}` : null;
@@ -65,6 +68,7 @@ function Account() {
             </View>
             <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
               <Button ghost icon="refresh" style={{ flexGrow: 1, minHeight: 44 }} onPress={() => { d.refresh(); d.loadCatalog(true); toast('Reloading…'); }}>Reload</Button>
+              <Button ghost style={{ flexGrow: 1, minHeight: 44 }} onPress={() => router.push('/reset')}>Change password</Button>
               <Button ghost style={{ flexGrow: 1, minHeight: 44 }} onPress={() => supabase.auth.signOut()}>Sign out</Button>
             </View>
           </Panel> : <Panel>
@@ -78,6 +82,9 @@ function Account() {
               <Button disabled={wait} onPress={() => go(false)}>Sign in</Button>
               <Button disabled={wait} ghost onPress={() => go(true)}>Create account</Button>
             </View>
+            <Pressable onPress={() => router.push({ pathname: '/reset', params: email.trim() ? { email: email.trim() } : {} })} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+              <T size={14} style={{ color: c.accent }}>Forgot password?</T>
+            </Pressable>
           </Panel>}
 
       <Panel style={{ padding: 0, gap: 0, overflow: 'hidden' }}>

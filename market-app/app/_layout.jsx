@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
+import { hasRecovery } from '../src/recovery';   // first: keeps a password-reset link's keys before the router tidies the address
 import { Platform, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, router, usePathname } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -51,6 +52,9 @@ function Nav() {
   useTourStart();
   useToolUseCounter();
   useReferralCapture();
+  // a password-reset link that landed on another page (e.g. the home page) opens the reset page
+  const path = usePathname();
+  useEffect(() => { if (hasRecovery() && !/\/reset$/.test(path)) router.replace('/reset'); }, [path]);
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style="light" />
@@ -104,6 +108,7 @@ function Nav() {
         <Stack.Screen name="selling" options={{ title: '' }} />
         <Stack.Screen name="pro" options={{ title: '' }} />
         <Stack.Screen name="earn" options={{ title: '' }} />
+        <Stack.Screen name="reset" options={{ title: '' }} />
       </Stack>
       <FeedbackButton />
       <Tour />
