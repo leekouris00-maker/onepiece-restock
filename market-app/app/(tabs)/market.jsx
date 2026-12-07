@@ -19,10 +19,9 @@ import { EbayShopView, loadEbayShop } from '../../src/ebayshop';
 import { usePref } from '../../src/prefs';
 import { TcgCredit } from '../../src/credit';
 
-// 'restocks' keeps its name in links; it's labelled Shop since the eBay rows moved in (8 Dec 2026)
-const TABS = [['prices', 'Prices'], ['restocks', 'Shop'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
+const TABS = [['prices', 'Prices'], ['restocks', 'Restocks'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
 
-// Prices | Shop | Promos | Decks | Meta at the top of Market
+// Prices | Restocks | Promos | Decks | Meta at the top of Market
 function Tabs({ tab, setTab }) {
   const c = useTheme();
   return (
@@ -105,10 +104,10 @@ function Market() {
 
   const setInfo = useSetInfo();
   const later = useLater(!!d.cat);                     // the sets list: drawn just after the rails above it (src/later.js)
-  // Shop (8 Dec 2026): opens on the Collectr-style eBay rows; eBay good value and the restock board one tap away
-  // links can open a part of Shop (part=ebay | deals | live); otherwise the last part you picked
-  const PARTS = ['ebay', 'deals', 'live'];
-  const [savedPart, savePart] = usePref('shopPart', 'ebay');
+  // Restocks are quiet for now: the tab opens on eBay good value, the restock board one tap away (5 Dec 2026)
+  // links can open a part (part=deals | live); otherwise the last part you picked
+  const PARTS = ['deals', 'live'];
+  const [savedPart, savePart] = usePref('restockPart', 'deals');
   const [linkPart, setLinkPart] = useState(PARTS.includes(partParam) ? partParam : null);
   React.useEffect(() => { if (PARTS.includes(partParam)) setLinkPart(partParam); }, [partParam]);
   const restockPart = linkPart || savedPart;
@@ -119,8 +118,8 @@ function Market() {
       <View style={{ flexDirection: 'row', gap: 14 }}>{[0, 1, 2].map(j => <Skel key={j} w={120} h={168} r={8} />)}</View></View>)}</View>}</Screen>;
   const favCards = d.favs.map(f => d.card(f.card)).filter(Boolean);
   return (
-    <Screen onRefresh={() => (tab === 'restocks' && restockPart === 'ebay' ? loadEbayShop(true) : d.loadCatalog(true))}>
-      <Title sub={tab === 'prices' ? `TCGplayer prices of ${d.cat.meta.updated} · US$1 = A$${d.cat.meta.fx}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' ? 'Live retail restocks across Australia' : restockPart === 'deals' ? 'eBay listings under what the card is worth' : 'Live eBay auctions and listings') : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
+    <Screen onRefresh={() => (tab === 'prices' ? Promise.all([d.loadCatalog(true), loadEbayShop(true)]) : d.loadCatalog(true))}>
+      <Title sub={tab === 'prices' ? `TCGplayer prices of ${d.cat.meta.updated} · US$1 = A$${d.cat.meta.fx}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' ? 'Live retail restocks across Australia' : 'eBay listings under what the card is worth') : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
       <Tabs tab={tab} setTab={setTab} />
       {tab === 'promos' ? <PromosView /> : tab === 'decks' ? <DecksView cardFilter={cardParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
@@ -135,6 +134,7 @@ function Market() {
       <Rail title="Falling this week" cards={r.down} onMore={() => router.push('/movers')} />
       {r.newest ? <Rail title={`Newest: ${r.newest.code || r.newest.name}`} cards={r.newestTop} onMore={() => router.push({ pathname: '/set/[id]', params: { id: r.newest.id } })} /> : null}
       <TcgCredit style={{ marginTop: 18 }} extra={`updated ${d.cat.meta.updated} · US$1 = A$${d.cat.meta.fx}`} />
+      <EbayShopView inline style={{ marginTop: 28 }} />
 
       <Heading style={{ marginTop: 28 }} right={d.cat.jpSets.length ? <LangSwitch value={jpOn ? 'jp' : 'en'} onChange={v => { setLang(v); if (kind !== 'mine' && !(v === 'jp' ? d.cat.jpSets : d.cat.sets).some(st => st.kind === kind)) setKind('booster'); }} /> : null}>Sets</Heading>
       <ChipRow pad={wide ? 0 : 18} style={wide ? { marginVertical: 12 } : { marginHorizontal: -18, paddingVertical: 12 }}>
@@ -152,11 +152,10 @@ function RestockTab({ part, setPart }) {
   return (
     <View style={{ gap: 12, marginTop: 10 }}>
       <ChipRow>
-        <Chip on={part !== 'live' && part !== 'deals'} onPress={() => setPart('ebay')}>eBay</Chip>
-        <Chip on={part === 'deals'} onPress={() => setPart('deals')}>Good value</Chip>
+        <Chip on={part !== 'live'} onPress={() => setPart('deals')}>eBay deals</Chip>
         <Chip on={part === 'live'} onPress={() => setPart('live')}>Store restocks</Chip>
       </ChipRow>
-      {part === 'live' ? <RestocksView /> : part === 'deals' ? <ValueView /> : <EbayShopView />}
+      {part === 'live' ? <RestocksView /> : <ValueView />}
     </View>
   );
 }

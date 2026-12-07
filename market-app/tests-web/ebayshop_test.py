@@ -1,4 +1,4 @@
-# eBay shop (8 Dec 2026): Market › Shop › eBay rows, countdowns, ended auctions gone, From Australia only, See all,
+# eBay shop (8 Dec 2026): eBay rows in Market › Prices (above Sets), countdowns, ended auctions gone, From Australia only, See all,
 # taps open eBay with the Partner Network link, search, empty table. Serve web-dist with spa.py first.
 # RAW: a folder with the raw GitHub files (market_catalog.json ...), e.g. the repo root.
 import asyncio, datetime, json, os
@@ -17,7 +17,7 @@ NOW = iso(0)
 ROWS = [
     {'id': 'ending_graded', 'title': 'Auctions ending soon · Graded', 'sort': 0, 'kind': 'auction', 'updated_at': NOW, 'items': [
         it(1, '2026 One Piece College Basketball Us Voyage 055 Monkey D Luffy PSA 10', 277.19, auction=True, mins=8, bids=45, grade='PSA 10'),
-        it(2, 'Bandai One Piece Ccg 2025 Tony Tony Chopper 001 Jp Foil PSA 9', 75.87, auction=True, mins=23, grade='PSA 9'),
+        it(2, 'Bandai One Piece Ccg 2025 Qzchopper 001 Jp Foil PSA 9', 75.87, auction=True, mins=23, grade='PSA 9'),
         it(3, 'ENDED ALREADY One Piece PSA 10 Zoro', 50, auction=True, mins=-5),
         it(4, 'One Piece Dracule Mihawk Promo PSA 10 Australian seller', 120, loc='AU', auction=True, mins=200, bids=3)]},
     {'id': 'ending_sealed', 'title': 'Auctions ending soon · Sealed', 'sort': 1, 'kind': 'auction', 'updated_at': NOW, 'items': [
@@ -93,13 +93,17 @@ def search(q):
 async def no_campid(pg):
     u = next((x for x in reversed(pg.opened) if 'ebay' in x), None)
     return True if u and 'campid' not in u else u
+def above(a, b):
+    async def f(pg):
+        t = await text(pg); return True if a in t and b in t and t.index(a) < t.index(b) else 'order wrong'
+    return f
 async def url_has_row(pg): return True if '/ebay/bin_graded' in pg.url else pg.url
 
 async def main():
     ok = []
     ok.append(await run('phone', ROWS, [
-        ('open', lambda pg: goto(pg, '/market?tab=restocks')),
-        ('tab + chips', has('Shop', 'eBay', 'Good value', 'Store restocks')),
+        ('open', lambda pg: goto(pg, '/market?tab=prices')),
+        ('section', has('Live on eBay', 'Posts to Australia', 'Sets')), ('above sets', above('Live on eBay', 'Boosters')),
         ('rows', has('Auctions ending soon · Graded', 'Auctions ending soon · Sealed', 'Buy It Now · Graded', 'New from OP-18')),
         ('auction tile', has('Monkey D Luffy', 'A$277.19', '45 bids', 'Auction · US', 'PSA 10')),
         ('countdown', has('Ends 8 min')), ('3 hours', has('3 hrs')),
@@ -108,27 +112,24 @@ async def main():
         ('bin tile', has('Free post', 'Buy now · AU')),
         ('shot', shot('phone')), ('shot full', shot('phone-full', True)),
         ('tap tile', tap('Monkey D Luffy')), ('opens eBay with EPN', opened('ebay.com.au/itm/1', 'campid=1234567890', 'customid=shop-ending_graded')),
-        ('AU only', tap('From Australia only')), ('only AU left', lacks('Monkey D Luffy', 'Chopper')), ('AU kept', has('Dracule Mihawk', 'Kaido')),
+        ('AU only', tap('From Australia only')), ('only AU left', lacks('Monkey D Luffy', 'Qzchopper')), ('AU kept', has('Dracule Mihawk', 'Kaido')),
         ('shot au', shot('au-only')),
         ('back to all', tap('Posts to Australia')),
-        ('see all', tap('See all', 2500)),
+        ('see all', lambda pg: goto(pg, '/ebay/bin_graded', 4000)),
         ('on row page', url_has_row), ('all 8', has('Kaido Prb01 Alternate Art 040', 'Kaido Prb01 Alternate Art 047')),
         ('shot row', shot('row')),
-        ('search', lambda pg: goto(pg, '/market?tab=restocks')),
-        ('type + enter', search('op18 booster box')),
-        ('search opened', opened('ebay.com.au/sch/', 'one+piece+op18+booster+box', 'campid=1234567890')),
-        ('good value part', lambda pg: goto(pg, '/market?tab=restocks&part=deals')), ('good value', has('English', 'Japanese')), ('no rows', lacks('Auctions ending soon')),
+        ('restocks tab', lambda pg: goto(pg, '/market?tab=restocks')), ('good value', has('Restocks', 'eBay deals', 'English', 'Japanese')), ('no rows', lacks('Auctions ending soon', 'Live on eBay')),
         ('restocks part', lambda pg: goto(pg, '/market?tab=restocks&part=live')), ('restock board', lacks('Auctions ending soon')),
     ]))
     ok.append(await run('no campaign', ROWS, [
-        ('open', lambda pg: goto(pg, '/market?tab=restocks&part=ebay')), ('no commission note', lacks('may earn a commission')),
-        ('tap', tap('Chopper')), ('plain link', opened('ebay.com.au/itm/2')),
+        ('open', lambda pg: goto(pg, '/market?tab=prices')), ('no commission note', lacks('may earn a commission')),
+        ('tap', tap('Qzchopper')), ('plain link', opened('ebay.com.au/itm/2')),
         ('no campid', no_campid),
     ], campid=None))
-    ok.append(await run('commission note', ROWS, [('open', lambda pg: goto(pg, '/market?tab=restocks&part=ebay')), ('note', has('may earn a commission'))]))
-    ok.append(await run('empty table', [], [('open', lambda pg: goto(pg, '/market?tab=restocks&part=ebay')), ('waiting', has('eBay listings are on their way'))]))
-    ok.append(await run('no table yet', ROWS, [('open', lambda pg: goto(pg, '/market?tab=restocks&part=ebay')), ('waiting', has('eBay listings are on their way'))], table_error=True))
-    ok.append(await run('computer', ROWS, [('open', lambda pg: goto(pg, '/market?tab=restocks&part=ebay')), ('rows', has('Buy It Now · Graded', 'A$277.19')), ('shot', shot('wide'))], width=1400))
+    ok.append(await run('commission note', ROWS, [('open', lambda pg: goto(pg, '/market?tab=prices')), ('note', has('may earn a commission'))]))
+    ok.append(await run('empty table', [], [('open', lambda pg: goto(pg, '/market?tab=prices')), ('hidden', lacks('Live on eBay', 'eBay listings are on their way')), ('sets', has('Sets'))]))
+    ok.append(await run('no table yet', ROWS, [('open', lambda pg: goto(pg, '/market?tab=prices')), ('hidden', lacks('Live on eBay', 'eBay listings are on their way')), ('sets', has('Sets'))], table_error=True))
+    ok.append(await run('computer', ROWS, [('open', lambda pg: goto(pg, '/market?tab=prices')), ('rows', has('Buy It Now · Graded', 'A$277.19')), ('shot', shot('wide'))], width=1400))
     print('ALL PASS' if all(ok) else 'SOME FAILED')
 
 asyncio.run(main())

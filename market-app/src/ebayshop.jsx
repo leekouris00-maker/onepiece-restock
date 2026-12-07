@@ -96,8 +96,9 @@ export function EbayTile({ x, width, now, tag }) {
   );
 }
 
-// ---------- the eBay part of Market › Shop
-export function EbayShopView() {
+// ---------- the eBay rows: Market › Prices, between the price rails and Sets (8 Dec 2026).
+// inline: a section of a longer page (heading, no search box, nothing at all until the rows exist)
+export function EbayShopView({ inline = false, style }) {
   const c = useTheme(), t = useTiles(1100, 168, 14), s = useSettings();
   const { rows, failed } = useEbayShop();
   const now = useNow();
@@ -107,11 +108,13 @@ export function EbayShopView() {
   const shown = useMemo(() => (rows || []).map(r => ({ ...r, list: visible(r.items, now, auOnly) })), [rows, now, auOnly]);
   const newest = (rows || []).reduce((m, r) => (r.updated_at > m ? r.updated_at : m), '');
   const search = () => { const v = q.trim(); if (v) openBuy(ebaySearch(/one\s*piece/i.test(v) ? v : 'one piece ' + v), 'shop-search'); };
+  if (inline && !(rows && rows.some(r => (r.items || []).length))) return null;
   return (
-    <View style={{ gap: 4 }}>
-      <SearchBar value={q} onChangeText={setQ} onSubmitEditing={search} placeholder="Search eBay for One Piece…"
-        right={q.trim() ? <Pressable onPress={search} accessibilityRole="button" hitSlop={6} style={{ minHeight: 46, justifyContent: 'center' }}><T w="semi" size={14}>Search</T></Pressable> : null} />
-      <ChipRow style={{ marginTop: 10 }}>
+    <View style={[{ gap: 4 }, style]}>
+      {inline ? <Heading>Live on eBay</Heading> : null}
+      {inline ? null : <SearchBar value={q} onChangeText={setQ} onSubmitEditing={search} placeholder="Search eBay for One Piece…"
+        right={q.trim() ? <Pressable onPress={search} accessibilityRole="button" hitSlop={6} style={{ minHeight: 46, justifyContent: 'center' }}><T w="semi" size={14}>Search</T></Pressable> : null} />}
+      <ChipRow style={{ marginTop: inline ? 4 : 10 }}>
         <Chip on={!auOnly} onPress={() => setAuOnly(false)}>Posts to Australia</Chip>
         <Chip on={auOnly} onPress={() => setAuOnly(true)}>From Australia only</Chip>
       </ChipRow>
@@ -126,7 +129,7 @@ export function EbayShopView() {
 
       {shown.map(r => (
         <View key={r.id}>
-          <Heading style={{ marginTop: t.wide ? 26 : 20 }} onMore={r.list.length > (t.wide ? t.cols : 4) ? () => router.push({ pathname: '/ebay/[row]', params: { row: r.id } }) : null}>{r.title}</Heading>
+          <Heading style={{ marginTop: inline ? 16 : t.wide ? 26 : 20 }} onMore={r.list.length > (t.wide ? t.cols : 4) ? () => router.push({ pathname: '/ebay/[row]', params: { row: r.id } }) : null}>{r.title}</Heading>
           {r.list.length ? <TileRail>{(t.wide ? r.list.slice(0, t.cols) : r.list.slice(0, 12)).map(x => <EbayTile key={x.id} x={x} width={w} now={now} tag={'shop-' + r.id} />)}</TileRail>
             : <T mute size={13} style={{ paddingVertical: 14 }}>{auOnly ? 'Nothing from Australia in this row right now.' : 'Nothing right now. Check back soon.'}</T>}
         </View>
