@@ -8,6 +8,7 @@ import { track, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Button, Note, Panel, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
+import { RESTOCKS_LIVE } from '../src/soon';
 import { PRO_PERKS, earnRates, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
 import { ProTag } from '../src/buy';
 import { scanFree } from '../src/scans';
@@ -69,7 +70,7 @@ export default function Pro() {
   return (
     <Screen max={720}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Title>OneMate</Title><ProTag /></View>
-      <T mute size={14.5} style={{ marginBottom: 14 }}>For collectors and sellers: scan without limits, see every price, and be first to restocks and deals. Prices, your collection, binders and trading stay free.</T>
+      <T mute size={14.5} style={{ marginBottom: 14 }}>For collectors and sellers: scan without limits, see every price, and catch eBay deals first. Prices, your collection, binders and trading stay free.</T>
       {why && WHY[why] && plan.live && !plan.member ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.accentDim, marginBottom: 4 }}>
         <Ionicons name="lock-open-outline" size={18} color={c.accent} /><T w="semi" size={14} style={{ flex: 1 }}>{WHY[why]}</T></View> : null}
       {!plan.live ? <Note tone="info" title={plan.owner ? 'Pro is switched off' : 'Pro is coming soon'} action={plan.owner ? 'Set it up' : null} onAction={() => router.push('/earn')}>
@@ -85,12 +86,16 @@ export default function Pro() {
       {GROUPS.map(([name, icons]) => {
         const list = perks.filter(p => icons.includes(p[0]));
         return list.length ? <Panel key={name} title={name} style={{ marginTop: 12, gap: 16 }}>
-          {list.map(([icon, title, sub]) => (
-            <View key={title} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+          {list.map(([icon, title, sub, soon]) => (
+            <View key={title} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', opacity: soon && !RESTOCKS_LIVE ? 0.6 : 1 }}>
               <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={icon} size={20} color={c.accent} />
               </View>
-              <View style={{ flex: 1 }}><T w="semi" size={15}>{title}</T><T mute size={12.5}>{sub}</T></View>
+              <View style={{ flex: 1 }}>
+                <T w="semi" size={15}>{title}</T>
+                <T mute size={12.5}>{sub}</T>
+                {soon && !RESTOCKS_LIVE ? <T size={10.5} w="bold" style={{ color: c.gold, marginTop: 3, letterSpacing: 0.6 }}>COMING SOON</T> : null}
+              </View>
             </View>))}
         </Panel> : null;
       })}

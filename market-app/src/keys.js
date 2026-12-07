@@ -10,7 +10,7 @@ import { exportCollection } from './csv';
 import { siteBase } from './ocr';
 import { modalOpen } from './modal';
 import { ownerNow } from './earn';
-import { BINDER_SCAN_LIVE } from './soon';
+import { BINDER_SCAN_LIVE, RESTOCKS_LIVE } from './soon';
 
 export const web = Platform.OS === 'web' && typeof window !== 'undefined';
 export const mac = web && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
@@ -77,11 +77,11 @@ export const COMMANDS = [
   { id: 'reset', group: 'Settings', label: 'Reset this device’s settings', sub: 'Sort orders, views, recent searches, calculator setups (your collection is untouched)', icon: 'refresh-circle-outline', where: 'Profile → Settings', run: page('/settings') },
   { id: 'privacy', group: 'Settings', label: 'Privacy policy', sub: 'What’s saved and how to delete it', icon: 'shield-checkmark-outline', run: () => web && window.open(siteBase() + 'privacy.html', '_blank') },
   { id: 'rewards', group: 'Rewards', label: 'Rewards', sub: 'Daily check-in, weekly bounties, sets and milestones: fixed points, no chance', icon: 'gift-outline', keys: ['g y'], run: page('/rewards') },
-  { id: 'restocks', group: 'Prices and alerts', label: 'Restocks', sub: 'Live retail restocks across Australia: sightings, shops and our watcher', icon: 'radio-outline', keys: ['g n'], where: 'Market → Restocks', run: () => router.navigate({ pathname: '/market', params: { tab: 'restocks', part: 'live' } }), tile: true },
+  { id: 'restocks', group: 'Prices and alerts', label: RESTOCKS_LIVE ? 'Restocks' : 'Restocks (coming soon)', sub: RESTOCKS_LIVE ? 'Live retail restocks across Australia: sightings, shops and our watcher' : 'Live retail restocks across Australia are coming soon; eBay deals are there now', icon: 'radio-outline', keys: ['g n'], where: 'Market → Restocks', run: () => router.navigate({ pathname: '/market', params: { tab: 'restocks', part: 'live' } }), tile: true },
   { id: 'ebayshop', group: 'Prices and alerts', label: 'eBay shop', sub: 'Auctions ending soon and new Buy It Now listings: graded, sealed and the newest set', icon: 'pricetags-outline', where: 'Market → Prices', run: () => router.navigate({ pathname: '/market', params: { tab: 'prices' } }) },
   { id: 'poster', group: 'Rewards', label: 'Your bounty poster', sub: 'Your rank and bounty, ready to share', icon: 'document-text-outline', keys: ['g u'], run: page('/poster') },
   { id: 'store', group: 'Store', label: 'Our store', sub: 'Cards and sealed for sale from our own collection', icon: 'storefront-outline', keys: ['g z'], run: page('/store'), tile: true },
-  { id: 'pro', group: 'Store', label: 'Pro', sub: 'Restocks sooner, eBay deal alerts, unlimited price alerts', icon: 'flash-outline', run: page('/pro') },
+  { id: 'pro', group: 'Store', label: 'Pro', sub: RESTOCKS_LIVE ? 'Restocks sooner, eBay deal alerts, unlimited price alerts' : 'Unlimited scanning, eBay deal alerts, unlimited price alerts', icon: 'flash-outline', run: page('/pro') },
   { id: 'selling', group: 'Store', label: 'Store manager', sub: 'Owner: buy requests and your listings', icon: 'create-outline', run: page('/selling'), need: 'owner' },
   { id: 'earn', group: 'Store', label: 'Earn settings', sub: 'Owner: affiliate IDs, Pro price and payment links', icon: 'cash-outline', run: page('/earn'), need: 'owner' },
   { id: 'shop', group: 'Rewards', label: 'Points shop (preview)', sub: 'Swap points for store credit, packs and singles', icon: 'sparkles-outline', keys: ['g o'], run: page('/shop') },

@@ -6,7 +6,7 @@ import { KINDS, useData, gated } from '../../src/data';
 import { useLater } from '../../src/later';
 import { SetRow, useSetInfo } from '../../src/setlist';
 import { useTheme } from '../../src/theme';
-import { Chip, Empty, Skel, T } from '../../src/ui';
+import { Chip, Empty, Panel, Skel, T } from '../../src/ui';
 import { ChipRow, Heading, Screen, TileRail, Title } from '../../src/screen';
 import { useTiles } from '../../src/layout';
 import { CardTile } from '../../src/tiles';
@@ -18,6 +18,8 @@ import { ValueView } from '../../src/value';
 import { EbayShopView, loadEbayShop } from '../../src/ebayshop';
 import { usePref } from '../../src/prefs';
 import { TcgCredit } from '../../src/credit';
+import { RESTOCKS_LIVE } from '../../src/soon';
+import { usePlan } from '../../src/earn';
 
 const TABS = [['prices', 'Prices'], ['restocks', 'Restocks'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
 
@@ -119,7 +121,7 @@ function Market() {
   const favCards = d.favs.map(f => d.card(f.card)).filter(Boolean);
   return (
     <Screen onRefresh={() => (tab === 'prices' ? Promise.all([d.loadCatalog(true), loadEbayShop(true)]) : d.loadCatalog(true))}>
-      <Title sub={tab === 'prices' ? `TCGplayer prices of ${d.cat.meta.updated} · US$1 = A$${d.cat.meta.fx}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' ? 'Live retail restocks across Australia' : 'eBay listings under what the card is worth') : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
+      <Title sub={tab === 'prices' ? `TCGplayer prices of ${d.cat.meta.updated} · US$1 = A$${d.cat.meta.fx}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' ? (RESTOCKS_LIVE ? 'Live retail restocks across Australia' : 'Live retail restocks across Australia: coming soon') : 'eBay listings under what the card is worth') : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
       <Tabs tab={tab} setTab={setTab} />
       {tab === 'promos' ? <PromosView /> : tab === 'decks' ? <DecksView cardFilter={cardParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
@@ -149,14 +151,32 @@ function Market() {
 }
 
 function RestockTab({ part, setPart }) {
+  const d = useData(), plan = usePlan(d.session);
+  const [test, setTest] = useState(false);
   return (
     <View style={{ gap: 12, marginTop: 10 }}>
       <ChipRow>
         <Chip on={part !== 'live'} onPress={() => setPart('deals')}>eBay deals</Chip>
-        <Chip on={part === 'live'} onPress={() => setPart('live')}>Store restocks</Chip>
+        <Chip on={part === 'live'} onPress={() => setPart('live')}>{RESTOCKS_LIVE ? 'Store restocks' : 'Store restocks · Soon'}</Chip>
       </ChipRow>
-      {part === 'live' ? <RestocksView /> : <ValueView />}
+      {part !== 'live' ? <ValueView /> : RESTOCKS_LIVE || test ? <RestocksView /> : <RestocksSoon onDeals={() => setPart('deals')} onTest={plan.owner ? () => setTest(true) : null} />}
     </View>
+  );
+}
+
+// Store restocks while they're switched off (src/soon.js): what's coming, and the eBay deals that are here now
+function RestocksSoon({ onDeals, onTest }) {
+  const c = useTheme();
+  return (
+    <Panel style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Ionicons name="radio-outline" size={22} color={c.accent} />
+        <T w="bold" size={17}>Store restocks are coming soon</T>
+      </View>
+      <T mute size={13.5}>Booster boxes, packs and sealed coming back in stock at Australian shops, with phone alerts when something you want lands, and sightings from other collectors.</T>
+      <Pressable onPress={onDeals} accessibilityRole="button" hitSlop={6}><T w="semi" size={14} style={{ color: c.accent }}>Meanwhile: eBay listings under value ›</T></Pressable>
+      {onTest ? <Pressable onPress={onTest} accessibilityRole="button" hitSlop={6}><T mute size={12.5}>Owner: open the restock feed to test</T></Pressable> : null}
+    </Panel>
   );
 }
 

@@ -12,6 +12,7 @@ import { useWide } from './layout';
 import { getPref, setPref, usePref } from './prefs';
 import { Button, Sheet, T, RoundAction } from './ui';
 import { haptic } from './haptic';
+import { RESTOCKS_LIVE } from './soon';
 
 // what can be a shortcut (tools that open something), and their short names for the row
 const SHORT = {
@@ -19,7 +20,8 @@ const SHORT = {
   sets: 'Sets', deals: 'eBay deals', movers: 'Movers', promos: 'Promos', meta: 'Meta', sales: 'Sales', import: 'Import',
   pnl: 'Profit & loss', add: 'Add item', addcard: 'Own card', rewards: 'Rewards', open: 'Open or keep', share: 'Share', export: 'Export', poster: 'Poster', store: 'Store', selling: 'Selling',
 };
-const DEFAULTS = ['restocks', 'deck', 'watchlist', 'sets', 'deals', 'movers', 'promos', 'meta'];
+// Restocks leave the row while they're switched off (src/soon.js), also if someone had pinned them
+const DEFAULTS = [...(RESTOCKS_LIVE ? ['restocks'] : []), 'deck', 'watchlist', 'sets', 'deals', 'movers', 'promos', 'meta'];
 // Left out of the automatic row (6 Dec 2026): they already have their own button one tap away (Scan in Home's top bar,
 // Trade and Binders in Collection's button row), so the row was repeating them. You can still add them yourself (Edit).
 const ELSEWHERE = new Set(['scan', 'trade', 'binders']);
@@ -45,6 +47,7 @@ export function useToolUseCounter() {
 
 function available(d, id) {
   const x = byId[id];
+  if (id === 'restocks' && !RESTOCKS_LIVE) return false;
   return !!(x && SHORT[id] && x.run && allowed(x, d));
 }
 

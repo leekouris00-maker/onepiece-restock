@@ -4,4 +4,9 @@ import { ownerNow } from './earn';
 // Scan a binder page: off at launch (8 Dec 2026). On Lee's real photos (cards in toploaders, holo glare,
 // 9 per photo) the card numbers are too small to read reliably. Set true to bring every way in back.
 export const BINDER_SCAN_LIVE = false;
+// Store restocks: off at launch (7–8 Dec 2026) while the restock bot isn't working yet. Market › Restocks
+// shows "coming soon" (the owner can still open the feed), Home's Today strip has no restock tile, and the
+// Pro perk is marked coming soon. Set true to bring it all back.
+export const RESTOCKS_LIVE = false;
+
 export const binderScanOn = () => BINDER_SCAN_LIVE || ownerNow();

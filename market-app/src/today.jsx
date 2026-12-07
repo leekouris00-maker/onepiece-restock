@@ -18,6 +18,7 @@ import { useDeals } from './deals';
 import { usePick, pickTile, since as sinceSec } from './toppick';
 import { usePlan } from './earn';
 import { ProTag, lockedFor } from './buy';
+import { RESTOCKS_LIVE } from './soon';
 
 const W = 212;                                         // tile width on a phone: one and a bit show, so it reads as a row you swipe
 const since = t => {
@@ -73,7 +74,7 @@ function useLatestRestock() {
   const [post, setPost] = useState(null);
   const last = useRef(0);
   useFocusEffect(useCallback(() => {
-    if (!supabase || Date.now() - last.current < 60000) return;
+    if (!RESTOCKS_LIVE || !supabase || Date.now() - last.current < 60000) return;   // switched off at launch (src/soon.js)
     last.current = Date.now();
     supabase.rpc('restock_feed', { st: state === 'ALL' ? null : state, lim: 5 }).then(r => {
       const p = !r.error && (r.data || []).find(x => x && x.created_at && Date.now() - new Date(x.created_at).getTime() < 2 * 864e5);
