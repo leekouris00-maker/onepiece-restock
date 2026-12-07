@@ -73,12 +73,12 @@ export default function BinderScan() {
         const url = URL.createObjectURL(files[f]);
         const img = await new Promise((res, rej) => { const i = new window.Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That photo couldn’t be opened.')); i.src = url; });
         const id = newId(), n = cols * rows;
-        setPages(p => [...p, { id, url, w: img.naturalWidth, h: img.naturalHeight, cols, rows, pockets: [] }]);
-        setBusy({ page: f + 1, of: files.length, pocket: 0, pockets: n });
+        setPages(p => [...p, { id, url, w: img.naturalWidth, h: img.naturalHeight, cols, rows, pockets: [], cells: null }]);
+        setBusy({ id, page: f + 1, of: files.length, pocket: 0, pockets: n });
         await readPage(img, cols, rows, reader, byNum, index, (i, r) => {
           setBusy(b => (b ? { ...b, pocket: i + 1 } : b));
           setPages(ps => ps.map(p => (p.id === id ? { ...p, pockets: [...p.pockets, r.none ? r : { ...r, k: pick(r.nums, d.cat) }] } : p)));
-        });
+        }, (cells, found) => setPages(ps => ps.map(p => (p.id === id ? { ...p, cells, found } : p))));
       }
       haptic('success');
       setPref('didScan', true);
@@ -100,12 +100,13 @@ export default function BinderScan() {
       for (const x of all) {
         let card = d.card(x.k);
         if (!card) continue;
-        if (lang === 'JP' && !card.jp) card = d.jpOf(card) || card;       // a Japanese copy goes in as the Japanese card
-        const key = card.k;
+        const ln = x.lang || lang;                                          // a pocket can be set to Japanese on its own
+        if (ln === 'JP' && !card.jp) card = d.jpOf(card) || card;         // a Japanese copy goes in as the Japanese card
+        const key = card.k + '|' + ln;
         if (!rowsOut.has(key)) {
-          const old = d.owned.find(o => o.card === key && o.status !== 'sold' && (o.lang || 'EN') === lang && o.cond === cond && (o.group || 'Other') === g);
+          const old = d.owned.find(o => o.card === card.k && o.status !== 'sold' && (o.lang || 'EN') === ln && o.cond === cond && (o.group || 'Other') === g);
           rowsOut.set(key, old ? { ...old, qty: Number(old.qty) || 1, _old: true }
-            : { id: newId(), card: key, name: clean(card.n), qty: 0, kind: 'Card', cond, lang, group: g, paid: null, value: null, notes: '', status: 'owned', soldFor: null, added: today() });
+            : { id: newId(), card: card.k, name: clean(card.n), qty: 0, kind: 'Card', cond, lang: ln, group: g, paid: null, value: null, notes: '', status: 'owned', soldFor: null, added: today() });
         }
         rowsOut.get(key).qty += 1;
         order.push(rowsOut.get(key).id);
@@ -169,8 +170,9 @@ export default function BinderScan() {
       </View> : null}
       {err ? <T size={13.5} style={{ color: c.down, marginTop: 10 }}>{err}</T> : null}
 
-      {pages.map((p, pi) => <PageResult key={p.id} p={p} n={pi + 1} byNum={byNum} onPocket={i => setEdit({ page: p.id, i })}
-        onRemove={() => setPages(ps => ps.filter(x => x.id !== p.id))} />)}
+      {/* newest page first, so the page being read is the one in view */}
+      {pages.map((p, pi) => ({ p, n: pi + 1 })).reverse().map(({ p, n }) => <PageResult key={p.id} p={p} n={n} lang={lang} reading={busy?.id === p.id ? busy.pocket : null}
+        onPocket={i => setEdit({ page: p.id, i })} onRemove={() => setPages(ps => ps.filter(x => x.id !== p.id))} />)}
 
       {pages.length && !busy ? <Panel style={{ marginTop: 16, gap: 10 }}>
         <T w="bold" size={16}>{`${all.length} ${all.length === 1 ? 'card' : 'cards'} · ${d.money(total)}`}</T>
@@ -196,36 +198,43 @@ export default function BinderScan() {
       </Panel> : null}
 
       <Sheet open={!!editing} onClose={() => setEdit(null)} title={editing ? `Pocket ${editing.i + 1}` : ''}>
-        {editing ? <FixPocket x={editing} byNum={byNum} onPick={k => { setPocket(edit.page, edit.i, { k, nums: [d.card(k)?.num || ''], sure: true, none: false, skip: false }); setEdit(null); }}
+        {editing ? <FixPocket x={editing} byNum={byNum} lang={editing.lang || lang} onLang={l => setPocket(edit.page, edit.i, { lang: l })}
+          onPick={k => { setPocket(edit.page, edit.i, { k, nums: [d.card(k)?.num || ''], sure: true, none: false, skip: false, unseen: false }); setEdit(null); }}
           onSkip={() => { setPocket(edit.page, edit.i, { skip: true }); setEdit(null); }} /> : null}
       </Sheet>
     </Screen>
   );
 }
 
-// One scanned page: the photo with the pockets marked, and the card found in each
-function PageResult({ p, n, byNum, onPocket, onRemove }) {
+// One scanned page: the photo with the pockets marked where they were found, and the card found in each.
+// While it's being read, the pocket being read is outlined white and the heading says so.
+function PageResult({ p, n, lang, reading, onPocket, onRemove }) {
   const d = useData(), c = useTheme();
-  const rect = pageRect(p.w, p.h, p.cols, p.rows);
-  const W = 120, scale = W / rect.w, H = rect.h * scale;
-  const cells = pockets({ x: 0, y: 0, w: W, h: H }, p.cols, p.rows);
+  const W = 120, scale = W / p.w, H = p.h * scale;
+  const cells = (p.cells || pockets(pageRect(p.w, p.h, p.cols, p.rows), p.cols, p.rows)).map(x => ({ ...x, x: x.x * scale, y: x.y * scale, w: x.w * scale, h: x.h * scale }));
   const { width } = useWindowDimensions();
   const tileW = Math.min(110, Math.floor((Math.min(width, 900) - 36 - 34 - (p.cols - 1) * 10) / p.cols));
+  const done = reading == null;
+  const read = p.pockets.filter(x => x.k && !x.skip).length;
+  const check = p.pockets.filter(x => !x.none && !x.skip && (!x.k || !x.sure)).length;
   return (
-    <Panel style={{ marginTop: 16, gap: 12 }}>
+    <Panel style={{ marginTop: 16, gap: 12, borderWidth: done ? 0 : 1, borderColor: c.ink }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: W, height: H, overflow: 'hidden', borderRadius: 6 }}>
-          <Image source={{ uri: p.url }} style={{ position: 'absolute', width: p.w * scale, height: p.h * scale, left: -rect.x * scale, top: -rect.y * scale }} />
+          <Image source={{ uri: p.url }} style={{ position: 'absolute', width: W, height: H, left: 0, top: 0 }} />
           {cells.map(cell => {
             const r = p.pockets.find(x => x.i === cell.i);
-            const col = !r ? 'rgba(255,255,255,0.5)' : r.skip || r.none ? 'rgba(255,255,255,0.25)' : r.k && r.sure ? c.up : c.gold;
-            return <View key={cell.i} style={{ position: 'absolute', left: cell.x + 1, top: cell.y + 1, width: cell.w - 2, height: cell.h - 2, borderWidth: 1.5, borderColor: col, borderRadius: 3 }} />;
+            const now = !done && cell.i === reading;
+            const col = now ? '#fff' : !r ? 'rgba(255,255,255,0.35)' : r.skip || r.none ? 'rgba(255,255,255,0.2)' : r.k && r.sure ? c.up : c.gold;
+            return <View key={cell.i} style={{ position: 'absolute', left: cell.x + 1, top: cell.y + 1, width: Math.max(2, cell.w - 2), height: Math.max(2, cell.h - 2), borderWidth: now ? 2 : 1.5, borderColor: col, borderRadius: 3 }} />;
           })}
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <T w="bold" size={15}>{`Page ${n}`}</T>
-          <T mute size={12.5}>{`${p.pockets.filter(x => x.k && !x.skip).length} of ${p.cols * p.rows} pockets read`}</T>
-          <Pressable onPress={onRemove} hitSlop={8}><T size={12.5} style={{ color: c.mute }}>Remove this page</T></Pressable>
+          {done ? <>
+            <T mute size={12.5}>{`${read} of ${p.cols * p.rows} pockets read${check ? ` · ${check} to check` : ''}`}</T>
+            <Pressable onPress={onRemove} hitSlop={8}><T size={12.5} style={{ color: c.mute }}>Remove this page</T></Pressable>
+          </> : <T size={12.5} w="semi">{`Reading pocket ${Math.min(reading + 1, p.cols * p.rows)} of ${p.cols * p.rows}…`}</T>}
         </View>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -233,20 +242,22 @@ function PageResult({ p, n, byNum, onPocket, onRemove }) {
           const r = p.pockets.find(x => x.i === i);
           const card = r && r.k && !r.skip ? d.card(r.k) : null;
           const warn = r && !r.none && !r.skip && (!r.k || !r.sure);
+          const jp = (r?.lang || lang) === 'JP';
+          const label = !r ? (!done && i === reading ? 'Reading' : 'Waiting') : r.skip ? 'Left out' : r.unseen ? 'Not in the photo' : r.none ? 'Nothing read · tap' : `${r.nums.length} matches`;
           return (
             <Pressable key={i} disabled={!r} onPress={() => onPocket(i)} accessibilityRole="button"
-              accessibilityLabel={card ? `Pocket ${i + 1}: ${clean(card.n)} ${card.num}. Tap to change` : `Pocket ${i + 1}: ${r ? 'not read, tap to fix' : 'reading'}`}
+              accessibilityLabel={card ? `Pocket ${i + 1}: ${clean(card.n)} ${card.num}${warn ? ', to check' : ''}. Tap to change` : `Pocket ${i + 1}: ${label}`}
               style={({ pressed }) => ({ width: tileW, gap: 4, opacity: pressed ? 0.6 : 1 })}>
               <View style={{ borderRadius: 6, borderWidth: 2, borderColor: warn ? c.gold : 'transparent' }}>
                 {card ? <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={tileW - 4} />
-                  : <View style={{ width: tileW - 4, height: (tileW - 4) * 88 / 63, borderRadius: 4, borderWidth: 1, borderStyle: 'dashed', borderColor: c.edge, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                  : <View style={{ width: tileW - 4, height: (tileW - 4) * 88 / 63, borderRadius: 4, borderWidth: 1, borderStyle: 'dashed', borderColor: c.edge, alignItems: 'center', justifyContent: 'center', gap: 4, padding: 4 }}>
                     <Ionicons name={!r ? 'hourglass-outline' : r.skip || r.none ? 'remove-outline' : 'help'} size={20} color={c.mute} />
-                    <T mute size={11} style={{ textAlign: 'center' }}>{!r ? 'Reading' : r.skip ? 'Left out' : r.none ? 'Empty?' : `${r.nums.length} matches`}</T>
+                    <T mute size={11} style={{ textAlign: 'center' }}>{label}</T>
                   </View>}
               </View>
               {card ? <>
-                <T size={11.5} w="semi" numberOfLines={1}>{card.num}</T>
-                <T size={11} mute numberOfLines={1}>{`${versionTag(d.cat, card)} · ${card.mine ? 'yours' : d.money(card.m)}`}</T>
+                <T size={11.5} w="semi" numberOfLines={1}>{`${card.num}${jp ? ' · JP' : ''}`}</T>
+                <T size={11} mute numberOfLines={1}>{warn ? 'Tap to check' : `${versionTag(d.cat, card)} · ${card.mine ? 'yours' : d.money(card.m)}`}</T>
               </> : null}
             </Pressable>
           );
@@ -257,7 +268,7 @@ function PageResult({ p, n, byNum, onPocket, onRemove }) {
 }
 
 // Fix one pocket: every version of the number(s) read, or type a number
-function FixPocket({ x, byNum, onPick, onSkip }) {
+function FixPocket({ x, byNum, lang, onLang, onPick, onSkip }) {
   const d = useData(), c = useTheme();
   const [typed, setTyped] = useState('');
   const look = findCodes(typed.toUpperCase().replace(/\s+/g, ''), byNum)[0] || '';
@@ -265,7 +276,10 @@ function FixPocket({ x, byNum, onPick, onSkip }) {
   const list = nums.flatMap(k => byNum.get(k) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1)).slice(0, 30);
   return (
     <View style={{ gap: 10 }}>
-      <T mute size={13}>{x.none ? 'Nothing was read here. Type the number if there’s a card in this pocket.' : 'Pick the version in the pocket (alt arts share the number), or type the number.'}</T>
+      <T mute size={13}>{x.unseen ? 'This pocket wasn’t in the photo. Type the number if there’s a card in it.' : x.none ? 'Nothing was read here. Type the number if there’s a card in this pocket.'
+        : x.byName ? 'Found by the name on the card. Pick the version in the pocket, or type the number.' : !x.sure ? 'Only the number could be read, so check it’s right: pick the version in the pocket, or type the number.'
+        : 'Pick the version in the pocket (alt arts share the number), or type the number.'}</T>
+      <Choice label="This card is" value={lang} onChange={onLang} options={[['EN', 'English'], ['JP', 'Japanese']]} />
       <TextInput value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} placeholder="Card number, e.g. OP13-120" placeholderTextColor={c.mute} keyboardAppearance="dark"
         style={{ height: 46, borderRadius: 10, backgroundColor: c.soft, paddingHorizontal: 14, color: c.ink, fontFamily: F.bold, fontSize: 16, outlineStyle: 'none' }} />
       {list.map(v => (
