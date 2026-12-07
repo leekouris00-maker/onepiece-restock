@@ -33,6 +33,7 @@ jobs:
             deal_finder.py
             ebay_value.py
             ebay_watch.py
+            top_pick.py
             market_catalog.json
           sparse-checkout-cone-mode: false
 
