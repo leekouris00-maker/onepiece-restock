@@ -1,0 +1,142 @@
+"""Tests for ebay_shop.py (Market > Shop > eBay rows). No network: eBay and the database are faked.
+
+Run:  python -m unittest tests.test_ebay_shop
+"""
+import datetime
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import ebay_shop as es  # noqa: E402
+
+NOW = datetime.datetime(2026, 12, 8, 3, 0, tzinfo=datetime.timezone.utc).timestamp()
+CAT = {"sets": [{"id": "a", "code": "OP17", "name": "OP17: The World's Strongest Warriors", "date": "2026-08-28", "kind": "booster"},
+                {"id": "b", "code": "OP18", "name": "OP18: The Dominance of God", "date": "2026-11-20", "kind": "booster"},
+                {"id": "c", "code": "OP19", "name": "OP19: Come In, World", "date": "2027-03-05", "kind": "booster"},
+                {"id": "d", "code": "PRB02", "name": "Premium Booster 2", "date": "2026-12-01", "kind": "premium"}]}
+
+
+def iso(minutes):
+    return datetime.datetime.fromtimestamp(NOW + minutes * 60, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+def item(iid, title, price=30.0, auction=False, ends=60, bids=0, country="US", post=5.0, fb=("99.8", 900), cur="AUD"):
+    it = {"itemId": iid, "title": title, "itemWebUrl": f"https://www.ebay.com.au/itm/{iid}?hash=x",
+          "image": {"imageUrl": f"https://i.ebayimg.com/images/g/{iid}/s-l225.jpg"},
+          "itemLocation": {"country": country}, "seller": {"feedbackPercentage": fb[0], "feedbackScore": fb[1]},
+          "shippingOptions": [{"shippingCost": {"value": str(post), "currency": "AUD"}}],
+          "buyingOptions": ["AUCTION"] if auction else ["FIXED_PRICE", "BEST_OFFER"]}
+    if auction:
+        it.update(currentBidPrice={"value": str(price), "currency": cur}, bidCount=bids, itemEndDate=iso(ends))
+    else:
+        it["price"] = {"value": str(price), "currency": cur}
+    return it
+
+
+def row(rid):
+    return next(r for r in es.rows(CAT, "2026-12-08") if r["id"] == rid)
+
+
+class Rows(unittest.TestCase):
+    def test_rows_and_newest_released_set(self):
+        rs = es.rows(CAT, "2026-12-08")
+        self.assertEqual([r["id"] for r in rs], ["ending_graded", "ending_sealed", "bin_graded", "bin_sealed", "latest_set"])
+        self.assertEqual(rs[-1]["code"], "OP18")                     # OP19 isn't out yet; PRB isn't a booster
+        self.assertEqual(rs[-1]["title"], "New from OP-18 · The Dominance of God")
+        self.assertEqual([r["sort_order"] for r in rs], [0, 1, 2, 3, 4])
+
+    def test_no_catalog_no_set_row(self):
+        self.assertEqual(len(es.rows({}, "2026-12-08")), 4)
+
+
+class Fits(unittest.TestCase):
+    def test_graded(self):
+        g = row("ending_graded")
+        self.assertTrue(es.fits(g, "PSA 10 2024 One Piece Ccg Jpn Kaido Prb01 Alternate Art 044"))
+        self.assertTrue(es.fits(g, "One Piece Card Game Luffy OP05-119 BGS 9.5"))
+        self.assertFalse(es.fits(g, "One Piece Card Game Luffy OP05-119 Alt Art NM"))       # raw
+        self.assertFalse(es.fits(g, "Pokemon PSA 10 Charizard One Piece lot"))              # other game
+        self.assertFalse(es.fits(g, "PSA 10 One Piece Luffy PROXY card"))
+        self.assertFalse(es.fits(g, "One Piece Portgas D Ace 10 card OP02-013 near mint"))  # 'Ace 10' isn't a grade
+
+    def test_sealed(self):
+        s = row("bin_sealed")
+        self.assertTrue(es.fits(s, "New One Piece TCG The Dominance Of God Op-18 Double Pack Set 13"))
+        self.assertTrue(es.fits(s, "One Piece Mini Tin Vol 3 Op-17 Luffy Brand New Sealed"))
+        self.assertTrue(es.fits(s, "One Piece Card Game OP-09 Booster Box Japanese Sealed"))
+        self.assertFalse(es.fits(s, "One Piece OP05-119 Luffy SEC Pack Fresh"))              # a single
+        self.assertFalse(es.fits(s, "One Piece Booster Box EMPTY no packs"))
+        self.assertFalse(es.fits(s, "PSA 10 One Piece Booster Box Sealed"))                 # graded goes in the graded rows
+        self.assertFalse(es.fits(s, "One Piece Luffy Figure Sealed Box"))                    # not cards
+
+    def test_set(self):
+        r = row("latest_set")
+        self.assertTrue(es.fits(r, "One Piece OP18-001 Edward Newgate Leader Parallel"))
+        self.assertTrue(es.fits(r, "One Piece TCG OP-18 Booster Box"))
+        self.assertFalse(es.fits(r, "One Piece OP17-001 Edward Newgate"))
+
+
+class Listing(unittest.TestCase):
+    def test_auction_fields(self):
+        x = es.listing(row("ending_graded"), item("1", "2026 One Piece PSA 10 Monkey D Luffy US Voyage 055", 277.19, True, 25, 45), NOW)
+        self.assertEqual(x["p"], 277.19)
+        self.assertEqual(x["bids"], 45)
+        self.assertEqual(x["kind"], "auction")
+        self.assertEqual(x["grade"], "PSA 10")
+        self.assertEqual(x["loc"], "US")
+        self.assertEqual(x["url"], "https://www.ebay.com.au/itm/1")        # no tracking junk: the app adds the affiliate link
+        self.assertTrue(x["img"].endswith("/s-l500.jpg"))
+        self.assertTrue(x["end"].startswith("2026-12-08T03:25"))
+
+    def test_auction_ending_too_soon_is_skipped(self):
+        self.assertIsNone(es.listing(row("ending_graded"), item("1", "One Piece PSA 10 Luffy", 50, True, 6), NOW))
+
+    def test_wrong_kind_currency_feedback(self):
+        self.assertIsNone(es.listing(row("ending_graded"), item("1", "One Piece PSA 10 Luffy", 50), NOW))          # BIN in an auction row
+        self.assertIsNone(es.listing(row("bin_graded"), item("1", "One Piece PSA 10 Luffy", 50, True), NOW))       # auction in a BIN row
+        self.assertIsNone(es.listing(row("bin_graded"), item("1", "One Piece PSA 10 Luffy", 50, cur="USD"), NOW))
+        self.assertIsNone(es.listing(row("bin_graded"), item("1", "One Piece PSA 10 Luffy", 50, fb=("91.0", 900)), NOW))
+        self.assertIsNone(es.listing(row("bin_graded"), item("1", "One Piece PSA 10 Luffy", 50, fb=("100", 3)), NOW))
+        self.assertIsNone(es.listing(row("bin_graded"), item("1", "One Piece PSA 10 Luffy", 2), NOW))              # under A$5
+
+    def test_bin_fields(self):
+        x = es.listing(row("bin_graded"), item("9", "PSA 10 One Piece World Prb01 Holofoil OP06-038", 53.7, country="AU", post=0), NOW)
+        self.assertEqual((x["p"], x["post"], x["loc"], x["kind"], x.get("offers")), (53.7, 0.0, "AU", "bin", True))
+        self.assertNotIn("end", x)
+
+    def test_pick_dedupes_and_caps(self):
+        items = [item(str(i), "One Piece PSA 10 Luffy OP05-119", 100) for i in range(3)]       # same title + price
+        items += [item(str(10 + i), f"One Piece PSA 9 Zoro OP01-{i:03d}", 20 + i) for i in range(40)]
+        out = es.pick(row("bin_graded"), items, NOW)
+        self.assertEqual(len(out), es.KEEP)
+        self.assertEqual(sum(1 for x in out if "Luffy" in x["t"]), 1)
+
+
+class Run(unittest.TestCase):
+    def test_failed_row_keeps_old(self):
+        def fetch(r):
+            if r["id"] == "bin_sealed":
+                raise OSError("timeout")
+            return [item("5", "One Piece PSA 10 Luffy OP05-119", 99, auction=r["kind"] == "auction"),
+                    item("6", "One Piece OP-18 Booster Box Sealed", 180, auction=r["kind"] == "auction")]
+        logs = []
+        done = dict((r["id"], items) for r, items in es.run(fetch, CAT, NOW, "2026-12-08", logs.append))
+        self.assertIsNone(done["bin_sealed"])
+        self.assertEqual([x["id"] for x in done["ending_graded"]], ["5"])
+        self.assertEqual([x["id"] for x in done["ending_sealed"]], ["6"])
+        self.assertEqual([x["id"] for x in done["latest_set"]], ["6"])
+        self.assertTrue(any("failed" in m for m in logs))
+
+    def test_no_keys_does_nothing(self):
+        old = {k: os.environ.pop(k, None) for k in ("EBAY_CLIENT_ID", "EBAY_CLIENT_SECRET")}
+        try:
+            self.assertEqual(es.main([]), 0)
+        finally:
+            for k, v in old.items():
+                if v is not None:
+                    os.environ[k] = v
+
+
+if __name__ == "__main__":
+    unittest.main()

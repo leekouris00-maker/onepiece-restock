@@ -153,7 +153,7 @@ export function TodayStrip({ style }) {
   if (restock) {
     tiles.push(
       <Tile key="restock" icon="radio-outline" kicker={`Restock · ${since(restock.created_at)}`} title={restock.title || 'Restock'} wide={wide}
-        onPress={() => router.navigate({ pathname: '/market', params: { tab: 'restocks' } })}>
+        onPress={() => router.navigate({ pathname: '/market', params: { tab: 'restocks', part: 'live' } })}>
         <T mute size={12.5} numberOfLines={1}>{[restock.store, restock.suburb, restock.state === 'ONLINE' ? 'Online' : restock.state].filter(Boolean).join(' · ') || 'See Restocks'}</T>
       </Tile>
     );

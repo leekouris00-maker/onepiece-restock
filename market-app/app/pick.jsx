@@ -29,7 +29,7 @@ export default function Pick() {
         {RULES.map(([h, b]) => <View key={h} style={{ gap: 2 }}><T w="semi" size={14}>{h}</T><T mute size={13}>{b}</T></View>)}
         <T mute size={13}>If nothing passes, we use a slightly looser set (still 25%+ under, strong sellers, price not falling fast) and say “Best right now”. The pick stays until it sells or something clearly better turns up, and we look at the listing again right before showing it.</T>
       </Panel>
-      <Button ghost icon="pricetag-outline" style={{ marginTop: 14 }} onPress={() => router.navigate({ pathname: '/market', params: { tab: 'restocks' } })}>All eBay good-value listings</Button>
+      <Button ghost icon="pricetag-outline" style={{ marginTop: 14 }} onPress={() => router.navigate({ pathname: '/market', params: { tab: 'restocks', part: 'deals' } })}>All eBay good-value listings</Button>
       <T mute size={11.5} style={{ marginTop: 14 }}>Prices include postage, and GST from overseas. A pick is a price check, not financial advice: always look at the photos.</T>
       {pick && pick.lang !== 'ja' ? <TcgCredit style={{ marginTop: 8 }} size={11.5} /> : null}
     </Screen>

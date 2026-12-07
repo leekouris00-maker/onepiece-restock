@@ -84,6 +84,7 @@ function Nav() {
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="about" options={{ title: 'Help and privacy' }} />
         <Stack.Screen name="movers" options={{ title: 'Market movers' }} />
+        <Stack.Screen name="ebay/[row]" options={{ title: 'eBay' }} />
         <Stack.Screen name="import" options={{ title: 'Import a collection', presentation: 'modal' }} />
         <Stack.Screen name="watchlist" options={{ title: 'Watchlist' }} />
         <Stack.Screen name="trade" options={{ title: 'Trade calculator' }} />

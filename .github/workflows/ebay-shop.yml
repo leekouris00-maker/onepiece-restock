@@ -1,0 +1,46 @@
+# eBay shop rows (ebay_shop.py): auctions ending soon and Buy It Now listings (graded, sealed, newest set) from
+# eBay Australia, saved to the ebay_shop table for the OneMate app (Market > Shop > eBay). Nothing is committed.
+# Uses EBAY_CLIENT_ID / EBAY_CLIENT_SECRET and SUPABASE_URL / SUPABASE_SERVICE_KEY. About 5 eBay searches a run.
+name: eBay shop
+
+on:
+  schedule:
+    - cron: "4,19,34,49 * * * *"    # every 15 minutes (GitHub often runs these a few minutes late; the app counts down itself)
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "Dry run (print the rows, save nothing)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ebay-shop
+  cancel-in-progress: false
+
+jobs:
+  shop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            ebay_shop.py
+            push_alerts.py
+            market_catalog.json
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Fetch the eBay rows
+        env:
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python ebay_shop.py ${{ inputs.dry && '--dry' || '' }}
