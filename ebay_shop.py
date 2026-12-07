@@ -38,6 +38,7 @@ KEEP = 24                    # listings kept per row
 ENDS_AFTER_MIN = 10          # an auction must have at least this long left to be saved (the next run is 15 min away)
 MIN_PCT, MIN_COUNT = 97.0, 10   # seller feedback (no feedback shown = let through)
 MIN_PRICE = 5.0
+PER_SELLER = 4               # at most this many listings from one seller in a row, so one big seller can't fill it
 
 GRADED = re.compile(r"\b(psa|bgs|cgc|beckett|sgc)\s*(gem\s*(mint|mt)\s*)?(10|9\.5|9|8\.5|8|7\.5|7|6|5|4|3|2|1)\b"
                     r"|\b(psa|bgs|cgc|beckett|sgc)\b|\bgraded\b|\bslab(bed)?\b", re.I)
@@ -51,7 +52,8 @@ JUNK = re.compile(r"\b(proxy|proxies|custom|fan\s*-?\s*made|fanmade|fan\s*art|re
                   r"t-?shirt|hoodie|dvd|blu-?ray|manga\s*vol|lot\s*of\s*\d{2,})\b", re.I)
 # a single card, not sealed: a card number (OP05-119), pick-your-card listings, "box topper", rarity words
 SINGLE = re.compile(r"\b(op|eb|st|prb|p)\s*-?\s*\d{0,2}\s*-\s*\d{3}\b|\b(single|singles|pick|choose|select|card\s*#|topper|"
-                    r"pack\s*fresh|near\s*mint|nm|alt\s*art|alternate\s*art|parallel|manga\s*rare|sr|sec|sp|leader|don!*)\b", re.I)
+                    r"pack\s*fresh|near\s*mint|nm|alt\s*art|alternate\s*art|parallel|manga\s*rare|sr|sec|sp|leader|don!*|"
+                    r"lot|no\s*cards?|tins?\s*only|only|used|opened|novel|books?|magazine)\b", re.I)
 GRADE = re.compile(r"\b(psa|bgs|cgc|beckett|sgc)\s*(?:gem\s*(?:mint|mt)\s*|mint\s*|pristine\s*)?(10|9\.5|9|8\.5|8|7\.5|7|6|5|4|3|2|1)\b", re.I)
 
 
@@ -124,11 +126,11 @@ def listing(row, it, now):
     if (pct is not None and pct < MIN_PCT) or (n is not None and n < MIN_COUNT):
         return None
     opts = it.get("buyingOptions") or []
-    auction = "AUCTION" in opts
-    if row["kind"] == "auction" and not auction:
+    if row["kind"] == "auction" and "AUCTION" not in opts:
         return None
     if row["kind"] == "bin" and "FIXED_PRICE" not in opts:
         return None
+    auction = row["kind"] == "auction"          # an auction with a Buy It Now price shows as Buy It Now in the BIN rows
     price = _aud(it.get("currentBidPrice")) if auction else None
     if price is None:
         price = _aud(it.get("price"))
@@ -162,18 +164,21 @@ def listing(row, it, now):
         out["offers"] = True
     if g:
         out["grade"] = f"{g.group(1).upper()} {g.group(2)}"
+    out["_seller"] = str(s.get("username") or "")
     return out
 
 
 def pick(row, items, now):
-    out, seen = [], set()
+    out, seen, per = [], set(), {}
     for it in items:
         x = listing(row, it, now)
         if not x or x["id"] in seen:
             continue
         key = (x["t"].lower(), x["p"])          # the same seller listing the same thing twice
-        if key in seen:
+        seller = x.pop("_seller")
+        if key in seen or (seller and per.get(seller, 0) >= PER_SELLER):
             continue
+        per[seller] = per.get(seller, 0) + 1
         seen.update({x["id"], key})
         out.append(x)
         if len(out) >= KEEP:

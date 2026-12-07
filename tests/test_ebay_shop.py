@@ -21,10 +21,10 @@ def iso(minutes):
     return datetime.datetime.fromtimestamp(NOW + minutes * 60, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
 
-def item(iid, title, price=30.0, auction=False, ends=60, bids=0, country="US", post=5.0, fb=("99.8", 900), cur="AUD"):
+def item(iid, title, price=30.0, auction=False, ends=60, bids=0, country="US", post=5.0, fb=("99.8", 900), cur="AUD", seller=None):
     it = {"itemId": iid, "title": title, "itemWebUrl": f"https://www.ebay.com.au/itm/{iid}?hash=x",
           "image": {"imageUrl": f"https://i.ebayimg.com/images/g/{iid}/s-l225.jpg"},
-          "itemLocation": {"country": country}, "seller": {"feedbackPercentage": fb[0], "feedbackScore": fb[1]},
+          "itemLocation": {"country": country}, "seller": {"feedbackPercentage": fb[0], "feedbackScore": fb[1], "username": seller or f"s{iid}"},
           "shippingOptions": [{"shippingCost": {"value": str(post), "currency": "AUD"}}],
           "buyingOptions": ["AUCTION"] if auction else ["FIXED_PRICE", "BEST_OFFER"]}
     if auction:
@@ -69,6 +69,14 @@ class Fits(unittest.TestCase):
         self.assertFalse(es.fits(s, "One Piece Booster Box EMPTY no packs"))
         self.assertFalse(es.fits(s, "PSA 10 One Piece Booster Box Sealed"))                 # graded goes in the graded rows
         self.assertFalse(es.fits(s, "One Piece Luffy Figure Sealed Box"))                    # not cards
+        # from the first live run (8 Dec 2026)
+        self.assertFalse(es.fits(s, "Bandai One Piece Card Game Metal Tin Set Lot of 3 - NO CARDS - TINS ONLY"))
+        self.assertFalse(es.fits(s, "One Piece TCG 47 card Lot And 4 Foils deck building Year 2023/26"))
+        self.assertFalse(es.fits(s, "One Piece Zoro Promo Card Novel Zoro JUMP Books Japanese First Edition SEALED"))
+        self.assertFalse(es.fits(s, "One Piece Card Game OP-18 OP-16 Booster Packs Set of 12 Japan Used Japanese"))
+        self.assertTrue(es.fits(s, "Bandai One Piece Card Game OP-17 World's Strongest Warriors Booster Box EN"))
+        self.assertTrue(es.fits(s, "One Piece Card Game Illustration Box Vol. 7 IB-07 Factory Sealed New!"))
+        self.assertTrue(es.fits(s, "6 Pack One Piece Card Game OP-18 The Dominance of God Japanese Booster Pack"))
 
     def test_set(self):
         r = row("latest_set")
@@ -104,6 +112,22 @@ class Listing(unittest.TestCase):
         x = es.listing(row("bin_graded"), item("9", "PSA 10 One Piece World Prb01 Holofoil OP06-038", 53.7, country="AU", post=0), NOW)
         self.assertEqual((x["p"], x["post"], x["loc"], x["kind"], x.get("offers")), (53.7, 0.0, "AU", "bin", True))
         self.assertNotIn("end", x)
+
+    def test_auction_with_buy_it_now_shows_as_buy_now(self):
+        it = item("7", "One Piece Card Game Illustration Box Shanks IB-10 Sealed", 43.1, auction=True, ends=3000)
+        it["buyingOptions"] = ["AUCTION", "FIXED_PRICE"]
+        it["price"] = {"value": "43.10", "currency": "AUD"}
+        x = es.listing(row("bin_sealed"), it, NOW)
+        self.assertEqual((x["kind"], x["p"]), ("bin", 43.1))
+        self.assertNotIn("end", x)
+        self.assertEqual(es.listing(row("ending_sealed"), it, NOW)["kind"], "auction")
+
+    def test_one_seller_cant_fill_a_row(self):
+        items = [item(str(i), f"ONE PIECE Nami OP0{i % 9 + 1}-0{i:02d} CGC 10", 20 + i, True, 30 + i, seller="bigshop") for i in range(10)]
+        items += [item("x1", "One Piece Zoro OP01-025 PSA 10", 90, True, 50), item("x2", "One Piece Sanji OP01-013 PSA 9", 40, True, 55)]
+        out = es.pick(row("ending_graded"), items, NOW)
+        self.assertEqual(len(out), es.PER_SELLER + 2)
+        self.assertNotIn("_seller", out[0])
 
     def test_pick_dedupes_and_caps(self):
         items = [item(str(i), "One Piece PSA 10 Luffy OP05-119", 100) for i in range(3)]       # same title + price
