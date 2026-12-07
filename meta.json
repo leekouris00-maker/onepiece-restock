@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06T10:18:58+00:00",
+ "updated": "2026-12-07T02:04:30+00:00",
  "source": "Limitless TCG",
  "source_url": "https://play.limitlesstcg.com/tournaments?game=OP",
  "window_days": 14,
@@ -125,55 +125,7 @@
    "delta": 0.375
   },
   {
-   "num": "OP17-040",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-050",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "ST25-002",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP09-048",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-056",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-054",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "ST25-005",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP17-046",
-   "rate": 0.25,
-   "prev": 0,
-   "delta": 0.25
-  },
-  {
-   "num": "OP12-049",
+   "num": "OP09-056",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
@@ -185,7 +137,7 @@
    "delta": 0.25
   },
   {
-   "num": "OP17-055",
+   "num": "EB05-021",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
@@ -197,13 +149,61 @@
    "delta": 0.25
   },
   {
-   "num": "OP09-056",
+   "num": "OP09-042",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP08-051",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP09-078",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-052",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-040",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "ST25-002",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-048",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
   },
   {
    "num": "OP17-049",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP09-057",
+   "rate": 0.25,
+   "prev": 0,
+   "delta": 0.25
+  },
+  {
+   "num": "OP17-056",
    "rate": 0.25,
    "prev": 0,
    "delta": 0.25
