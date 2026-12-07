@@ -64,15 +64,38 @@ export function visible(items, now, auOnly) {
     .sort((a, b) => (a.kind === 'auction' && b.kind === 'auction' ? endsAt(a) - endsAt(b) : 0));
 }
 
+// ---------- is the price good? (ebay_shop.py value_rows: x.v = {r, by: 'tcg'|'ask', n, s: good|fair|high, pct})
+export function priceSays(x) {
+  const v = x.v;
+  if (!v || !v.s) return null;
+  const sofar = x.kind === 'auction' ? ' so far' : '';
+  const word = v.s === 'good' ? `Good price${sofar}` : v.s === 'fair' ? `Fair price${sofar}` : `High price${sofar}`;
+  const by = v.pct <= -1 ? `${-v.pct}% under` : v.pct >= 1 ? `${v.pct}% over` : 'at value';
+  const vs = v.by === 'tcg' ? 'the TCGplayer price' : `${v.n} other ${x.grade ? x.grade + ' ' : ''}listings`;
+  return { word, by, long: `${word}: ${by} ${vs} (${aud(v.r)})`, s: v.s };
+}
+export function PriceDot({ x, size = 11.5 }) {
+  const c = useTheme(), p = priceSays(x);
+  if (!p) return <View style={{ height: 16 }} />;
+  const col = p.s === 'good' ? c.up : p.s === 'fair' ? c.gold : c.down;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 16 }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: col }} />
+      <T size={size} w="semi" numberOfLines={1} style={{ color: col, flexShrink: 1 }}>{p.word.replace(/ price.*/, '')} · {p.by}</T>
+    </View>
+  );
+}
+
 // ---------- one listing
 export function EbayTile({ x, width, now, tag }) {
   const c = useTheme();
   const auction = x.kind === 'auction', ms = auction ? endsAt(x) - now : null, soon = auction && ms < 60 * 60e3;
   const where = [auction ? 'Auction' : x.offers ? 'Buy now or offer' : 'Buy now', COUNTRY[x.loc] || x.loc].filter(Boolean).join(' · ');
   const post = x.post == null ? null : x.post === 0 ? 'Free post' : `+${aud(x.post)} post`;
+  const says = priceSays(x);
   return (
     <Pressable onPress={() => openBuy(x.url, tag)} accessibilityRole="link"
-      accessibilityLabel={`${x.t}. ${where}. ${aud(x.p)}${auction ? `, ${x.bids || 0} bids, ends in ${left(ms)}` : ''}. Opens eBay`}
+      accessibilityLabel={`${x.t}. ${where}. ${aud(x.p)}${auction ? `, ${x.bids || 0} bids, ends in ${left(ms)}` : ''}.${says ? ' ' + says.long + '.' : ''} Opens eBay`}
       style={({ pressed }) => ({ width, borderRadius: 12, borderWidth: 1, borderColor: c.edge, backgroundColor: c.panel, padding: 10, gap: 6, opacity: pressed ? 0.7 : 1 })}>
       <View style={{ height: Math.round((width - 20) * 0.95), borderRadius: 8, overflow: 'hidden', backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
         {x.img ? <Image source={{ uri: x.img }} style={{ width: '100%', height: '100%' }} contentFit="contain" transition={120} recyclingKey={x.id} />
@@ -82,6 +105,7 @@ export function EbayTile({ x, width, now, tag }) {
       </View>
       <T w="semi" size={13} numberOfLines={3} style={{ minHeight: 51, lineHeight: 17 }}>{x.t}</T>
       <T mute size={11.5} numberOfLines={1}>{where}</T>
+      <PriceDot x={x} />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 6, marginTop: 'auto' }}>
         <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, borderWidth: 1, borderColor: c.edge, marginBottom: 2 }}>
           <T size={10.5} w="semi" mute>eBay</T>
@@ -137,6 +161,7 @@ export function EbayShopView({ inline = false, style }) {
 
       {rows && rows.length ? <T mute size={11.5} style={{ marginTop: 12 }}>
         Live eBay listings that post to Australia, prices in A$ (overseas listings may add GST at checkout). Sellers with 97%+ feedback.
+        {' '}Price dots compare the price with post against the same card, version and grade: other Buy It Now listings for graded and Japanese cards, the TCGplayer price for raw English cards. Green is 10%+ under, yellow within 10%, red over. Auctions are judged on the current bid.
         {newest ? ` Updated ${left(now - Date.parse(newest))} ago.` : ''}{earns(s) ? ' Tapping a listing opens eBay; OneMate may earn a commission if you buy.' : ' Tapping a listing opens eBay.'} Always check the photos.
       </T> : null}
     </View>

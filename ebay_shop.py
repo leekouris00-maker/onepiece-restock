@@ -14,6 +14,18 @@ can read. The app counts the auction clocks down itself and drops listings that 
 15-minute gap only makes bid counts a little old. Tapping a listing opens it on eBay through the app's
 eBay Partner Network link (src/earn.js), so nothing here needs the campaign ID.
 
+Price check (8 Dec 2026): each listing of a single card gets a green / yellow / red verdict, its delivered price
+(price + cheapest post) against a reference for exactly that card, version, language and grade:
+    raw English            TCGplayer market price (market_catalog.json, the cheapest fitting version)
+    graded (any grader), raw Japanese
+                           the median asking price of the other Buy It Now listings of the same card + version +
+                           language + grade (PSA 10 vs PSA 10 only, never PSA 9 or BGS 10), at least 3 of them
+    green  at or under 90% of the reference     yellow  90-110%     red  over 110%
+Auctions are judged on the current bid, so the app says "so far". Sealed and multi-card listings get none.
+Listing references are cached a day in ebay_shop_refs (market-app/supabase/2026-12-08b-ebay-shop-refs.sql) and
+at most NEW_REFS new ones are looked up a run, so the eBay budget stays small; without the table it still works,
+it just looks up fewer.
+
 Needs EBAY_CLIENT_ID / EBAY_CLIENT_SECRET (a Production keyset) and SUPABASE_URL / SUPABASE_SERVICE_KEY.
 Without them it does nothing. A row whose search fails keeps what it showed last time.
 
@@ -38,6 +50,10 @@ KEEP = 24                    # listings kept per row
 ENDS_AFTER_MIN = 10          # an auction must have at least this long left to be saved (the next run is 15 min away)
 MIN_PCT, MIN_COUNT = 97.0, 10   # seller feedback (no feedback shown = let through)
 MIN_PRICE = 5.0
+NEW_REFS = 12               # eBay searches a run for new price references (about 1,150 a day at most)
+REF_HOURS = 24
+REF_MIN = 3                  # listings needed for a listings reference
+GOOD, HIGH = 0.90, 1.10
 PER_SELLER = 4               # at most this many listings from one seller in a row, so one big seller can't fill it
 
 GRADED = re.compile(r"\b(psa|bgs|cgc|beckett|sgc)\s*(gem\s*(mint|mt)\s*)?(10|9\.5|9|8\.5|8|7\.5|7|6|5|4|3|2|1)\b"
@@ -186,6 +202,112 @@ def pick(row, items, now):
     return out
 
 
+# ---------------------------------------------------------------- is the price good?
+def grade_of(title):
+    """'PSA 10', 'BGS 9.5' (Beckett is BGS), or None."""
+    g = GRADE.search(title or "")
+    if not g:
+        return None
+    co = g.group(1).upper()
+    return f"{'BGS' if co == 'BECKETT' else co} {g.group(2)}"
+
+
+def identity(title, loc):
+    """(card number, 'en'|'ja', grade or None, version tags) for a listing of one single card, else None."""
+    import deal_finder as df
+    import ebay_value as ev
+    nums = df.card_numbers(title)
+    if len(nums) != 1 or df.LOTS.search(df._plain(title)):
+        return None
+    lang, _how = ev.language(title, loc or "")
+    if lang not in ("en", "ja"):
+        return None
+    grade = grade_of(title)
+    if not grade and GRADED.search(title):        # graded, grade unreadable ("CGC Pristine"): no fair comparison
+        return None
+    return next(iter(nums)), lang, grade, df.tags_of(title)
+
+
+def ref_key(num, lang, grade, tags):
+    return f"{num}|{lang}|{grade or 'raw'}|{','.join(sorted(tags))}"
+
+
+def ref_query(num, lang, grade):
+    return " ".join(x for x in ("one piece", num, grade, "japanese" if lang == "ja" else "") if x)
+
+
+def ref_values(key, items):
+    """From one eBay search: [[item id, delivered A$], ...] of the Buy It Now listings that are exactly this card."""
+    num, lang, grade, tags = key.split("|")
+    out = []
+    for it in items:
+        title = str(it.get("title") or "")
+        if it.get("itemGroupType") or JUNK.search(title) or "FIXED_PRICE" not in (it.get("buyingOptions") or []):
+            continue
+        idn = identity(title, str((it.get("itemLocation") or {}).get("country") or ""))
+        if not idn or ref_key(*idn) != key:
+            continue
+        p = _aud(it.get("price"))
+        if p is None:
+            continue
+        posts = [v for v in (_aud((o or {}).get("shippingCost")) for o in it.get("shippingOptions") or []) if v is not None]
+        out.append([str(it.get("itemId") or ""), round(p + (min(posts) if posts else 0), 2)])
+    return out[:60]
+
+
+def verdict(total, ref, auction):
+    r = total / ref
+    if not auction and r < 0.3:          # far too cheap for a Buy It Now: probably not the same card
+        return None
+    return "good" if r <= GOOD else "fair" if r <= HIGH else "high"
+
+
+def value_rows(done, cat, cache, lookup, now, budget=NEW_REFS, log=print):
+    """Adds x["v"] = {"r": reference A$, "by": "tcg"|"ask", "n": listings, "s": "good"|"fair"|"high", "pct": %}
+    to the listings it can judge. cache: {key: {"vals": [[id, A$], ...], "at": epoch}}, filled in place.
+    Returns the keys looked up this run."""
+    import ebay_value as ev
+    idx = ev.catalog_index(cat or {})
+    fresh, asked = [], 0
+    for row, items in done:
+        for x in items or []:
+            if row["need"] == "sealed":
+                continue
+            idn = identity(x["t"], x.get("loc"))
+            if not idn:
+                continue
+            num, lang, grade, tags = idn
+            total = x["p"] + (x.get("post") or 0)
+            ref, by, n = None, None, 0
+            if lang == "en" and not grade:
+                hit = ev.en_value(idx, x["t"])
+                if hit:
+                    ref, by, n = hit[0][0], "tcg", 0
+            else:
+                key = ref_key(*idn)
+                c = cache.get(key)
+                if (not c or now - c.get("at", 0) > REF_HOURS * 3600) and asked < budget:
+                    asked += 1
+                    try:
+                        c = cache[key] = {"vals": ref_values(key, lookup(ref_query(num, lang, grade))), "at": now}
+                        fresh.append(key)
+                    except Exception as e:  # noqa: BLE001  a failed lookup just leaves this listing unjudged
+                        log(f"   price check failed for {key}: {e}")
+                        c = None
+                vals = [v for i, v in (c or {}).get("vals", []) if i != x["id"]]
+                if len(vals) >= REF_MIN:
+                    vals.sort()
+                    m = len(vals) // 2
+                    ref, by, n = (vals[m] if len(vals) % 2 else (vals[m - 1] + vals[m]) / 2), "ask", len(vals)
+            if not ref or ref <= 0:
+                continue
+            s = verdict(total, ref, x["kind"] == "auction")
+            if s:
+                x["v"] = {"r": round(ref, 2), "by": by, "n": n, "s": s, "pct": round((total / ref - 1) * 100)}
+    log(f"price check: {asked} new lookups")
+    return fresh
+
+
 # ---------------------------------------------------------------- eBay
 def token(cid, secret):
     body = urllib.parse.urlencode({"grant_type": "client_credentials", "scope": "https://api.ebay.com/oauth/api_scope"}).encode()
@@ -194,6 +316,14 @@ def token(cid, secret):
                                  headers={"Authorization": "Basic " + auth, "Content-Type": "application/x-www-form-urlencoded"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read())["access_token"]
+
+
+def search_ref(tok, q):
+    """Buy It Now listings for a price reference."""
+    params = {"q": q, "limit": "100", "filter": "buyingOptions:{FIXED_PRICE},deliveryCountry:AU,priceCurrency:AUD"}
+    h = {"Authorization": "Bearer " + tok, "X-EBAY-C-MARKETPLACE-ID": "EBAY_AU", "Accept": "application/json"}
+    with urllib.request.urlopen(urllib.request.Request(SEARCH_URL + "?" + urllib.parse.urlencode(params), headers=h), timeout=30) as r:
+        return json.loads(r.read()).get("itemSummaries") or []
 
 
 def search(tok, row):
@@ -224,6 +354,39 @@ def run(fetch, cat, now, today=None, log=print):
     return out
 
 
+def load_refs(now):
+    """Price references younger than REF_HOURS, or None if the ebay_shop_refs table isn't there."""
+    import push_alerts as P
+    since = datetime.datetime.fromtimestamp(now - REF_HOURS * 3600, datetime.timezone.utc).isoformat()
+    try:
+        rows_ = P.sb("GET", "ebay_shop_refs?select=key,vals,checked_at&checked_at=gte." + urllib.parse.quote(since)) or []
+    except RuntimeError as e:
+        print(f"::notice::no price-check cache yet (run market-app/supabase/2026-12-08b-ebay-shop-refs.sql): {str(e)[:120]}")
+        return None
+    out = {}
+    for r in rows_:
+        try:
+            at = datetime.datetime.fromisoformat(str(r["checked_at"]).replace("Z", "+00:00")).timestamp()
+        except (KeyError, ValueError):
+            continue
+        out[r["key"]] = {"vals": r.get("vals") or [], "at": at}
+    return out
+
+
+def save_refs(cache, fresh):
+    if cache is None or not fresh:
+        return
+    import push_alerts as P
+    body = [{"key": k, "vals": cache[k]["vals"], "checked_at": datetime.datetime.fromtimestamp(cache[k]["at"], datetime.timezone.utc).isoformat()}
+            for k in fresh if k in cache]
+    try:
+        P.sb("POST", "ebay_shop_refs?on_conflict=key", body, prefer="resolution=merge-duplicates")
+        P.sb("DELETE", "ebay_shop_refs?checked_at=lt." + urllib.parse.quote(
+            (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=3)).isoformat()))
+    except RuntimeError as e:
+        print(f"::warning::couldn't save price references: {str(e)[:160]}")
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     dry = "--dry" in argv
@@ -245,11 +408,16 @@ def main(argv=None):
         cat = {}
     now = datetime.datetime.now(datetime.timezone.utc).timestamp()
     done = run(lambda row: search(tok, row), cat, now)
+    cache = {} if dry else load_refs(now)
+    fresh = value_rows(done, cat, {} if cache is None else cache, lambda q: search_ref(tok, q), now, NEW_REFS if cache is not None else 4)
     if dry:
         for row, items in done:
             print(f"\n== {row['title']}")
             for x in items or []:
-                print(f"   A${x['p']:>8.2f}  {x.get('bids', '')!s:>3}  {x.get('end', '')[:16]}  {x['loc'] or '??'}  {x['t'][:80]}")
+                v = x.get("v") or {}
+                mark = {"good": "GREEN", "fair": "YELLOW", "high": "RED"}.get(v.get("s"), "")
+                ref = f"{mark} vs A${v['r']:.0f} {v['by']}{v['n'] or ''} {v['pct']:+d}%" if v else ""
+                print(f"   A${x['p']:>8.2f}  {x.get('bids', '')!s:>3}  {x.get('end', '')[:16]}  {x['loc'] or '??'}  {x['t'][:70]:70}  {ref}")
         return 0
     import push_alerts as P   # database helper (needs the Supabase secrets)
     stamp = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -267,6 +435,7 @@ def main(argv=None):
             print("::notice::the ebay_shop table isn't set up yet: run market-app/supabase/2026-12-08-ebay-shop.sql")
             return 0
         raise
+    save_refs(cache, fresh)
     print(f"saved {len(body)} rows")
     return 0
 

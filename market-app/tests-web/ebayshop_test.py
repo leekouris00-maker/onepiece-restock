@@ -7,23 +7,27 @@ RAW = os.environ.get('RAW', '/home/claude/onepiece-restock/')
 
 def iso(minutes):
     return (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=minutes)).strftime('%Y-%m-%dT%H:%M:%S.000Z')
-def it(i, t, p, loc='US', auction=False, mins=60, bids=0, post=5.0, grade=None):
+def it(i, t, p, loc='US', auction=False, mins=60, bids=0, post=5.0, grade=None, v=None):
     x = {'id': f'v1|{i}|0', 't': t, 'img': None, 'url': f'https://www.ebay.com.au/itm/{i}', 'p': p, 'post': post, 'loc': loc,
          'kind': 'auction' if auction else 'bin'}
     if auction: x.update(end=iso(mins), bids=bids)
     if grade: x['grade'] = grade
+    if v: x['v'] = v
     return x
 NOW = iso(0)
 ROWS = [
     {'id': 'ending_graded', 'title': 'Auctions ending soon · Graded', 'sort': 0, 'kind': 'auction', 'updated_at': NOW, 'items': [
-        it(1, '2026 One Piece College Basketball Us Voyage 055 Monkey D Luffy PSA 10', 277.19, auction=True, mins=8, bids=45, grade='PSA 10'),
-        it(2, 'Bandai One Piece Ccg 2025 Qzchopper 001 Jp Foil PSA 9', 75.87, auction=True, mins=23, grade='PSA 9'),
+        it(1, '2026 One Piece College Basketball Us Voyage 055 Monkey D Luffy PSA 10', 277.19, auction=True, mins=8, bids=45, grade='PSA 10',
+           v={'r': 350.0, 'by': 'ask', 'n': 6, 's': 'good', 'pct': -19}),
+        it(2, 'Bandai One Piece Ccg 2025 Qzchopper 001 Jp Foil PSA 9', 75.87, auction=True, mins=23, grade='PSA 9',
+           v={'r': 60.0, 'by': 'ask', 'n': 4, 's': 'high', 'pct': 35}),
         it(3, 'ENDED ALREADY One Piece PSA 10 Zoro', 50, auction=True, mins=-5),
         it(4, 'One Piece Dracule Mihawk Promo PSA 10 Australian seller', 120, loc='AU', auction=True, mins=200, bids=3)]},
     {'id': 'ending_sealed', 'title': 'Auctions ending soon · Sealed', 'sort': 1, 'kind': 'auction', 'updated_at': NOW, 'items': [
         it(5, 'New One Piece TCG The Dominance Of God Op-18 Double Pack Set 13', 30.36, auction=True, mins=180)]},
     {'id': 'bin_graded', 'title': 'Buy It Now · Graded', 'sort': 2, 'kind': 'bin', 'updated_at': NOW, 'items':
-        [it(10 + i, f'PSA 10 2024 One Piece Ccg Jpn Kaido Prb01 Alternate Art 0{40 + i}', 106.7 + i, loc='AU', post=0) for i in range(8)]},
+        [it(10 + i, f'PSA 10 2024 One Piece Ccg Jpn Kaido Prb01 Alternate Art 0{40 + i}', 106.7 + i, loc='AU', post=0,
+             v={'r': 105.0, 'by': 'ask', 'n': 5, 's': 'fair', 'pct': 2 + i} if i == 0 else None) for i in range(8)]},
     {'id': 'latest_set', 'title': 'New from OP-18 · The Dominance of God', 'sort': 4, 'kind': 'bin', 'updated_at': NOW, 'items': []},
 ]
 
@@ -97,6 +101,9 @@ def above(a, b):
     async def f(pg):
         t = await text(pg); return True if a in t and b in t and t.index(a) < t.index(b) else 'order wrong'
     return f
+async def dot_label(pg):
+    n = await pg.locator('[aria-label*="Good price so far: 19% under 6 other PSA 10 listings (A$350.00)"]').count()
+    return True if n else 'no accessible price label'
 async def url_has_row(pg): return True if '/ebay/bin_graded' in pg.url else pg.url
 
 async def main():
@@ -108,6 +115,8 @@ async def main():
         ('auction tile', has('Monkey D Luffy', 'A$277.19', '45 bids', 'Auction · US', 'PSA 10')),
         ('countdown', has('Ends 8 min')), ('3 hours', has('3 hrs')),
         ('ended gone', lacks('ENDED ALREADY')),
+        ('price dots', has('Good · 19% under', 'High · 35% over', 'Fair · 2% over', 'Price dots compare')),
+        ('dot label', dot_label),
         ('empty row', has('Nothing right now')),
         ('bin tile', has('Free post', 'Buy now · AU')),
         ('shot', shot('phone')), ('shot full', shot('phone-full', True)),

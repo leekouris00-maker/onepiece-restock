@@ -137,6 +137,86 @@ class Listing(unittest.TestCase):
         self.assertEqual(sum(1 for x in out if "Luffy" in x["t"]), 1)
 
 
+VCAT = dict(CAT, meta={"fx": 1.5}, cards=[
+    [1, "op05", "OP05-119", "Monkey.D.Luffy", "SEC", "card", 100.0],
+    [2, "op05", "OP05-119", "Monkey.D.Luffy (Alternate Art)", "SEC", "card", 400.0],
+    [3, "op18", "OP18-119", "Saint Shamrock", "SEC", "card", 20.0]])
+
+
+def ask(iid, title, price, post=0.0, country="US"):
+    return item(iid, title, price, country=country, post=post)
+
+
+class Value(unittest.TestCase):
+    def setUp(self):
+        self.asked = []
+
+    def lookup(self, listings):
+        def f(q):
+            self.asked.append(q)
+            return listings
+        return f
+
+    def judge(self, rid, x, listings=(), cache=None, budget=12):
+        cache = {} if cache is None else cache
+        r = row(rid)
+        es.value_rows([(r, [x])], VCAT, cache, self.lookup(list(listings)), NOW, budget, log=lambda *_: None)
+        return x.get("v"), cache
+
+    def test_grade_reading(self):
+        self.assertEqual(es.grade_of("One Piece Luffy OP05-119 Beckett 9.5"), "BGS 9.5")
+        self.assertEqual(es.grade_of("PSA 10 GEM MINT One Piece"), "PSA 10")
+        self.assertEqual(es.grade_of("CGC Pristine 10 Nami OP01-016"), "CGC 10")
+        self.assertIsNone(es.grade_of("One Piece Portgas D Ace 10 card"))
+
+    def test_raw_english_against_tcgplayer(self):
+        x = es.listing(row("latest_set"), item("1", "Saint Shamrock SEC OP18-119 One Piece DOMINANCE OF GOD ENGLISH", 33.4, post=5), NOW)
+        v, _ = self.judge("latest_set", x)
+        self.assertEqual((v["r"], v["by"], v["s"], v["pct"]), (30.0, "tcg", "high", 28))   # A$38.40 delivered vs US$20 x 1.5
+        self.assertEqual(self.asked, [])                                              # no eBay search needed
+
+    def test_graded_against_same_grade_listings(self):
+        same = [ask(f"a{i}", f"One Piece OP05-119 Luffy Alt Art PSA 10", p) for i, p in enumerate((300, 320, 340, 360))]
+        other = [ask("b1", "One Piece OP05-119 Luffy Alt Art PSA 9", 150), ask("b2", "One Piece OP05-119 Luffy Alt Art BGS 10", 900),
+                 ask("b3", "One Piece OP05-119 Luffy PSA 10", 120), ask("b4", "One Piece OP05-119 Luffy Alt Art PSA 10 Japanese", 200)]
+        x = es.listing(row("ending_graded"), item("me", "ONE PIECE Luffy OP05-119 Alt Art PSA 10", 250, True, 30, 4, post=10), NOW)
+        v, cache = self.judge("ending_graded", x, same + other)
+        self.assertEqual((v["r"], v["by"], v["n"], v["s"]), (330.0, "ask", 4, "good"))   # only the 4 alt art PSA 10s
+        self.assertEqual(self.asked, ["one piece OP05-119 PSA 10"])
+        self.assertIn("OP05-119|en|PSA 10|aa", cache)
+
+    def test_verdicts(self):
+        same = [ask(f"a{i}", "One Piece OP05-119 Luffy Alt Art PSA 10", 100) for i in range(4)]
+        for price, want in ((90, "good"), (95, "fair"), (110, "fair"), (111, "high")):
+            self.asked = []
+            x = es.listing(row("bin_graded"), item("me", "One Piece OP05-119 Luffy Alt Art PSA 10", price, post=0), NOW)
+            self.assertEqual(self.judge("bin_graded", x, same)[0]["s"], want, price)
+        x = es.listing(row("bin_graded"), item("me", "One Piece OP05-119 Luffy Alt Art PSA 10", 20, post=0), NOW)
+        self.assertIsNone(self.judge("bin_graded", x, same)[0])          # 20% of the others: probably not the same card
+
+    def test_too_few_and_own_listing_left_out(self):
+        same = [ask("me", "One Piece OP05-119 Luffy Alt Art PSA 10", 50)] + [ask(f"a{i}", "One Piece OP05-119 Luffy Alt Art PSA 10", 100) for i in range(2)]
+        x = es.listing(row("bin_graded"), item("me", "One Piece OP05-119 Luffy Alt Art PSA 10", 50, post=0), NOW)
+        self.assertIsNone(self.judge("bin_graded", x, same)[0])
+
+    def test_cache_and_budget(self):
+        same = [ask(f"a{i}", "One Piece OP05-119 Luffy Alt Art PSA 10", 100) for i in range(4)]
+        x = es.listing(row("bin_graded"), item("me", "One Piece OP05-119 Luffy Alt Art PSA 10", 80, post=0), NOW)
+        cache = {"OP05-119|en|PSA 10|aa": {"vals": [[f"a{i}", 100.0] for i in range(4)], "at": NOW - 3600}}
+        self.assertEqual(self.judge("bin_graded", x, same, cache)[0]["s"], "good")
+        self.assertEqual(self.asked, [])                                           # fresh cache: no search
+        x = es.listing(row("bin_graded"), item("me", "One Piece OP06-001 Uta PSA 10", 80, post=0), NOW)
+        self.assertIsNone(self.judge("bin_graded", x, same, budget=0)[0])          # out of lookups this run
+        self.assertEqual(self.asked, [])
+
+    def test_sealed_and_lots_not_judged(self):
+        x = es.listing(row("bin_sealed"), item("me", "One Piece OP-18 Booster Box Sealed", 300), NOW)
+        self.assertIsNone(self.judge("bin_sealed", x)[0])
+        x = es.listing(row("bin_graded"), item("me", "One Piece OP05-119 OP05-118 PSA 10 pair", 300), NOW)
+        self.assertIsNone(self.judge("bin_graded", x)[0])
+        self.assertEqual(self.asked, [])
+
+
 class Run(unittest.TestCase):
     def test_failed_row_keeps_old(self):
         def fetch(r):

@@ -28,7 +28,7 @@ export default function EbayRow() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
         {list.map(x => <EbayTile key={x.id} x={x} width={w} now={now} tag={'shop-' + r.id} />)}
       </View>
-      {list.length ? <T mute size={11.5}>{auOnly ? 'Posted from Australia only. ' : 'Listings that post to Australia. '}Prices in A$; tap to open on eBay.</T> : null}
+      {list.length ? <T mute size={11.5}>{auOnly ? 'Posted from Australia only. ' : 'Listings that post to Australia. '}Prices in A$; tap to open on eBay. Green dot: 10%+ under the same card and grade elsewhere; yellow: within 10%; red: over.</T> : null}
     </ScrollView>
   );
 }

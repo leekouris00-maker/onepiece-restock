@@ -1,6 +1,6 @@
 # eBay shop rows (ebay_shop.py): auctions ending soon and Buy It Now listings (graded, sealed, newest set) from
 # eBay Australia, saved to the ebay_shop table for the OneMate app (Market > Shop > eBay). Nothing is committed.
-# Uses EBAY_CLIENT_ID / EBAY_CLIENT_SECRET and SUPABASE_URL / SUPABASE_SERVICE_KEY. About 5 eBay searches a run.
+# Uses EBAY_CLIENT_ID / EBAY_CLIENT_SECRET and SUPABASE_URL / SUPABASE_SERVICE_KEY. About 5 eBay searches a run, plus up to 12 for the price check (references cached a day).
 name: eBay shop
 
 on:
@@ -30,6 +30,9 @@ jobs:
           sparse-checkout: |
             ebay_shop.py
             push_alerts.py
+            deal_finder.py
+            ebay_value.py
+            ebay_watch.py
             market_catalog.json
           sparse-checkout-cone-mode: false
 
