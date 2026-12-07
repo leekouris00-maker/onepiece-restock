@@ -2,15 +2,63 @@
  "items": {
   "t:712717": {
    "q": "one piece OP17-084 Tony Tony.Chopper",
-   "at": "2026-11-28T03:33+00:00",
-   "count": 63,
-   "median": 1.29,
-   "p25": 0.99,
-   "p75": 1.85,
-   "min": 0.41,
+   "at": "2026-12-07T02:54+00:00",
+   "count": 53,
+   "median": 1.15,
+   "p25": 0.85,
+   "p75": 1.62,
+   "min": 0.4,
    "max": 4.57,
-   "newest": "2026-11-23",
+   "newest": "2026-12-06",
    "sales": [
+    {
+     "title": "Tony Tony.Chopper OP17-084 The World's Strongest Warriors Regular",
+     "url": "https://www.ebay.com/itm/407321083147?nordt=true",
+     "price": 3.5,
+     "sold": "2026-12-06",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Tony Tony.Chopper OP17-084 One Piece The World's Strongest Warriors Uncommon NM",
+     "url": "https://www.ebay.com/itm/377671326271?nordt=true",
+     "price": 1.17,
+     "sold": "2026-12-04",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Bandai One Piece CCG Tony Tony Chopper OP17-084 ",
+     "url": "https://www.ebay.com/itm/307301129239?nordt=true",
+     "price": 0.5,
+     "sold": "2026-12-02",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Tony Tony.Chopper OP17-084 Uncommon One Piece Card",
+     "url": "https://www.ebay.com/itm/178444861992?nordt=true",
+     "price": 0.66,
+     "sold": "2026-12-02",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Tony Tony.Chopper OP17-084 Uncommon The World's Strongest Warriors One Piece NM",
+     "url": "https://www.ebay.com/itm/227510991490?nordt=true",
+     "price": 1.19,
+     "sold": "2026-12-01",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "[x4] Tony Tony.Chopper | OP17-084 | Playset | LP | English | OP TCG | ONE PIECE",
+     "url": "https://www.ebay.com/itm/128188017968?nordt=true",
+     "price": 2.76,
+     "sold": "2026-11-28",
+     "offer": false,
+     "grade": "Raw"
+    },
     {
      "title": "One Piece CCG TCG Tony Tony.Chopper OP17-084 UC The World's Strongest Warriors",
      "url": "https://www.ebay.com/itm/366634191065?nordt=true",
@@ -36,58 +84,10 @@
      "grade": "Raw"
     },
     {
-     "title": "Tony Tony.Chopper OP17-084 One Piece Card Game Englisch Near Mint Uncommon",
-     "url": "https://www.ebay.com/itm/227531455140?nordt=true",
-     "price": 1.08,
-     "sold": "2026-11-17",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
      "title": "Tony Tony.Chopper UC The World's Strongest Warriors OP17-084 NM",
      "url": "https://www.ebay.com/itm/336774988324?nordt=true",
      "price": 0.99,
      "sold": "2026-11-17",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Tony Tony Chopper Op17-084 One Piece",
-     "url": "https://www.ebay.com/itm/800747894729?nordt=true",
-     "price": 1.0,
-     "sold": "2026-11-16",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Tony Tony.Chopper OP17-084 The World's Strongest Warriors NM",
-     "url": "https://www.ebay.com/itm/128065878348?nordt=true",
-     "price": 0.99,
-     "sold": "2026-11-16",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Tony Tony.Chopper UC OP17-084 ONE PIECE Card Game Japanese US SHIP",
-     "url": "https://www.ebay.com/itm/168803780642?nordt=true",
-     "price": 2.92,
-     "sold": "2026-11-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Tony Tony.Chopper OP17-084 Uncommon The World's Strongest Warriors One Piece NM",
-     "url": "https://www.ebay.com/itm/398392803127?nordt=true",
-     "price": 1.33,
-     "sold": "2026-11-12",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece Tony Tony.Chopper OP17-084 Normal NM The World's Strongest Warriors",
-     "url": "https://www.ebay.com/itm/147637910440?nordt=true",
-     "price": 1.06,
-     "sold": "2026-11-06",
      "offer": false,
      "grade": "Raw"
     }
@@ -1196,20 +1196,84 @@
   },
   "t:485262": {
    "q": "one piece OP01-001 Roronoa Zoro - OP01-001 Alternate Art",
-   "at": "2026-11-28T03:33+00:00",
-   "count": 54,
-   "median": 85.0,
-   "p25": 19.99,
-   "p75": 159.99,
+   "at": "2026-12-07T02:54+00:00",
+   "count": 55,
+   "median": 81.75,
+   "p25": 17.85,
+   "p75": 136.18,
    "min": 2.7,
-   "max": 673.13,
-   "newest": "2026-11-27",
+   "max": 482.0,
+   "newest": "2026-12-07",
    "sales": [
     {
-     "title": "Roronoa Zoro OP01-001 L [PAR] Parallel Promo 25th Anniversary Card ONE PIECE",
+     "title": "One Piece Cards Game - Roronoa Zoro (Parallel) OP01-001 L 25th Edition Japanese",
+     "url": "https://www.ebay.com/itm/226830495775?nordt=true",
+     "price": 16.34,
+     "sold": "2026-12-07",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Bandai One Piece CCG Roronoa Zoro Leader OP01-001 Alt Art English 5000 Power",
+     "url": "https://www.ebay.com/itm/336921669644?nordt=true",
+     "price": 106.96,
+     "sold": "2026-12-06",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Roronoa Zoro - OP01-001 (Alternate Art) OP01-001 One Piece Promotion Cards Foil",
+     "url": "https://www.ebay.com/itm/800570076141?nordt=true",
+     "price": 80.0,
+     "sold": "2026-12-05",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "Roronoa Zoro LECAFIG Figure & Sealed Card OP01-001 Japanese One Piece",
+     "url": "https://www.ebay.com/itm/407240576205?nordt=true",
+     "price": 261.04,
+     "sold": "2026-12-04",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "Roronoa Zoro OP01-001 Premium Card Collection 25th Edition One Piece Card -LP",
+     "url": "https://www.ebay.com/itm/198783753764?nordt=true",
+     "price": 65.15,
+     "sold": "2026-12-02",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Roronoa Zoro OP01-001 L [PAR] Carta Promo Parallela 25° Anniversario PEZZO UNICO",
      "url": "https://www.ebay.com/itm/234777570391?nordt=true",
-     "price": 21.02,
-     "sold": "2026-11-27",
+     "price": 20.39,
+     "sold": "2026-12-02",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "2022 One Piece OP01 En Alternate Art #001 Roronoa Zoro",
+     "url": "https://www.ebay.com/itm/366833334870?nordt=true",
+     "price": 359.0,
+     "sold": "2026-12-01",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Roronoa Zoro OP01-001 Leader Alternate Art Japanese One Piece TCG",
+     "url": "https://www.ebay.com/itm/366793779383?nordt=true",
+     "price": 13.95,
+     "sold": "2026-11-29",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece TCG Roronoa Zoro OP01-001 25th Anniversary Alt Art ed - English - NM",
+     "url": "https://www.ebay.com/itm/307295840301?nordt=true",
+     "price": 91.73,
+     "sold": "2026-11-28",
      "offer": false,
      "grade": "Raw"
     },
@@ -1220,163 +1284,99 @@
      "sold": "2026-11-26",
      "offer": false,
      "grade": "Raw"
-    },
-    {
-     "title": "Roronoa Zoro (001) - Romance Dawn Leader  OP01-001 One Piece Card English",
-     "url": "https://www.ebay.com/itm/198519186930?nordt=true",
-     "price": 4.24,
-     "sold": "2026-11-23",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "Roronoa Zoro P-114 C2E2 Exclusive Convention\tOne Piece Promo Card Sealed English",
-     "url": "https://www.ebay.com/itm/820359205568?nordt=true",
-     "price": 85.0,
-     "sold": "2026-11-23",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Roronoa Zoro OP01-001 Leader Parallel Alt Art Japanese One Piece Card OP-01",
-     "url": "https://www.ebay.com/itm/820315894172?nordt=true",
-     "price": 13.5,
-     "sold": "2026-11-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Roronoa Zoro OP01-001 Romance Dawn Leader Alt Art Foil",
-     "url": "https://www.ebay.com/itm/227593192443?nordt=true",
-     "price": 415.0,
-     "sold": "2026-11-06",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Bandai One Piece Card Game Romance Dawn Roronoa Zoro OP01-001 Leader EN 5000",
-     "url": "https://www.ebay.com/itm/198765568971?nordt=true",
-     "price": 3.5,
-     "sold": "2026-11-05",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece Bandai One Piece Card Game Roronoa Zoro OP01-001 AA Holo JP 5000",
-     "url": "https://www.ebay.com/itm/237149450539?nordt=true",
-     "price": 9.62,
-     "sold": "2026-11-04",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Bandai One Piece CCG Roronoa Zoro OP01-001 promo leader card",
-     "url": "https://www.ebay.com/itm/117425242573?nordt=true",
-     "price": 21.18,
-     "sold": "2026-11-04",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Roronoa Zoro - OP01-001 (Alternate Art) OP01-001 One Piece Promotion Cards Foil",
-     "url": "https://www.ebay.com/itm/168628403445?nordt=true",
-     "price": 1000.0,
-     "sold": "2026-11-04",
-     "offer": false,
-     "grade": "Raw"
     }
    ],
    "none": false
   },
   "t:735272": {
    "q": "one piece OP18-004 Karoo Alternate Art",
-   "at": "2026-11-30T02:57+00:00",
-   "count": 79,
+   "at": "2026-12-07T02:54+00:00",
+   "count": 131,
    "median": 12.0,
-   "p25": 10.5,
-   "p75": 15.0,
+   "p25": 10.46,
+   "p75": 14.57,
    "min": 6.0,
-   "max": 28.0,
-   "newest": "2026-11-29",
+   "max": 23.15,
+   "newest": "2026-12-06",
    "sales": [
     {
-     "title": "One Piece TCG OP18-004 Karoo Alt Art NM English",
-     "url": "https://www.ebay.com/itm/117549058233?nordt=true",
-     "price": 12.12,
-     "sold": "2026-11-29",
+     "title": "Karoo OP18-004 R Alt-Art One Piece The Dominance of God English",
+     "url": "https://www.ebay.com/itm/237220868923?nordt=true",
+     "price": 11.5,
+     "sold": "2026-12-06",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Karoo OP18-004 R Alt-Art One Piece The Dominance of God English NM CLEAN",
-     "url": "https://www.ebay.com/itm/407398010442?nordt=true",
-     "price": 15.75,
-     "sold": "2026-11-29",
+     "title": "One Piece TCG - Karoo OP18-004 R AA ENG NM/M",
+     "url": "https://www.ebay.com/itm/860209780261?nordt=true",
+     "price": 11.75,
+     "sold": "2026-12-06",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "One Piece Karoo OP18 Dominance of God OP18-004 Rare Alt Art",
-     "url": "https://www.ebay.com/itm/206733238878?nordt=true",
-     "price": 12.0,
-     "sold": "2026-11-29",
+     "title": "One Piece The Dominance of God Karoo OP18-004 R Alt-Art English",
+     "url": "https://www.ebay.com/itm/307320409157?nordt=true",
+     "price": 9.0,
+     "sold": "2026-12-06",
      "offer": true,
      "grade": "Raw"
     },
     {
-     "title": "One Piece Card TCG Karoo OP18-004 R Alt Art Foil OP18 English",
-     "url": "https://www.ebay.com/itm/287752225782?nordt=true",
-     "price": 11.96,
-     "sold": "2026-11-29",
+     "title": "Karoo OP18-004 R Alt-Art One Piece The Dominance of God English NM CLEAN",
+     "url": "https://www.ebay.com/itm/147705909278?nordt=true",
+     "price": 14.95,
+     "sold": "2026-12-06",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "One Piece Card Game TCG Karoo OP18-004 R Alt Art NM",
-     "url": "https://www.ebay.com/itm/940128756240?nordt=true",
-     "price": 15.0,
-     "sold": "2026-11-29",
+     "title": "Bandai One Piece CCG Karoo OP18-004 Alt Holo Character Card 4000 English",
+     "url": "https://www.ebay.com/itm/820419181489?nordt=true",
+     "price": 9.0,
+     "sold": "2026-12-06",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "One Piece OP18 The Dominance Of God Karoo Alt Art OP18-004",
-     "url": "https://www.ebay.com/itm/880143469016?nordt=true",
-     "price": 15.0,
-     "sold": "2026-11-29",
+     "title": "One Piece OP18: The Dominance of God OP18-004 Karoo (Alternate Art) Rare English",
+     "url": "https://www.ebay.com/itm/801007623587?nordt=true",
+     "price": 10.0,
+     "sold": "2026-12-06",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "Karoo (Alt Art) OP18-004 R The Dominance of God ONE PIECE Card Game Japanese NM",
+     "url": "https://www.ebay.com/itm/198812527977?nordt=true",
+     "price": 7.23,
+     "sold": "2026-12-06",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Karoo Alt Art OP18 English One Piece",
-     "url": "https://www.ebay.com/itm/287766138756?nordt=true",
+     "title": "Karoo OP18-004 Alt Art Parallel Foil Rare The Dominance of God One Piece NM",
+     "url": "https://www.ebay.com/itm/801006835840?nordt=true",
+     "price": 9.99,
+     "sold": "2026-12-06",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "Karoo (004) (Alternate Art) OP18-004 Rare The Dominance of God One Piece NM",
+     "url": "https://www.ebay.com/itm/920197345659?nordt=true",
      "price": 12.0,
-     "sold": "2026-11-28",
-     "offer": false,
+     "sold": "2026-12-05",
+     "offer": true,
      "grade": "Raw"
     },
     {
-     "title": "Karoo OP18-004 Alternate Art Parallel Rare English One Piece TCG OP18 NM",
-     "url": "https://www.ebay.com/itm/206733427301?nordt=true",
-     "price": 10.99,
-     "sold": "2026-11-28",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Karoo OP18-004 Alternate Art Parallel Rare English One Piece TCG OP18 NM",
-     "url": "https://www.ebay.com/itm/168887589529?nordt=true",
-     "price": 10.5,
-     "sold": "2026-11-28",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Karoo OP18-004 Alternate Art Parallel Rare English One Piece TCG OP18 NM VHTF EN",
-     "url": "https://www.ebay.com/itm/900116025390?nordt=true",
-     "price": 12.5,
-     "sold": "2026-11-28",
-     "offer": false,
+     "title": "One Piece Karoo OP18 Dominance of God OP18-004 Rare Alt Art LP",
+     "url": "https://www.ebay.com/itm/900143957117?nordt=true",
+     "price": 10.0,
+     "sold": "2026-12-05",
+     "offer": true,
      "grade": "Raw"
     }
    ],
@@ -1660,101 +1660,6 @@
      "title": "IN HAND! Mr.3 (Galdino) Alt Art OP16-056 One Piece Time of Battle Japanese ",
      "url": "https://www.ebay.com/itm/198402855544?nordt=true",
      "price": 25.0,
-     "sold": "2026-11-29",
-     "offer": false,
-     "grade": "Raw"
-    }
-   ],
-   "none": false
-  },
-  "t:597067": {
-   "q": "one piece OP09-119 Monkey.D.Luffy",
-   "at": "2026-12-02T04:23+00:00",
-   "auto": true,
-   "count": 81,
-   "median": 10.0,
-   "p25": 6.0,
-   "p75": 110.0,
-   "min": 0.99,
-   "max": 450.0,
-   "newest": "2026-12-01",
-   "sales": [
-    {
-     "title": "• Monkey.D.Luffy • OP09-119 (Alt Art) SEC Holo Promo Foil One Piece TCG NM",
-     "url": "https://www.ebay.com/itm/318020084278?nordt=true",
-     "price": 10.55,
-     "sold": "2026-12-01",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece Monkey.D.Luffy (SEC) OP09-119 [NM] Japanese",
-     "url": "https://www.ebay.com/itm/307276858381?nordt=true",
-     "price": 3.97,
-     "sold": "2026-12-01",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Bandai One Piece CCG Monkey D. Luffy Character OP09-119 Secret Rare Alt Art Foil",
-     "url": "https://www.ebay.com/itm/800954967583?nordt=true",
-     "price": 6.0,
-     "sold": "2026-12-01",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Monkey.D.Luffy (119) Emperors in the New World OP09-119 NM",
-     "url": "https://www.ebay.com/itm/800782896649?nordt=true",
-     "price": 8.18,
-     "sold": "2026-11-30",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Monkey D. Luffy OP09-119 SEC SP Holo Full Art One Piece CCG English OP-13 Bandai",
-     "url": "https://www.ebay.com/itm/327461116268?nordt=true",
-     "price": 289.0,
-     "sold": "2026-11-30",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece Monkey.D.Luffy OP09-119 SEC Holo Japanisch Boosterfrisch ",
-     "url": "https://www.ebay.com/itm/128216198259?nordt=true",
-     "price": 7.0,
-     "sold": "2026-11-30",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Monkey.D.Luffy OP15 (EB04-061)",
-     "url": "https://www.ebay.com/itm/227586111397?nordt=true",
-     "price": 10.0,
-     "sold": "2026-11-30",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece Monkey.D.Luffy OP17 Gold SP",
-     "url": "https://www.ebay.com/itm/137971512323?nordt=true",
-     "price": 350.0,
-     "sold": "2026-11-30",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Monkey D Luffy (119) EN OP09-119 Emperors in the New World Foil",
-     "url": "https://www.ebay.com/itm/168880793952?nordt=true",
-     "price": 30.0,
-     "sold": "2026-11-30",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Emperors in the New World #OP09-119 Monkey.D.Luffy (119)",
-     "url": "https://www.ebay.com/itm/198788311422?nordt=true",
-     "price": 5.99,
      "sold": "2026-11-29",
      "offer": false,
      "grade": "Raw"
@@ -2994,15 +2899,15 @@
  },
  "usage": {
   "plan": "free",
-  "monthly_used": 31,
+  "monthly_used": 34,
   "monthly_quota": 100,
   "rpm_limit": 10,
-  "day_utc": "2026-12-06",
-  "used": 31,
+  "day_utc": "2026-12-07",
+  "used": 34,
   "daily_cap": null,
   "expires": null,
   "trial_hours": null,
   "trial_started": null
  },
- "updated": "2026-12-06"
+ "updated": "2026-12-07"
 }
