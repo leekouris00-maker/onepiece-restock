@@ -1,0 +1,1 @@
+__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),Object.defineProperty(e,"default",{enumerable:!0,get:function(){return n}});var t=r(d[0]),c=r(d[1]);function n(){const{card:n}=(0,t.useLocalSearchParams)();return(0,c.jsx)(t.Redirect,{href:{pathname:'/market',params:{tab:'decks',...n?{card:n}:{}}}})}},775,[815,6]);
