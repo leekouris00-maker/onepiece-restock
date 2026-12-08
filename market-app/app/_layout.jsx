@@ -109,6 +109,7 @@ function Nav() {
         <Stack.Screen name="pro" options={{ title: '' }} />
         <Stack.Screen name="earn" options={{ title: '' }} />
         <Stack.Screen name="reset" options={{ title: '' }} />
+        <Stack.Screen name="signup" options={{ title: '' }} />
       </Stack>
       <FeedbackButton />
       <Tour />

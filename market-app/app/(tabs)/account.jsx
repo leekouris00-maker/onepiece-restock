@@ -36,16 +36,21 @@ function Account() {
   const plan = usePlan(d.session);
   const { live } = useListings();
   const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [msg, setMsg] = useState(''); const [wait, setWait] = useState(false);
-  const go = async up => {
+  // Create account has its own page (app/signup.jsx). Sign in checks the fields first: an empty
+  // form must never reach Supabase (an empty sign-up there made an anonymous account).
+  const signup = () => router.push({ pathname: '/signup', params: { ...(email.trim() ? { email: email.trim() } : {}), ...(back ? { back: '1' } : {}) } });
+  const go = async () => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setMsg('Type your email address.'); return; }
+    if (!pw) { setMsg('Type your password.'); return; }
     setMsg(''); setWait(true);
     try {
-      const r = up ? await supabase.auth.signUp({ email: email.trim(), password: pw }) : await supabase.auth.signInWithPassword({ email: email.trim(), password: pw });
+      const r = await supabase.auth.signInWithPassword({ email: email.trim(), password: pw });
       if (r.error) throw r.error;
-      if (up && !r.data.session) setMsg('Account made. Check your email for the confirmation link, then sign in here.');
-      else if (back && router.canGoBack()) router.back();
+      if (back && router.canGoBack()) router.back();
     } catch (e) {
       const m = e.message || String(e);
-      setMsg(/invalid login credentials/i.test(m) ? 'Wrong email or password. Forgot it? Tap “Forgot password?” below.' : m);
+      setMsg(/invalid login credentials/i.test(m) ? 'Wrong email or password. Forgot it? Tap “Forgot password?” below.'
+        : /not confirmed/i.test(m) ? 'Confirm your email first: tap the link we sent you, then sign in.' : m);
     } finally { setWait(false); }
   };
   const email0 = d.session?.user?.email || '';
@@ -77,10 +82,10 @@ function Account() {
             {msg ? <T style={{ color: c.down }}>{msg}</T> : null}
             <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" style={{ flexBasis: 'auto' }} />
             <Field label="Password" value={pw} onChangeText={setPw} secureTextEntry autoComplete="password" textContentType="password" style={{ flexBasis: 'auto' }}
-              onSubmitEditing={() => go(false)} returnKeyType="go" />
+              onSubmitEditing={go} returnKeyType="go" />
             <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-              <Button disabled={wait} onPress={() => go(false)}>Sign in</Button>
-              <Button disabled={wait} ghost onPress={() => go(true)}>Create account</Button>
+              <Button disabled={wait} onPress={go}>Sign in</Button>
+              <Button disabled={wait} ghost onPress={signup}>Create account</Button>
             </View>
             <Pressable onPress={() => router.push({ pathname: '/reset', params: email.trim() ? { email: email.trim() } : {} })} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'flex-start' }}>
               <T size={14} style={{ color: c.accent }}>Forgot password?</T>
