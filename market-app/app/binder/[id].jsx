@@ -1,7 +1,7 @@
 // One binder (26 Nov 2026): swipe through pages of pockets. Arrange mode: tap a card, then tap another pocket to swap.
 // Customise: name, cover colour, page layout (2x2 / 3x3 / 4x3), where cards come from, order, prices on/off.
 import React, { useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData } from '../../src/data';
@@ -12,10 +12,11 @@ import { useWide } from '../../src/layout';
 import { useKeys } from '../../src/keys';
 import { toast } from '../../src/toast';
 import { startedSets } from '../../src/sets';
-import { COLORS, GRIDS, binderPockets, binderStats, colorOf, hiddenOf, slotsWithout, useBinders } from '../../src/binders';
+import { GRIDS, THEMES, binderPockets, binderStats, hiddenOf, slotsWithout, themeOf, useBinders } from '../../src/binders';
+import { METALS, materialTile } from '../../src/leather';
 import { BinderMenu } from '../../src/bindermenu';
 import { OwnedArt } from '../../src/slab';
-import { BinderPage, MiddleRings, PAGE, SideRings, Sleeve, shade } from '../../src/binderart';
+import { BinderPage, Material, MiddleRings, PAGE, SideRings, Sleeve, Stitch } from '../../src/binderart';
 import { haptic } from '../../src/haptic';
 import { useBinderDrag } from '../../src/binderdrag';
 import { binderScanOn } from '../../src/soon';
@@ -43,7 +44,7 @@ export default function BinderScreen() {
   // Drawn like an open binder: the cover's colour round the edge (frame), punched holes on the binding side,
   // rings through them. Phone: one page at a time, rings on the left. Computer: a two-page spread, rings in the middle.
   const spread = wide;
-  const gap = 5, pad = 10, frame = 8, holeCol = 18, ringCol = spread ? 30 : 0, border = 2;
+  const gap = 5, pad = 10, frame = spread ? 20 : 13, holeCol = 18, ringCol = spread ? 30 : 0, border = 2;
   const priceH = showPrices ? 17 : 0, sleeveX = 10, sleeveY = 12;        // sleeve padding + borders around the card
   const room = Math.max(280, availW || Math.min(width, 1100) - (wide ? 64 : 36));
   const pageFixed = holeCol + pad * 2 + gap * (cols - 1) + border;       // one page, everything but the pockets
@@ -130,7 +131,7 @@ export default function BinderScreen() {
     toast(`Added ${clean(o.name)}`, { action: { label: 'Undo', onPress: () => update(was) } });
   };
 
-  const col = colorOf(b.color);
+  const theme = themeOf(b.color);
 
   return (
     <Screen max={900}>
@@ -157,10 +158,13 @@ export default function BinderScreen() {
         {Array.from({ length: sheets }, (_, si) => {
           const sides = spread ? [si * 2, si * 2 + 1] : [si];
           return (
-            <View key={si} style={{ width: sheetW, padding: frame, borderRadius: 8, backgroundColor: col, flexDirection: 'row', gap: ringCol }}>
-              {/* inside of the cover: a darker band where it folds to the spine */}
-              {spread ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: frame + pageW, width: ringCol, backgroundColor: shade(col, 0.55) }} />
-                : <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: frame + 2, borderTopLeftRadius: 8, borderBottomLeftRadius: 8, backgroundColor: shade(col, 0.55) }} />}
+            <View key={si} style={{ width: sheetW, padding: frame, borderRadius: 10, backgroundColor: theme.base, flexDirection: 'row', gap: ringCol }}>
+              {/* the inside of the leather cover, stitched round the edge */}
+              <Material theme={theme} radius={10} />
+              <Stitch theme={theme} inset={spread ? 8 : 5} radius={7} />
+              {/* a darker band where it folds to the spine */}
+              {spread ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: frame + pageW, width: ringCol, backgroundColor: 'rgba(0,0,0,0.42)', borderLeftWidth: 1, borderLeftColor: 'rgba(0,0,0,0.5)', borderRightWidth: 1, borderRightColor: 'rgba(0,0,0,0.5)' }} />
+                : <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: frame + 2, borderTopLeftRadius: 10, borderBottomLeftRadius: 10, backgroundColor: 'rgba(0,0,0,0.42)' }} />}
               {sides.map((p, side) => (
                 <BinderPage key={p} holes={spread ? (side === 0 ? 'right' : 'left') : 'left'} num={p < pageCount ? p + 1 : null} pad={pad}>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, width: cols * pocketW + gap * (cols - 1) }}>
@@ -192,7 +196,7 @@ export default function BinderScreen() {
                   </View>
                 </BinderPage>
               ))}
-              {spread ? <MiddleRings left={frame + pageW - 12} width={ringCol + 24} /> : <SideRings left={0} />}
+              {spread ? <MiddleRings left={frame + pageW - 12} width={ringCol + 24} metal={theme.metal} /> : <SideRings left={0} metal={theme.metal} />}
             </View>
           );
         })}
@@ -249,12 +253,24 @@ function CustomiseSheet({ open, onClose, b, update }) {
           <Field label="Name" value={name} onChangeText={setName} onBlur={() => name.trim() && set({ name: name.trim() })} returnKeyType="done" />
         </View>
         <View style={{ gap: 6 }}>
-          <T size={12.5} mute>Cover colour</T>
+          <T size={12.5} mute>Cover</T>
           <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-            {COLORS.map(([n, hex]) => (
-              <Pressable key={n} onPress={() => set({ color: n })} accessibilityLabel={`${n} cover`} accessibilityState={{ selected: b.color === n }}
-                style={{ width: 40, height: 50, borderRadius: 4, borderTopLeftRadius: 2, borderBottomLeftRadius: 2, backgroundColor: hex, borderWidth: b.color === n ? 2 : 0, borderColor: c.ink, borderLeftWidth: 6, borderLeftColor: shade(hex, 0.7) }} />
-            ))}
+            {THEMES.map(t => {
+              const on = themeOf(b.color).id === t.id, tile = materialTile(t), m = METALS[t.metal];
+              return (
+                <Pressable key={t.id} onPress={() => set({ color: t.id })} accessibilityRole="button" accessibilityLabel={`${t.label} cover`} accessibilityState={{ selected: on }} style={{ alignItems: 'center', gap: 4, width: 56 }}>
+                  <View style={{ width: 44, height: 56, borderRadius: 4, borderTopLeftRadius: 2, borderBottomLeftRadius: 2, overflow: 'hidden', backgroundColor: t.base,
+                    borderWidth: 2, borderColor: on ? c.ink : 'transparent' }}>
+                    {tile ? <Image source={{ uri: tile }} resizeMode="repeat" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+                    <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: 7, backgroundColor: 'rgba(0,0,0,0.4)' }} />
+                    <View style={{ position: 'absolute', top: 4, bottom: 4, left: 10, right: 4, borderRadius: 2, borderWidth: 1, borderStyle: 'dashed', borderColor: t.thread, opacity: 0.7 }} />
+                    <View style={{ position: 'absolute', top: 14, left: 14, right: 8, height: 6, borderRadius: 1, backgroundColor: t.foil, opacity: 0.8 }} />
+                    <View style={{ position: 'absolute', right: 0, top: 0, width: 8, height: 8, backgroundColor: m[1], borderTopRightRadius: 3 }} />
+                  </View>
+                  <T size={11} mute={!on} w={on ? 'semi' : undefined} numberOfLines={1}>{t.label}</T>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>

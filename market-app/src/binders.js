@@ -6,8 +6,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase, useData, newId } from './data';
 
 // Matte cover colours, like real binder covers (same names as before, so saved binders keep their colour)
-export const COLORS = [['lime', '#7f9a2a'], ['red', '#a8403a'], ['blue', '#2f5687'], ['gold', '#a8853a'], ['purple', '#5f4a8c'], ['teal', '#23766c'], ['black', '#2a2c2b']];
-export const colorOf = name => (COLORS.find(([n]) => n === name) || COLORS[0])[1];
+// Covers are themes now (8 Dec 2026, src/leather.js); `color` keeps the theme id (old colour names still work).
+import { THEMES, themeOf } from './leather';
+export { THEMES, themeOf };
+export const COLORS = THEMES.map(t => [t.id, t.base]);
+export const colorOf = name => themeOf(name).base;
 export const GRIDS = { '2x2': [2, 2], '3x3': [3, 3], '4x3': [4, 3] };   // [columns, rows]
 
 // "Copies" (stack in one pocket / one pocket each) is kept inside source, so it needs no new column
@@ -83,7 +86,7 @@ export function useBinders() {
     await persist(list);
     if (!cache.local) { const r = await supabase.from('binders').upsert(list.map(toRow)); if (r.error) throw new Error(r.error.message); }
   }, []);
-  const create = useCallback(async (init = {}) => save({ id: newId(), name: 'My binder', color: 'lime', grid: '3x3', source: { kind: 'pick' }, sort: 'number', slots: [], showPrices: true, stack: false, position: cache.list.length, ...init }), [save]);
+  const create = useCallback(async (init = {}) => save({ id: newId(), name: 'My binder', color: 'noir', grid: '3x3', source: { kind: 'pick' }, sort: 'number', slots: [], showPrices: true, stack: false, position: cache.list.length, ...init }), [save]);
   return { binders: c.list, ready: c.ready, local: c.local, error: c.error, save, update, remove, create, moveTop, reload: () => load(uid) };
 }
 

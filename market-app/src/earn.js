@@ -114,7 +114,7 @@ export function proCheckout(link, session) {
 export const EARN_FREE = 25, EARN_PRO = 150;
 export const earnRates = (s = getSettings()) => ({ free: Number(s.earn_free) || EARN_FREE, pro: Number(s.earn_pro) || EARN_PRO });
 export const timesMore = r => { const x = r.pro / r.free; return (x >= 10 || Number.isInteger(x) ? Math.round(x) : x.toFixed(1)) + '×'; };
-export const FREE_ALERTS = 5;              // price alerts without Pro (only while Pro is switched on)
+export const FREE_ALERTS = 1;              // price alerts without Pro (only while Pro is switched on)
 // Collectr-style Pro (30 Nov 2026): scanning, bulk scanning, full price history, export and filters, plus the earlier perks.
 // 'scan-outline' and 'sparkles-outline' get their numbers filled in on the Pro page.
 export const PRO_PERKS = [

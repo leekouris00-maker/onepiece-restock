@@ -4,8 +4,36 @@
 // holes on the binding side, metal rings go through them, and each pocket is a clear sleeve (open top edge,
 // a faint sheen across the plastic).
 import React from 'react';
-import { View } from 'react-native';
+import { Image, Platform, View } from 'react-native';
 import { T } from './ui';
+import { METALS, materialTile, sheenImage, tone } from './leather';
+// 8 Dec 2026: covers and the open binder are leather (or carbon) with stitching, a foil-stamped name plate,
+// metal corners and metal rings in the theme's metal (src/leather.js).
+const SERIF = Platform.OS === 'web' ? '"PosterSC", "IM FELL English SC", Georgia, serif' : undefined;
+
+// the theme's material filling its parent (texture + light), drawn behind everything else
+export function Material({ theme, radius = 0, sheen = true, dark = 0 }) {
+  const tile = materialTile(theme), sh = sheen ? sheenImage() : null;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius, overflow: 'hidden', backgroundColor: theme.base }}>
+      {tile ? <Image source={{ uri: tile }} resizeMode="repeat" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+      {sh ? <Image source={{ uri: sh }} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+      {dark ? <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: `rgba(0,0,0,${dark})` }} /> : null}
+    </View>
+  );
+}
+// a line of stitching just inside an edge
+export function Stitch({ theme, inset = 6, radius = 4 }) {
+  return <View pointerEvents="none" style={{ position: 'absolute', top: inset, bottom: inset, left: inset, right: inset, borderRadius: radius, borderWidth: 1.5, borderStyle: 'dashed', borderColor: theme.thread, opacity: 0.75 }} />;
+}
+// a metal corner cap (corner: 'tr' | 'br')
+function Corner({ metal, corner, size }) {
+  const [hi, mid, lo] = METALS[metal] || METALS.silver;
+  const top = corner === 'tr';
+  return <View pointerEvents="none" style={{ position: 'absolute', right: -1, [top ? 'top' : 'bottom']: -1, width: size, height: size, backgroundColor: mid,
+    [top ? 'borderTopRightRadius' : 'borderBottomRightRadius']: size * 0.45, borderLeftWidth: 1.5, borderLeftColor: hi, [top ? 'borderBottomWidth' : 'borderTopWidth']: 1.5, [top ? 'borderBottomColor' : 'borderTopColor']: lo,
+    shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 2, shadowOffset: { width: -1, height: top ? 1 : -1 } }} />;
+}
 
 export const PAGE = '#141514';           // page board
 export const RING = '#a7aca9';           // metal rings
@@ -19,29 +47,42 @@ export function shade(hex, f = 0.62) {
 }
 
 // The closed binder, as on a shelf. `window` = what shows through the cut-out (usually the first card).
-export function BinderCover({ color, name, width, window }) {
-  const h = Math.round(width * 1.24), spine = Math.max(12, Math.round(width * 0.09));
+export function BinderCover({ theme, name, width, window }) {
+  const h = Math.round(width * 1.24), spine = Math.max(14, Math.round(width * 0.1)), cap = Math.max(12, Math.round(width * 0.1));
+  const [mhi] = METALS[theme.metal] || METALS.silver;
   return (
-    <View style={{ width, height: h, flexDirection: 'row', borderTopLeftRadius: 3, borderBottomLeftRadius: 3, borderTopRightRadius: 7, borderBottomRightRadius: 7, overflow: 'hidden', backgroundColor: color }}>
-      {/* spine with a crease where the cover folds */}
-      <View style={{ width: spine, backgroundColor: shade(color, 0.7) }}>
-        <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
-        <View style={{ position: 'absolute', right: 3, top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(255,255,255,0.10)' }} />
+    <View style={{ width, height: h, flexDirection: 'row', borderTopLeftRadius: 3, borderBottomLeftRadius: 3, borderTopRightRadius: 8, borderBottomRightRadius: 8,
+      shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 10, shadowOffset: { width: 2, height: 6 } }}>
+      <Material theme={theme} radius={0} />
+      {/* spine: darker, with raised bands like a bound book, and the hinge crease */}
+      <View style={{ width: spine, overflow: 'hidden', borderTopLeftRadius: 3, borderBottomLeftRadius: 3 }}>
+        <Material theme={theme} sheen={false} dark={0.38} />
+        {[0.12, 0.2, 0.8, 0.88].map(f => (
+          <View key={f} style={{ position: 'absolute', left: 0, right: 0, top: `${f * 100}%`, height: 3, backgroundColor: 'rgba(0,0,0,0.35)', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.14)' }} />
+        ))}
+        <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 2, backgroundColor: 'rgba(0,0,0,0.55)' }} />
+        <View style={{ position: 'absolute', right: 3, top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(255,255,255,0.12)' }} />
       </View>
-      <View style={{ flex: 1, padding: Math.round(width * 0.07) }}>
-        {/* stitched edge */}
-        <View pointerEvents="none" style={{ position: 'absolute', top: 5, bottom: 5, left: 5, right: 5, borderRadius: 4, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.22)' }} />
-        {/* name label */}
-        <View style={{ backgroundColor: 'rgba(10,11,11,0.72)', borderRadius: 3, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', paddingHorizontal: 8, paddingVertical: 6 }}>
-          <T w="semi" size={width < 150 ? 12 : 13} numberOfLines={2} style={{ color: '#f2f2ef' }}>{name}</T>
+      <View style={{ flex: 1, padding: Math.round(width * 0.08), paddingTop: Math.round(width * 0.1) }}>
+        <Stitch theme={theme} inset={6} />
+        {/* name plate: pressed into the leather, lettering in foil */}
+        <View style={{ backgroundColor: 'rgba(0,0,0,0.26)', borderRadius: 3, borderWidth: 1, borderColor: 'rgba(0,0,0,0.45)', borderBottomColor: 'rgba(255,255,255,0.10)', paddingHorizontal: 8, paddingVertical: 7 }}>
+          <View style={{ position: 'absolute', top: 2, left: 2, right: 2, bottom: 2, borderRadius: 2, borderWidth: 1, borderColor: theme.foil, opacity: 0.55 }} />
+          <T numberOfLines={2} size={width < 150 ? 12 : 13.5} style={{ color: theme.foil, textAlign: 'center', fontFamily: SERIF, letterSpacing: 1.2, textTransform: 'uppercase',
+            textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 }}>{name}</T>
         </View>
-        {/* window with the first card */}
+        {/* window with the first card, edged in foil */}
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ padding: 3, borderRadius: 5, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }}>
+          <View style={{ padding: 3, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1, borderColor: theme.foil,
+            shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
             {window}
           </View>
         </View>
       </View>
+      <Corner metal={theme.metal} corner="tr" size={cap} />
+      <Corner metal={theme.metal} corner="br" size={cap} />
+      {/* a thin highlight along the top edge, where light catches the leather */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: spine, right: cap, height: 1, backgroundColor: mhi, opacity: 0.12 }} />
     </View>
   );
 }
@@ -64,18 +105,26 @@ export function BinderPage({ holes, num, children, pad }) {
 }
 
 // Rings through a single page's holes (phone: the rings sit on the left edge, half over the cover)
-export function SideRings({ left }) {
+export function SideRings({ left, metal = 'silver' }) {
+  const [hi, mid, lo] = METALS[metal] || METALS.silver;
   return HOLES.map(top => (
-    <View key={top} pointerEvents="none" style={{ position: 'absolute', top, marginTop: -7, left, width: 22, height: 14, borderRadius: 7, borderWidth: 3, borderColor: RING,
-      borderRightColor: 'rgba(167,172,169,0.55)' }} />
+    <View key={top} pointerEvents="none" style={{ position: 'absolute', top, marginTop: -7, left, width: 22, height: 14, borderRadius: 7, borderWidth: 3, borderColor: mid,
+      borderTopColor: hi, borderBottomColor: lo, borderRightColor: mid, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 2, shadowOffset: { width: 0, height: 2 } }} />
   ));
 }
 
 // Rings across the middle of a two-page spread
-export function MiddleRings({ left, width }) {
-  return HOLES.map(top => (
-    <View key={top} pointerEvents="none" style={{ position: 'absolute', top, marginTop: -8, left, width, height: 16, borderRadius: 8, borderWidth: 3, borderColor: RING }} />
-  ));
+export function MiddleRings({ left, width, metal = 'silver' }) {
+  const [hi, mid, lo] = METALS[metal] || METALS.silver;
+  return <>
+    {/* the ring mechanism's plate down the spine */}
+    <View pointerEvents="none" style={{ position: 'absolute', top: '8%', bottom: '8%', left: left + width / 2 - 6, width: 12, borderRadius: 4, backgroundColor: mid,
+      borderLeftWidth: 2, borderLeftColor: hi, borderRightWidth: 2, borderRightColor: lo, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } }} />
+    {HOLES.map(top => (
+      <View key={top} pointerEvents="none" style={{ position: 'absolute', top, marginTop: -8, left, width, height: 16, borderRadius: 8, borderWidth: 3, borderColor: mid,
+        borderTopColor: hi, borderBottomColor: lo, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 2, shadowOffset: { width: 0, height: 2 } }} />
+    ))}
+  </>;
 }
 
 // A clear plastic pocket. Everything inside is drawn as if behind the plastic.

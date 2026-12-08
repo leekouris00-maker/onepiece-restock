@@ -318,7 +318,7 @@ function AlertBox({ card, fav, refA, src, run }) {
         <Field label="Or rises to (A$)" value={above} onChangeText={setAbove} keyboardType="decimal-pad" placeholder={(refA * 1.2).toFixed(0)} />
         {!card.mine && !free ? <Field label="Deal alert: someone lists it on eBay AU for (A$, with postage) or less" value={deal} onChangeText={setDeal} keyboardType="decimal-pad" placeholder={(refA * 0.8).toFixed(0)} style={{ flexBasis: '100%' }} /> : null}
       </View>
-      {full ? <ProNote>{`You have ${others} price alerts, the free limit. Pro has unlimited alerts.`}</ProNote> : null}
+      {full ? <ProNote>{`You have ${others === 1 ? "a price alert" : `${others} price alerts`} on another card, the free limit. Pro has unlimited alerts.`}</ProNote> : null}
       {!card.mine && free ? <ProNote>eBay deal alerts: get told when someone lists this card under your price.</ProNote> : null}
       {!card.mine && !free ? <T mute size={12}>{cols.deal ? 'Deal alerts check eBay AU Buy It Now listings every 2 hours (raw cards, matching this card number).' : 'Deal alerts switch on once eBay is connected (see Profile → Deal alerts).'}</T> : null}
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
