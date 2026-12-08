@@ -26,6 +26,7 @@ import { BuyBox, ProNote } from '../../src/buy';
 import { openBuy, usePlan, FREE_ALERTS } from '../../src/earn';
 import { TcgCredit } from '../../src/credit';
 import { FeaturedShop } from '../../src/sponsors';
+import { useSold } from '../../src/soldlazy';
 
 // Let long names wrap after the dots in "Monkey.D.Luffy" (an invisible break point) instead of mid-word
 const breakable = s => s.replace(/\.(?=\S)/g, '.​');
@@ -37,7 +38,7 @@ export default function CardScreen() {
   const wide = width >= 1000;
   const card = d.card(k);
   const [msg, setMsg] = useState('');
-  const w = d.watchOf(k), cp = d.comps[k];
+  const w = d.watchOf(k), cp = useSold(card, d.comps[k]);
   const [q, setQ] = useState(w?.q || (card ? jpQuery(card) || `one piece ${card.num} ${clean(card.n).replace(/[\[\]()!]/g, ' ')}`.replace(/\s+/g, ' ').trim() : ''));
   const [lang, setLang] = useState(w ? w.lang || '' : card?.lang === 'JP' ? 'ja' : '');
   const [graded, setGraded] = useState(w ? (w.graded == null ? 'any' : String(w.graded)) : 'false');
@@ -184,7 +185,7 @@ export default function CardScreen() {
 
       {!w && !ebayOpen ? <FoldRow icon="pricetags-outline" label="Track eBay sold prices" sub="Fetched each morning, then about weekly" onPress={() => setEbayOpen(true)} /> : null}
       {w || ebayOpen ? <Section title="eBay sold prices: search settings">
-        {!w ? <T mute size={14}>Track this card and its eBay sold prices are fetched in the morning, then refreshed about weekly. Cards you own are looked up automatically, most valuable first. The free plan covers about 20 cards ({d.watch.length} tracked now).</T>
+        {!w ? <T mute size={14}>Track this card and its eBay sold prices are fetched in the morning, then refreshed about weekly. Cards people own, and every card worth about A$30 or more, are looked up automatically too ({d.watch.length} tracked now).</T>
           : !cp || cp.q !== w.q ? <T mute size={14}>Tracking. Prices arrive with the next morning update.</T>
           : cp.none || cp.median == null ? <T mute size={14}>No eBay sales matched this search in the last 90 days (checked {String(cp.at).slice(0, 10)}). Try fewer words.</T>
           : <>
@@ -281,7 +282,7 @@ function LastSold({ card, cp, w, search, onTrack }) {
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}>
             <T w="bold" size={16} style={{ width: 96 }}>{d.money(x.price)}</T>
             <View style={{ flex: 1 }}>
-              <T size={13} numberOfLines={1}>{x.title}</T>
+              <T size={13} numberOfLines={1}>{x.title || clean(card.n)}</T>
               <T mute size={12}>{[ago(x.sold), x.grade, x.offer && 'best offer'].filter(Boolean).join(' · ')}</T>
             </View>
           </Pressable>
@@ -289,7 +290,7 @@ function LastSold({ card, cp, w, search, onTrack }) {
         <T mute size={12}>Checked {String(cp.at).slice(0, 10)}{w ? '' : ' · looked up automatically'} · tap a sale to open it</T>
       </> : <T mute size={13.5}>{cp && cp.none ? `No eBay sales matched in the last 90 days (checked ${String(cp.at).slice(0, 10)}).` : 'No eBay sold prices fetched for this card yet.'}</T>}
       <Button onPress={press} ghost={queued} disabled={queued && !!d.session} icon={queued ? 'time-outline' : has ? 'refresh' : 'pricetags-outline'}>{label}</Button>
-      {queued && d.session ? <T mute size={12}>Looked up each morning at 8:47am, 3 cards a day on the free plan; cards you asked for go first.</T> : null}
+      {queued && d.session ? <T mute size={12}>Looked up each morning (about 9am); cards you asked for go first.</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
         <T size={13.5} w="semi" style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>See sold on eBay AU now</T>
         <T size={13.5} w="semi" style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>eBay US</T>
