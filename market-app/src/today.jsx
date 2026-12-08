@@ -119,7 +119,7 @@ export function TodayStrip({ style }) {
   const pt = pickTile(pick, locked);
   if (pt) {
     tiles.push(
-      <Tile key="pick" icon="trophy-outline" kicker={`Our top pick · ${sinceSec(pick.picked)}`} title={pt.title} strong wide={wide}
+      <Tile key="pick" icon="trophy-outline" kicker={`Our top pick · checked ${sinceSec(pick.checked || pick.picked)}`} title={pt.title} strong wide={wide}
         a11y={`Our top pick: ${pt.title}, ${pt.sub}`}
         art={locked ? <ProTag /> : pick.image ? <Image source={{ uri: pick.image }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
         onPress={() => router.push('/pick')}>

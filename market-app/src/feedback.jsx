@@ -92,7 +92,7 @@ export function FeedbackButton() {
 }
 
 const SLIDES = [
-  { icon: 'scan', title: 'Scan a card', text: 'Point your camera at a card. You get every version of it with prices, and one tap adds it. Turn on Stack to scan a whole pile in a row.' },
+  { icon: 'scan', title: 'Scan a card', text: 'Point your camera at a card. You get every version of it with prices, and one tap adds it. Typing the card number works too.' },
   { icon: 'swap-horizontal', title: 'Quick changes', text: 'In Collection, swipe a row left for −1, +1 or Sold, or hold it for more. Everything can be undone.' },
   { icon: 'star', title: 'Watch prices', text: 'Star any card to follow it, and set a price alert. You’ll see it on Home when the price gets there.' },
 ];

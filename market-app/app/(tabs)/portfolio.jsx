@@ -195,9 +195,9 @@ function Collection() {
           <T head size={32} style={{ letterSpacing: -1 }}>{d.cat ? d.aud(worth[0]) : '…'}</T>
           <ChangePill now={worth[0]} then={worth[1]} />
         </View>
-        <Pressable onPress={() => router.push('/report')} accessibilityRole="button" accessibilityLabel="Weekly report" hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
+        {empty ? <T mute size={13}>{units} items · change over 7 days</T> : <Pressable onPress={() => router.push('/report')} accessibilityRole="button" accessibilityLabel="Weekly report" hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
           <T mute size={13}>{units} items · change over 7 days ·</T><T size={13} style={{ color: c.accent }}>Your week</T><Ionicons name="chevron-forward" size={13} color={c.accent} />
-        </Pressable>
+        </Pressable>}
         {paidSum.paid || d.owned.some(o => o.status === 'sold') ? <Pressable onPress={() => router.push('/pnl')} accessibilityRole="button" accessibilityLabel="Profit and loss"
           style={{ flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap', alignItems: 'center', alignSelf: 'flex-start', minHeight: 32 }}>
           {paidSum.paid ? <><T size={13} mute>Paid {d.aud(paidSum.paid)} ·</T><PL v={paidSum} size={13} /></> : <T size={13} mute>Profit & loss</T>}
