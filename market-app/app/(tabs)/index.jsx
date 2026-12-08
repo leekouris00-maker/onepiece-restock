@@ -19,6 +19,7 @@ import { StoreRail } from '../../src/buy';
 import { Logo } from '../../src/logo';
 import { TcgCredit } from '../../src/credit';
 import { useLater } from '../../src/later';
+import { FeaturedShop } from '../../src/sponsors';
 
 const CardRowLite = ({ card }) => <View style={{ marginHorizontal: -16 }}><CardRow card={card} /></View>;
 
@@ -177,6 +178,7 @@ function Home() {
         </>
       )}
 
+      {later ? <FeaturedShop place="home" style={{ marginTop: 22 }} /> : null}
       {later ? <StoreRail /> : null}
 
       {later && hot.length ? <>

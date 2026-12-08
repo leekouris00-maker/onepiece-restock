@@ -25,6 +25,7 @@ import { on, emit } from '../../src/bus';
 import { BuyBox, ProNote } from '../../src/buy';
 import { openBuy, usePlan, FREE_ALERTS } from '../../src/earn';
 import { TcgCredit } from '../../src/credit';
+import { FeaturedShop } from '../../src/sponsors';
 
 // Let long names wrap after the dots in "Monkey.D.Luffy" (an invisible break point) instead of mid-word
 const breakable = s => s.replace(/\.(?=\S)/g, '.​');
@@ -150,6 +151,7 @@ export default function CardScreen() {
       </View>
       {!card.mine && !card.jp && !card.x && d.cat ? <TcgCredit k={card.k} style={{ marginTop: 8 }} extra={`updated ${agoDay(d.cat.meta.updated)} (${d.cat.meta.updated}) · US$1 = A$${d.cat.meta.fx}`} /> : null}
       <BuyBox card={card} search={search} />
+      <FeaturedShop place="card" style={{ marginTop: 12 }} />
       <UpForTrade card={card} versions={versions} />
       <LastSold key={card.k} card={card} cp={cp} w={w} search={search}
         onTrack={() => run(() => d.setTrack(card.k, { q: (w?.q || q).trim(), lang: w ? w.lang || null : lang || null, graded: w ? w.graded ?? null : graded === 'any' ? null : graded === 'true' }))} />

@@ -99,6 +99,7 @@ function Account() {
         {live.length || plan.owner ? <Row icon="storefront-outline" label="Our store" hint={live.length ? `${live.length} for sale` : 'Nothing listed yet'} onPress={() => router.push('/store')} /> : null}
         {plan.live || plan.owner ? <Row icon="flash-outline" label="Pro" hint={plan.trial ? `Free trial · ${leftWords(plan.trialLeft)}` : plan.member ? 'You have Pro' : plan.live ? plan.price || 'See what’s in it' : 'Off for now'} onPress={() => router.push('/pro')} /> : null}
         {plan.owner ? <Row icon="cash-outline" label="Earn settings" hint="Owner" onPress={() => router.push('/earn')} /> : null}
+        {plan.owner ? <Row icon="megaphone-outline" label="Featured shops" hint="Owner · ads" onPress={() => router.push('/sponsors')} /> : null}
         {plan.owner ? <Row icon="create-outline" label="Store manager" hint="Owner" onPress={() => router.push('/selling')} /> : null}
         <Row icon="settings-outline" label="Settings" hint="Currency, alerts" onPress={() => router.push('/settings')} />
         <Row icon="chatbubble-ellipses-outline" label="Report a problem or idea" hint="Goes straight to us" onPress={() => emit('feedback')} />
