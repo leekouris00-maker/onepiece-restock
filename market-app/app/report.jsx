@@ -88,6 +88,7 @@ export default function Report() {
         {w.highs.length || w.near.length ? <T mute size={11.5} style={{ marginTop: 8 }}>Cards at or near their highest price can be a good time to think about selling. Not financial advice.</T> : null}
         {!w.up.length && !w.down.length ? <Note style={{ marginTop: 14 }} title="A quiet week">Nothing in your collection changed price this week.</Note> : null}
       </>}
+      <Button ghost icon="share-outline" onPress={() => router.push('/poster')} style={{ marginTop: 16 }}>Share your wanted poster</Button>
       <T mute size={11.5} style={{ marginTop: 14 }}>Values use the same prices as your collection (TCGplayer market, or your own value where you set one). A new report arrives every Monday morning if phone notifications are on.</T>
     </Screen>
   );

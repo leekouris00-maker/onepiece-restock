@@ -293,6 +293,7 @@ function Collection() {
         <MenuItem icon="grid-outline" label="Set progress" sub="What’s missing from each set" onPress={() => { setMore(false); router.push('/sets'); }} />
         <MenuItem icon="share-outline" label="Share a group" sub="A read-only link for a buyer or a friend" onPress={() => { setMore(false); setShare(true); }} />
         <MenuItem icon="swap-horizontal" label="Trade calculator" onPress={() => { setMore(false); router.push('/trade'); }} />
+        <MenuItem icon="ribbon-outline" label="Your wanted poster" sub="Your bounty and collection as a picture to share" onPress={() => { setMore(false); router.push('/poster'); }} />
         <MenuItem icon="document-text-outline" label="Weekly report" sub={locked ? 'Pro · your week: movers, new highs, cards near their peak' : 'Your week: movers, new highs, cards near their peak'} onPress={() => { setMore(false); router.push('/report'); }} />
         <MenuItem icon="trending-up-outline" label="Profit & loss" sub="What you’ve made from what you bought and sold for" onPress={() => { setMore(false); router.push('/pnl'); }} />
         <MenuItem icon="receipt-outline" label="Sales report" sub="Sold items and profit by year" onPress={() => { setMore(false); router.push('/sales'); }} />

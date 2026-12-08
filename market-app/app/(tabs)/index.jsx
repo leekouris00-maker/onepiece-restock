@@ -4,7 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, gated } from '../../src/data';
 import { useTheme } from '../../src/theme';
-import { BigMoney, Button, Change, Empty, GlowChart, Note, Skel, SkelRows, T } from '../../src/ui';
+import { BigMoney, Button, Change, Empty, GlowChart, Note, Panel, Skel, SkelRows, T } from '../../src/ui';
 import { AlertList } from '../../src/alerts';
 import { SignalsPanel } from '../../src/history';
 import { Heading, IconBtn, Screen, TileRail } from '../../src/screen';
@@ -113,43 +113,52 @@ function Home() {
           <GetStarted />
           <View style={wide ? { flexDirection: 'row', gap: 28, alignItems: 'flex-start', marginTop: 8 } : null}>
           <View style={wide ? { flex: 1.35, minWidth: 0 } : null}>
-          <View style={{ marginTop: 22 }}>
-            <T size={13} mute>Collection value</T>
-            <View style={{ marginTop: 4 }}><BigMoney text={d.cat ? d.aud(now ?? 0) : '…'} /></View>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 6, minHeight: 20 }}>
-              <Change now={now} then={then} aud={d.aud} size={13} />
-              {now != null && then && Math.abs((now - then) / then) >= 0.0005 ? <T size={13} mute>{RANGE_WORD[days]}</T> : <T size={13} mute>No change {RANGE_WORD[days]}</T>}
+          {/* a brand-new account: what to do first, instead of an empty A$0.00 chart (launch, 8 Dec 2026) */}
+          {d.loaded && !d.owned.length ? <Panel style={{ marginTop: 22, gap: 10 }}>
+            <T w="bold" size={18}>Start your collection</T>
+            <T mute size={14}>Scan a card and OneMate finds every version with its A$ price. Your collection’s value, movers, alerts and weekly report all build from there.</T>
+            <Button icon="scan" onPress={() => router.push('/scan')}>Scan your first card</Button>
+            <Button ghost icon="search" onPress={() => router.push('/search')}>Search and add</Button>
+            <Button ghost icon="cloud-upload-outline" onPress={() => router.push('/import')}>Import from Collectr or a CSV</Button>
+          </Panel> : <>
+            <View style={{ marginTop: 22 }}>
+              <T size={13} mute>Collection value</T>
+              <View style={{ marginTop: 4 }}><BigMoney text={d.cat ? d.aud(now ?? 0) : '…'} /></View>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 6, minHeight: 20 }}>
+                <Change now={now} then={then} aud={d.aud} size={13} />
+                {now != null && then && Math.abs((now - then) / then) >= 0.0005 ? <T size={13} mute>{RANGE_WORD[days]}</T> : <T size={13} mute>No change {RANGE_WORD[days]}</T>}
+              </View>
             </View>
-          </View>
 
-          <View onLayout={e => setChartW(e.nativeEvent.layout.width)} style={{ marginTop: 18 }}>
-            {/* a flat line (new collection, or nothing moved) gets a slim chart instead of a big empty box */}
-            <GlowChart values={values} width={chartW} height={flat ? (wide ? 72 : 48) : wide ? 240 : Math.min(120, width * 0.3)} fmt={d.aud} />
-          </View>
-          <Segments value={days} options={RANGES} onChange={setDays} />
-
-          {stats.paid ? <View style={{ flexDirection: 'row', marginTop: 18, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line }}>
-            <View style={{ flex: 1, paddingVertical: 11 }}><T size={12} mute>Paid</T><T w="medium" size={15} style={{ marginTop: 3 }}>{d.aud(stats.paid)}</T></View>
-            <View style={{ flex: 1, paddingVertical: 11, paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: c.line }}>
-              <T size={12} mute>Profit on what you paid</T>
-              <T w="medium" size={15} style={{ marginTop: 3, color: stats.profit >= 0 ? c.up : c.down }}>{(stats.profit >= 0 ? '+' : '−') + d.aud(Math.abs(stats.profit))}</T>
+            <View onLayout={e => setChartW(e.nativeEvent.layout.width)} style={{ marginTop: 18 }}>
+              {/* a flat line (new collection, or nothing moved) gets a slim chart instead of a big empty box */}
+              <GlowChart values={values} width={chartW} height={flat ? (wide ? 72 : 48) : wide ? 240 : Math.min(120, width * 0.3)} fmt={d.aud} />
             </View>
-          </View> : null}
+            <Segments value={days} options={RANGES} onChange={setDays} />
 
-          <Button icon="add" onPress={() => router.push('/item/new')} style={{ marginTop: 20 }}>Add to collection</Button>
+            {stats.paid ? <View style={{ flexDirection: 'row', marginTop: 18, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line }}>
+              <View style={{ flex: 1, paddingVertical: 11 }}><T size={12} mute>Paid</T><T w="medium" size={15} style={{ marginTop: 3 }}>{d.aud(stats.paid)}</T></View>
+              <View style={{ flex: 1, paddingVertical: 11, paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: c.line }}>
+                <T size={12} mute>Profit on what you paid</T>
+                <T w="medium" size={15} style={{ marginTop: 3, color: stats.profit >= 0 ? c.up : c.down }}>{(stats.profit >= 0 ? '+' : '−') + d.aud(Math.abs(stats.profit))}</T>
+              </View>
+            </View> : null}
+
+            <Button icon="add" onPress={() => router.push('/item/new')} style={{ marginTop: 20 }}>Add to collection</Button>
+          </>}
           <Shortcuts />
           {wide ? <SignalsPanel style={{ marginTop: 24 }} /> : null}
           </View>
           {later ? <View style={wide ? { flex: 1, minWidth: 0, marginTop: 18 } : null}>
 
-          <View style={{ marginTop: wide ? 0 : 28, gap: 2 }}>
+          {d.owned.length ? <View style={{ marginTop: wide ? 0 : 28, gap: 2 }}>
             <Heading onMore={() => router.push('/portfolio')} style={{ marginBottom: 4 }}>Most valuable</Heading>
             {top.length ? top.map((o, i) => <OwnedRow key={o.id} o={o} rank={i + 1} />) : <View style={{ gap: 10, paddingVertical: 8 }}>
               <T mute size={14}>Nothing in your collection yet.</T>
               <Button icon="scan" onPress={() => router.push('/scan')}>Scan your first card</Button>
               <Button ghost icon="cloud-upload-outline" onPress={() => router.push('/import')}>Import from Collectr or a CSV</Button>
             </View>}
-          </View>
+          </View> : null}
 
           {d.favs.length ? <View style={{ marginTop: 26, gap: 2 }}>
             <Heading onMore={() => router.push('/watchlist')} style={{ marginBottom: 4 }}>Watchlist</Heading>
