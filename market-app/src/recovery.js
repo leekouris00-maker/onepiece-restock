@@ -16,7 +16,10 @@ function read() {
   const access_token = q.get('access_token'), refresh_token = q.get('refresh_token');
   const err = q.get('error_code') || q.get('error');
   if (q.get('type') === 'recovery' && access_token && refresh_token) pending = { access_token, refresh_token };
-  else if (err && /\/reset\/?$/.test(window.location.pathname)) pending = { error: err === 'otp_expired' ? 'expired' : 'bad' };
+  // an expired or used email link, wherever it lands (Supabase sends it to the Site URL when /reset isn't an allowed
+  // redirect): only Supabase's email links carry otp_expired or "Email link" in the address
+  else if (err && (/\/reset\/?$/.test(window.location.pathname) || err === 'otp_expired' || /email link/i.test(q.get('error_description') || '')))
+    pending = { error: err === 'otp_expired' ? 'expired' : 'bad' };
   else return;
   clearHash();
 }
