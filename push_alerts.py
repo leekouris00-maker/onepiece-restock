@@ -200,11 +200,42 @@ def main():
     sent_meta = meta_alerts(cards, deliver, by_user, sb("GET", "watchlist?select=user_id,card") or [])
     print(f"sent {sent_meta} top-deck notifications")
     try:
+        sent_trial = trial_reminders(deliver, by_user)
+        print(f"sent {sent_trial} trial reminders")
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::trial reminders failed: {type(e).__name__}: {e}")
+    try:
         sent_own = collection_alerts(cards, fx, deliver, by_user)
         print(f"sent {sent_own} collection notifications")
     except Exception as e:  # noqa: BLE001  (never stop the price alerts above from being saved)
         print(f"::warning::collection alerts failed: {type(e).__name__}: {e}")
     return 0
+
+
+# ---------------------------------------------------------------- free Pro trial ending (8 Dec 2026)
+def trial_reminders(deliver, by_user, now=None):
+    """One notification the morning before a free trial ends (supabase/2026-12-08e-pro-trial.sql). Stateless: this runs
+    once a day, and the window is 24 hours wide, so each trial is caught exactly once."""
+    if not by_user:
+        return 0
+    live, _ = pro_state()
+    if not live:
+        return 0
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    lo, hi = (now + datetime.timedelta(hours=12)).isoformat(), (now + datetime.timedelta(hours=36)).isoformat()
+    try:
+        rows = sb("GET", "members?select=user_id,until&source=eq.trial&until=gte." + urllib.parse.quote(lo) + "&until=lt." + urllib.parse.quote(hi)) or []
+        price = (sb("GET", "app_settings?select=value&key=eq.pro_price") or [{}])[0].get("value")
+    except RuntimeError as e:
+        print(f"::notice::trial reminders skipped: {e}")
+        return 0
+    sent = 0
+    for r in rows:
+        if r["user_id"] not in by_user:
+            continue
+        body = "Keep unlimited scans, alerts on your cards and the weekly report" + (f" for {price}." if isinstance(price, str) and price else ".")
+        sent += deliver(r["user_id"], {"title": "Your free Pro trial ends tomorrow", "body": body, "url": SITE + "pro", "tag": "trial-end"})
+    return sent
 
 
 # ---------------------------------------------------------------- your own collection (Pro, 8 Dec 2026)

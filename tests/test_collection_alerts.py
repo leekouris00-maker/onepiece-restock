@@ -114,5 +114,30 @@ class Whole(unittest.TestCase):
         self.assertEqual(sorted(sent), [("a", "moves-t:1"), ("a", "weekly")])
 
 
+class Trial(unittest.TestCase):
+    def test_reminder_once_in_the_window(self):
+        now = datetime.datetime(2026, 12, 14, 22, 7, tzinfo=datetime.timezone.utc)
+        seen = []
+        def sb(method, path, *a, **k):
+            if path.startswith("members"):
+                seen.append(path)
+                return [{"user_id": "a", "until": "2026-12-15T23:00:00+00:00"}, {"user_id": "z", "until": "2026-12-15T23:00:00+00:00"}]
+            if path.startswith("app_settings"):
+                return [{"value": "A$4.99 a month"}]
+            raise AssertionError(path)
+        sent = []
+        with mock.patch.object(P, "sb", sb), mock.patch.object(P, "pro_state", lambda: (True, set())):
+            n = P.trial_reminders(lambda uid, msg: sent.append((uid, msg)) or 1, {"a": [1]}, now=now)
+        self.assertEqual(n, 1)                                         # z has no phone signed up
+        self.assertEqual(sent[0][1]["title"], "Your free Pro trial ends tomorrow")
+        self.assertIn("A$4.99 a month", sent[0][1]["body"])
+        self.assertIn("until=gte.2026-12-15T10%3A07", seen[0])        # 12 h ahead
+        self.assertIn("until=lt.2026-12-16T10%3A07", seen[0])         # 36 h ahead
+
+    def test_nothing_while_pro_is_off(self):
+        with mock.patch.object(P, "pro_state", lambda: (False, set())):
+            self.assertEqual(P.trial_reminders(lambda *a: 1, {"a": [1]}), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

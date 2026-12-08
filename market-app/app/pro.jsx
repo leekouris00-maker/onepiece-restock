@@ -9,7 +9,7 @@ import { useTheme } from '../src/theme';
 import { Button, Note, Panel, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
 import { BINDER_SCAN_LIVE, RESTOCKS_LIVE } from '../src/soon';
-import { PRO_PERKS, earnRates, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
+import { PRO_PERKS, earnRates, leftWords, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
 import { ProTag } from '../src/buy';
 import { scanFree } from '../src/scans';
 import { siteBase } from '../src/ocr';
@@ -76,7 +76,8 @@ export default function Pro() {
   // Yearly leads only when it really is cheaper than 12 months of monthly; otherwise monthly leads
   const yearFirst = !!(year && off);
   const perMonth = year && dollars(year.price) ? `A$${(dollars(year.price) / 12).toFixed(2)} a month` : null;
-  const buy = plan.live && !plan.member ? <View style={{ gap: 10 }}>
+  const canBuy = plan.live && (!plan.member || plan.trial);
+  const buy = canBuy ? <View style={{ gap: 10 }}>
     {year && d.session ? (yearFirst ? <>
         <Button onPress={() => start(year.link)}>{`Yearly${year.price ? ' · ' + year.price : ''}${off ? ` · save ${off}%` : ''}`}</Button>
         {perMonth ? <T mute size={12.5} style={{ textAlign: 'center', marginTop: -4 }}>{`Works out at ${perMonth}`}</T> : null}
@@ -92,11 +93,15 @@ export default function Pro() {
     <Screen max={720}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Title>OneMate</Title><ProTag /></View>
       <T mute size={14.5} style={{ marginBottom: 14 }}>For collectors and sellers: scan without limits, see every price, and catch eBay deals first. Prices, your collection, binders and trading stay free.</T>
-      {why && WHY[why] && plan.live && !plan.member ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.accentDim, marginBottom: 4 }}>
+      {why && WHY[why] && plan.live && (!plan.member || plan.trial) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.accentDim, marginBottom: 4 }}>
         <Ionicons name="lock-open-outline" size={18} color={c.accent} /><T w="semi" size={14} style={{ flex: 1 }}>{WHY[why]}</T></View> : null}
       {!plan.live ? <Note tone="info" title={plan.owner ? 'Pro is switched off' : 'Pro is coming soon'} action={plan.owner ? 'Set it up' : null} onAction={() => router.push('/earn')}>
         {plan.owner ? 'Everyone has every feature until you switch Pro on in Earn settings.' : 'For now everyone gets every feature free.'}</Note> : null}
-      {plan.live && plan.member ? <Panel>
+      {plan.live && plan.trial ? <Panel>
+          <T w="bold" size={18} style={{ color: c.accent }}>{`Your free Pro trial · ${leftWords(plan.trialLeft)}`}</T>
+          <T mute size={13.5}>{`Everything below is yours until ${day(plan.until)}. Then your account goes back to free on its own: no card, nothing to cancel. To keep Pro, pick a plan.`}</T>
+        </Panel> : null}
+      {plan.live && plan.member && !plan.trial ? <Panel>
           <T w="bold" size={18} style={{ color: c.accent }}>{plan.owner && !plan.source ? 'You have Pro (owner)' : 'You have Pro'}</T>
           {plan.until && plan.source ? <T mute size={13.5}>{plan.source === 'gift' ? `Gift, until ${day(plan.until)}` : plan.status === 'canceled' ? `Cancelled: Pro until ${day(plan.until)}` : `Renews ${day(plan.until)}`}</T> : null}
           {plan.portal && plan.source === 'stripe' ? <Button ghost onPress={() => Linking.openURL(plan.portal)}>Manage or cancel</Button> : null}
@@ -114,7 +119,7 @@ export default function Pro() {
         <T mute size={12.5}>Not part of Pro yet, and not in the price. Members get them at no extra cost when they’re ready.</T>
         {later.map(p => <Perk key={p[1]} p={p} c={c} dim />)}
       </Panel> : null}
-      {plan.live && !plan.member ? <View style={{ marginTop: 16, gap: 10 }}>
+      {canBuy ? <View style={{ marginTop: 16, gap: 10 }}>
         {buy}
         {d.session ? <>
           <T mute size={12.5} style={{ textAlign: 'center' }}>After paying, Pro usually switches on within 15 minutes.</T>

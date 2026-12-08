@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { supabase, useData } from '../src/data';
+import { trialDays, useSettings } from '../src/earn';
 import { useTheme } from '../src/theme';
 import { Button, Field, Panel, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
@@ -20,6 +21,7 @@ function home() {
 }
 
 export default function Signup() {
+  const s = useSettings();
   const d = useData(), c = useTheme();
   const p = useLocalSearchParams();
   const back = p.back === '1';
@@ -73,6 +75,7 @@ export default function Signup() {
           </Panel>
         : <Panel>
             <T mute>Your collection, sales and photos are saved to your account, so they follow you to any device.</T>
+            {s.pro_live && trialDays(s) ? <T w="semi" size={14} style={{ color: c.accent }}>{`New accounts get ${trialDays(s)} days of Pro free. No card needed.`}</T> : null}
             {msg ? <T style={{ color: c.down }}>{msg}</T> : null}
             <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" style={{ flexBasis: 'auto' }} />
             <Field label={`Password (at least ${MIN} characters)`} value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" textContentType="newPassword" style={{ flexBasis: 'auto' }} />

@@ -89,9 +89,16 @@ export function usePlan(session) {
   useEffect(() => { planListeners.add(setP); loadPlan(uid); return () => planListeners.delete(setP); }, [uid]);
   const live = !!s.pro_live;
   const member = !!(p && (p.member || p.owner));
-  return { live, member, pro: !live || member, owner: !!p?.owner, until: p?.until || null, source: p?.source || null, status: p?.status || null,
+  const trial = !!(member && p?.source === 'trial' && !p?.owner);
+  return { live, member, trial, trialLeft: trial ? daysLeft(p.until) : null, pro: !live || member, owner: !!p?.owner, until: p?.until || null, source: p?.source || null, status: p?.status || null,
     price: s.pro_price || null, link: s.pro_link || null, portal: s.pro_portal || null, reload: () => loadPlan(uid, true) };
 }
+// whole days left until a date (rounded up: 6.2 days → 7, last few hours → 1); 0 once it's passed
+export const daysLeft = until => Math.max(0, Math.ceil((new Date(until).getTime() - Date.now()) / 864e5));
+// Free Pro trial for new accounts (supabase/2026-12-08e-pro-trial.sql): its length, 0 = off
+export const trialDays = (s = getSettings()) => { const n = Number(s.trial_days); return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0; };
+export const leftWords = n => (n <= 1 ? 'ends today' : n === 2 ? 'ends tomorrow' : `${n} days left`);
+
 // Stripe payment link with your account attached, so the payment is matched to you (stripe_sync.py)
 export function proCheckout(link, session) {
   if (!link) return null;

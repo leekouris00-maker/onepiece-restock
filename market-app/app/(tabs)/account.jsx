@@ -10,7 +10,7 @@ import { Button, Field, Panel, T } from '../../src/ui';
 import { Screen, Title } from '../../src/screen';
 import { toast } from '../../src/toast';
 import { usePoints } from '../../src/points';
-import { usePlan } from '../../src/earn';
+import { leftWords, usePlan } from '../../src/earn';
 import { useListings } from '../../src/store';
 import { VERSION } from '../../src/version';
 import { emit } from '../../src/bus';
@@ -97,7 +97,7 @@ function Account() {
         <Row icon="gift-outline" label="Rewards" hint={ptsHint} onPress={() => router.push('/rewards')} />
         {d.session ? <Row icon="qr-code-outline" label="My trade QR" hint="Let people scan your trade list" onPress={() => router.push('/tradeqr')} /> : null}
         {live.length || plan.owner ? <Row icon="storefront-outline" label="Our store" hint={live.length ? `${live.length} for sale` : 'Nothing listed yet'} onPress={() => router.push('/store')} /> : null}
-        {plan.live || plan.owner ? <Row icon="flash-outline" label="Pro" hint={plan.member ? 'You have Pro' : plan.live ? plan.price || 'See what’s in it' : 'Off for now'} onPress={() => router.push('/pro')} /> : null}
+        {plan.live || plan.owner ? <Row icon="flash-outline" label="Pro" hint={plan.trial ? `Free trial · ${leftWords(plan.trialLeft)}` : plan.member ? 'You have Pro' : plan.live ? plan.price || 'See what’s in it' : 'Off for now'} onPress={() => router.push('/pro')} /> : null}
         {plan.owner ? <Row icon="cash-outline" label="Earn settings" hint="Owner" onPress={() => router.push('/earn')} /> : null}
         {plan.owner ? <Row icon="create-outline" label="Store manager" hint="Owner" onPress={() => router.push('/selling')} /> : null}
         <Row icon="settings-outline" label="Settings" hint="Currency, alerts" onPress={() => router.push('/settings')} />
