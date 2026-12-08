@@ -4,6 +4,7 @@ Run:  python -m unittest tests.test_top_pick
 """
 import os
 import sys
+import time
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -188,6 +189,45 @@ class CheckedBeforeShown(unittest.TestCase):
         ev.search = lambda *a, **k: []
         out, _ = ev.run("id", "s", CAT, old, NOW + 60, log=lambda *_: None)
         self.assertEqual([x["id"] for x in out["items"]], ["ok"])
+
+
+class Versions(unittest.TestCase):
+    """8 Dec 2026: a number with very different versions needs eBay sales of the matched one."""
+    CAT2 = {"meta": {"fx": 1.5}, "cards": [
+        ["10", "s4", "OP01-078", "Boa Hancock (SP)", "SR", "card", 1094.0, 0, [[30, 1050.0], [7, 1090.0]]],
+        ["11", "s1", "OP01-078", "Boa Hancock (Parallel)", "SR", "card", 77.0, 0, [[30, 75.0], [7, 77.0]]],
+        ["12", "s1", "OP01-078", "Boa Hancock", "SR", "card", 1.0, 0, [[30, 1.0], [7, 1.0]]],
+    ]}
+
+    def x(self, **kw):
+        return en(title="Bandai One Piece Card Game Boa Hancock OP01-078 SP", total=752.0, ref=1641.0, card="t:10",
+                  name="Boa Hancock (SP)", num="OP01-078", **kw)
+
+    def assess(self, x, tier, comps=None):
+        return tp.assess(x, tier, tp.catalog_rows(self.CAT2), comps, 1.5, NOW, tp.versions_by_number(self.CAT2))
+
+    def test_expensive_version_without_sales_is_out(self):
+        for tier in (1, 2):
+            self.assertIn("several versions", self.assess(self.x(), tier)[1])
+        self.assertEqual(tp.ranked([self.x()], self.CAT2, None, NOW), [])
+
+    def test_confirmed_by_ebay_sales_passes(self):
+        comps = {"items": {"t:10": {"count": 8, "median": 1000.0, "newest": time.strftime("%Y-%m-%d", time.localtime(NOW - 86400))}}}
+        score, facts = self.assess(self.x(), 1, comps)
+        self.assertIsNotNone(score, facts)
+        self.assertEqual(facts["sold_n"], 8)
+
+    def test_cheapest_version_is_not_held_back(self):
+        x = en(title="Boa Hancock OP01-078 Parallel", total=60.0, ref=115.5, card="t:11", name="Boa Hancock (Parallel)", num="OP01-078")
+        # parallel (US$77) is 77x the US$1 regular: ambiguous too, so it needs sales
+        self.assertIn("several versions", self.assess(x, 2)[1])
+
+    def test_expensive_top_pick_needs_sales_even_with_one_version(self):
+        cat = {"meta": {"fx": 1.5}, "cards": [["20", "s", "OP05-119", "Monkey.D.Luffy (SP)", "SEC", "card", 600.0, 0, [[30, 590.0], [7, 600.0]]]]}
+        x = en(title="One Piece Luffy OP05-119 SP English", total=600.0, ref=900.0, card="t:20", name="Monkey.D.Luffy (SP)", num="OP05-119")
+        r = tp.assess(x, 1, tp.catalog_rows(cat), None, 1.5, NOW, tp.versions_by_number(cat))
+        self.assertIn("needs eBay sales", r[1])
+        self.assertIsNotNone(tp.assess(x, 2, tp.catalog_rows(cat), None, 1.5, NOW, tp.versions_by_number(cat))[0])
 
 
 if __name__ == "__main__":
