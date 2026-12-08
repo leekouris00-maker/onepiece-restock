@@ -23,6 +23,7 @@ const WHY = {
   filters: 'Advanced filters are part of Pro',
   pick: 'Our top pick is part of Pro',
   binderscan: 'Binder page scanning is coming to Pro',
+  report: 'The full weekly report is part of Pro',
 };
 // features a perk can wait on (PRO_PERKS 4th field); off = not given yet, listed under "Coming to Pro"
 const READY = { restocks: RESTOCKS_LIVE, binderscan: BINDER_SCAN_LIVE };
@@ -33,9 +34,9 @@ const saving = (month, year) => { const a = dollars(month), b = dollars(year); r
 
 // Pro perks by group (icons from PRO_PERKS); a perk in no group lands in the last one
 const GROUPS_BASE = [
-  ['Scanning and your collection', ['scan-outline', 'layers-outline', 'images-outline', 'funnel-outline', 'download-outline']],
+  ['Scanning and your collection', ['scan-outline', 'layers-outline', 'images-outline', 'funnel-outline', 'download-outline', 'document-text-outline']],
   ['Prices and deals', ['trending-up-outline', 'trophy-outline', 'flame-outline', 'pricetag-outline', 'pricetags-outline']],
-  [RESTOCKS_LIVE ? 'Points, alerts and restocks' : 'Points and alerts', ['sparkles-outline', 'notifications-outline', 'flash-outline']],
+  [RESTOCKS_LIVE ? 'Points, alerts and restocks' : 'Points and alerts', ['sparkles-outline', 'pulse-outline', 'notifications-outline', 'flash-outline']],
 ];
 const KNOWN = GROUPS_BASE.flatMap(g => g[1]);
 const GROUPS = GROUPS_BASE.map((g, i) => (i === GROUPS_BASE.length - 1 ? [g[0], [...g[1], ...PRO_PERKS.map(p => p[0]).filter(x => !KNOWN.includes(x))]] : g));
@@ -120,7 +121,8 @@ export default function Pro() {
           <Button ghost onPress={() => plan.reload()}>I’ve paid: check again</Button>
         </> : null}
       </View> : null}
-      <T mute size={12} style={{ marginTop: 20, textAlign: 'center' }}>The store and shop prices are the same for everyone. Pro earns points faster; points can’t be bought.</T>
+      <Note title="OneMate is a work in progress" style={{ marginTop: 20 }}>We’re still building it, so features, limits and prices can change as we go. Pro includes what’s listed under what you get today. If we take something away, we’ll tell you first and you can cancel. Details in the terms.</Note>
+      <T mute size={12} style={{ marginTop: 14, textAlign: 'center' }}>The store and shop prices are the same for everyone. Pro earns points faster; points can’t be bought.</T>
       <Pressable onPress={() => Linking.openURL(siteBase() + 'terms.html')} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'center', marginTop: 6 }}>
         <T mute size={12} style={{ textDecorationLine: 'underline' }}>Terms of use</T>
       </Pressable>

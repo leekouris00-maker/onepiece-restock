@@ -199,7 +199,212 @@ def main():
     print(f"sent {sent_ban} ban-list notifications")
     sent_meta = meta_alerts(cards, deliver, by_user, sb("GET", "watchlist?select=user_id,card") or [])
     print(f"sent {sent_meta} top-deck notifications")
+    try:
+        sent_own = collection_alerts(cards, fx, deliver, by_user)
+        print(f"sent {sent_own} collection notifications")
+    except Exception as e:  # noqa: BLE001  (never stop the price alerts above from being saved)
+        print(f"::warning::collection alerts failed: {type(e).__name__}: {e}")
     return 0
+
+
+# ---------------------------------------------------------------- your own collection (Pro, 8 Dec 2026)
+# Two alerts about the cards you own, for Pro members (everyone while Pro is switched off), each switchable in
+# Profile → Phone notifications (notify_prefs.moves / .weekly, supabase/2026-12-08c-collection-alerts.sql; no row or
+# column = on):
+#   moves:  a card you own is up or down MOVE_PCT+ over 7 days, or reaches its highest price ever. Stateless: it only
+#           fires on the day a move first crosses the line (yesterday's 7-day move didn't), and a new high only when the
+#           previous high is HIGH_GAP+ days old, so a card that keeps climbing doesn't ping every morning.
+#   weekly: Monday (Melbourne): collection value now vs 7 days ago, and the biggest mover, opening /report.
+# Prices: TCGplayer market from price_history/<set>.json (long_history.py), the same as the app's charts. Graded
+# items, items with your own value, Japanese (j:) and custom items are left out; items under MOVE_MIN_AUD each too.
+MOVE_PCT, MOVE_MIN_AUD, HIGH_GAP, FRESH_DAYS = 0.20, 10.0, 14, 3
+GRADED = re.compile(r"psa|bgs|cgc|beckett|graded", re.I)
+
+
+def mel_today():
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.datetime.now(ZoneInfo("Australia/Melbourne")).date()
+    except Exception:  # noqa: BLE001
+        return datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=11))).date()
+
+
+def price_on(series, day):
+    """Last price on or before day (ordinal), else None. series = [[ordinal, usd], ...] oldest first."""
+    v = None
+    for d, p in series:
+        if d > day:
+            break
+        v = p
+    return v
+
+
+def card_move(series, today):
+    """What today's price file says about one card: {'pct', 'high', 'now', 'then'} or None.
+    pct = 7-day change when it first crossed ±MOVE_PCT today (else None); high = first new highest price in HIGH_GAP days."""
+    if not series or len(series) < 2:
+        return None
+    last, now = series[-1]
+    if last < today - FRESH_DAYS:                     # stale price file: say nothing
+        return None
+    then = price_on(series, last - 7)
+    prev_day, prev = series[-2]
+    prev_then = price_on(series, prev_day - 7)
+    pct = None
+    if then and then > 0:
+        p = now / then - 1
+        q = prev / prev_then - 1 if prev_then else 0
+        if abs(p) >= MOVE_PCT and not (abs(q) >= MOVE_PCT and (q > 0) == (p > 0)):
+            pct = p
+    earlier = series[:-1]
+    top = max(earlier, key=lambda x: x[1])
+    high = now > top[1] * 1.001 and top[0] <= last - HIGH_GAP
+    if pct is None and not high:
+        return {"pct": None, "high": False, "now": now, "then": then}
+    return {"pct": pct, "high": high, "now": now, "then": then}
+
+
+def own_rows(owned):
+    """Owned rows the alerts can price: TCGplayer cards and sealed, not sold, not graded, no value of your own."""
+    out = []
+    for o in owned:
+        k = o.get("card") or ""
+        if not k.startswith("t:") or o.get("status") == "sold" or o.get("value") not in (None, ""):
+            continue
+        if GRADED.search(o.get("cond") or ""):
+            continue
+        out.append(o)
+    return out
+
+
+def load_series(keys, groups):
+    """{card key: [[ordinal, usd], ...]} for the given t: keys, from the per-set price_history files."""
+    need = {}
+    for k in keys:
+        g = groups.get(k)
+        if g:
+            need.setdefault(g, set()).add(k)
+    out = {}
+    for g, ks in need.items():
+        try:
+            data = json.load(open(os.path.join(HERE, "price_history", f"{g}.json")))
+        except (OSError, ValueError):
+            continue
+        for k in ks:
+            s = data.get(k[2:])
+            if s:
+                out[k] = s
+    return out
+
+
+def eligible(by_user, prefs, kind, live, pro):
+    """People with a phone signed up, Pro (or Pro off), who haven't switched this alert off."""
+    return {uid for uid in by_user if (not live or uid in pro) and prefs.get(uid, {}).get(kind, True) is not False}
+
+
+def moves_message(hits, cards, fx):
+    """One notification for one person's moved cards. hits = [(key, qty, move)], biggest first."""
+    def name(k):
+        return (cards.get(k) or {}).get("name") or k
+    def what(m):
+        if m["pct"] is not None:
+            return f"{'+' if m['pct'] > 0 else '−'}{abs(m['pct']) * 100:.0f}%"
+        return "new high"
+    k, qty, m = hits[0]
+    if len(hits) == 1:
+        if m["pct"] is not None:
+            title = f"{name(k)} is {'up' if m['pct'] > 0 else 'down'} {abs(m['pct']) * 100:.0f}% this week"
+        else:
+            title = f"{name(k)} just hit its highest price"
+        num = (cards.get(k) or {}).get("num") or ""
+        body = " · ".join(x for x in [num, f"now about A${m['now'] * fx:,.2f}", f"you own {qty}" if qty > 1 else "you own it"] if x)
+        if m["pct"] is not None and m["high"]:
+            body += " · highest price ever"
+        return {"title": title, "body": body, "url": SITE + "card/" + k, "tag": "moves-" + k}
+    parts = [f"{name(k)} {what(m)}" for k, _, m in hits[:3]]
+    more = len(hits) - 3
+    return {"title": f"{len(hits)} cards you own moved", "body": ", ".join(parts) + (f" and {more} more" if more > 0 else ""),
+            "url": SITE + "report", "tag": "moves"}
+
+
+def weekly_message(rows, series, cards, fx, today):
+    """Monday report notification for one person, or None when nothing they own has a price."""
+    now_t = then_t = 0.0
+    best = None
+    for o in rows:
+        s = series.get(o["card"])
+        if not s or s[-1][0] < today - FRESH_DAYS:
+            continue
+        q = max(1, int(float(o.get("qty") or 1)))
+        now, then = s[-1][1], price_on(s, s[-1][0] - 7) or s[-1][1]
+        now_t += now * q
+        then_t += then * q
+        ch = (now - then) * q
+        if then and abs(now / then - 1) >= 0.01 and (best is None or abs(ch) > abs(best[1])):
+            best = (o["card"], ch, now / then - 1)
+    if now_t * fx < 1:
+        return None
+    pct = now_t / then_t - 1 if then_t else 0
+    if abs(pct) < 0.0005:
+        title = "Your week: collection steady"
+    else:
+        title = f"Your week: collection {'up' if pct > 0 else 'down'} {abs(pct) * 100:.1f}%"
+    diff = (now_t - then_t) * fx
+    body = f"Now about A${now_t * fx:,.0f} ({'+' if diff >= 0 else '−'}A${abs(diff):,.0f})."
+    if best:
+        nm = (cards.get(best[0]) or {}).get("name") or best[0]
+        body += f" Biggest mover: {nm} {'+' if best[2] > 0 else '−'}{abs(best[2]) * 100:.0f}%."
+    body += " Tap for your report."
+    return {"title": title, "body": body, "url": SITE + "report", "tag": "weekly"}
+
+
+def collection_alerts(cards, fx, deliver, by_user, now_day=None):
+    if not by_user:
+        return 0
+    live, pro = pro_state()
+    try:
+        prefs = {r["user_id"]: r for r in (sb("GET", "notify_prefs?select=user_id,moves,weekly") or [])}
+    except RuntimeError:                      # columns not added yet (2026-12-08c SQL): everyone keeps both on
+        prefs = {}
+    day = now_day or mel_today()
+    today = day.toordinal()
+    want_moves = eligible(by_user, prefs, "moves", live, pro)
+    want_week = eligible(by_user, prefs, "weekly", live, pro) if day.isoweekday() == 1 else set()
+    if not want_moves and not want_week:
+        return 0
+    owned = own_rows(sb("GET", "owned?select=user_id,card,qty,status,cond,value") or [])
+    cat = json.load(open(os.path.join(HERE, "market_catalog.json")))
+    groups = {"t:" + c[0]: c[1] for c in cat["cards"]}
+    mine = {}
+    for o in owned:
+        if o["user_id"] in want_moves or o["user_id"] in want_week:
+            mine.setdefault(o["user_id"], []).append(o)
+    series = load_series({o["card"] for rows in mine.values() for o in rows}, groups)
+    moved = {}
+    for k, s in series.items():
+        m = card_move(s, today)
+        if m and (m["pct"] is not None or m["high"]) and m["now"] * fx >= MOVE_MIN_AUD:
+            moved[k] = m
+    sent = 0
+    for uid, rows in mine.items():
+        if uid in want_moves:
+            qty = {}
+            for o in rows:
+                if o["card"] in moved:
+                    qty[o["card"]] = qty.get(o["card"], 0) + max(1, int(float(o.get("qty") or 1)))
+            if qty:
+                hits = sorted(((k, n, moved[k]) for k, n in qty.items()),
+                              key=lambda h: -abs((h[2]["now"] - (h[2]["then"] or h[2]["now"])) * h[1]) - (1e6 if h[2]["pct"] is not None else 0))
+                n = deliver(uid, moves_message(hits, cards, fx))
+                sent += n
+                print(f"moves → user with {len(hits)} moved cards: {n} phones")
+        if uid in want_week:
+            msg = weekly_message(rows, series, cards, fx, today)
+            if msg:
+                n = deliver(uid, msg)
+                sent += n
+                print(f"weekly report → {n} phones")
+    return sent
 
 
 def ban_alerts(cards, deliver, by_user):

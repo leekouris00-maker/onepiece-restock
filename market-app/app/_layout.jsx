@@ -97,6 +97,7 @@ function Nav() {
         <Stack.Screen name="pick" options={{ title: 'Our top pick' }} />
         <Stack.Screen name="sales" options={{ title: 'Sales report' }} />
         <Stack.Screen name="pnl" options={{ title: 'Profit & loss' }} />
+        <Stack.Screen name="report" options={{ title: 'Your week' }} />
         <Stack.Screen name="sets" options={{ title: 'Set progress' }} />
         <Stack.Screen name="share/[id]" options={{ title: '' }} />
         <Stack.Screen name="tradeqr" options={{ title: 'My trade QR' }} />

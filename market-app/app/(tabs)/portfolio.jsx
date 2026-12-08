@@ -195,7 +195,9 @@ function Collection() {
           <T head size={32} style={{ letterSpacing: -1 }}>{d.cat ? d.aud(worth[0]) : '…'}</T>
           <ChangePill now={worth[0]} then={worth[1]} />
         </View>
-        <T mute size={13}>{units} items · change over 7 days</T>
+        <Pressable onPress={() => router.push('/report')} accessibilityRole="button" accessibilityLabel="Weekly report" hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
+          <T mute size={13}>{units} items · change over 7 days ·</T><T size={13} style={{ color: c.accent }}>Your week</T><Ionicons name="chevron-forward" size={13} color={c.accent} />
+        </Pressable>
         {paidSum.paid || d.owned.some(o => o.status === 'sold') ? <Pressable onPress={() => router.push('/pnl')} accessibilityRole="button" accessibilityLabel="Profit and loss"
           style={{ flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap', alignItems: 'center', alignSelf: 'flex-start', minHeight: 32 }}>
           {paidSum.paid ? <><T size={13} mute>Paid {d.aud(paidSum.paid)} ·</T><PL v={paidSum} size={13} /></> : <T size={13} mute>Profit & loss</T>}
@@ -291,6 +293,7 @@ function Collection() {
         <MenuItem icon="grid-outline" label="Set progress" sub="What’s missing from each set" onPress={() => { setMore(false); router.push('/sets'); }} />
         <MenuItem icon="share-outline" label="Share a group" sub="A read-only link for a buyer or a friend" onPress={() => { setMore(false); setShare(true); }} />
         <MenuItem icon="swap-horizontal" label="Trade calculator" onPress={() => { setMore(false); router.push('/trade'); }} />
+        <MenuItem icon="document-text-outline" label="Weekly report" sub={locked ? 'Pro · your week: movers, new highs, cards near their peak' : 'Your week: movers, new highs, cards near their peak'} onPress={() => { setMore(false); router.push('/report'); }} />
         <MenuItem icon="trending-up-outline" label="Profit & loss" sub="What you’ve made from what you bought and sold for" onPress={() => { setMore(false); router.push('/pnl'); }} />
         <MenuItem icon="receipt-outline" label="Sales report" sub="Sold items and profit by year" onPress={() => { setMore(false); router.push('/sales'); }} />
       </Sheet>
