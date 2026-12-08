@@ -39,3 +39,10 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: python stripe_sync.py ${{ inputs.dry && '--dry' || '' }}
+
+      - name: Sync App Store and Google Play Pro (iap_sync.py)
+        env:
+          REVENUECAT_SECRET_KEY: ${{ secrets.REVENUECAT_SECRET_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python iap_sync.py ${{ inputs.dry && '--dry' || '' }}

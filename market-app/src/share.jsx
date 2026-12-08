@@ -8,14 +8,16 @@ import { Button, MenuItem, Note, Sheet, T } from './ui';
 import { siteBase } from './ocr';
 import { toast } from './toast';
 import { haptic } from './haptic';
+import { copyText, isApp, shareLink } from './device';
 
 export const shareUrl = id => siteBase() + 'share/' + id;
 
 export async function sendLink(url, title) {
+  if (isApp) { await shareLink(url, title); return; }
   if (Platform.OS === 'web' && navigator.share && /iPhone|iPad|Android/i.test(navigator.userAgent || '')) {
     try { await navigator.share({ title, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
   }
-  try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { toast(url); }
+  try { await copyText(url); toast('Link copied'); } catch { toast(url); }
 }
 
 export function ShareSheet({ open, onClose }) {

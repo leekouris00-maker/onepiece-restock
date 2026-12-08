@@ -1,6 +1,6 @@
 // Pro membership (29 Nov 2026): what it adds, the price, and Start / Manage. Paid through a Stripe payment link;
 // stripe_sync.py on GitHub matches the payment to your account (it runs every 10 minutes; GitHub can start it a few minutes late).
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -13,6 +13,9 @@ import { PRO_PERKS, earnRates, proCheckout, timesMore, usePlan, useSettings } fr
 import { ProTag } from '../src/buy';
 import { scanFree } from '../src/scans';
 import { siteBase } from '../src/ocr';
+import { buy as storeBuy, iapApp, iapReady, loadPlans, manageUrl, restore, storeName } from '../src/iap';
+import { toast } from '../src/toast';
+import { haptic } from '../src/haptic';
 
 // why someone was sent here (a locked feature)
 const WHY = {
@@ -55,7 +58,7 @@ export default function Pro() {
   // Yearly leads only when it really is cheaper than 12 months of monthly; otherwise monthly leads
   const yearFirst = !!(year && off);
   const perMonth = year && dollars(year.price) ? `A$${(dollars(year.price) / 12).toFixed(2)} a month` : null;
-  const buy = plan.live && !plan.member ? <View style={{ gap: 10 }}>
+  const buy = plan.live && !plan.member ? iapApp ? <AppBuy plan={plan} session={d.session} /> : <View style={{ gap: 10 }}>
     {year && d.session ? (yearFirst ? <>
         <Button onPress={() => start(year.link)}>{`Yearly${year.price ? ' · ' + year.price : ''}${off ? ` · save ${off}%` : ''}`}</Button>
         {perMonth ? <T mute size={12.5} style={{ textAlign: 'center', marginTop: -4 }}>{`Works out at ${perMonth}`}</T> : null}
@@ -78,7 +81,8 @@ export default function Pro() {
       {plan.live && plan.member ? <Panel>
           <T w="bold" size={18} style={{ color: c.accent }}>{plan.owner && !plan.source ? 'You have Pro (owner)' : 'You have Pro'}</T>
           {plan.until && plan.source ? <T mute size={13.5}>{plan.source === 'gift' ? `Gift, until ${day(plan.until)}` : plan.status === 'canceled' ? `Cancelled: Pro until ${day(plan.until)}` : `Renews ${day(plan.until)}`}</T> : null}
-          {plan.portal && plan.source === 'stripe' ? <Button ghost onPress={() => Linking.openURL(plan.portal)}>Manage or cancel</Button> : null}
+          {plan.portal && plan.source === 'stripe' && !iapApp ? <Button ghost onPress={() => Linking.openURL(plan.portal)}>Manage or cancel</Button> : null}
+          {plan.source === 'apple' || plan.source === 'google' ? <Button ghost onPress={() => Linking.openURL(plan.source === 'google' ? 'https://play.google.com/store/account/subscriptions' : 'https://apps.apple.com/account/subscriptions')}>Manage or cancel</Button> : null}
         </Panel> : null}
       {/* the plans first, so the price isn't hidden under the list (and again at the end) */}
       {buy}
@@ -101,7 +105,7 @@ export default function Pro() {
       })}
       {plan.live && !plan.member ? <View style={{ marginTop: 16, gap: 10 }}>
         {buy}
-        {d.session ? <>
+        {d.session && !iapApp ? <>
           <T mute size={12.5} style={{ textAlign: 'center' }}>After paying, Pro usually switches on within 15 minutes.</T>
           <Button ghost onPress={() => plan.reload()}>I’ve paid: check again</Button>
         </> : null}
@@ -111,5 +115,51 @@ export default function Pro() {
         <T mute size={12} style={{ textDecorationLine: 'underline' }}>Terms of use</T>
       </Pressable>
     </Screen>
+  );
+}
+
+// The phone app: Pro through Apple / Google (src/iap.native.js), with the store's own prices, the renewal terms
+// the App Store asks for, and Restore purchases.
+function AppBuy({ plan, session }) {
+  const c = useTheme(), uid = session?.user?.id || null;
+  const [plans, setPlans] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState('');
+  useEffect(() => {
+    if (!uid || !iapReady) return;
+    loadPlans(uid).then(setPlans, e => setErr(e.message || String(e)));
+  }, [uid]);
+  const done = r => { plan.reload(); if (r && r.member) { haptic('success'); toast('Welcome to Pro'); } };
+  const go = async p => {
+    setBusy(p === 'restore' ? 'restore' : 'buy'); setErr('');
+    try {
+      if (p === 'restore') { const r = await restore(uid); if (r && !r.member) toast(`No Pro purchase found for this ${storeName} account`); done(r); }
+      else { track('pro_start'); done(await storeBuy(p, uid)); }
+    } catch (e) { setErr(e.message || String(e)); } finally { setBusy(''); }
+  };
+  if (!session) return <Button onPress={() => router.push({ pathname: '/account', params: { back: '1' } })}>Sign in to start Pro</Button>;
+  if (!iapReady) return <Note tone="info">Pro isn’t on sale in the app yet.</Note>;
+  const { monthly, yearly } = plans || {};
+  const off = monthly && yearly ? saving(monthly.price, yearly.price) : null;
+  return (
+    <View style={{ gap: 10 }}>
+      {!plans && !err ? <T mute size={13} style={{ textAlign: 'center' }}>Loading prices…</T> : null}
+      {yearly ? <Button disabled={!!busy} onPress={() => go(yearly)}>{`Yearly · ${yearly.price}${off ? ` · save ${off}%` : ''}`}</Button> : null}
+      {yearly && yearly.perMonth ? <T mute size={12.5} style={{ textAlign: 'center', marginTop: -4 }}>{`Works out at ${yearly.perMonth} a month`}</T> : null}
+      {monthly ? <Button ghost={!!yearly} disabled={!!busy} onPress={() => go(monthly)}>{`Monthly · ${monthly.price}`}</Button> : null}
+      {busy === 'buy' ? <T mute size={12.5} style={{ textAlign: 'center' }}>One moment…</T> : null}
+      {err ? <Note tone="warn">{err}</Note> : null}
+      <T mute size={11.5} style={{ textAlign: 'center' }}>
+        {`Payment is charged to your ${storeName} account when you confirm. Pro renews automatically at the same price each month or year unless you cancel at least 24 hours before the end of the current period. Manage or cancel any time in your ${storeName} account settings.`}
+      </T>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
+        <Pressable onPress={() => go('restore')} disabled={!!busy} accessibilityRole="button" hitSlop={8}>
+          <T w="semi" size={13} style={{ color: c.accent }}>{busy === 'restore' ? 'Checking…' : 'Restore purchases'}</T></Pressable>
+        <Pressable onPress={() => Linking.openURL(siteBase() + 'terms.html')} accessibilityRole="link" hitSlop={8}>
+          <T mute size={13} style={{ textDecorationLine: 'underline' }}>Terms of use</T></Pressable>
+        <Pressable onPress={() => Linking.openURL(siteBase() + 'privacy.html')} accessibilityRole="link" hitSlop={8}>
+          <T mute size={13} style={{ textDecorationLine: 'underline' }}>Privacy policy</T></Pressable>
+        <Pressable onPress={() => Linking.openURL(manageUrl)} accessibilityRole="link" hitSlop={8}>
+          <T mute size={13} style={{ textDecorationLine: 'underline' }}>Manage subscriptions</T></Pressable>
+      </View>
+    </View>
   );
 }

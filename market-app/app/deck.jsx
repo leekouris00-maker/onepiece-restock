@@ -14,6 +14,7 @@ import { Progress } from '../src/progress';
 
 import { parseDeck } from '../src/deckparse';
 import { TcgCredit } from '../src/credit';
+import { copyText } from '../src/device';
 export { parseDeck };
 
 export default function Deck() {
@@ -36,7 +37,7 @@ export default function Deck() {
 
   const copy = async () => {
     const list = rows.filter(r => r.miss).map(r => `${r.miss}x ${r.num} ${r.cheap ? clean(r.cheap.n).replace(/\s*\(.*$/, '') : ''} · ${d.money(r.each)} each`).join('\n');
-    try { await navigator.clipboard.writeText(`Still need (${rows.reduce((s, r) => s + r.miss, 0)} cards, about ${d.money(finish)}):\n${list}`); toast('Shopping list copied'); }
+    try { await copyText(`Still need (${rows.reduce((s, r) => s + r.miss, 0)} cards, about ${d.money(finish)}):\n${list}`); toast('Shopping list copied'); }
     catch { toast('Couldn’t copy on this device'); }
   };
 
@@ -74,7 +75,7 @@ export default function Deck() {
             </Pressable>
           ))}
         </Panel>
-        {finish > 0 && Platform.OS === 'web' ? <Button ghost icon="copy-outline" onPress={copy} style={{ marginTop: 14 }}>Copy what I still need</Button> : null}
+        {finish > 0 ? <Button ghost icon="copy-outline" onPress={copy} style={{ marginTop: 14 }}>Copy what I still need</Button> : null}
         <T mute size={11.5} style={{ marginTop: 12 }}>Priced at the cheapest English version of each card (TCGplayer market). Cards count as yours if any version of that number is in your collection.</T>
         <TcgCredit />
       </> : null}

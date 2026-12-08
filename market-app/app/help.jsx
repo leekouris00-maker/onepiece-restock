@@ -24,7 +24,7 @@ export default function Help() {
   const [q, setQ] = useState('');
   const s = q.trim().toLowerCase();
   const match = x => !s || `${x.label} ${x.sub} ${x.where || ''} ${x.group}`.toLowerCase().includes(s);
-  const list = COMMANDS.filter(x => match(x) && (x.need !== 'owner' || allowed(x, d)));
+  const list = COMMANDS.filter(x => match(x) && ((x.need !== 'owner' && x.need !== 'never') || allowed(x, d)));
   const gestures = (
     <Panel title="On your phone" style={{ marginTop: touch ? 26 : 14 }}>
       {GESTURES.map(([icon, a, b]) => (

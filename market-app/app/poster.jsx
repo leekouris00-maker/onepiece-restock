@@ -1,6 +1,6 @@
 // Your wanted poster (27 Nov 2026): bounty, rank and collection at a glance, shareable as a picture.
 // The design is our own (no One Piece artwork); the "photo" is your most valuable card.
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -11,6 +11,7 @@ import { usePref } from '../src/prefs';
 import { toast } from '../src/toast';
 import { RANKS, berries, rankOf, usePoints } from '../src/points';
 import { Bar, RankBadge } from '../src/bounty';
+import { isApp, shareView } from '../src/device';
 
 const INK = '#3b2a1a', PAPER = '#ead7aa', PAPER2 = '#d9c08a';
 const SERIF = Platform.OS === 'web' ? 'Georgia, "Times New Roman", serif' : undefined;
@@ -22,6 +23,7 @@ export default function Poster() {
   const [name, setName] = usePref('posterName', '');
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const posterRef = useRef(null);
   const shown = (name || email.split('@')[0] || 'Collector').slice(0, 22);
   const b = pts.bounty || 0, r = rankOf(b);
   const live = d.owned.filter(o => o.status !== 'sold');
@@ -32,7 +34,12 @@ export default function Poster() {
   const stats = `${d.aud(value)} collection · ${count.toLocaleString()} ${count === 1 ? 'card' : 'cards'}${done ? ` · ${done} ${done === 1 ? 'set' : 'sets'} complete` : ''}`;
 
   const share = async () => {
-    if (Platform.OS !== 'web') { toast('Sharing the poster works in the web app for now'); return; }
+    if (isApp) {                       // the phone app: a picture of the poster on screen, then the share sheet
+      setBusy(true);
+      try { await shareView(posterRef, 'my-bounty.png'); } catch (e) { toast(e.message || String(e)); } finally { setBusy(false); }
+      return;
+    }
+    if (Platform.OS !== 'web') return;
     setBusy(true);
     try {
       const blob = await drawPoster({ name: shown, bounty: berries(b), rank: r.label, stats, img: top ? tcgImage(top.card, 400) : null });
@@ -57,7 +64,7 @@ export default function Poster() {
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 60, gap: 16, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
       {/* the poster */}
-      <View accessibilityLabel={`Wanted poster: ${shown}, ${berries(b)}, ${r.label}`}
+      <View ref={posterRef} collapsable={false} accessibilityLabel={`Wanted poster: ${shown}, ${berries(b)}, ${r.label}`}
         style={{ backgroundColor: PAPER, borderRadius: 6, padding: 18, gap: 10, alignItems: 'center', borderWidth: 6, borderColor: PAPER2 }}>
         <T style={{ fontFamily: SERIF, fontSize: 56, lineHeight: 62, fontWeight: '900', color: INK, letterSpacing: 4 }}>WANTED</T>
         <View style={{ width: '100%', aspectRatio: 1.25, backgroundColor: '#5b4630', borderWidth: 3, borderColor: INK, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>

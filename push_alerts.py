@@ -117,7 +117,28 @@ def prices():
     return cards, ref_usd, fx
 
 
+def send_expo(token, payload):
+    """The iPhone / Android app: Expo's push service delivers to Apple and Google. Same answers as send()."""
+    body = {"to": token, "title": payload.get("title"), "body": payload.get("body"), "sound": "default",
+            "data": {"url": payload.get("url") or SITE}, "ttl": 86400}
+    req = urllib.request.Request("https://exp.host/--/api/v2/push/send", data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json", "Accept": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            res = json.loads(r.read().decode() or "{}")
+    except Exception as e:  # network or Expo trouble: try again next run
+        return f"error expo: {str(e)[:120]}"
+    t = (res.get("data") or {}) if isinstance(res.get("data"), dict) else ((res.get("data") or [{}])[0])
+    if t.get("status") == "ok":
+        return "ok"
+    if (t.get("details") or {}).get("error") == "DeviceNotRegistered":
+        return "gone"
+    return f"error expo: {t.get('message') or res}"[:160]
+
+
 def send(pem, sub, payload):
+    if isinstance(sub, dict) and sub.get("expo"):
+        return send_expo(sub["expo"], payload)
     from py_vapid import Vapid
     from pywebpush import WebPushException, webpush
     try:

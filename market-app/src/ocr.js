@@ -6,7 +6,7 @@ let progress = () => {};
 
 // The site's base address, e.g. https://onemate.au/
 export function siteBase() {
-  if (typeof document === 'undefined') return '/';
+  if (typeof document === 'undefined') return 'https://onemate.au/';   // the iPhone / Android app
   const s = [...document.scripts].map(x => x.src).find(x => x.includes('/_expo/static/js/'));
   return s ? s.slice(0, s.indexOf('_expo/')) : location.origin + '/';
 }

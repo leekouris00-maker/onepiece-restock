@@ -1,4 +1,5 @@
 // Features that are built but not switched on for everyone yet (Dec 2026). The owner still sees them, to test.
+import { Platform } from 'react-native';
 import { ownerNow } from './earn';
 
 // Scan a binder page: off at launch (8 Dec 2026). On Lee's real photos (cards in toploaders, holo glare,
@@ -9,4 +10,5 @@ export const BINDER_SCAN_LIVE = false;
 // Pro perk is marked coming soon. Set true to bring it all back.
 export const RESTOCKS_LIVE = false;
 
-export const binderScanOn = () => BINDER_SCAN_LIVE || ownerNow();
+// Not in the phone app yet: its reader is the website's (tesseract in the browser)
+export const binderScanOn = () => Platform.OS === 'web' && (BINDER_SCAN_LIVE || ownerNow());

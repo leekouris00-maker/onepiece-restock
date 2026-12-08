@@ -41,3 +41,6 @@ export async function turnOff(d) {
   await d.removePushSub(sub.endpoint);
   await sub.unsubscribe();
 }
+
+// The phone app opens a page when a notification is tapped (src/push.native.js); the website's service worker does that itself
+export function useNotificationTaps() {}

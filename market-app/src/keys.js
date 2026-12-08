@@ -43,7 +43,7 @@ export const COMMANDS = [
   { id: 'sales', group: 'Your collection', label: 'Sales report', sub: 'What you sold each year, with profit', icon: 'receipt-outline', keys: ['g l'], run: page('/sales'), need: 'session', tile: true },
   { id: 'share', group: 'Your collection', label: 'Share a group', sub: 'Read-only link for a buyer or friend', icon: 'share-outline', where: 'Collection → ⋯ → Share a group', run: () => { router.navigate('/portfolio'); emit('collection-share'); }, need: 'session' },
   { id: 'mydecks', group: 'Your collection', label: 'Decks', sub: 'The decks you play: every card, what it’s worth, what you still need', icon: 'layers-outline', where: 'Collection → Decks', run: page('/mydecks'), tile: true },
-  { id: 'binderscan', group: 'Your collection', label: 'Scan a binder page', sub: 'One photo of a 4, 9 or 12-pocket page adds every card in it', icon: 'grid-outline', where: 'Scan → Binder, or inside a binder → ⋯', run: page('/binderscan'), tile: true, ...(BINDER_SCAN_LIVE ? {} : { need: 'owner' }) },
+  { id: 'binderscan', group: 'Your collection', label: 'Scan a binder page', sub: 'One photo of a 4, 9 or 12-pocket page adds every card in it', icon: 'grid-outline', where: 'Scan → Binder, or inside a binder → ⋯', run: page('/binderscan'), tile: true, ...(BINDER_SCAN_LIVE ? {} : { need: 'owner' }), ...(Platform.OS === 'web' ? {} : { need: 'never' }) },
   { id: 'select', group: 'Your collection', label: 'Edit several at once', sub: 'Move, set price paid, mark sold or remove a whole selection', icon: 'checkmark-circle-outline', where: 'Collection → tick button, or hold a row', info: true },
   { id: 'swipe', group: 'Your collection', label: 'Quick changes', sub: 'Swipe a row left for −1 / +1 / Sold; hold it for the full menu', icon: 'hand-left-outline', where: 'Collection on a phone', info: true },
   { id: 'reload', group: 'Your collection', label: 'Reload', sub: 'Latest prices and your saved items', icon: 'refresh', keys: ['r'], run: d => { d.refresh(); d.loadCatalog(true); toast('Reloading prices and your collection…'); } },
@@ -114,7 +114,7 @@ export function keyParts(k) {
 }
 
 // may this person use it? ('session' = signed in, 'owner' = the owner's account)
-export const allowed = (x, d) => (x.need === 'owner' ? !!(d && d.session) && ownerNow() : x.need !== 'session' || !!(d && d.session));
+export const allowed = (x, d) => x.need !== 'never' && (x.need === 'owner' ? !!(d && d.session) && ownerNow() : x.need !== 'session' || !!(d && d.session));
 export function commandsFor(d) {
   return COMMANDS.filter(x => allowed(x, d));
 }

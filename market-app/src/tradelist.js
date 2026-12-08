@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase, useData } from './data';
 import { siteBase } from './ocr';
+import { getRandomValues } from 'expo-crypto';
 
 export const tradeUrl = id => siteBase() + 't/' + id;
 const missingTable = e => e && (e.code === '42P01' || e.code === 'PGRST205' || e.code === 'PGRST202' || /could not find|does not exist|schema cache/i.test(e.message || ''));
@@ -12,7 +13,7 @@ const missingTable = e => e && (e.code === '42P01' || e.code === 'PGRST205' || e
 export function newLinkId() {
   const abc = 'abcdefghijklmnopqrstuvwxyz0123456789', out = [];
   const r = new Uint8Array(12);
-  (globalThis.crypto || window.crypto).getRandomValues(r);
+  getRandomValues(r);   // expo-crypto: the browser's crypto on the website, the phone's in the app
   for (const b of r) out.push(abc[b % 36]);
   return out.join('');
 }

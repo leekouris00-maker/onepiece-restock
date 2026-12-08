@@ -6,6 +6,7 @@ import { versionTag } from './find';
 import { toast } from './toast';
 import { lockedNow } from './earn';
 import { goPro } from './buy';
+import { isApp, pickTextFile, shareFile } from './device';
 
 export function parseCSV(text) {
   const rows = []; let row = [], f = '', q = false;
@@ -122,6 +123,7 @@ export function exportRows(d) {
 
 // Save a file: share sheet on a phone (Save to Files, AirDrop, Mail…), download on a computer
 export async function saveFile(name, text, type = 'text/csv') {
+  if (isApp) return shareFile(name, text, type);
   if (Platform.OS !== 'web') return false;
   const blob = new Blob([text], { type });
   const file = typeof File !== 'undefined' ? new File([blob], name, { type }) : null;
@@ -137,7 +139,9 @@ export async function saveFile(name, text, type = 'text/csv') {
 }
 
 // Pick a file (web)
+// Phone app: { name, text() } from Files, like the browser's File
 export function pickFile(accept = '.csv,text/csv,text/plain') {
+  if (isApp) return pickTextFile().then(f => (f ? { name: f.name, text: async () => f.text } : null));
   return new Promise(res => {
     const i = document.createElement('input');
     i.type = 'file'; i.accept = accept; i.style.display = 'none';

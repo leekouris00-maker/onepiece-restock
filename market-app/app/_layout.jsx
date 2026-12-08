@@ -18,6 +18,7 @@ import { FeedbackButton, Tour, useTourStart } from '../src/feedback';
 import { KeyHost } from '../src/palette';
 import { useToolUseCounter } from '../src/shortcuts';
 import { useReferralCapture } from '../src/referral';
+import { useNotificationTaps } from '../src/push';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -52,6 +53,7 @@ function Nav() {
   useTourStart();
   useToolUseCounter();
   useReferralCapture();
+  useNotificationTaps();
   // a password-reset link that landed on another page (e.g. the home page) opens the reset page
   const path = usePathname();
   useEffect(() => { if (hasRecovery() && !/\/reset$/.test(path)) router.replace('/reset'); }, [path]);

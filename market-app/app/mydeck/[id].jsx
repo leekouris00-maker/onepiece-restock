@@ -14,6 +14,7 @@ import { banInfo, deckRows, deckText, useGame, watchedNum } from '../../src/game
 import { cardsFromText, deckCount, useDecks } from '../../src/decks';
 import { toast } from '../../src/toast';
 import { haptic } from '../../src/haptic';
+import { copyText } from '../../src/device';
 
 export default function MyDeck() {
   useTrack('deck_view');
@@ -30,7 +31,7 @@ export default function MyDeck() {
 
   const lead = p.leader?.card, rest = p.rows.filter(r => !r.leader);
   const unwatched = p.rows.filter(r => r.card && !watchedNum(d, r.num));
-  const copy = async () => { try { await navigator.clipboard.writeText(deckText(x)); toast('Decklist copied (works in OPTCGSim)'); } catch { toast('Couldn’t copy on this device'); } };
+  const copy = async () => { try { await copyText(deckText(x)); toast('Decklist copied (works in OPTCGSim)'); } catch { toast('Couldn’t copy on this device'); } };
   const watchAll = async () => {
     try { const added = await d.favMany(unwatched.map(r => r.card.k)); haptic('success'); toast(`Watching ${added.length} cards from ${x.name}`, { action: { label: 'Undo', onPress: () => d.unFavMany(added).catch(e => toast(e.message)) } }); }
     catch (e) { toast(e.message || String(e)); }
@@ -88,7 +89,7 @@ export default function MyDeck() {
 
       <EditSheet open={editing} x={x} onClose={() => { setEditing(false); if (edit) router.setParams({ edit: '' }); }} save={ds.save} />
       <Sheet open={menu} onClose={() => setMenu(false)} title={x.name}>
-        {Platform.OS === 'web' ? <MenuItem icon="copy-outline" label="Copy decklist" sub="Pastes straight into OPTCGSim" onPress={() => { setMenu(false); copy(); }} /> : null}
+        <MenuItem icon="copy-outline" label="Copy decklist" sub="Pastes straight into OPTCGSim" onPress={() => { setMenu(false); copy(); }} />
         <MenuItem icon="layers-outline" label="Open in Deck price" sub="Cheapest way to finish it" onPress={() => { setMenu(false); setPref('deckText', deckText(x)); router.push('/deck'); }} />
         {unwatched.length ? <MenuItem icon="star-outline" label={`Watch every card (${unwatched.length})`} sub="Adds them to your watchlist" onPress={() => { setMenu(false); watchAll(); }} /> : null}
         <MenuItem icon="trash-outline" label="Delete deck" sub="Your collection isn’t changed" danger onPress={() => { setMenu(false); del(); }} />

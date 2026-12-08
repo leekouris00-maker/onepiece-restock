@@ -7,7 +7,9 @@
     "base": {
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://drcrswtieglukyfgotgj.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_QnzxIZSLZgBLS13xNo2png_JMYeP7FB"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_QnzxIZSLZgBLS13xNo2png_JMYeP7FB",
+        "EXPO_PUBLIC_RC_IOS_KEY": "",
+        "EXPO_PUBLIC_RC_ANDROID_KEY": ""
       }
     },
     "preview": {

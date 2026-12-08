@@ -1,8 +1,8 @@
 {
   "expo": {
     "name": "OneMate",
-    "slug": "onepiece-market",
-    "scheme": "opmarket",
+    "slug": "onemate",
+    "scheme": "onemate",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -13,18 +13,26 @@
       "backgroundColor": "#0c0c0d"
     },
     "ios": {
-      "bundleIdentifier": "com.leekouris.onepiecemarket",
+      "bundleIdentifier": "au.onemate.app",
       "supportsTablet": false,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "The scanner reads the number on your cards to show their prices and add them to your collection.",
+        "NSPhotoLibraryUsageDescription": "Choose photos of your cards to scan them or show them in your collection."
       }
     },
     "android": {
-      "package": "com.leekouris.onepiecemarket",
+      "package": "au.onemate.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#0c0c0d"
-      }
+      },
+      "permissions": [
+        "CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -41,8 +49,23 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Choose photos of your cards to show in your collection.",
+          "photosPermission": "Choose photos of your cards to scan them or show them in your collection.",
           "cameraPermission": "Take photos of your cards to show in your collection."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "The scanner reads the number on your cards to show their prices and add them to your collection.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#0c0c0d"
         }
       ]
     ]

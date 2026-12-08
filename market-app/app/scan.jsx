@@ -20,13 +20,15 @@ import { BINDER_SCAN_LIVE } from '../src/soon';
 import { ProTag, goPro } from '../src/buy';
 import { resetsText, spendScan, useScans } from '../src/scans';
 import { AddedBar, DestPicker, Finish, baseVersion, useAutoScan } from '../src/autoscan';
+import { AppCamera, appCamera, canRead, forget, pickPicture, readRegion, readSnap, useCameraPermissions } from '../src/camera';
 
 const CARD = 63 / 88;
 
 export default function Scan() {
   const d = useData(), c = useTheme(), ins = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
-  const video = useRef(null), fileIn = useRef(null), stream = useRef(null);
+  const video = useRef(null), fileIn = useRef(null), stream = useRef(null), appCam = useRef(null);
+  const [perm, askPerm] = useCameraPermissions();      // the phone app's camera permission (website: unused)
   const [cam, setCam] = useState('starting');          // starting | on | blocked | none
   const [reader, setReader] = useState(null);
   const [load, setLoad] = useState(0);
@@ -138,6 +140,7 @@ export default function Scan() {
 
   // camera on, camera off when leaving
   useEffect(() => {
+    if (appCamera) return undefined;                     // the phone app: see the permission effect below
     if (Platform.OS !== 'web' || !navigator.mediaDevices?.getUserMedia) { setCam('none'); return undefined; }
     let alive = true;
     navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } })
@@ -156,8 +159,17 @@ export default function Scan() {
     return () => { alive = false; stream.current?.getTracks().forEach(t => t.stop()); };
   }, []);
 
-  // load the reader (first time ~7 MB, then kept by the browser)
+  // the phone app: ask for the camera once; 'on' once the camera view says it's ready (onReady)
   useEffect(() => {
+    if (!appCamera || !perm) return;
+    if (perm.granted) return;
+    if (perm.canAskAgain) askPerm().then(p => { if (p && !p.granted) setCam('blocked'); }).catch(() => setCam('none'));
+    else setCam('blocked');
+  }, [perm]);
+
+  // load the reader (first time ~7 MB, then kept by the browser). The phone app's reader is built in.
+  useEffect(() => {
+    if (appCamera) { if (canRead) setReader({ app: true }); else setReadErr('This phone can’t read text from the camera. Type the number below.'); return; }
     if (Platform.OS !== 'web') return;
     getReader(setLoad).then(setReader).catch(e => setReadErr(e.message || String(e)));
   }, []);
@@ -210,6 +222,63 @@ export default function Scan() {
     return () => { alive = false; };
   }, [reader, cam, scanned]);
 
+  // the phone app's read loop: a quiet picture, the card outline read by the phone's text reader, the same
+  // decide() as the website. Each read sees the name and the number together, so there are no modes.
+  useEffect(() => {
+    if (!appCamera || !reader || cam !== 'on') return undefined;
+    let alive = true, lastRead = Date.now();
+    const recent = [], texts = [];
+    const tick = async () => {
+      if (!alive) return;
+      if (paused.current || spending.current || Date.now() < cool.current || !appCam.current) { lastRead = Date.now(); setTimeout(tick, 250); return; }
+      try {
+        const p = await appCam.current.snap();
+        if (!p) { setTimeout(tick, 250); return; }
+        if (!alive) { forget(p); return; }
+        const { W: cw, H: ch, fx: x, fy: y, fw: w, fh: h } = frame.current;
+        const s = Math.max(cw / p.width, ch / p.height);                 // the camera is shown "cover"
+        const ox = (cw - p.width * s) / 2, oy = (ch - p.height * s) / 2;
+        const vx = (x - ox) / s, vy = (y - oy) / s, vw = w / s, vh = h / s;
+        const text = await readSnap(p, [vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06]);
+        if (!alive) return;
+        const codes = findCodes(text, byNumRef.current);
+        texts.push(text); while (texts.length > 2) texts.shift();
+        if (codes.length) lastRead = Date.now();
+        setStuck(Date.now() - lastRead > 6000);
+        recent.push(...(codes.length ? codes : ['']));
+        while (recent.length > 6) recent.shift();
+        const got = decide(recent, texts, byNumRef.current, namesRef.current);
+        if (got && !paused.current && !spending.current) {
+          recent.length = 0; texts.length = 0;
+          await scanned(got.hits, got.also, got.title, true);
+        } else if (codes[0]) setSeen(codes[0]);
+      } catch {}
+      if (alive) setTimeout(tick, 60);
+    };
+    tick();
+    return () => { alive = false; };
+  }, [reader, cam, scanned]);
+
+  // the phone app's Photo button: pick a picture, read the corner, then the lower part, then all of it
+  const onAppPhoto = async () => {
+    const pic = await pickPicture().catch(e => { setReadErr(e.message || String(e)); return null; });
+    if (!pic) return;
+    setBusyPhoto(true);
+    try {
+      const iw = pic.width, ih = pic.height;
+      const tries = [[iw * 0.45, ih * 0.86, iw * 0.57, ih * 0.14, 900], [iw * 0.3, ih * 0.75, iw * 0.7, ih * 0.25, 1200], [0, 0, iw, ih, 1800]];
+      let codes = [];
+      for (const [x, y, w, h, out] of tries) {
+        codes = findCodes(await readRegion(pic, x, y, w, h, out), byNumRef.current);
+        if (codes.length) break;
+      }
+      if (codes.length) await scanned(codes[0]);
+      else setFound({ code: null, list: [] });
+    } catch (err) {
+      setReadErr(err.message || String(err));
+    } finally { setBusyPhoto(false); }
+  };
+
   // photo fallback: take or pick a picture, read the corner and then the whole picture
   const onPhoto = async e => {
     const file = e.target.files && e.target.files[0];
@@ -246,7 +315,7 @@ export default function Scan() {
     : readErr ? readErr
     : !reader ? `Getting the card reader ready${load ? ` · ${Math.round(load * 100)}%` : ''}${load < 0.99 ? ' (first time only)' : ''}`
     : cam === 'starting' ? 'Starting the camera…'
-    : cam === 'blocked' ? 'Camera access is off. Allow it for this site, or use Photo below.'
+    : cam === 'blocked' ? (appCamera ? 'Camera access is off. Turn it on in Settings › OneMate › Camera, or use Photo below.' : 'Camera access is off. Allow it for this site, or use Photo below.')
     : cam === 'none' ? 'No camera here. Use Photo or type the number below.'
     : busyPhoto ? 'Reading your photo…'
     : seen ? `Reading… ${seen}?`
@@ -258,6 +327,7 @@ export default function Scan() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
+      {appCamera && perm?.granted ? <AppCamera ref={appCam} torch={!!torch} onReady={() => { setCam('on'); setTorch(t => (t == null ? false : t)); }} /> : null}
       {Platform.OS === 'web' ? <video ref={video} playsInline muted autoPlay
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', background: '#000' }} /> : null}
 
@@ -312,17 +382,17 @@ export default function Scan() {
         {direct ? (auto.count ? <AddedBar auto={auto} onOpen={() => setFinish(true)} /> : null)
           : tray && tray.length ? <TrayBar tray={tray} onOpen={() => setReview(true)} /> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4, width: '100%', maxWidth: 420 }}>
-          <RoundAction overCamera size={56} width={68} icon="image-outline" label="Photo" onPress={() => fileIn.current && fileIn.current.click()} />
+          <RoundAction overCamera size={56} width={68} icon="image-outline" label="Photo" onPress={() => (appCamera ? onAppPhoto() : fileIn.current && fileIn.current.click())} />
           <RoundAction overCamera size={56} width={68} icon="keypad-outline" label="Type it" a11y="Type the card number" onPress={() => setTyping(true)} />
           <RoundAction overCamera size={56} width={68} icon="layers-outline" label={stack ? 'Stack on' : 'Stack'} on={stack} locked={limited}
             a11y={limited ? 'Stack mode, a Pro feature: scan many cards in a row' : stack ? 'Stack mode is on. Tap to turn it off' : 'Stack mode: scan many cards in a row'}
             onPress={() => { if (limited) { goPro('stack'); return; } haptic(); if (stack) setStack(false); else { setStack(true); if (d.session) setPickDest(true); } }} />
-          {BINDER_SCAN_LIVE || plan.owner ? <RoundAction overCamera size={56} width={68} icon="grid-outline" label="Binder" locked={limited}
+          {Platform.OS === 'web' && (BINDER_SCAN_LIVE || plan.owner) ? <RoundAction overCamera size={56} width={68} icon="grid-outline" label="Binder" locked={limited}
             a11y={limited ? 'Binder page, a Pro feature: one photo adds every card on a page' : 'Scan a whole binder page from one photo'}
             onPress={() => { if (limited) { goPro('binderscan'); return; } haptic(); router.push('/binderscan'); }} /> : null}
           {torch != null ? <RoundAction overCamera size={56} width={68} icon={torch ? 'flashlight' : 'flashlight-outline'} label={torch ? 'Light on' : 'Light'} on={torch}
             a11y={torch ? 'Turn the light off' : 'Turn the light on'}
-            onPress={async () => { try { await stream.current.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: !torch }] }); setTorch(!torch); } catch {} }} /> : null}
+            onPress={async () => { if (appCamera) { setTorch(!torch); return; } try { await stream.current.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: !torch }] }); setTorch(!torch); } catch {} }} /> : null}
         </View>
       </View>
       {Platform.OS === 'web' ? <input ref={fileIn} type="file" accept="image/*" onChange={onPhoto} style={{ display: 'none' }} /> : null}

@@ -11,6 +11,7 @@ import { siteBase } from '../src/ocr';
 import { emit } from '../src/bus';
 import { Keys } from '../src/palette';
 import { VERSION } from '../src/version';
+import { iapApp, storeName } from '../src/iap';
 
 export default function About() {
   const d = useData(), c = useTheme(), wide = useWide();
@@ -32,6 +33,7 @@ export default function About() {
         {d.session ? <>
           {del === 0 ? <Button ghost danger onPress={() => { setDel(1); setDelMsg(''); }}>Delete my account</Button> : <>
             <T size={14}>This permanently deletes your login, your whole collection, logged sales, your own cards, tracked eBay searches, photos and Rewards points. It can't be undone.</T>
+            {iapApp ? <T mute size={13}>{`If you pay for Pro through ${storeName}, cancel it in your ${storeName} subscriptions as well: deleting your account doesn’t stop the store’s billing.`}</T> : null}
             <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
               <Button danger disabled={del === 2} onPress={async () => {
                 setDel(2); setDelMsg('');
