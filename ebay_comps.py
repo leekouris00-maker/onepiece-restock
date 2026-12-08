@@ -14,6 +14,8 @@ eBay sold prices (comps) for the cards Lee tracks on the OneMate app, from Comps
   Order: tracked cards, then owned cards (weekly), then every other Japanese card worth about A$20+
   (every JP_VALUABLE_DAYS), then the rest (every JP_CHEAP_DAYS). The sweep of other cards only runs
   on a paid plan (more than 150 searches left); set the repo variable COMPS_PER_RUN to use it.
+- 9 Dec 2026: bulk left out (owned cards under OWNED_MIN, Japanese sweep under JP_BULK; tracked and graded always
+  count); tracked and owned cards refresh every REFRESH_DAYS (3).
 - 8 Dec 2026 (Starter plan, 5,000 a month, COMPS_PER_RUN 160): owned cards up to AUTO_MAX (600, most valuable first),
   and an English sweep: every English card and sealed product worth EN_SWEEP_MIN (US$20) or more, every EN_SWEEP_DAYS,
   so most cards people look at show a "Last sold". Sweeps keep SWEEP_SALES sales each.
@@ -31,10 +33,12 @@ import urllib.request
 
 API = "https://api.compsapi.com/v1"
 UA = "onepiece-market/1.0 (personal price tracker)"
-REFRESH_DAYS = 7
+REFRESH_DAYS = 3          # tracked and owned cards (9 Dec 2026: was 7; the Starter plan has room once bulk is left out)
+OWNED_MIN = 3.3           # US$ (about A$5): owned cards worth less aren't looked up (bulk: TCGplayer's daily price is enough)
+JP_BULK = 2.0             # US$ (about A$3): Japanese cards whose English guide is under this aren't swept
 RESERVE = 5
 JP_VALUABLE = 13          # US$ (about A$20): Japanese cards whose English guide price is this or more
-JP_VALUABLE_DAYS = 18
+JP_VALUABLE_DAYS = 28      # 9 Dec 2026: was 18; with the English sweep both run on a 4-week cycle
 JP_CHEAP_DAYS = 90
 SWEEP_SALES = 5           # sales kept for sweep lookups (keeps ebay_comps.json small enough for phones)
 WATCH, OUT = "ebay_comps_watch.json", "ebay_comps.json"
@@ -129,7 +133,7 @@ def pro_members(url, key):
 
 AUTO_MAX = 600       # owned cards looked up automatically (most valuable first; a small plan's budget simply reaches fewer)
 EN_SWEEP_MIN = 20    # US$: English cards and sealed worth this or more get a regular lookup on a paid plan
-EN_SWEEP_DAYS = 21
+EN_SWEEP_DAYS = 28
 
 
 def supabase_owned():
@@ -170,6 +174,8 @@ def jp_sweep(jpc, skip):
         if k in skip or not num:
             continue
         rich = (m or 0) >= JP_VALUABLE or (m is None and ver)      # parallels with no English guide: likely worth a look
+        if not rich and (m or 0) < JP_BULK:                         # bulk (or no guide and no special version): skip
+            continue
         out.append({"id": k, "q": jp_query(num, name, ver), "lang": "ja", "graded": False, "auto": True, "sweep": True,
                     "refresh": JP_VALUABLE_DAYS if rich else JP_CHEAP_DAYS, "tier": 2 if rich else 3, "value": m or 0})
     return out
@@ -288,6 +294,8 @@ def auto_watch(owned, catalog, skip, jpc=None):
         if k in skip or k not in jpc:
             continue
         num, name, ver, m = jpc[k]
+        if m is not None and m < OWNED_MIN and not ver:    # a Japanese common/uncommon: bulk (parallels always count)
+            continue
         q = sum(int(o.get("qty") or 1) for o in owned if o.get("card") == k)
         out.append({"id": k, "q": jp_query(num, name, ver), "lang": "ja", "graded": False, "auto": True,
                     "value": max(m or 0, 5) * q})   # no English guide: still worth a search
@@ -300,7 +308,7 @@ def auto_watch(owned, catalog, skip, jpc=None):
         e["langs"].add((o.get("lang") or "EN").upper())
     for k, e in by.items():
         pid, _g, num, name, _r, kind, m = e["c"][:7]
-        if (m or 0) < 1:                      # under US$1: not worth a search
+        if (m or 0) < OWNED_MIN:              # bulk: not worth a search
             continue
         name = re.sub(r"\s*\((?:\d{3})\)", "", name)
         q = re.sub(r"[\[\]()!]", " ", f"one piece {num} {name}" if num else f"one piece {name}")

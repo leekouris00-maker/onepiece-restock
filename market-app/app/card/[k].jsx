@@ -183,9 +183,9 @@ export default function CardScreen() {
         </View>
       </Section>
 
-      {!w && !ebayOpen ? <FoldRow icon="pricetags-outline" label="Track eBay sold prices" sub="Fetched each morning, then about weekly" onPress={() => setEbayOpen(true)} /> : null}
+      {!w && !ebayOpen ? <FoldRow icon="pricetags-outline" label="Track eBay sold prices" sub="Fetched each morning, then every few days" onPress={() => setEbayOpen(true)} /> : null}
       {w || ebayOpen ? <Section title="eBay sold prices: search settings">
-        {!w ? <T mute size={14}>Track this card and its eBay sold prices are fetched in the morning, then refreshed about weekly. Cards people own, and every card worth about A$30 or more, are looked up automatically too ({d.watch.length} tracked now).</T>
+        {!w ? <T mute size={14}>Track this card and its eBay sold prices are fetched in the morning, then refreshed every few days. Cards people own, and every card worth about A$30 or more, are looked up automatically too ({d.watch.length} tracked now).</T>
           : !cp || cp.q !== w.q ? <T mute size={14}>Tracking. Prices arrive with the next morning update.</T>
           : cp.none || cp.median == null ? <T mute size={14}>No eBay sales matched this search in the last 90 days (checked {String(cp.at).slice(0, 10)}). Try fewer words.</T>
           : <>

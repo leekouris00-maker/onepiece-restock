@@ -125,7 +125,7 @@ class JpCompsTest(unittest.TestCase):
         by = {x["id"]: x for x in sw}
         self.assertEqual(by["j:OP18-119_p2"]["tier"], 2)            # US$471 guide
         self.assertEqual(by["j:OP18-119_p2"]["refresh"], ec.JP_VALUABLE_DAYS)
-        self.assertEqual(by["j:OP14-041"]["tier"], 3)               # 27 cents
+        self.assertNotIn("j:OP14-041", ids)                          # 27 cents: bulk, not swept (9 Dec 2026)
         self.assertEqual(by["j:OP13-120_p1"]["tier"], 2)            # parallel without a guide price
         self.assertTrue(all(x["sweep"] and x["lang"] == "ja" for x in sw))
 
