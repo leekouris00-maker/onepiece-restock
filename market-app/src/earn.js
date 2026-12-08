@@ -122,6 +122,8 @@ export const PRO_PERKS = [
   ['pricetag-outline', 'eBay deal alerts', 'Live eBay listings under the price you set, checked every 2 hours'],
   ['notifications-outline', 'Unlimited price alerts', `Free accounts get ${FREE_ALERTS}`],
   ['pricetags-outline', 'eBay sold prices first', 'Your tracked cards go to the front of the daily lookups'],
-  // 4th field 'soon': shown with a COMING SOON tag (restocks are switched off at launch, src/soon.js)
-  ['flash-outline', 'Restocks 10 minutes sooner', 'Shop and watcher restocks reach you first, on the feed and as phone alerts', 'soon'],
+  // 4th field = the feature switch in src/soon.js it waits on. While that switch is off the perk is NOT part of what
+  // Pro gives: the Pro page lists it under "Coming to Pro", apart from (and after) what members get today.
+  ['images-outline', 'Scan a whole binder page', 'One photo adds every card on the page', 'binderscan'],
+  ['flash-outline', 'Restocks 10 minutes sooner', 'Shop and watcher restocks reach you first, on the feed and as phone alerts', 'restocks'],
 ];
