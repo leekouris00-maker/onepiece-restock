@@ -35,7 +35,7 @@ Everything below is a one-time setup. Steps marked **(you)** need your accounts,
    (register it under Certificates, IDs & Profiles → Identifiers if it isn't in the list; or let the first EAS build
    in step 6 create it), SKU `onemate`.
 4. In the app → **Monetization → Subscriptions:** make a group **OneMate Pro**, then two subscriptions:
-   - `onemate_pro_month`: 1 month, **A$4.99**
+   - `onemate_pro_monthly`: 1 month, **A$4.99**
    - `onemate_pro_year`: 1 year, **A$39.99**
 
    For each: a display name ("Pro monthly" / "Pro yearly"), a description, and a review screenshot (a screenshot
@@ -49,9 +49,9 @@ RevenueCat checks Apple's and Google's receipts and tells the app and the databa
 2. **Apps → + App Store app:** bundle ID `au.onemate.app`. It asks for an **In-App Purchase key** (App Store Connect
    → Users and Access → Integrations → In-App Purchase → generate, download the .p8) and an **App Store Connect API key**.
    Follow its on-screen steps.
-3. **Products:** import `onemate_pro_month` and `onemate_pro_year`.
+3. **Products:** import `onemate_pro_monthly` and `onemate_pro_year`.
 4. **Entitlements → + `pro`** → attach both products.
-5. **Offerings → default** → add packages **Monthly** (`onemate_pro_month`) and **Annual** (`onemate_pro_year`).
+5. **Offerings → default** → add packages **Monthly** (`onemate_pro_monthly`) and **Annual** (`onemate_pro_year`).
 6. **API keys:**
    - the **public iOS key** (starts `appl_`): paste it into `market-app/eas.json` → `EXPO_PUBLIC_RC_IOS_KEY`
      (safe to publish; or send it to Claude).
@@ -142,7 +142,7 @@ Same code: `npx eas-cli build --platform android --profile production`.
    public: start it as soon as the first Android build exists.
 3. RevenueCat → add a Play Store app (`au.onemate.app`, a Google service account, its steps) → same products,
    entitlement `pro` and offering → its public key (`goog_`) into `EXPO_PUBLIC_RC_ANDROID_KEY` in `eas.json`.
-4. Play Console → Monetize → Subscriptions: `onemate_pro_month` A$4.99 and `onemate_pro_year` A$39.99.
+4. Play Console → Monetize → Subscriptions: `onemate_pro_monthly` A$4.99 and `onemate_pro_year` A$39.99.
 
 ## What's where (for Claude)
 

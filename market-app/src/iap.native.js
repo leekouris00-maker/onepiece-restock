@@ -4,7 +4,7 @@
 // the database, so Pro is on everywhere straight away. Setup steps: market-app/APP-STORE.md.
 //
 // RevenueCat: entitlement "pro"; the current offering's Monthly and Annual packages
-// (App Store products onemate_pro_month and onemate_pro_year).
+// (App Store products onemate_pro_monthly and onemate_pro_year).
 import { Platform } from 'react-native';
 import Purchases from 'react-native-purchases';
 import { supabase } from './data';
