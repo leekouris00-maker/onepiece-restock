@@ -13,8 +13,8 @@ NOW = datetime.datetime(2026, 12, 8, 5, 0, tzinfo=datetime.timezone.utc)
 
 
 def rc(expires, store="app_store", **sub):
-    return {"entitlements": {"pro": {"expires_date": expires, "product_identifier": "onemate_pro_monthly"}},
-            "subscriptions": {"onemate_pro_monthly": {"store": store, "period_type": "normal", **sub}}}
+    return {"entitlements": {"pro": {"expires_date": expires, "product_identifier": "onemate_pro_1m"}},
+            "subscriptions": {"onemate_pro_1m": {"store": store, "period_type": "normal", **sub}}}
 
 
 class MemberFromRC(unittest.TestCase):
