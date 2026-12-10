@@ -28,7 +28,8 @@
         "backgroundColor": "#0c0c0d"
       },
       "permissions": [
-        "CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
@@ -67,7 +68,21 @@
           "icon": "./assets/notification-icon.png",
           "color": "#0c0c0d"
         }
-      ]
-    ]
+      ],
+      "expo-image",
+      "expo-splash-screen",
+      "expo-status-bar"
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "07dc84ca-3ced-4f97-9923-68dae6fa42c3"
+      }
+    },
+    "owner": "leek00s-team"
   }
 }
