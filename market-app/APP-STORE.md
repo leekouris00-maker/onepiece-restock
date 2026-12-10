@@ -62,7 +62,7 @@ RevenueCat checks Apple's and Google's receipts and tells the app and the databa
 
 1. SQL Editor → paste `market-app/supabase/2026-12-08-app-store.sql` → Run (allows Apple / Google memberships).
 2. **Edge Functions → Deploy a new function → Via editor:** name it `iap-check`, paste
-   `market-app/supabase/functions/iap-check/index.ts`, **Deploy**. Leave "Verify JWT" on.
+   `market-app/supabase/functions/iap-check/index.ts`, **Deploy**. Then turn "Verify JWT with legacy secret" off and Save: the function checks sign-in itself, and the project uses the new publishable keys.
 3. **Edge Functions → Secrets:** add `REVENUECAT_SECRET_KEY` = the `sk_` key.
 
 The "Stripe sync" workflow now also runs `iap_sync.py` every 10 minutes, so renewals, cancellations and refunds from

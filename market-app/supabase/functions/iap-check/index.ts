@@ -5,7 +5,7 @@
 //
 // Deploy: Supabase → Edge Functions → Deploy a new function → name it iap-check → paste this file → Deploy.
 // Secret: Edge Functions → Secrets → REVENUECAT_SECRET_KEY = RevenueCat's secret API key (sk_…).
-// Keep "Verify JWT" on: only signed-in people can call it, and only for their own account.
+// Turn "Verify JWT with legacy secret" OFF: the code below checks the sign-in itself (getUser) and works with the new keys.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const CORS = {
