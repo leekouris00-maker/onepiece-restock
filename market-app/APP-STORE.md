@@ -141,7 +141,7 @@ Same code: `npx eas-cli build --platform android --profile production`.
 2. A new personal account must run a **closed test with at least 12 testers for 14 days in a row** before going
    public: start it as soon as the first Android build exists.
 3. RevenueCat → add a Play Store app (`au.onemate.app`, a Google service account, its steps) → same products,
-   entitlement `pro` and offering → its public key (`goog_`) into `EXPO_PUBLIC_RC_ANDROID_KEY` in `eas.json`.
+   entitlement `pro` and offering → its public key (`goog_`): add `"EXPO_PUBLIC_RC_ANDROID_KEY": "goog_…"` to build.base.env in `eas.json` (EAS refuses an empty value).
 4. Play Console → Monetize → Subscriptions: `onemate_pro_1m` A$4.99 and `onemate_pro_1y` A$39.99.
 
 ## What's where (for Claude)
