@@ -38,6 +38,12 @@ SELL_FEE = 13.0                     # eBay AU final value fee + payment, used fo
 STICKY = 1.20                       # a new pick must score 20% more than the current one to replace it
 KEEP_HOURS = 72                     # how long the last pick can stand in when nothing passes
 SOLD_DAYS = 45                      # eBay sold prices older than this aren't used
+# 8 Dec 2026 (a "Boa Hancock OP01-078 SP" listing matched the A$1,658 OP04 SP printing; the number also covers A$1–A$60
+# versions, and nothing but TCGplayer backed the price): when the matched version is worth VERSION_GAP× or more another
+# version with the same number, the listing must be confirmed by eBay sales of that version. Top picks over
+# CONFIRM_OVER (A$) always need eBay sales too.
+VERSION_GAP = 3.0
+CONFIRM_OVER = 500.0
 TIERS = {
     # strict: the top pick
     1: dict(name="Top pick", min_value=60.0, min_pct=30.0, max_pct=60.0, min_gain=20.0,
@@ -85,6 +91,15 @@ def catalog_rows(cat):
     return out
 
 
+def versions_by_number(cat):
+    """card number -> [(app key, market US$)] for every priced English version (to spot numbers with very different versions)."""
+    out = {}
+    for row in cat.get("cards") or []:
+        if len(row) > 6 and row[2] and row[6] is not None:
+            out.setdefault(str(row[2]).upper(), []).append(("t:" + str(row[0]), float(row[6])))
+    return out
+
+
 def trend(market, points, days):
     """% change of the market price against the closest point at least `days` ago (None if no history)."""
     old = [p for p in points or [] if isinstance(p, list) and len(p) == 2 and p[0] >= days and p[1]]
@@ -108,7 +123,7 @@ def sold_price(comps, key, fx, now):
     return round(float(c["median"]) * fx, 2), int(c["count"])
 
 
-def assess(x, tier, rows, comps, fx, now):
+def assess(x, tier, rows, comps, fx, now, versions=None):
     """(score, facts) if listing x passes this tier's checks, else (None, the reason it doesn't)."""
     t = TIERS[tier]
     ja = x.get("lang") == "ja"
@@ -166,6 +181,11 @@ def assess(x, tier, rows, comps, fx, now):
                 return None, "not under eBay sold prices"
             facts.update(sold=sold[0], sold_n=sold[1])
             worth = min(ref, sold[0])
+        others = [m for k, m in (versions or {}).get(str(x.get("num") or "").upper(), []) if k != x.get("card") and m > 0]
+        if not sold and others and market >= VERSION_GAP * min(others):
+            return None, "several versions share this number and no eBay sales confirm this one"
+        if not sold and tier == 1 and ref >= CONFIRM_OVER:
+            return None, "a top pick this expensive needs eBay sales to confirm the price"
     gain = round(worth * (1 - SELL_FEE / 100) - total, 2)
     if gain < t["min_gain"]:
         return None, "not enough in it after fees"
@@ -199,13 +219,13 @@ def why(x, facts, tier):
 def ranked(items, cat, comps, now):
     """Every listing that passes, best first: [(tier, score, listing, facts)]."""
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
-    rows = catalog_rows(cat)
+    rows, versions = catalog_rows(cat), versions_by_number(cat)
     out = []
     for x in items or []:
         if x.get("gone"):
             continue
         for tier in (1, 2):
-            score, facts = assess(x, tier, rows, comps, fx, now)
+            score, facts = assess(x, tier, rows, comps, fx, now, versions)
             if score is not None:
                 out.append((tier, score, x, facts))
                 break

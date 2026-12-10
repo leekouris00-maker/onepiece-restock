@@ -8,8 +8,8 @@ import { track, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Button, Note, Panel, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
-import { RESTOCKS_LIVE } from '../src/soon';
-import { PRO_PERKS, earnRates, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
+import { BINDER_SCAN_LIVE, RESTOCKS_LIVE } from '../src/soon';
+import { PRO_PERKS, earnRates, leftWords, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
 import { ProTag } from '../src/buy';
 import { scanFree } from '../src/scans';
 import { siteBase } from '../src/ocr';
@@ -25,27 +25,48 @@ const WHY = {
   export: 'Exporting your collection is part of Pro',
   filters: 'Advanced filters are part of Pro',
   pick: 'Our top pick is part of Pro',
+  binderscan: 'Binder page scanning is coming to Pro',
+  report: 'The full weekly report is part of Pro',
 };
+// features a perk can wait on (PRO_PERKS 4th field); off = not given yet, listed under "Coming to Pro"
+const READY = { restocks: RESTOCKS_LIVE, binderscan: BINDER_SCAN_LIVE };
+const ready = p => !p[3] || !!READY[p[3]];
 // "A$59.99 a year" vs "A$7.99 a month" -> 37 (% saved), else null
 const dollars = t => { const m = String(t || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)/); return m ? Number(m[1]) : null; };
 const saving = (month, year) => { const a = dollars(month), b = dollars(year); return a && b && b < a * 12 ? Math.round((1 - b / (a * 12)) * 100) : null; };
 
 // Pro perks by group (icons from PRO_PERKS); a perk in no group lands in the last one
 const GROUPS_BASE = [
-  ['Scanning and your collection', ['scan-outline', 'layers-outline', 'funnel-outline', 'download-outline']],
+  ['Scanning and your collection', ['scan-outline', 'layers-outline', 'images-outline', 'funnel-outline', 'download-outline', 'document-text-outline']],
   ['Prices and deals', ['trending-up-outline', 'trophy-outline', 'flame-outline', 'pricetag-outline', 'pricetags-outline']],
-  ['Points, alerts and restocks', ['sparkles-outline', 'notifications-outline', 'flash-outline']],
+  [RESTOCKS_LIVE ? 'Points, alerts and restocks' : 'Points and alerts', ['sparkles-outline', 'pulse-outline', 'notifications-outline', 'flash-outline']],
 ];
 const KNOWN = GROUPS_BASE.flatMap(g => g[1]);
 const GROUPS = GROUPS_BASE.map((g, i) => (i === GROUPS_BASE.length - 1 ? [g[0], [...g[1], ...PRO_PERKS.map(p => p[0]).filter(x => !KNOWN.includes(x))]] : g));
 
 const day = t => new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 
+function Perk({ p: [icon, title, sub], c, dim }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center', opacity: dim ? 0.6 : 1 }}>
+      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={20} color={c.accent} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <T w="semi" size={15}>{title}</T>
+        <T mute size={12.5}>{sub}</T>
+        {dim ? <T size={10.5} w="bold" style={{ color: c.gold, marginTop: 3, letterSpacing: 0.6 }}>COMING SOON</T> : null}
+      </View>
+    </View>
+  );
+}
+
 export default function Pro() {
   const d = useData(), c = useTheme(), plan = usePlan(d.session), s = useSettings(), rates = earnRates(s);
   const { why } = useLocalSearchParams();
-  const perks = PRO_PERKS.map(p => (p[0] === 'sparkles-outline' ? [p[0], `${timesMore(rates)} the points`, `You earn ${rates.pro}% on check-ins, streaks, milestones and weekly bounties. Free accounts earn ${rates.free}%.`]
-    : p[0] === 'scan-outline' ? [p[0], p[1], `Free accounts get ${scanFree(s)} scans a month. Typing a card number is always free.`] : p));
+  const perks = PRO_PERKS.map(p => (p[0] === 'sparkles-outline' ? [p[0], `${timesMore(rates)} the points`, `You earn ${rates.pro}% on check-ins, streaks, milestones and weekly bounties. Free accounts earn ${rates.free}%.`, p[3]]
+    : p[0] === 'scan-outline' ? [p[0], p[1], `Free accounts get ${scanFree(s)} scans a month. Typing a card number is always free.`, p[3]] : p));
+  const now = perks.filter(ready), later = perks.filter(p => !ready(p));
   const year = s.pro_link_year ? { link: s.pro_link_year, price: s.pro_price_year || null } : null;
   const off = year ? saving(plan.price, year.price) : null;
   useTrack('pro');
@@ -58,7 +79,8 @@ export default function Pro() {
   // Yearly leads only when it really is cheaper than 12 months of monthly; otherwise monthly leads
   const yearFirst = !!(year && off);
   const perMonth = year && dollars(year.price) ? `A$${(dollars(year.price) / 12).toFixed(2)} a month` : null;
-  const buy = plan.live && !plan.member ? iapApp ? <AppBuy plan={plan} session={d.session} /> : <View style={{ gap: 10 }}>
+  const canBuy = plan.live && (!plan.member || plan.trial);
+  const buy = canBuy ? iapApp ? <AppBuy plan={plan} session={d.session} /> : <View style={{ gap: 10 }}>
     {year && d.session ? (yearFirst ? <>
         <Button onPress={() => start(year.link)}>{`Yearly${year.price ? ' · ' + year.price : ''}${off ? ` · save ${off}%` : ''}`}</Button>
         {perMonth ? <T mute size={12.5} style={{ textAlign: 'center', marginTop: -4 }}>{`Works out at ${perMonth}`}</T> : null}
@@ -74,11 +96,15 @@ export default function Pro() {
     <Screen max={720}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Title>OneMate</Title><ProTag /></View>
       <T mute size={14.5} style={{ marginBottom: 14 }}>For collectors and sellers: scan without limits, see every price, and catch eBay deals first. Prices, your collection, binders and trading stay free.</T>
-      {why && WHY[why] && plan.live && !plan.member ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.accentDim, marginBottom: 4 }}>
+      {why && WHY[why] && plan.live && (!plan.member || plan.trial) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.accentDim, marginBottom: 4 }}>
         <Ionicons name="lock-open-outline" size={18} color={c.accent} /><T w="semi" size={14} style={{ flex: 1 }}>{WHY[why]}</T></View> : null}
       {!plan.live ? <Note tone="info" title={plan.owner ? 'Pro is switched off' : 'Pro is coming soon'} action={plan.owner ? 'Set it up' : null} onAction={() => router.push('/earn')}>
         {plan.owner ? 'Everyone has every feature until you switch Pro on in Earn settings.' : 'For now everyone gets every feature free.'}</Note> : null}
-      {plan.live && plan.member ? <Panel>
+      {plan.live && plan.trial ? <Panel>
+          <T w="bold" size={18} style={{ color: c.accent }}>{`Your free Pro trial · ${leftWords(plan.trialLeft)}`}</T>
+          <T mute size={13.5}>{`Everything below is yours until ${day(plan.until)}. Then your account goes back to free on its own: no card, nothing to cancel. To keep Pro, pick a plan.`}</T>
+        </Panel> : null}
+      {plan.live && plan.member && !plan.trial ? <Panel>
           <T w="bold" size={18} style={{ color: c.accent }}>{plan.owner && !plan.source ? 'You have Pro (owner)' : 'You have Pro'}</T>
           {plan.until && plan.source ? <T mute size={13.5}>{plan.source === 'gift' ? `Gift, until ${day(plan.until)}` : plan.status === 'canceled' ? `Cancelled: Pro until ${day(plan.until)}` : `Renews ${day(plan.until)}`}</T> : null}
           {plan.portal && plan.source === 'stripe' && !iapApp ? <Button ghost onPress={() => Linking.openURL(plan.portal)}>Manage or cancel</Button> : null}
@@ -86,31 +112,26 @@ export default function Pro() {
         </Panel> : null}
       {/* the plans first, so the price isn't hidden under the list (and again at the end) */}
       {buy}
-      {/* the perks in three groups, so a phone reader can skim to what they care about */}
+      {/* what Pro gives today, in three groups, so a phone reader can skim to what they care about */}
+      <T w="bold" size={13} mute style={{ marginTop: 18, letterSpacing: 0.6 }}>{plan.member ? 'WHAT YOUR PRO INCLUDES' : 'WHAT YOU GET WITH PRO TODAY'}</T>
       {GROUPS.map(([name, icons]) => {
-        const list = perks.filter(p => icons.includes(p[0]));
-        return list.length ? <Panel key={name} title={name} style={{ marginTop: 12, gap: 16 }}>
-          {list.map(([icon, title, sub, soon]) => (
-            <View key={title} style={{ flexDirection: 'row', gap: 14, alignItems: 'center', opacity: soon && !RESTOCKS_LIVE ? 0.6 : 1 }}>
-              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name={icon} size={20} color={c.accent} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <T w="semi" size={15}>{title}</T>
-                <T mute size={12.5}>{sub}</T>
-                {soon && !RESTOCKS_LIVE ? <T size={10.5} w="bold" style={{ color: c.gold, marginTop: 3, letterSpacing: 0.6 }}>COMING SOON</T> : null}
-              </View>
-            </View>))}
-        </Panel> : null;
+        const list = now.filter(p => icons.includes(p[0]));
+        return list.length ? <Panel key={name} title={name} style={{ marginTop: 10, gap: 16 }}>{list.map(p => <Perk key={p[1]} p={p} c={c} />)}</Panel> : null;
       })}
-      {plan.live && !plan.member ? <View style={{ marginTop: 16, gap: 10 }}>
+      {/* built but switched off (src/soon.js): kept apart so nobody pays for them; they join the list above when switched on */}
+      {later.length ? <Panel title="Coming to Pro" style={{ marginTop: 16, gap: 16 }}>
+        <T mute size={12.5}>Not part of Pro yet, and not in the price. Members get them at no extra cost when they’re ready.</T>
+        {later.map(p => <Perk key={p[1]} p={p} c={c} dim />)}
+      </Panel> : null}
+      {canBuy ? <View style={{ marginTop: 16, gap: 10 }}>
         {buy}
         {d.session && !iapApp ? <>
           <T mute size={12.5} style={{ textAlign: 'center' }}>After paying, Pro usually switches on within 15 minutes.</T>
           <Button ghost onPress={() => plan.reload()}>I’ve paid: check again</Button>
         </> : null}
       </View> : null}
-      <T mute size={12} style={{ marginTop: 20, textAlign: 'center' }}>The store and shop prices are the same for everyone. Pro earns points faster; points can’t be bought.</T>
+      <Note title="OneMate is a work in progress" style={{ marginTop: 20 }}>We’re still building it, so features, limits and prices can change as we go. Pro includes what’s listed under what you get today. If we take something away, we’ll tell you first and you can cancel. Details in the terms.</Note>
+      <T mute size={12} style={{ marginTop: 14, textAlign: 'center' }}>The store and shop prices are the same for everyone. Pro earns points faster; points can’t be bought.</T>
       <Pressable onPress={() => Linking.openURL(siteBase() + 'terms.html')} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'center', marginTop: 6 }}>
         <T mute size={12} style={{ textDecorationLine: 'underline' }}>Terms of use</T>
       </Pressable>

@@ -89,9 +89,16 @@ export function usePlan(session) {
   useEffect(() => { planListeners.add(setP); loadPlan(uid); return () => planListeners.delete(setP); }, [uid]);
   const live = !!s.pro_live;
   const member = !!(p && (p.member || p.owner));
-  return { live, member, pro: !live || member, owner: !!p?.owner, until: p?.until || null, source: p?.source || null, status: p?.status || null,
+  const trial = !!(member && p?.source === 'trial' && !p?.owner);
+  return { live, member, trial, trialLeft: trial ? daysLeft(p.until) : null, pro: !live || member, owner: !!p?.owner, until: p?.until || null, source: p?.source || null, status: p?.status || null,
     price: s.pro_price || null, link: s.pro_link || null, portal: s.pro_portal || null, reload: () => loadPlan(uid, true) };
 }
+// whole days left until a date (rounded up: 6.2 days → 7, last few hours → 1); 0 once it's passed
+export const daysLeft = until => Math.max(0, Math.ceil((new Date(until).getTime() - Date.now()) / 864e5));
+// Free Pro trial for new accounts (supabase/2026-12-08e-pro-trial.sql): its length, 0 = off
+export const trialDays = (s = getSettings()) => { const n = Number(s.trial_days); return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0; };
+export const leftWords = n => (n <= 1 ? 'ends today' : n === 2 ? 'ends tomorrow' : `${n} days left`);
+
 // Stripe payment link with your account attached, so the payment is matched to you (stripe_sync.py)
 export function proCheckout(link, session) {
   if (!link) return null;
@@ -107,7 +114,7 @@ export function proCheckout(link, session) {
 export const EARN_FREE = 25, EARN_PRO = 150;
 export const earnRates = (s = getSettings()) => ({ free: Number(s.earn_free) || EARN_FREE, pro: Number(s.earn_pro) || EARN_PRO });
 export const timesMore = r => { const x = r.pro / r.free; return (x >= 10 || Number.isInteger(x) ? Math.round(x) : x.toFixed(1)) + '×'; };
-export const FREE_ALERTS = 5;              // price alerts without Pro (only while Pro is switched on)
+export const FREE_ALERTS = 1;              // price alerts without Pro (only while Pro is switched on)
 // Collectr-style Pro (30 Nov 2026): scanning, bulk scanning, full price history, export and filters, plus the earlier perks.
 // 'scan-outline' and 'sparkles-outline' get their numbers filled in on the Pro page.
 export const PRO_PERKS = [
@@ -116,12 +123,16 @@ export const PRO_PERKS = [
   ['trending-up-outline', 'Full price history', 'Every price back to the start. Free accounts see the last 3 months'],
   ['funnel-outline', 'Advanced filters', 'Filter your collection by language, condition, value and gain or loss'],
   ['download-outline', 'Export your collection', 'A CSV file for Excel or Google Sheets, any time'],
+  ['document-text-outline', 'Weekly collection report', 'Every Monday: what your collection did, your biggest movers, new highs and cards near their highest price'],
   ['trophy-outline', 'Our top pick', 'The single best eBay deal right now: well under value, price holding up, checked every 2 hours'],
   ['flame-outline', 'Before it spikes', 'Every card climbing the meta while its price is still flat (free accounts see 2)'],
   ['sparkles-outline', 'More points on everything', 'Check-ins, streaks, milestones and weekly bounties all pay more'],
   ['pricetag-outline', 'eBay deal alerts', 'Live eBay listings under the price you set, checked every 2 hours'],
+  ['pulse-outline', 'Alerts on cards you own', 'A phone alert when a card you own jumps or drops 20% in a week, or hits its highest price ever'],
   ['notifications-outline', 'Unlimited price alerts', `Free accounts get ${FREE_ALERTS}`],
   ['pricetags-outline', 'eBay sold prices first', 'Your tracked cards go to the front of the daily lookups'],
-  // 4th field 'soon': shown with a COMING SOON tag (restocks are switched off at launch, src/soon.js)
-  ['flash-outline', 'Restocks 10 minutes sooner', 'Shop and watcher restocks reach you first, on the feed and as phone alerts', 'soon'],
+  // 4th field = the feature switch in src/soon.js it waits on. While that switch is off the perk is NOT part of what
+  // Pro gives: the Pro page lists it under "Coming to Pro", apart from (and after) what members get today.
+  ['images-outline', 'Scan a whole binder page', 'One photo adds every card on the page', 'binderscan'],
+  ['flash-outline', 'Restocks 10 minutes sooner', 'Shop and watcher restocks reach you first, on the feed and as phone alerts', 'restocks'],
 ];

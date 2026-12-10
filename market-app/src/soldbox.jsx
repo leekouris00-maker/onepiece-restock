@@ -11,12 +11,13 @@ import { useTheme } from './theme';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { BigMoney, T, ago } from './ui';
 import { openBuy } from './earn';
+import { useSold } from './soldlazy';
 
-export function compForItem(d, card, cond, lang) {
+export function compForItem(d, card, cond, lang, lazy) {
   if (!card) return { cp: null, label: '' };
   const g = gradeKey(cond);
   if (g) { const cg = d.comps[card.k + '|' + g]; return { cp: cg && !cg.none && cg.sales && cg.sales.length ? cg : null, label: g }; }
-  const cp = d.comps[card.k];
+  const cp = lazy || d.comps[card.k];
   if (!cp || cp.none || !cp.sales || !cp.sales.length) return { cp: null, label: '' };
   if (card.x) return { cp, label: card.lang === 'JP' ? 'Japanese' : '' };     // Nike DON!! etc.: each language is its own card
   const w = d.watchOf(card.k), jp = !card.jp && (lang || 'EN') !== 'EN', jpSearch = w?.lang === 'ja';
@@ -27,8 +28,9 @@ export function compForItem(d, card, cond, lang) {
 export function EbaySoldBox({ card, cond, lang }) {
   const d = useData(), c = useTheme();
   const [w, setW] = useState(0);
+  const lazy = useSold(card, card ? d.comps[card.k] : null);
   if (!card) return null;
-  const { cp, label } = compForItem(d, card, cond, lang);
+  const { cp, label } = compForItem(d, card, cond, lang, lazy);
   const q = encodeURIComponent(`one piece ${card.num || ''} ${String(card.n || '').replace(/\s*\(.*?\)\s*/g, ' ')}${label && label !== 'Japanese' ? ' ' + label : ''}${label === 'Japanese' ? ' japanese' : ''}`.replace(/\s+/g, ' ').trim());
   const soldUrl = `https://www.ebay.com.au/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1`;
   const sales = cp ? [...cp.sales].filter(x => x.price != null).sort((a, b) => String(b.sold).localeCompare(String(a.sold))) : [];

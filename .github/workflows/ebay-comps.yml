@@ -21,6 +21,8 @@ concurrency:
 
 jobs:
   comps:
+    # Supabase starts this on time (supabase/2026-12-08d-on-time-starts.sql); GitHub's own late schedule then stands down
+    if: github.event_name != 'schedule' || vars.ON_TIME_STARTS != 'on'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -44,6 +46,7 @@ jobs:
           git config user.name "market-data"
           git config user.email "restock-bot@users.noreply.github.com"
           [ -f ebay_comps.json ] && git add ebay_comps.json
+          [ -d ebay_sold ] && git add -A ebay_sold
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git commit -m "Update eBay sold prices"
           for i in 1 2 3 4 5; do

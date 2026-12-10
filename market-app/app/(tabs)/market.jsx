@@ -20,6 +20,7 @@ import { usePref } from '../../src/prefs';
 import { TcgCredit } from '../../src/credit';
 import { RESTOCKS_LIVE } from '../../src/soon';
 import { usePlan } from '../../src/earn';
+import { FeaturedShop } from '../../src/sponsors';
 
 const TABS = [['prices', 'Prices'], ['restocks', 'Restocks'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
 
@@ -130,6 +131,7 @@ function Market() {
         <T mute size={15.5} w="medium">Search {(d.cat.list.length + d.cat.jpList.length).toLocaleString()} cards</T>
       </Pressable>
 
+      <FeaturedShop place="market" style={{ marginTop: 14 }} />
       <Rail title="Your watchlist" cards={favCards} onMore={() => router.push('/watchlist')} />
       <Rail title="Top promos" cards={r.promos} onMore={() => setTab('promos')} />
       <Rail title="Rising this week" cards={r.up} onMore={() => router.push('/movers')} />
@@ -159,6 +161,7 @@ function RestockTab({ part, setPart }) {
         <Chip on={part !== 'live'} onPress={() => setPart('deals')}>eBay deals</Chip>
         <Chip on={part === 'live'} onPress={() => setPart('live')}>{RESTOCKS_LIVE ? 'Store restocks' : 'Store restocks · Soon'}</Chip>
       </ChipRow>
+      {part !== 'live' ? <FeaturedShop place="deals" /> : null}
       {part !== 'live' ? <ValueView /> : RESTOCKS_LIVE || test ? <RestocksView /> : <RestocksSoon onDeals={() => setPart('deals')} onTest={plan.owner ? () => setTest(true) : null} />}
     </View>
   );

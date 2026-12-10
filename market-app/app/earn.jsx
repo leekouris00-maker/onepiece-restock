@@ -7,7 +7,7 @@ import { supabase, useData } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Button, Chip, Empty, Field, Note, Panel, Stat, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
-import { EARN_FREE, EARN_PRO, earnRates, loadSettings, timesMore, usePlan, useSettings } from '../src/earn';
+import { EARN_FREE, EARN_PRO, FREE_ALERTS, earnRates, loadSettings, timesMore, usePlan, useSettings } from '../src/earn';
 import { listingPrice } from '../src/buy';
 import { toast } from '../src/toast';
 import { scanFree } from '../src/scans';
@@ -103,7 +103,7 @@ export default function Earn() {
       </Panel>
 
       <Panel title="3 · Pro membership" style={{ marginTop: 14 }}>
-        <T mute size={13}>{s.pro_live ? `Pro is ON. Free accounts get ${scanFree(s)} scans a month, no Stack (bulk scanning), 3 months of price history, no collection export or advanced filters, restocks 10 minutes late, no eBay deal alerts and up to 5 price alerts.` : 'Pro is OFF: everyone has every feature, nobody sees a price. Fill in the payment links, then switch it on.'}</T>
+        <T mute size={13}>{s.pro_live ? `Pro is ON. Free accounts get ${scanFree(s)} scans a month, no Stack (bulk scanning), 3 months of price history, no collection export or advanced filters, restocks 10 minutes late, no eBay deal alerts and ${FREE_ALERTS} price alert${FREE_ALERTS === 1 ? '' : 's'}.` : 'Pro is OFF: everyone has every feature, nobody sees a price. Fill in the payment links, then switch it on.'}</T>
         <Field style={COL} label="Monthly price as shown" value={f.pro_price || ''} onChangeText={x => set('pro_price', x)} placeholder="A$7.99 a month" />
         <Field style={COL} label="Stripe payment link (monthly subscription)" value={f.pro_link || ''} onChangeText={x => set('pro_link', x)} autoCapitalize="none" placeholder="https://buy.stripe.com/…" />
         <Field style={COL} label="Yearly price as shown (optional)" value={f.pro_price_year || ''} onChangeText={x => set('pro_price_year', x)} placeholder="A$59.99 a year" />

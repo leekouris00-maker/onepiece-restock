@@ -269,7 +269,11 @@ export function DataProvider({ children }) {
   useEffect(() => {
     if (!supabase) return;
     // keep the same session object while it's the same person and token, so nothing reloads for no reason
-    const put = n => setSession(o => (o && n && o.user?.id === n.user?.id && o.access_token === n.access_token ? o : n));
+    // an anonymous account (no email) isn't a real sign-in: sign it out so Profile shows Sign in / Create account
+    const put = n => {
+      if (n?.user?.is_anonymous || (n?.user && !n.user.email && !n.user.phone)) { supabase.auth.signOut().catch(() => {}); n = null; }
+      setSession(o => (o && n && o.user?.id === n.user?.id && o.access_token === n.access_token ? o : n));
+    };
     supabase.auth.getSession().then(({ data }) => { put(data.session); setAuthReady(true); });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => put(s));
     return () => sub.subscription.unsubscribe();

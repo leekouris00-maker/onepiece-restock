@@ -16,7 +16,7 @@ import { usePoints, berries, rankOf, CHECKIN } from './points';
 import { Bar, nextReward } from './bounty';
 import { useDeals } from './deals';
 import { usePick, pickTile, since as sinceSec } from './toppick';
-import { usePlan } from './earn';
+import { leftWords, usePlan } from './earn';
 import { ProTag, lockedFor } from './buy';
 import { RESTOCKS_LIVE } from './soon';
 
@@ -91,7 +91,7 @@ export function TodayStrip({ style }) {
   const restock = useLatestRestock();
   const { list: deals } = useDeals();
   const { pick } = usePick();
-  const locked = lockedFor(usePlan(d.session));
+  const plan = usePlan(d.session), locked = lockedFor(plan);
   const newDeals = (deals || []).filter(x => Date.now() - new Date(x.found_at).getTime() < 3 * 864e5);
 
   const tiles = [];
@@ -113,13 +113,20 @@ export function TodayStrip({ style }) {
       </Tile>
     );
   }
+  // free Pro trial running: say how long is left, first in the row for the last 3 days
+  const trialTile = plan.live && plan.trial ? (
+    <Tile key="trial" icon="sparkles-outline" kicker="Free Pro trial" title={leftWords(plan.trialLeft).replace(/^./, x => x.toUpperCase())} strong={plan.trialLeft <= 3} wide={wide}
+      onPress={() => router.push('/pro')}>
+      <T mute size={12.5} numberOfLines={1}>{plan.trialLeft <= 3 ? 'Keep Pro: see the plans' : 'Unlimited scans, alerts, weekly report'}</T>
+    </Tile>) : null;
+  if (trialTile && plan.trialLeft <= 3) tiles.push(trialTile);
   if (rewards && rewardsFirst) tiles.push(rewards);
 
   // Our top pick (Pro): the best eBay deal right now; free accounts see how good it is, not what it is
   const pt = pickTile(pick, locked);
   if (pt) {
     tiles.push(
-      <Tile key="pick" icon="trophy-outline" kicker={`Our top pick · ${sinceSec(pick.picked)}`} title={pt.title} strong wide={wide}
+      <Tile key="pick" icon="trophy-outline" kicker={`Our top pick · checked ${sinceSec(pick.checked || pick.picked)}`} title={pt.title} strong wide={wide}
         a11y={`Our top pick: ${pt.title}, ${pt.sub}`}
         art={locked ? <ProTag /> : pick.image ? <Image source={{ uri: pick.image }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
         onPress={() => router.push('/pick')}>
@@ -170,6 +177,7 @@ export function TodayStrip({ style }) {
     );
   }
 
+  if (trialTile && plan.trialLeft > 3) tiles.push(trialTile);
   if (rewards && !rewardsFirst) tiles.push(rewards);
   if (!tiles.length) return null;
 

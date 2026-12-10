@@ -9,12 +9,14 @@ import { Button, CardArt, Chip, Panel, T } from '../src/ui';
 import { BinderCover } from '../src/binderart';
 import { Screen } from '../src/screen';
 import { useWide } from '../src/layout';
-import { binderPockets, binderStats, colorOf, useBinders } from '../src/binders';
+import { binderPockets, binderStats, themeOf, useBinders } from '../src/binders';
+import { loadPosterFonts } from '../src/posterart';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 import { BinderMenu } from '../src/bindermenu';
 
 export default function Binders() {
+  React.useEffect(() => { loadPosterFonts(); }, []);   // the serif lettering on the name plates
   const d = useData(), c = useTheme(), wide = useWide();
   const b = useBinders();
   useTrack('binders');
@@ -37,13 +39,13 @@ export default function Binders() {
       {/* a shelf of binder covers: two across on a phone, more on a computer */}
       <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 22 }}>
         {b.binders.map(x => {
-          const pockets = binderPockets(d, x, { stack: x.stack === true }), st = binderStats(pockets), col = colorOf(x.color);
+          const pockets = binderPockets(d, x, { stack: x.stack === true }), st = binderStats(pockets), theme = themeOf(x.color);
           const first = pockets.find(p => p && p.have);
           return (
             <View key={x.id} style={{ width: coverW }}>
               <Pressable onPress={() => router.push({ pathname: '/binder/[id]', params: { id: x.id } })} onLongPress={() => { haptic(); setMenu(x); }} delayLongPress={380} dataSet={{ nozoom: '' }}
                 accessibilityRole="button" accessibilityLabel={x.name} accessibilityHint="Long-press for options" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-                <BinderCover color={col} name={x.name} width={coverW}
+                <BinderCover theme={theme} name={x.name} width={coverW}
                   window={first ? <CardArt k={first.card?.k || first.own?.card} photo={first.own ? d.ownPhoto(first.own) : null} num={first.num} width={Math.round(coverW * 0.34)} />
                     : <View style={{ width: Math.round(coverW * 0.34), aspectRatio: 63 / 88, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={18} color="rgba(255,255,255,0.5)" /></View>} />
               </Pressable>

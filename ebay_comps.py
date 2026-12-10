@@ -14,6 +14,11 @@ eBay sold prices (comps) for the cards Lee tracks on the OneMate app, from Comps
   Order: tracked cards, then owned cards (weekly), then every other Japanese card worth about A$20+
   (every JP_VALUABLE_DAYS), then the rest (every JP_CHEAP_DAYS). The sweep of other cards only runs
   on a paid plan (more than 150 searches left); set the repo variable COMPS_PER_RUN to use it.
+- 9 Dec 2026: bulk left out (owned cards under OWNED_MIN, Japanese sweep under JP_BULK; tracked and graded always
+  count); tracked and owned cards refresh every REFRESH_DAYS (3).
+- 8 Dec 2026 (Starter plan, 5,000 a month, COMPS_PER_RUN 160): owned cards up to AUTO_MAX (600, most valuable first),
+  and an English sweep: every English card and sealed product worth EN_SWEEP_MIN (US$20) or more, every EN_SWEEP_DAYS,
+  so most cards people look at show a "Last sold". Sweeps keep SWEEP_SALES sales each.
 """
 import argparse
 import datetime as dt
@@ -28,13 +33,17 @@ import urllib.request
 
 API = "https://api.compsapi.com/v1"
 UA = "onepiece-market/1.0 (personal price tracker)"
-REFRESH_DAYS = 7
+REFRESH_DAYS = 3          # tracked and owned cards (9 Dec 2026: was 7; the Starter plan has room once bulk is left out)
+OWNED_MIN = 3.3           # US$ (about A$5): owned cards worth less aren't looked up (bulk: TCGplayer's daily price is enough)
+JP_BULK = 2.0             # US$ (about A$3): Japanese cards whose English guide is under this aren't swept
 RESERVE = 5
 JP_VALUABLE = 13          # US$ (about A$20): Japanese cards whose English guide price is this or more
-JP_VALUABLE_DAYS = 18
+JP_VALUABLE_DAYS = 28      # 9 Dec 2026: was 18; with the English sweep both run on a 4-week cycle
 JP_CHEAP_DAYS = 90
 SWEEP_SALES = 5           # sales kept for sweep lookups (keeps ebay_comps.json small enough for phones)
 WATCH, OUT = "ebay_comps_watch.json", "ebay_comps.json"
+SOLD_DIR = "ebay_sold"      # sweep cards' sales, one small file per set (the app loads a card's set when its page opens)
+COMPACT = ("median", "count", "newest", "none", "at", "q")   # what a Japanese sweep card keeps in ebay_comps.json (its price)
 
 
 def call(path, key, **params):
@@ -122,7 +131,9 @@ def pro_members(url, key):
         return set()
 
 
-AUTO_MAX = 15        # owned cards looked up automatically (most valuable first); the free plan covers ~20 a week
+AUTO_MAX = 600       # owned cards looked up automatically (most valuable first; a small plan's budget simply reaches fewer)
+EN_SWEEP_MIN = 20    # US$: English cards and sealed worth this or more get a regular lookup on a paid plan
+EN_SWEEP_DAYS = 28
 
 
 def supabase_owned():
@@ -163,6 +174,8 @@ def jp_sweep(jpc, skip):
         if k in skip or not num:
             continue
         rich = (m or 0) >= JP_VALUABLE or (m is None and ver)      # parallels with no English guide: likely worth a look
+        if not rich and (m or 0) < JP_BULK:                         # bulk (or no guide and no special version): skip
+            continue
         out.append({"id": k, "q": jp_query(num, name, ver), "lang": "ja", "graded": False, "auto": True, "sweep": True,
                     "refresh": JP_VALUABLE_DAYS if rich else JP_CHEAP_DAYS, "tier": 2 if rich else 3, "value": m or 0})
     return out
@@ -231,6 +244,41 @@ def only_grade(r, grade):
             "newest": max((x.get("sold") or "" for x in keep), default=""), "none": not n}
 
 
+def set_names(catalog):
+    sets = {}
+    for g in catalog.get("sets") or []:
+        if isinstance(g, dict):
+            sets[str(g.get("id"))] = g.get("name") or ""
+        elif isinstance(g, (list, tuple)) and len(g) > 1:
+            sets[str(g[0])] = str(g[1])
+    return sets
+
+
+def en_query(c, sets):
+    """eBay search words for a TCGplayer catalogue row (same words the owned-card lookups use)."""
+    _pid, g, num, name = c[:4]
+    name = re.sub(r"\s*\((?:\d{3})\)", "", name)
+    q = re.sub(r"[\[\]()!]", " ", f"one piece {num} {name}" if num else f"one piece {name}")
+    setname = sets.get(str(g), "").lower()   # special printings share the number: say which one
+    for word, extra in (("pre-release", "pre-release"), ("release event", "release event"), ("treasure cup", "treasure cup")):
+        if word in setname and extra not in q.lower():
+            q += " " + extra
+    return re.sub(r"\s+", " ", q).strip()
+
+
+def en_sweep(catalog, skip):
+    """English cards and sealed worth EN_SWEEP_MIN+ that nobody owns or tracks: looked up every EN_SWEEP_DAYS on a paid
+    plan (tier 2, with the valuable Japanese cards), so their card pages show a last sold price."""
+    sets, out = set_names(catalog), []
+    for c in catalog.get("cards") or []:
+        k, m, kind = "t:" + str(c[0]), c[6], c[5]
+        if k in skip or str(c[0]).startswith("x-") or (m or 0) < EN_SWEEP_MIN:
+            continue
+        out.append({"id": k, "q": en_query(c, sets), "lang": None, "graded": None if kind == "sealed" else False, "auto": True,
+                    "sweep": True, "refresh": EN_SWEEP_DAYS, "tier": 2, "value": m})
+    return out
+
+
 def auto_watch(owned, catalog, skip, jpc=None):
     """[{id, q, lang, graded, auto}] for the most valuable owned cards nobody tracks yet."""
     jpc = jpc or {}
@@ -246,6 +294,8 @@ def auto_watch(owned, catalog, skip, jpc=None):
         if k in skip or k not in jpc:
             continue
         num, name, ver, m = jpc[k]
+        if m is not None and m < OWNED_MIN and not ver:    # a Japanese common/uncommon: bulk (parallels always count)
+            continue
         q = sum(int(o.get("qty") or 1) for o in owned if o.get("card") == k)
         out.append({"id": k, "q": jp_query(num, name, ver), "lang": "ja", "graded": False, "auto": True,
                     "value": max(m or 0, 5) * q})   # no English guide: still worth a search
@@ -258,7 +308,7 @@ def auto_watch(owned, catalog, skip, jpc=None):
         e["langs"].add((o.get("lang") or "EN").upper())
     for k, e in by.items():
         pid, _g, num, name, _r, kind, m = e["c"][:7]
-        if (m or 0) < 1:                      # under US$1: not worth a search
+        if (m or 0) < OWNED_MIN:              # bulk: not worth a search
             continue
         name = re.sub(r"\s*\((?:\d{3})\)", "", name)
         q = re.sub(r"[\[\]()!]", " ", f"one piece {num} {name}" if num else f"one piece {name}")
@@ -299,9 +349,13 @@ def main():
     owned = supabase_owned()
     watch += auto_watch(owned, catalog, {w["id"] for w in watch}, jpc)
     watch += graded_watch(owned, catalog, {w["id"] for w in watch}, jpc)
+    watch += en_sweep(catalog, {w["id"] for w in watch})
     watch += jp_sweep(jpc, {w["id"] for w in watch})
     out = load(OUT, {"items": {}})
     items = out.setdefault("items", {})
+    for f in (os.listdir(SOLD_DIR) if os.path.isdir(SOLD_DIR) else []):       # full sweep entries win over compact copies
+        if f.endswith(".json"):
+            items.update(load(os.path.join(SOLD_DIR, f), {}).get("items") or {})
     ids = {w["id"] for w in watch if w.get("id") and w.get("q")}
     for gone in [k for k in items if k not in ids]:
         del items[gone]                       # untracked on the page
@@ -328,8 +382,8 @@ def main():
                  key=lambda w: (not no_slab_price(w), not w.get("pro"), w.get("tier", 1 if w.get("auto") else 0), -min(age(w), 10 ** 5), -w.get("value", 0)))
     n_sweep = sum(1 for w in watch if w.get("sweep"))
     n_auto = sum(1 for w in watch if w.get("auto")) - n_sweep
-    print(f"{len(ids)} card(s): {len(ids) - n_auto - n_sweep} tracked + {n_auto} owned (automatic) + {n_sweep} other Japanese cards; "
-          f"{len(due)} due for a refresh ({sum(1 for w in due if w.get('sweep'))} of them other Japanese cards)")
+    print(f"{len(ids)} card(s): {len(ids) - n_auto - n_sweep} tracked + {n_auto} owned (automatic) + {n_sweep} sweep cards (valuable English + Japanese); "
+          f"{len(due)} due for a refresh ({sum(1 for w in due if w.get('sweep'))} of them sweep cards)")
     if not key:
         print("::notice::COMPSAPI_KEY isn't set, so no eBay prices were fetched. Add it under Settings > Secrets > Actions.")
         return 0
@@ -362,14 +416,49 @@ def main():
             items[w["id"]] = only_grade(items[w["id"]], w["grade"])
         r = items[w["id"]]
         if w.get("sweep"):
-            r["sales"] = r["sales"][:SWEEP_SALES]
+            r["sales"] = [{k: v for k, v in x.items() if k != "title"} for x in r["sales"][:SWEEP_SALES]]
+            r["sweep"] = True
         print(f"  {w['q']}: {r['count']} sales, median US${r['median']}")
         time.sleep(0.6 if paid else 7)        # free tier: 10 searches a minute; paid: 120
     out["updated"] = today
     if not a.dry_run:
-        with open(OUT, "w", encoding="utf-8") as f:
-            json.dump(out, f, ensure_ascii=False, indent=1)
+        save_split(out, items, {w["id"] for w in watch if w.get("sweep")}, buckets(catalog, load("jp_catalog.json", {})))
     return 0
+
+
+def buckets(catalog, jp):
+    """card key -> its sweep file name: the TCGplayer set id, or 'jp-' + the Japanese set."""
+    b = {"t:" + str(c[0]): str(c[1]) for c in catalog.get("cards") or []}
+    b.update({"j:" + str(r[0]): "jp-" + str(r[1]) for r in jp.get("cards") or []})
+    return b
+
+
+def save_split(out, items, sweep_ids, bucket_of):
+    """ebay_comps.json: tracked, owned and graded cards in full, plus a compact price for Japanese sweep cards (the app
+    prices Japanese cards from it). ebay_sold/<set>.json: every sweep card in full, loaded by the app per set."""
+    main, files = {}, {}
+    for k, v in items.items():
+        if k in sweep_ids or v.get("sweep"):
+            b = bucket_of.get(k)
+            if b:
+                files.setdefault(b, {})[k] = v
+            if k.startswith("j:"):
+                main[k] = {x: v[x] for x in COMPACT if x in v} | {"sweep": True}
+        else:
+            main[k] = v
+    out["items"] = main
+    with open(OUT, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=1)
+    os.makedirs(SOLD_DIR, exist_ok=True)
+    keep = set()
+    for b, its in files.items():
+        name = re.sub(r"[^A-Za-z0-9_-]", "_", b) + ".json"
+        keep.add(name)
+        with open(os.path.join(SOLD_DIR, name), "w", encoding="utf-8") as f:
+            json.dump({"items": its}, f, ensure_ascii=False, separators=(",", ":"))
+    for f in os.listdir(SOLD_DIR):
+        if f.endswith(".json") and f not in keep:
+            os.remove(os.path.join(SOLD_DIR, f))
 
 
 if __name__ == "__main__":
