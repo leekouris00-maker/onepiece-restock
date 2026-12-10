@@ -378,7 +378,7 @@
   },
   "t:722774": {
    "q": "one piece EB05-052 Gloriosa Super Rare Alternate Art",
-   "at": "2026-12-08T07:18+00:00",
+   "at": "2026-12-10T21:47+00:00",
    "count": 0,
    "median": null,
    "p25": null,
@@ -1244,15 +1244,39 @@
   },
   "t:485262": {
    "q": "one piece OP01-001 Roronoa Zoro - OP01-001 Alternate Art",
-   "at": "2026-12-07T02:54+00:00",
-   "count": 55,
+   "at": "2026-12-10T21:47+00:00",
+   "count": 56,
    "median": 81.75,
-   "p25": 17.85,
-   "p75": 136.18,
+   "p25": 17.93,
+   "p75": 143.09,
    "min": 2.7,
-   "max": 482.0,
-   "newest": "2026-12-07",
+   "max": 673.13,
+   "newest": "2026-12-10",
    "sales": [
+    {
+     "title": "Bandai Romance Dawn TCG Roronoa Zoro BASE SET ALT ART LEADER CARD",
+     "url": "https://www.ebay.com/itm/377558390420?nordt=true",
+     "price": 500.0,
+     "sold": "2026-12-10",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "Roronoa Zoro (001) - Romance Dawn Leader  OP01-001 One Piece Card English",
+     "url": "https://www.ebay.com/itm/198519186930?nordt=true",
+     "price": 3.99,
+     "sold": "2026-12-10",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "Roronoa Zoro - (Alternate Art) Foil PR One Piece 25th Anniversary OP01-001",
+     "url": "https://www.ebay.com/itm/860128862680?nordt=true",
+     "price": 65.05,
+     "sold": "2026-12-09",
+     "offer": false,
+     "grade": "Raw"
+    },
     {
      "title": "One Piece Cards Game - Roronoa Zoro (Parallel) OP01-001 L 25th Edition Japanese",
      "url": "https://www.ebay.com/itm/226830495775?nordt=true",
@@ -1306,30 +1330,6 @@
      "url": "https://www.ebay.com/itm/366833334870?nordt=true",
      "price": 359.0,
      "sold": "2026-12-01",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Roronoa Zoro OP01-001 Leader Alternate Art Japanese One Piece TCG",
-     "url": "https://www.ebay.com/itm/366793779383?nordt=true",
-     "price": 13.95,
-     "sold": "2026-11-29",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece TCG Roronoa Zoro OP01-001 25th Anniversary Alt Art ed - English - NM",
-     "url": "https://www.ebay.com/itm/307295840301?nordt=true",
-     "price": 91.73,
-     "sold": "2026-11-28",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Roronoa Zoro (OP01-001) (Alternate Art) - One Piece Promotion Cards (OP-PR)",
-     "url": "https://www.ebay.com/itm/920178027735?nordt=true",
-     "price": 65.0,
-     "sold": "2026-11-26",
      "offer": false,
      "grade": "Raw"
     }
@@ -2657,19 +2657,113 @@
     }
    ],
    "none": false
+  },
+  "j:EB05-052_p1": {
+   "q": "one piece EB05-052 Gloriosa japanese parallel",
+   "at": "2026-12-10T21:47+00:00",
+   "count": 11,
+   "median": 13.89,
+   "p25": 12.94,
+   "p75": 14.86,
+   "min": 12.48,
+   "max": 18.64,
+   "newest": "2026-12-04",
+   "sales": [
+    {
+     "title": "Gloriosa SR Parallel EB05-052 Heroines Edition Vol.2 ONE PIECE Card Japanese",
+     "url": "https://www.ebay.com/itm/407368636218?nordt=true",
+     "price": 13.86,
+     "sold": "2026-12-04",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Gloriosa SR Parallel EB05-052 Japanese ONE PIECE Card Heroines Edition - NM",
+     "url": "https://www.ebay.com/itm/137889914476?nordt=true",
+     "price": 12.99,
+     "sold": "2026-11-29",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece Gloriosa (parallel/illust:NAKAKI PANTZ) (SR/P) EB05-052 [NM] Japanese",
+     "url": "https://www.ebay.com/itm/307272949930?nordt=true",
+     "price": 13.92,
+     "sold": "2026-11-27",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Gloriosa Parallel SR EB05-052 ONE PIECE Card Game Japanese US SHIP",
+     "url": "https://www.ebay.com/itm/168827965333?nordt=true",
+     "price": 14.48,
+     "sold": "2026-11-26",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Gloriosa SR Parallel EB05-052 Heroines Edition Vol.2 ONE PIECE card Japanese",
+     "url": "https://www.ebay.com/itm/820358016680?nordt=true",
+     "price": 1.0,
+     "sold": "2026-11-23",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Gloriosa EB05-052 SR Parallel Heroines Edition Vol.2 One Piece Card Japan/A2",
+     "url": "https://www.ebay.com/itm/366776090583?nordt=true",
+     "price": 15.99,
+     "sold": "2026-11-22",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Gloriosa EB05-052 SR/P Parallel EB-05 One Piece Card Japanese Near Mint",
+     "url": "https://www.ebay.com/itm/147684875313?nordt=true",
+     "price": 12.48,
+     "sold": "2026-11-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Gloriosa SR Parallel EB05-052 Heroines Edition Vol.2 ONE PIECE Card Japanese NM",
+     "url": "https://www.ebay.com/itm/198759016385?nordt=true",
+     "price": 14.09,
+     "sold": "2026-11-06",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Gloriosa EB05-052 SR/P Parallel EB-05 One Piece Card Japanese Near Mint",
+     "url": "https://www.ebay.com/itm/377608970146?nordt=true",
+     "price": 13.46,
+     "sold": "2026-11-01",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Gloriosa EB05-052 SR Parallel Heroines Edition vol.2 ONE PIECE Card Japanese",
+     "url": "https://www.ebay.com/itm/860100210108?nordt=true",
+     "price": 12.8,
+     "sold": "2026-11-01",
+     "offer": false,
+     "grade": "Raw"
+    }
+   ],
+   "none": false
   }
  },
  "usage": {
   "plan": "starter",
-  "monthly_used": 43,
+  "monthly_used": 46,
   "monthly_quota": 5000,
   "rpm_limit": 120,
-  "day_utc": "2026-12-09",
-  "used": 43,
+  "day_utc": "2026-12-10",
+  "used": 46,
   "daily_cap": null,
   "expires": null,
   "trial_hours": null,
   "trial_started": null
  },
- "updated": "2026-12-09"
+ "updated": "2026-12-10"
 }
