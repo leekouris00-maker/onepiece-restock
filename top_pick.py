@@ -490,6 +490,12 @@ def assess(x, tier, rows, comps, fx, now, versions=None, supply=None, checks=Non
     pct = round((worth - total) / worth * 100, 1) if worth else 0
     if pct >= t["max_pct"]:
         return None, "too cheap to trust"
+    # The card's own price, before postage and GST, against the same value: overseas postage can hide a card
+    # priced far too low to be real (12 Dec 2026: Buggy OP09-042 alt art, US$14 + A$23 postage/GST = A$46.64,
+    # "27% under" A$64 sales, but the card alone was 63% under: a reprint, proxy or wrong version).
+    item = float(x.get("price") or 0)
+    if item and worth and (worth - item) / worth * 100 >= t["max_pct"]:
+        return None, f"too cheap to trust (the card alone is {round((worth - item) / worth * 100)}% under before postage)"
     if pct < t["min_pct"]:
         return None, "not far enough under recent eBay sales" if worth_from == "sold" else \
             "not far enough under " + ("TCGplayer market" if worth_from == "tcgplayer" else "the cheaper Japanese copies")

@@ -433,6 +433,14 @@ class LiveChecksInTheJob(unittest.TestCase):
         self.assertEqual(ev.sold_checks("", {"items": ja_items}, CAT, None, {}, NOW, call=call)[1], 0)   # no key: no calls
 
 
+class PostageHidesTooCheap(unittest.TestCase):
+    def test_card_price_before_postage(self):
+        # sells for A$150; A$60 card + A$40 postage/GST = A$100 delivered (33% under) but the card alone is 60% under
+        x = en(total=100.0, price=60.0, post=34.0, gst=6.0)
+        self.assertIn("card alone is 60% under", why_not(x, 2)[1])
+        self.assertIsNotNone(why_not(en(total=100.0, price=90.0, post=10.0), 2)[0])     # a normal postage split
+
+
 class SoldFirst(unittest.TestCase):
     def test_sweep_prices_before_the_exact_printing_check_dont_count(self):
         old = {"items": {"t:1": {"count": 9, "median": 100.0, "newest": DAY}}}
