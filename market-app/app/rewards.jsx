@@ -16,7 +16,7 @@ import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 import { affected, eventsNow, cardsFor, myNums, newsWithin, niceDate, useGame } from '../src/game';
 import { CHECKIN, MILESTONES, MILESTONE_TOTAL, MONTH_BONUS, POINTS_PER_AUD, QUEST_ALL, RANKS, audOf, berries, QUEST_PTS, WEEK_BONUS, dayKey, nextBonus, usePoints, withPro } from '../src/points';
-import { BountyCard, ProDelta, ProVault, ReminderRow, SetBounties, WeeklyBounties } from '../src/bounty';
+import { BountyCard, ProDelta, ProVault, ReleaseBounty, ReminderRow, SetBounties, WeeklyBounties, eventReady } from '../src/bounty';
 import { earnRates, timesMore, usePlan, useSettings } from '../src/earn';
 import { earnAt } from '../src/points';
 
@@ -136,7 +136,7 @@ export default function Rewards() {
       <BountyCard pts={pts} />
       {pts.mode === 'server' && pts.bounty == null ? <T size={12.5} style={{ color: c.mute }}>Bounties, weekly bounties and set rewards switch on once the database update (supabase/2026-11-27-bounty.sql) has been run.</T> : null}
 
-      <Tabs tab={tab} setTab={setTab} dots={{ today: !pts.checkedIn, bounties: claimable.length > 0 }} />
+      <Tabs tab={tab} setTab={setTab} dots={{ today: !pts.checkedIn, bounties: claimable.length > 0 || eventReady(pts) }} />
 
       {tab === 'today' ? <>
       {/* daily check-in */}
@@ -214,6 +214,7 @@ export default function Rewards() {
 
       {tab === 'bounties' ? <>
       <WeeklyBounties pts={pts} busy={busy} run={run} />
+      <ReleaseBounty pts={pts} busy={busy} run={run} />
       <SetBounties pts={pts} busy={busy} run={run} />
 
       {/* milestones */}

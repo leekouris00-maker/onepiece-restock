@@ -203,9 +203,19 @@ export function weekEnds() {
   return left === 1 ? 'Resets tonight at midnight' : `Resets in ${left} days (Monday)`;
 }
 
-// Set completion: bounty only (no spendable points), at 25 / 50 / 75 / 100% of a set's card numbers.
-export const SET_STEPS = [[25, 25], [50, 50], [75, 100], [100, 250]];
-// every main set (booster / extra / starter) with its card-number prefix and size, and how many numbers you own
+// Set completion: bounty only (no spendable points), at steps of a set's card numbers.
+// 13 Dec 2026 (set_v 2, supabase/2026-12-13-set-bounties.sql): booster and extra sets get a 10% step and bigger
+// amounts; starter decks keep the old ones (one deck nearly completes one). Until that SQL has run, the old steps.
+export const SET_STEPS_OLD = [[25, 25], [50, 50], [75, 100], [100, 250]];
+export const SET_STEPS = [[10, 25], [25, 75], [50, 150], [75, 300], [100, 750]];
+export const stepsFor = (x, v) => (v >= 2 && x.kind !== 'starter' ? SET_STEPS : SET_STEPS_OLD);
+// every Leader (sets with 2+) and every Secret Rare in a set (set_v 2 only)
+export const PARTS = [
+  { id: 'lead', label: 'Every Leader', amt: 50, min: 2, key: 'leaders' },
+  { id: 'sec', label: 'Every Secret Rare', amt: 100, min: 1, key: 'secs' },
+];
+// every main set (booster / extra / starter) with its card-number prefix and size, and how many numbers you own.
+// The database has the same facts (set_info, from set_info.py) and checks every claim against them.
 export function setProgress(d) {
   if (!d.cat) return [];
   const byPre = new Map();
@@ -219,10 +229,12 @@ export function setProgress(d) {
     for (const x of cards) { const p = x.num.split('-')[0].toUpperCase(); count.set(p, (count.get(p) || 0) + 1); }
     const pre = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
     if (!pre || !/^[A-Z]{2,4}\d{2}$/.test(pre)) continue;
-    const size = new Set(cards.filter(x => x.num.toUpperCase().startsWith(pre + '-')).map(x => x.num.toUpperCase())).size;
+    const mine = cards.filter(x => x.num.toUpperCase().startsWith(pre + '-'));
+    const size = new Set(mine.map(x => x.num.toUpperCase())).size;
     if (size < 10 || size > 400) continue;
     const had = byPre.get(pre);
-    if (!had || size > had.size) byPre.set(pre, { code: pre, size, name: s.name.replace(/^ST-\d+:\s*/, ''), set: s.id });
+    const nums = r => [...new Set(mine.filter(x => x.r === r).map(x => x.num.toUpperCase()))];
+    if (!had || size > had.size) byPre.set(pre, { code: pre, size, kind: s.kind, name: s.name.replace(/^(ST-\d+|[A-Z]{2,4}-?\d{2}):\s*/, ''), set: s.id, leaders: nums('L'), secs: nums('SEC') });
   }
   const mine = new Map();
   for (const o of d.owned || []) {
@@ -230,9 +242,14 @@ export function setProgress(d) {
     const n = String(o.num).toUpperCase(), p = n.split('-')[0];
     if (byPre.has(p)) (mine.get(p) || mine.set(p, new Set()).get(p)).add(n);
   }
-  return [...byPre.values()].map(x => ({ ...x, have: mine.get(x.code)?.size || 0 })).map(x => ({ ...x, pct: x.have / x.size }));
+  return [...byPre.values()].map(x => {
+    const got = mine.get(x.code) || new Set();
+    const parts = PARTS.filter(p => x[p.key].length >= p.min).map(p => ({ ...p, need: x[p.key].length, have: x[p.key].filter(n => got.has(n)).length }));
+    return { ...x, have: got.size, pct: got.size / x.size, parts };
+  });
 }
-export const stepsReady = (x, got) => SET_STEPS.filter(([p]) => x.have >= Math.ceil((x.size * p) / 100) && !got.has(`set:${x.code}:${p}`));
+export const stepsReady = (x, got, v = 1) => stepsFor(x, v).filter(([p]) => x.have >= Math.ceil((x.size * p) / 100) && !got.has(`set:${x.code}:${p}`));
+export const partsReady = (x, got) => (x.parts || []).filter(p => p.have >= p.need && !got.has(`part:${x.code}:${p.id}`));
 
 export const dayKey = (t = new Date()) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 const back = (t, n = 1) => { const x = new Date(t); x.setDate(x.getDate() - n); return x; };
@@ -346,6 +363,10 @@ export function usePoints() {
       sets: new Set(s.sets || []), remind: !!s.remind,
       claimQuest: async id => { const r = await call('claim_quest', { qid: id }); return !!r.claimed; },
       claimSet: async (x, pct) => { await call('claim_set', { code: x.code, size: x.size, pct }); return true; },
+      // 13 Dec 2026 (supabase/2026-12-13-set-bounties.sql): set_v 2 = bigger set steps, Leader/SEC and release-week bounties
+      setV: Number(s.set_v) || 1, parts: new Set(s.parts || []), events: s.events || [],
+      claimPart: async (x, part) => { await call('claim_part', { code: x.code, part }); return true; },
+      claimEvent: async code => { await call('claim_event', { code }); return true; },
       // 12 Dec 2026 (null/empty until supabase/2026-12-12-points-economy.sql has been run)
       ppa: s.ppa || POINTS_PER_AUD, unlocks: new Set(s.unlocks || []), poster: s.poster || null, month: s.month || null,
       earnedBounty: s.earned_bounty != null ? s.earned_bounty : null, rules: typeof s.rules === 'boolean' ? s.rules : undefined,
@@ -372,6 +393,7 @@ export function usePoints() {
     checkedIn: v.days.includes(dayKey()), streak: st.n, freezeLeft: st.freezeLeft,
     checkIn: dev.checkIn, claim: dev.claim, redeem: dev.redeem, cancel: dev.cancel,
     bounty: null, quests: null, week: null, sets: new Set(), remind: false,
+    setV: 1, parts: new Set(), events: [],
     ppa: POINTS_PER_AUD, unlocks: new Set(), poster: null, month: null, earnedBounty: null, setPoster: async () => null,
     looks: false, lookLv: 0, setPosterLook: async () => null,
   };
