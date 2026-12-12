@@ -45,6 +45,10 @@ EN_PER_RUN, JA_PER_RUN, CARD_SEARCHES, LANG_LOOKUPS, RECHECKS = 6, 5, 8, 20, 10
 # fresh check get one CompsAPI search each: at most CHECKS_PER_RUN a run and CHECKS_PER_DAY a day (the Starter plan
 # has 5,000 a month; ebay_comps.py keeps PICK_RESERVE a day aside for these).
 CHECKS_PER_RUN, CHECKS_PER_DAY = 6, 60
+# Sold-first search (12 Dec 2026): most listings the general searches find are priced at or above what they sell for.
+# So each run also searches eBay for SOLD_PER_RUN cards whose exact printing has 5+ sales in 45 days (the daily sweep)
+# and is worth A$50+, taking turns through them; their cheap copies then go through the same checks.
+SOLD_PER_RUN = 4
 CHECKS = os.path.join(HERE, tp.CHECKS_FILE)
 JA_SEARCHES = ["one piece card japanese", "one piece japanese alt art", "one piece japanese manga",
                "one piece japanese sp parallel", "one piece japanese promo", "one piece japanese super parallel",
@@ -214,7 +218,41 @@ def ja_queries(cat, hour):
 
 
 # ---------------------------------------------------------------- one run
-def run(cid, secret, cat, old, now, log=print):
+def sold_targets(comps, cat, tg, now, checks=None):
+    """[(key, query)] for cards with solid exact-printing sales (the daily sweep, or a live check), most sales first."""
+    fx = float((cat.get("meta") or {}).get("fx") or 1.5)
+    out = []
+    for k, c in (checks or {}).items():
+        prices = [p for d, p in c.get("sales") or [] if tp._days_ago(d, now) <= tp.SOLD_DAYS]
+        if len(prices) >= tp.MIN_SOLD and statistics.median(prices) * fx >= tp.TIERS[2]["min_value"] and c.get("q"):
+            out.append((-len(prices), k, c["q"]))
+    for k, e in ((comps or {}).get("items") or {}).items():
+        t = tg.get(k)
+        if "|" in k or not t or (e.get("v") or 0) < 2 or (e.get("count") or 0) < tp.MIN_SOLD or not e.get("median"):
+            continue
+        if float(e["median"]) * fx < tp.TIERS[2]["min_value"] or tp._days_ago(e.get("newest"), now) > tp.SOLD_DAYS:
+            continue
+        name = re.split(r"\(| - ", str(t.get("ref") or ""))[0].strip()
+        words = [tp.VERSION_WORDS.get(v, v.replace("_", " ")) for v in sorted(t.get("tags") or ())]
+        q = f"one piece {t['num']} {name} " + ("japanese " if t["lang"] == "ja" else "") + " ".join(w for w in words if w)
+        out.append((-(e.get("count") or 0), k, re.sub(r"\s+", " ", re.sub(r"[\[\]()!.]", " ", q)).strip()))
+    out.sort()
+    seen, res = set(), []
+    for _, k, q in out:
+        if q.lower() not in seen:
+            seen.add(q.lower())
+            res.append((k, q))
+    return res
+
+
+def sold_queries(targets, slot):
+    if not targets:
+        return []
+    start = (slot * SOLD_PER_RUN) % len(targets)
+    return [q for _, q in (targets[start:] + targets[:start])[:SOLD_PER_RUN]]
+
+
+def run(cid, secret, cat, old, now, log=print, sold_qs=()):
     idx = catalog_index(cat)
     hour = int(now // 1800)          # half-hour slot: runs are every 30 min, and two runs in one hour searched the same things
     # listings kept from earlier runs go through today's junk and name checks too
@@ -223,7 +261,7 @@ def run(cid, secret, cat, old, now, log=print):
     refs = {k: v for k, v in (old.get("refs") or {}).items() if now - v[3] < REF_HOURS * 3600}
     calls = 0
     seen_en, seen_ja, ids = [], [], set()
-    for lang_wanted, qs in (("en", en_queries(cat, hour)), ("ja", ja_queries(cat, hour))):
+    for lang_wanted, qs in (("en", en_queries(cat, hour)), ("ja", ja_queries(cat, hour)), ("sold", list(sold_qs))):
         for q in qs:
             calls += 1
             try:
@@ -445,11 +483,23 @@ def main():
         return 0
     cat = json.load(open(CATALOG, encoding="utf-8"))
     old = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
-    out, calls = run(cid, secret, cat, old, time.time())
+    comps = tp.load_comps(HERE)             # ebay_comps.json + the per-set sweep files
+    now = time.time()
+    try:
+        tg = ec.targets(cat, ec.jp_cards(json.load(open(os.path.join(HERE, "jp_catalog.json"), encoding="utf-8")), cat))
+    except (OSError, ValueError):
+        tg = {}
+    try:
+        prev_checks = json.load(open(CHECKS, encoding="utf-8")).get("checks") or {}
+    except (OSError, ValueError):
+        prev_checks = {}
+    targets = sold_targets(comps, cat, tg, now, prev_checks)
+    sold_qs = sold_queries(targets, int(now // 1800))
+    print(f"sold-first: {len(targets)} card(s) with solid sales; searching {sold_qs}")
+    out, calls = run(cid, secret, cat, old, now, sold_qs=sold_qs)
     if out is None:
         print("::warning::eBay refused the key or the day's limit is used up; nothing written.")
         return 0
-    comps = tp.load_comps(HERE)             # ebay_comps.json + the per-set sweep files
     try:
         old_checks = json.load(open(CHECKS, encoding="utf-8"))
     except (OSError, ValueError):

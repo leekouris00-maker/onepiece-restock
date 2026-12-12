@@ -41,7 +41,7 @@ DAY = time.strftime("%Y-%m-%d", time.localtime(NOW - 86400))
 
 def sold(key="t:1", median=100.0, n=9, newest=DAY):
     """eBay sold prices in US$ (fx 1.5): Shanks sells for A$150 by default."""
-    return {"items": {key: {"count": n, "median": median, "newest": newest}}}
+    return {"items": {key: {"count": n, "median": median, "newest": newest, "v": 2}}}
 
 
 SOLD = sold()
@@ -142,7 +142,7 @@ class Tightened(unittest.TestCase):
         self.assertFalse(any("profit" in w for w in p["why"]))
 
     def test_liquid_cards_rank_first(self):
-        comps = {"items": {"t:1": {"count": 40, "median": 100.0, "newest": DAY}, "t:3": {"count": 5, "median": 40.0, "newest": DAY}}}
+        comps = {"items": {"t:1": {"count": 40, "median": 100.0, "newest": DAY, "v": 2}, "t:3": {"count": 5, "median": 40.0, "newest": DAY, "v": 2}}}
         a = en("liquid", total=100.0)                                                       # 33% under, 40 sales
         b = en("thin", total=36.0, ref=60.0, title="One Piece Roronoa Zoro OP06-118 Alt Art", card="t:3",
                name="Roronoa Zoro (Alternate Art)", num="OP06-118")                         # 40% under, 5 sales
@@ -293,7 +293,7 @@ class Versions(unittest.TestCase):
         self.assertEqual(tp.ranked([self.x()], self.CAT2, None, NOW), [])
 
     def test_confirmed_by_ebay_sales_passes(self):
-        comps = {"items": {"t:10": {"count": 8, "median": 1000.0, "newest": time.strftime("%Y-%m-%d", time.localtime(NOW - 86400))}}}
+        comps = {"items": {"t:10": {"count": 8, "median": 1000.0, "newest": time.strftime("%Y-%m-%d", time.localtime(NOW - 86400)), "v": 2}}}
         score, facts = self.assess(self.x(), 1, comps)
         self.assertIsNotNone(score, facts)
         self.assertEqual(facts["sold_n"], 8)
@@ -421,6 +421,36 @@ class LiveChecksInTheJob(unittest.TestCase):
         self.assertEqual((n, got2["used"][1]), (2, ev.CHECKS_PER_DAY))   # the daily cap
         self.assertEqual(asked[-1]["lang"], "ja")
         self.assertEqual(ev.sold_checks("", {"items": ja_items}, CAT, None, {}, NOW, call=call)[1], 0)   # no key: no calls
+
+
+class SoldFirst(unittest.TestCase):
+    def test_sweep_prices_before_the_exact_printing_check_dont_count(self):
+        old = {"items": {"t:1": {"count": 9, "median": 100.0, "newest": DAY}}}
+        self.assertIn("needs 5+", why_not(en(), 1, old)[1])
+
+    def test_targets_from_sweep_and_checks(self):
+        newest = time.strftime("%Y-%m-%d", time.localtime(NOW - 86400))
+        comps = {"items": {
+            "t:1": {"count": 30, "median": 100.0, "newest": newest, "v": 2},          # solid: A$150
+            "t:2": {"count": 30, "median": 100.0, "newest": newest},                  # before the exact-printing check
+            "t:3": {"count": 3, "median": 100.0, "newest": newest, "v": 2},           # too few sales
+            "t:4": {"count": 30, "median": 10.0, "newest": newest, "v": 2},           # not worth enough
+            "t:1|PSA 10": {"count": 30, "median": 900.0, "newest": newest, "v": 2},   # a slab
+        }}
+        tg = {k: {"num": "OP09-004", "ref": "Shanks (SP)", "lang": "en", "tags": {"sp"}} for k in ("t:1", "t:2", "t:3", "t:4")}
+        chk = check(ja(), [("One Piece Nami OP01-016 SP Japanese", 80.0, d, False) for d in (1, 2, 3, 4, 5, 6)], q="one piece OP01-016 Nami japanese SP")
+        t = ev.sold_targets(comps, CAT, tg, NOW, chk)
+        self.assertEqual([k for k, _ in t], ["t:1", next(iter(chk))])     # most sales first: 30, then the check's 6
+        self.assertEqual(dict(t)["t:1"], "one piece OP09-004 Shanks SP")
+        self.assertEqual(len(ev.sold_queries(t, 7)), 2)
+        self.assertEqual(ev.sold_queries([], 7), [])
+
+    def test_best_right_now_at_20_percent(self):
+        x = en(total=115.0)                                       # sells for A$150: 23% under
+        c = check(x, [("One Piece Shanks OP09-004 SP", usd, d, False) for usd, d in ((100, 1), (98, 3), (105, 6), (101, 9), (99, 20))])
+        rows = tp.catalog_rows(CAT)
+        self.assertIsNotNone(tp.assess(x, 2, rows, None, 1.5, NOW, None, None, c)[0])
+        self.assertIn("not far enough", tp.assess(x, 1, rows, None, 1.5, NOW, None, None, c)[1])
 
 
 class CompsBudget(unittest.TestCase):

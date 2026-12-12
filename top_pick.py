@@ -81,7 +81,7 @@ TIERS = {
             seller_pct=99.0, seller_n=100, seller_pct_jp=99.5, langs=("ebay",), ja_min_n=MIN_ACTIVE_JA, ja_min_pct=25.0, ja_tight=0.65, ja_p25=1.0,
             drop_30=-15.0, drop_7=-8.0, tcg_under=1.0),
     # still good value, when nothing passes the strict set
-    2: dict(name="Best right now", min_value=50.0, min_pct=25.0, max_pct=55.0, min_gain=0.0, need_sold=True, max_hours=LOOSE_HOURS,
+    2: dict(name="Best right now", min_value=50.0, min_pct=20.0, max_pct=55.0, min_gain=0.0, need_sold=True, max_hours=LOOSE_HOURS,
             sold_days=LOOSE_SOLD_DAYS, min_sold=LOOSE_MIN_SOLD, under_p25=False,
             seller_pct=98.5, seller_n=50, seller_pct_jp=99.0, langs=("ebay", "title", "seller"), ja_min_n=4, ja_min_pct=30.0, ja_tight=0.5, ja_p25=1.0,
             drop_30=-25.0, drop_7=-12.0, tcg_under=1.0),
@@ -393,7 +393,8 @@ def sold_for(x, tier, comps, checks, fx, now):
     else:
         key = x.get("card") if not printing_tags(x.get("title"), x.get("num")) else None
     item = ((comps or {}).get("items") or {}).get(key or "")
-    if not item or (item.get("count") or 0) < t["min_sold"] or not item.get("median"):
+    # only sweep prices checked for the exact printing ("v": 2, 12 Dec 2026); older ones mixed versions
+    if not item or (item.get("v") or 0) < 2 or (item.get("count") or 0) < t["min_sold"] or not item.get("median"):
         return None
     if _days_ago(item.get("newest") or item.get("at"), now) > t["sold_days"]:
         return None
@@ -514,6 +515,8 @@ def needs_check(items, cat, comps, checks, now, supply=None):
         k = check_key(x)
         c = (checks or {}).get(k)
         if k in seen or (c and now - (c.get("at") or 0) < CHECK_DAYS * 86400):
+            continue
+        if sold_for(x, 1, comps, None, 1.0, now):      # the daily sweep already has this exact card's sales
             continue
         score, _ = assess(x, 2, rows, comps, fx, now, versions, supply, checks, presold=True)
         if score is not None:
