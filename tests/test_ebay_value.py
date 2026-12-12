@@ -113,7 +113,20 @@ class Run(unittest.TestCase):
         out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None, comps={})
         self.assertEqual([x for x in out["items"] if x["lang"] == "ja"], [])
 
-    def test_language_field_drops_mismatch(self):
+    def test_sales_dont_beat_the_going_price(self):
+        # the printing "sold" for A$150, but other copies are listed at about the same price as this one
+        day = __import__("time").strftime("%Y-%m-%d", __import__("time").localtime(NOW - 86400))
+        comps = {"items": {"j:OP09-004": {"count": 12, "median": 100.0, "newest": day, "v": 2}}}
+        others = [item(f"o{i}", "One Piece OP09-004 Shanks Japanese", p) for i, p in enumerate([98, 110, 150])]
+        self.searches["*"] = others + [item("j1", "One Piece OP09-004 Shanks Japanese", 100)]
+        out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None, comps=comps)
+        self.assertNotIn("j1", [x["id"] for x in out["items"] if x.get("ref_kind") == "sold"])
+        # far too cheap for its sales: never let in that way
+        self.searches["*"] = [item("j2", "One Piece OP09-004 Shanks Japanese", 60)]           # 60% under A$150
+        out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None, comps=comps)
+        self.assertEqual([x for x in out["items"] if x.get("ref_kind") == "sold"], [])
+
+
         self.searches["*"] = [item("e1", "One Piece Card OP09-004 Shanks SP", 85, post=5)]
         self.items["e1"] = {"localizedAspects": [{"name": "Card Language", "value": "Japanese"}]}
         out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None)

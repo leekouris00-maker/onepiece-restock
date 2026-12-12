@@ -44,6 +44,7 @@ JA = dict(min_value=20.0, min_pct=25.0, min_save=10.0, floor_pct=30.0, min_other
 # still gets in when eBay sales of its exact printing (the sweep's "v": 2 entries or a live check) put it SOLD_MIN_PCT
 # or more under what it sells for. ref_kind "sold"; the asking median is kept in ask_med.
 SOLD_MIN_PCT = 20.0
+GOING_PRICE = 1.15       # ...unless 2+ other copies of the version are listed at up to 15% more than it (or less)
 SELLER = {"min_pct": 97.0, "min_n": 10}
 KEEP_DAYS = 3            # a listing not seen in search for 3 days drops off
 REF_HOURS = 12           # Japanese comparison prices are reused for 12 hours
@@ -349,7 +350,13 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
             continue
         sm = s["median"]
         spct = (sm - b["total"]) / sm * 100
-        if spct < SOLD_MIN_PCT or sm - b["total"] < JA["min_save"] or b["total"] < sm * JA["floor_pct"] / 100:
+        if spct < SOLD_MIN_PCT or spct >= tp.TIERS[2]["max_pct"] or sm - b["total"] < JA["min_save"] \
+                or b["total"] < sm * JA["floor_pct"] / 100:
+            continue
+        # 2+ other copies of the same version listed at about this price or less: that's the going price, and the
+        # sales are out of date or mix versions (13 Dec 2026: five Nami EB05-055 parallels at A$36-50, "sold" A$107)
+        if sum(1 for y in seen_ja if y["id"] != b["id"] and y["num"] == b["num"] and y["tags"] == b["tags"]
+               and y["total"] <= b["total"] * GOING_PRICE) >= 2:
             continue
         found.append(dict(b, card=None, ref=sm, ref_kind="sold", ref_n=n, ref_name=None, pct=round(spct, 1),
                           profit=None, warn=False, ref_p25=p25, ask_med=med, sold_n=s["n"]))
