@@ -2,14 +2,23 @@
 // prices; never what you paid or your notes). Links work until you stop sharing them.
 import React, { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
-import { useData } from './data';
+import { supabase, useData } from './data';
 import { useTheme } from './theme';
 import { Button, MenuItem, Note, Sheet, T } from './ui';
 import { siteBase } from './ocr';
 import { toast } from './toast';
 import { haptic } from './haptic';
 
-export const shareUrl = id => siteBase() + 'share/' + id;
+// 12 Dec 2026: links you share carry your invite code (?ref=CODE), so a friend who joins from one counts as your referral
+// (src/referral.jsx keeps ?ref from any page of the site)
+export const shareUrl = (id, ref) => siteBase() + 'share/' + id + (ref ? '?ref=' + encodeURIComponent(ref) : '');
+export const withRef = (url, ref) => { if (!ref || !url) return url; try { const u = new URL(url); u.searchParams.set('ref', ref); return u.toString(); } catch { return url; } };
+let myCode = null;
+export async function myRefCode() {
+  if (myCode || !supabase) return myCode;
+  try { const r = await supabase.rpc('my_referral'); if (!r.error && r.data && r.data.code) myCode = r.data.code; } catch {}
+  return myCode;
+}
 
 export async function sendLink(url, title) {
   if (Platform.OS === 'web' && navigator.share && /iPhone|iPad|Android/i.test(navigator.userAgent || '')) {
@@ -23,9 +32,10 @@ export function ShareSheet({ open, onClose }) {
   const [shares, setShares] = useState(null), [err, setErr] = useState('');
   const groups = [...new Set(d.owned.filter(o => o.status !== 'sold').map(o => o.group || 'Other'))].sort();
   const load = () => d.listShares().then(setShares, e => setErr(e.message));
-  useEffect(() => { if (open) { setErr(''); load(); } }, [open]);
+  const [ref, setRef] = useState(null);
+  useEffect(() => { if (open) { setErr(''); load(); if (d.session) myRefCode().then(setRef); } }, [open]);
   const make = async g => {
-    try { const id = await d.createShare(g); haptic('success'); await load(); sendLink(shareUrl(id), g); }
+    try { const id = await d.createShare(g); haptic('success'); await load(); sendLink(shareUrl(id, ref || await myRefCode()), g); }
     catch (e) { setErr(e.message); }
   };
   // the same link works again after Undo (the row goes back with the same id)
@@ -45,7 +55,7 @@ export function ShareSheet({ open, onClose }) {
         <T w="bold" size={14}>Shared now</T>
         {shares.map(s => (
           <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flex: 1 }}><MenuItem icon="link" label={s.grp} sub="Tap to send the link again" onPress={() => sendLink(shareUrl(s.id), s.grp)} /></View>
+            <View style={{ flex: 1 }}><MenuItem icon="link" label={s.grp} sub="Tap to send the link again" onPress={() => sendLink(shareUrl(s.id, ref), s.grp)} /></View>
             <Button ghost onPress={() => stop(s.id)} style={{ minHeight: 40, paddingHorizontal: 14 }}>Stop</Button>
           </View>
         ))}

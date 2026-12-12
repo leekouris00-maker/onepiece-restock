@@ -8,7 +8,8 @@ import { supabase, useData } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Button, Panel, T } from '../src/ui';
 import { toast } from '../src/toast';
-import { POINT_AUD } from '../src/points';
+import { audOf } from '../src/points';
+import { useSettings } from '../src/earn';
 
 const FEATURE = { open: 'Opened the app', checkin: 'Daily check-in', search: 'Searched', card_add: 'Added to collection', scan_add: 'Scanned and added', trade_qr: 'Opened trade QR', trade_list: 'Viewed a trade list', alert_set: 'Set a price alert',
   import: 'Imported a CSV', export: 'Exported a CSV', trade: 'Trade calculator', deck: 'Deck price', sets: 'Set progress', sales: 'Sales report', watchlist: 'Watchlist',
@@ -16,7 +17,7 @@ const FEATURE = { open: 'Opened the app', checkin: 'Daily check-in', search: 'Se
 const pct = ([r, e]) => (e ? `${Math.round((r / e) * 100)}%` : '–');
 
 export default function Stats() {
-  const d = useData(), c = useTheme();
+  const d = useData(), c = useTheme(), settings = useSettings();
   const [st, setSt] = useState({ status: 'loading' });
   const load = useCallback(async () => {
     if (!supabase || !d.session) { setSt({ status: 'signedout' }); return; }
@@ -54,7 +55,7 @@ export default function Stats() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <Big label="Accounts" value={s.users} sub={`${s.new7} new this week`} />
           <Big label="Active today" value={s.active_today} sub={`${s.active7} this week · ${s.active30} this month`} />
-          <Big label="Points owed" value={`A$${(s.points.outstanding * POINT_AUD).toFixed(2)}`} sub={`${s.points.outstanding.toLocaleString()} pts across ${s.points.holders} people`} />
+          <Big label="Points owed" value={`A$${audOf(s.points.outstanding, settings.points_per_aud).toFixed(2)}`} sub={`${s.points.outstanding.toLocaleString()} pts across ${s.points.holders} people`} />
         </View>
 
         <Panel title="Do people come back?">
@@ -82,9 +83,9 @@ export default function Stats() {
         </Panel>
 
         <Panel title="Points">
-          <Row label="Given out" value={s.points.issued.toLocaleString()} sub={`A$${(s.points.issued * POINT_AUD).toFixed(2)}`} />
-          <Row label="Swapped" value={s.points.spent.toLocaleString()} sub={`A$${(s.points.spent * POINT_AUD).toFixed(2)} · ${s.points.issued ? Math.round((s.points.spent / s.points.issued) * 100) : 0}% of points given`} />
-          <Row label="Still owed" value={s.points.outstanding.toLocaleString()} sub={`A$${(s.points.outstanding * POINT_AUD).toFixed(2)} you could be asked for`} />
+          <Row label="Given out" value={s.points.issued.toLocaleString()} sub={`A$${audOf(s.points.issued, settings.points_per_aud).toFixed(2)}`} />
+          <Row label="Swapped" value={s.points.spent.toLocaleString()} sub={`A$${audOf(s.points.spent, settings.points_per_aud).toFixed(2)} · ${s.points.issued ? Math.round((s.points.spent / s.points.issued) * 100) : 0}% of points given`} />
+          <Row label="Still owed" value={s.points.outstanding.toLocaleString()} sub={`A$${audOf(s.points.outstanding, settings.points_per_aud).toFixed(2)} you could be asked for`} />
           {Object.keys(s.milestones || {}).length ? <T mute size={12.5}>{'Milestones claimed: ' + Object.entries(s.milestones).map(([k, n]) => `${k} ${n}`).join(' · ')}</T> : null}
         </Panel>
 

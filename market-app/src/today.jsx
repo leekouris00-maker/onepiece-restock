@@ -12,7 +12,7 @@ import { useTheme } from './theme';
 import { CardArt, Change, T } from './ui';
 import { useWide } from './layout';
 import { usePref } from './prefs';
-import { usePoints, berries, rankOf, CHECKIN } from './points';
+import { usePoints, berries, rankOf, CHECKIN, withPro } from './points';
 import { Bar, nextReward } from './bounty';
 import { useDeals } from './deals';
 import { usePick, pickTile, since as sinceSec } from './toppick';
@@ -98,12 +98,12 @@ export function TodayStrip({ style }) {
   // rewards: first when there's something to do (Morning Log not read yet, a bounty to claim), otherwise last
   let rewards = null, rewardsFirst = false;
   if (pts.mode === 'server' || pts.mode === 'device') {
-    const nr = nextReward(pts.pts), r = pts.bounty != null ? rankOf(pts.bounty) : null;
+    const nr = nextReward(pts.pts, pts), r = pts.bounty != null ? rankOf(pts.bounty) : null;
     const ready = (pts.quests || []).filter(q => q.done && !q.claimed).length;
     const left = (pts.quests || []).filter(q => !q.claimed).length;
     rewardsFirst = !pts.checkedIn || ready > 0;
     const title = !pts.checkedIn ? 'Today’s Morning Log' : ready ? `${ready} ${ready === 1 ? 'bounty' : 'bounties'} to claim` : r ? `${r.label} · ${berries(pts.bounty, true)}` : 'Rewards';
-    const sub = !pts.checkedIn ? `${pts.streak ? `${pts.streak}-day streak · ` : ''}+${pts.e(CHECKIN)} points`
+    const sub = !pts.checkedIn ? `${pts.streak ? `${pts.streak}-day streak · ` : ''}+${pts.e(CHECKIN)} points${withPro(pts, CHECKIN)}`
       : left ? `${left} weekly ${left === 1 ? 'bounty' : 'bounties'} left` : nr.next ? `${nr.toGo.toLocaleString()} points to ${nr.next.label}` : 'All done this week';
     rewards = (
       <Tile key="rewards" icon={pts.checkedIn ? 'gift-outline' : 'newspaper-outline'} kicker={pts.checkedIn ? 'Rewards' : 'Daily check-in'} title={title}
@@ -121,6 +121,13 @@ export function TodayStrip({ style }) {
     </Tile>) : null;
   if (trialTile && plan.trialLeft <= 3) tiles.push(trialTile);
   if (rewards && rewardsFirst) tiles.push(rewards);
+  // Pro Vault (12 Dec 2026): free accounts see the points this month's rewards would have paid with Pro
+  const missed = pts.mode === 'server' && pts.rate && pts.rate.live && pts.rate.pct < pts.rate.pro && pts.month ? pts.month.missed || 0 : 0;
+  if (missed > 0) tiles.push(
+    <Tile key="vault" icon="lock-closed-outline" kicker="Pro Vault" title={`${missed.toLocaleString()} points left on the table`} wide={wide}
+      onPress={() => router.push('/rewards')} a11y={`Pro Vault: ${missed} points left on the table this month`}>
+      <T mute size={12.5} numberOfLines={1}>{`This month, about ${berries(missed, true)} bounty · Unlock my vault`}</T>
+    </Tile>);
 
   // Our top pick (Pro): the best eBay deal right now; free accounts see how good it is, not what it is
   const pt = pickTile(pick, locked);

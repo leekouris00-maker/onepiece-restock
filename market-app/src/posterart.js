@@ -99,8 +99,86 @@ function drawBounty(g, text, cx, y, maxW) {
   g.textAlign = 'center';
 }
 
+// ---------- frames (12 Dec 2026) ----------
+// Each rank has its own frame around the paper; two more can be unlocked with points. Pirate King's gold shimmers
+// on screen (src: app/poster.jsx adds a moving sheen over the frame); the shared picture is a still of it.
+export const FRAMES = {
+  parchment: { label: 'Weathered Parchment', rank: 'rookie' },
+  stone: { label: 'Cracked Stone & Iron', rank: 'supernova', trim: '#3c3f44', hi: '#8c9096' },
+  steel: { label: 'Brushed Steel', rank: 'worstgen', trim: '#6f757c', hi: '#e6ebef' },
+  gold: { label: 'Gold Leaf', rank: 'warlord', trim: '#8a6420', hi: '#ffe7a3' },
+  crimson: { label: 'Crimson & Charcoal Foil', rank: 'emperor', trim: '#5a1414', hi: '#ff8a7a' },
+  holo: { label: 'Holographic Gold', rank: 'king', trim: '#a07a28', hi: '#fff6c8', moving: true },
+  sail: { label: 'Sailcloth', unlock: 'frame_sail', trim: '#6b5434', hi: '#f2e6cc' },
+  navy: { label: 'Navy Notice', unlock: 'frame_navy', trim: '#2b3a4e', hi: '#b9c7d8' },
+};
+export const RANK_FRAME = { rookie: 'parchment', supernova: 'stone', worstgen: 'steel', warlord: 'gold', emperor: 'crimson', king: 'holo' };
+
+// the band around the paper (inside the canvas edge, M px wide) in the frame's material
+function paintFrame(g, id, W, H, M, r) {
+  const f = FRAMES[id];
+  if (!f || id === 'parchment') return;
+  g.save();
+  g.beginPath(); g.rect(0, 0, W, H); g.rect(M - 4, M + 2, W - 2 * M + 8, H - 2 * M - 4); g.clip('evenodd');
+  const lin = (stops, x2 = W, y2 = H) => { const gr = g.createLinearGradient(0, 0, x2, y2); stops.forEach(([o, col]) => gr.addColorStop(o, col)); return gr; };
+  if (id === 'stone') {
+    g.fillStyle = lin([[0, '#55585d'], [0.5, '#3b3e43'], [1, '#2a2c30']]); g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.08)'; g.fillRect(r() * W, r() * H, 1 + r() * 3, 1 + r() * 3); }
+    g.strokeStyle = 'rgba(10,10,12,0.75)'; g.lineWidth = 1.6;
+    for (let i = 0; i < 16; i++) {   // cracks
+      let x = r() < 0.5 ? r() * W : (r() < 0.5 ? r() * M : W - r() * M), y = r() * H;
+      g.beginPath(); g.moveTo(x, y);
+      for (let j = 0; j < 5; j++) { x += (r() - 0.5) * 40; y += (r() - 0.5) * 60; g.lineTo(x, y); }
+      g.stroke();
+    }
+  } else if (id === 'steel') {
+    g.fillStyle = lin([[0, '#9aa1a8'], [0.3, '#d9dee2'], [0.55, '#868d94'], [0.8, '#c8ced3'], [1, '#7b8289']], W, 0); g.fillRect(0, 0, W, H);
+    g.globalAlpha = 0.18; for (let y = 0; y < H; y += 2) { g.fillStyle = r() < 0.5 ? '#ffffff' : '#3a3f44'; g.fillRect(0, y, W, 1); } g.globalAlpha = 1;
+  } else if (id === 'gold' || id === 'holo') {
+    g.fillStyle = lin([[0, '#7a5414'], [0.2, '#e9c46a'], [0.4, '#a87a24'], [0.6, '#f7dc8c'], [0.8, '#9a6c1c'], [1, '#e2b85a']]); g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(255,${230 + r() * 25},${150 + r() * 80},${0.15 + r() * 0.35})`; g.fillRect(r() * W, r() * H, 2 + r() * 6, 1 + r() * 4); }
+    if (id === 'holo') {
+      const hg = g.createLinearGradient(0, 0, W, H);
+      ['#ff6ec7', '#ffd36e', '#7cff9b', '#6ecbff', '#b48cff', '#ff6ec7'].forEach((col, i, a) => hg.addColorStop(i / (a.length - 1), col));
+      g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.55; g.fillStyle = hg; g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    }
+  } else if (id === 'crimson') {
+    g.fillStyle = lin([[0, '#2a2a2e'], [0.35, '#6d1717'], [0.5, '#b0302a'], [0.65, '#5a1212'], [1, '#1f1f23']]); g.fillRect(0, 0, W, H);
+    const sh = lin([[0, 'rgba(255,255,255,0)'], [0.48, 'rgba(255,200,190,0.28)'], [0.52, 'rgba(255,200,190,0.28)'], [1, 'rgba(255,255,255,0)']]);
+    g.fillStyle = sh; g.fillRect(0, 0, W, H);
+  } else if (id === 'sail') {
+    g.fillStyle = '#d8c7a2'; g.fillRect(0, 0, W, H);
+    g.globalAlpha = 0.25; for (let i = 0; i < W; i += 3) { g.fillStyle = '#8a7350'; g.fillRect(i, 0, 1, H); } for (let j = 0; j < H; j += 3) { g.fillStyle = '#f6ecd6'; g.fillRect(0, j, W, 1); } g.globalAlpha = 1;
+    // rope just outside the paper
+    g.strokeStyle = '#7a5a2c'; g.lineWidth = 9; g.setLineDash([14, 6]); g.strokeRect(M / 2, M / 2, W - M, H - M); g.setLineDash([]);
+    g.strokeStyle = 'rgba(255,240,200,0.5)'; g.lineWidth = 2; g.setLineDash([6, 14]); g.strokeRect(M / 2, M / 2, W - M, H - M); g.setLineDash([]);
+  } else if (id === 'navy') {
+    g.fillStyle = lin([[0, '#3d5068'], [1, '#1e2a3a']]); g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 1600; i++) { g.fillStyle = 'rgba(200,215,235,0.06)'; g.fillRect(r() * W, r() * H, 2, 2); }
+  }
+  // bevel: dark outside, light inside
+  g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.strokeRect(1.5, 1.5, W - 3, H - 3);
+  g.strokeStyle = f.hi; g.globalAlpha = 0.65; g.strokeRect(M - 8, M - 2, W - 2 * M + 16, H - 2 * M + 4); g.globalAlpha = 1;
+  // rivets / corner pieces
+  [[M / 2, M / 2], [W - M / 2, M / 2], [M / 2, H - M / 2], [W - M / 2, H - M / 2]].forEach(([x, y]) => {
+    const rv = g.createRadialGradient(x - 3, y - 3, 1, x, y, 11); rv.addColorStop(0, f.hi); rv.addColorStop(1, f.trim);
+    g.fillStyle = rv; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill();
+  });
+  g.restore();
+}
+
+// a shimmering rainbow border round the card picture (points shop: Holographic card border)
+function holoBorder(g, x, y, w, h, rr) {
+  const hg = g.createLinearGradient(x, y, x + w, y + h);
+  ['#ff6ec7', '#ffd36e', '#7cff9b', '#6ecbff', '#b48cff', '#ff6ec7'].forEach((col, i, a) => hg.addColorStop(i / (a.length - 1), col));
+  g.save(); g.lineWidth = 10; g.strokeStyle = hg; g.shadowColor = 'rgba(255,255,255,0.6)'; g.shadowBlur = 16;
+  g.beginPath(); g.moveTo(x + rr, y); g.arcTo(x + w, y, x + w, y + h, rr); g.arcTo(x + w, y + h, x, y + h, rr); g.arcTo(x, y + h, x, y, rr); g.arcTo(x, y, x + w, y, rr); g.closePath(); g.stroke();
+  g.restore();
+}
+
 // ---------- the poster ----------
-// d: { name, bounty, rank, stats, cardName, cardValue, pic (Image|null), date }
+// d: { name, bounty, rank, stats, cardName, cardValue, pic (Image|null), date, frame (FRAMES id), holo (bool) }
 export function paintPoster(cv, d) {
   const W = POSTER_W, H = POSTER_H;
   cv.width = W; cv.height = H;
@@ -112,6 +190,7 @@ export function paintPoster(cv, d) {
   const bg = g.createRadialGradient(W / 2, H * 0.42, 200, W / 2, H / 2, H * 0.8);
   bg.addColorStop(0, '#1c1712'); bg.addColorStop(1, '#0b0908');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  paintFrame(g, d.frame || 'parchment', W, H, M, rng(`frame|${d.frame}`));
 
   // the paper
   g.save();
@@ -225,11 +304,15 @@ export function paintPoster(cv, d) {
     sh.addColorStop(0, 'rgba(255,255,255,0.10)'); sh.addColorStop(0.4, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.12)');
     g.fillStyle = sh; g.fillRect(cx, cyy, cw, ch);
     g.restore();
+    if (d.holo) holoBorder(g, cx - 6, cyy - 6, cw + 12, ch + 12, rr + 4);
   } else {
     g.fillStyle = 'rgba(232,206,150,0.55)'; g.textAlign = 'center';
     g.font = `900 260px ${HEAD}`; g.fillText('?', ix + iw / 2, iy + ih / 2 + 90);
     if (!d.hasCard) { g.font = `30px ${SC}`; g.fillText('Add a card to fill this frame', ix + iw / 2, iy + ih - 50); }
   }
+  // the frame's metal round the portrait, so the rank shows on the paper too
+  const ft = FRAMES[d.frame || 'parchment'];
+  if (ft && ft.trim) { g.save(); g.lineWidth = 4; g.strokeStyle = ft.hi; g.globalAlpha = 0.8; g.strokeRect(ix - 2, iy - 2, iw + 4, ih + 4); g.restore(); }
   // grain over everything on the paper, so ink, photo and paper feel like one print
   const n = document.createElement('canvas'); n.width = 360; n.height = 520;
   const nk = n.getContext('2d'), id = nk.createImageData(360, 520);
