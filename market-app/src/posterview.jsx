@@ -3,12 +3,13 @@
 //   PosterCanvas           the canvas (web), with the moving parts (storm, scales, prism, embers, aura) drawn over it
 //   Swatch                 a small picture of one look, for the shop and the poster's pickers
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Image, Platform, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, ownImage, tcgImage, useData } from './data';
 import { DEFAULTS, FRAMES, RANK_FRAME, loadCardPicture, loadPosterFonts, makeFx, paintPoster, paintSwatch } from './posterart';
 import { RANKS, berries, rankOf, unlockFor } from './points';
 import { usePref } from './prefs';
+import THUMBS from './lookthumbs';
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -138,6 +139,11 @@ export function Swatch({ slot, id, width = 120, height = 85, radius = 8, color =
   const [ready, setReady] = useState(false);
   useEffect(() => { let alive = true; loadPosterFonts().then(() => alive && setReady(true)); return () => { alive = false; }; }, []);
   useEffect(() => { if (ready && ref.current) paintSwatch(ref.current, slot, id); }, [ready, slot, id]);
+  if (Platform.OS !== 'web' && THUMBS[`${slot}-${id}`]) return (
+    <View style={{ width, height, borderRadius: radius, overflow: 'hidden', backgroundColor: '#0d0b09', opacity: dim ? 0.55 : 1 }}>
+      <Image source={THUMBS[`${slot}-${id}`]} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
+    </View>
+  );
   if (Platform.OS !== 'web') return (
     <View style={{ width, height, borderRadius: radius, backgroundColor: '#17120d', alignItems: 'center', justifyContent: 'center' }}>
       <Ionicons name={SLOT_ICON[slot] || 'image-outline'} size={28} color={color} />
