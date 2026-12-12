@@ -20,6 +20,7 @@ import { BINDER_SCAN_LIVE } from '../src/soon';
 import { ProTag, goPro } from '../src/buy';
 import { resetsText, spendScan, useScans } from '../src/scans';
 import { AddedBar, DestPicker, Finish, baseVersion, useAutoScan } from '../src/autoscan';
+import { HScroll } from '../src/hscroll';
 
 const CARD = 63 / 88;
 
@@ -305,10 +306,10 @@ export default function Scan() {
         <View style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: 'rgba(10,13,11,0.82)', maxWidth: 420 }}>
           <T size={13.5} w="semi" style={{ textAlign: 'center', color: readErr || cam === 'blocked' ? c.down : c.ink }}>{status}</T>
         </View>
-        {history.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ maxWidth: '100%', flexGrow: 0 }}>
+        {history.length ? <HScroll contentContainerStyle={{ gap: 8 }} style={{ maxWidth: '100%', flexGrow: 0 }}>
           {history.map(h => <Pressable key={h} onPress={() => show(picks.current[h] || h, [], picks.current[h] && picks.current[h].length > 1 ? h : null)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 12, justifyContent: 'center', backgroundColor: 'rgba(26,32,28,0.92)' }}>
             <T size={12.5} w="semi">{h}</T></Pressable>)}
-        </ScrollView> : null}
+        </HScroll> : null}
         {direct ? (auto.count ? <AddedBar auto={auto} onOpen={() => setFinish(true)} /> : null)
           : tray && tray.length ? <TrayBar tray={tray} onOpen={() => setReview(true)} /> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4, width: '100%', maxWidth: 420 }}>

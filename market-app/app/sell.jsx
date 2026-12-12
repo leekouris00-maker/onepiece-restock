@@ -13,6 +13,7 @@ import { saveListing, setListingStatus, storePhoto, uploadListingPhoto, useListi
 import { usePlan } from '../src/earn';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
+import { HScroll } from '../src/hscroll';
 
 const num = v => (v === '' || v == null ? null : Number(String(v).replace(',', '.').replace(/[^0-9.]/g, '')));
 const GRADED = /^(PSA|BGS|CGC|TAG|SGC|Other graded)/;
@@ -161,10 +162,10 @@ function PickOwned({ open, onClose, onPick, current, listed }) {
       header={<>
         <SearchBar value={q} onChangeText={setQ} placeholder="Name or card number" />
         {groups.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+          <HScroll keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
             <Chip on={!group} onPress={() => setGroup(null)}>All</Chip>
             {groups.map(g => <Chip key={g} on={group === g} onPress={() => setGroup(group === g ? null : g)}>{g}</Chip>)}
-          </ScrollView>
+          </HScroll>
         ) : null}
       </>}>
       {!d.session ? <T mute size={13.5}>Sign in to see your collection.</T>

@@ -19,6 +19,7 @@ import { on } from '../../src/bus';
 import { usePlan } from '../../src/earn';
 import { goPro, lockedFor } from '../../src/buy';
 import { TcgCredit } from '../../src/credit';
+import { HScroll } from '../../src/hscroll';
 
 const FIRST_ROWS = 30, MORE_ROWS = 40;
 const SORTS = [['value', 'Highest value'], ['profit', 'Profit / loss'], ['move', 'Biggest change'], ['name', 'Name'], ['new', 'Newest']];
@@ -206,14 +207,14 @@ function Collection() {
       </>}
 
       {/* phone: one slim row of pill buttons, so the list starts higher (launch polish, 7 Dec 2026) */}
-      {!empty && !firstLoad && !wide ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14, marginHorizontal: -18 }}
+      {!empty && !firstLoad && !wide ? <HScroll style={{ marginTop: 14, marginHorizontal: -18 }}
         contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
         <Pill featured icon="scan" label="Scan" onPress={() => router.push('/scan')} />
         <Pill icon="book-outline" label="Binders" onPress={() => router.push('/binders')} />
         <Pill icon="layers-outline" label="Decks" onPress={() => router.push('/mydecks')} />
         <Pill icon="swap-horizontal" label="Trade" onPress={() => router.push('/trade')} />
         <Pill icon={sel ? 'checkmark' : 'checkmark-done-outline'} label={sel ? 'Selecting' : 'Select'} on={!!sel} onPress={() => (sel ? setSel(null) : startSel())} />
-      </ScrollView> : null}
+      </HScroll> : null}
       {!empty && !firstLoad && wide ? <RoundRow style={{ justifyContent: 'flex-start', gap: 14 }}>
         <RoundAction featured icon="scan" label="Scan" onPress={() => router.push('/scan')} />
         <RoundAction icon="book-outline" label="Binders" onPress={() => router.push('/binders')} />

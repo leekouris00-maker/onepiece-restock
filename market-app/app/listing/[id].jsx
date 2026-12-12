@@ -12,6 +12,7 @@ import { usePlan } from '../../src/earn';
 import { toast } from '../../src/toast';
 import { haptic } from '../../src/haptic';
 import { TcgCredit } from '../../src/credit';
+import { HScroll } from '../../src/hscroll';
 
 const STATUS = { new: 'Sent, waiting for a reply', replied: 'Replied: check your email', done: 'Done', declined: 'Not this time' };
 
@@ -48,12 +49,12 @@ export default function Listing() {
   return (
     <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, maxWidth: 820, width: '100%', alignSelf: 'center', gap: 14 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: 'Our store' }} />
-      {x.photos?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+      {x.photos?.length ? <HScroll contentContainerStyle={{ gap: 12 }}>
           {x.photos.map(p => (
             <View key={p} style={{ width: photoW, aspectRatio: 63 / 88, borderRadius: 10, overflow: 'hidden', backgroundColor: c.raise }}>
               <Image source={{ uri: storePhoto(p) }} style={{ width: '100%', height: '100%' }} contentFit="cover" loading="eager" priority="high" />
             </View>))}
-        </ScrollView>
+        </HScroll>
         : <View style={{ alignItems: 'center' }}><CardArt k={x.k} num={x.title.slice(0, 18)} width={Math.min(photoW, 240)} big /></View>}
       <View style={{ gap: 4 }}>
         <T mute size={13}>{[KIND_NAMES[x.kind], x.grade || x.cond, x.lang, card?.num].filter(Boolean).join(' · ')}</T>

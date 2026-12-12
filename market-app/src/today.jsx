@@ -19,6 +19,7 @@ import { usePick, pickTile, since as sinceSec } from './toppick';
 import { leftWords, usePlan } from './earn';
 import { ProTag, lockedFor } from './buy';
 import { RESTOCKS_LIVE } from './soon';
+import { HScroll } from './hscroll';
 
 const W = 212;                                         // tile width on a phone: one and a bit show, so it reads as a row you swipe
 const since = t => {
@@ -193,7 +194,7 @@ export function TodayStrip({ style }) {
       <T w="semi" size={14}>Today</T>
       {wide
         ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{tiles}</View>
-        : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }} style={{ marginHorizontal: -18 }}>{tiles}</ScrollView>}
+        : <HScroll contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }} style={{ marginHorizontal: -18 }}>{tiles}</HScroll>}
     </View>
   );
 }
