@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { useTrack } from '../src/data';
 import { Button, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
-import { TopPickCard, usePick } from '../src/toppick';
+import { PendingPick, TopPickCard, usePick } from '../src/toppick';
 import { MorePicks } from '../src/morepicks';
 import { TcgCredit } from '../src/credit';
 
@@ -13,12 +13,13 @@ const RULES = [
   ['Valued on what it actually sells for', 'Every pick is valued on eBay sales of that exact card: 5+ in the last 45 days for “Top pick”, 3+ in 90 days for “Best right now”. Before a listing can be picked we look up its recent sales live, counting only raw copies of the same number, language, version and printing. What sellers are asking (and TCGplayer, for English cards) can only lower the value, never raise it. No sales, no pick.'],
   ['The exact same card', 'Same number, language, version and printing. Manga, wanted, SP, gold, silver, anniversary, serial, winner, flagship or championship versions are different cards, both ways round: a plain SP is never valued as the Silver SP. Magazine, storage box, 7-Eleven, event pack, Jump and film promos are kept apart from the regular card, and PRB reprints from the original printing.'],
   ['Prices that agree', 'If recent sales are spread too widely (the dearer ones over 3 times the cheaper ones) the number covers more than one version, so it’s out. A “Top pick” also has to be cheaper than 3 in 4 recent sales.'],
-  ['25–55% under', 'Under 25% isn’t a deal; 55% or more under is usually a fake, a proxy or the wrong version.'],
+  ['20–55% under', '25% or more under recent sales for “Top pick”, 20% for “Best right now”. 55% or more under is usually a fake, a proxy or the wrong version.'],
   ['A card that holds its value', 'Worth A$60 or more for “Top pick” (A$50 for “Best right now”), and its price can’t be falling: no more than 15% down over a month or 8% over a week.'],
   ['Actually selling', 'A card with lots of listings on eBay and no recent sales isn’t a deal, however cheap the listing.'],
-  ['Fresh', 'A deal this good usually sells within the hour, so a listing over 6 hours old can’t be the “Top pick” (12 hours for “Best right now”). Newer listings and cards that sell often rank higher.'],
+  ['Fresh', 'A deal this good usually sells within the hour, so a listing over 6 hours old can’t be the “Top pick” (3 days for “Best right now”, and we check it’s still for sale at that price first). Newer listings and cards that sell often rank higher.'],
   ['Honest resale maths', '“Profit if you resold it” is only shown when it’s at least A$30 and a 20% return after eBay’s ~13.5% fees and A$10.50 tracked postage. Otherwise we say how far under recent sales it is, for your collection.'],
-  ['Clean and safe', 'Language confirmed on the listing, a seller with 100+ ratings and 99%+ positive feedback (99.5% for sellers in Japan), postage shown, and nothing in the title saying DIY, custom, graded, used, worn, damaged, played, pre-order, comes with a magazine, or a set of cards.'],
+  ['Looked at by a person', 'Before a listing goes live we check it’s still for sale at that price, compare its photos with the official picture of that exact version, compare it with the next-cheapest copy from an established seller (a listing far below every other copy is usually a fake or the wrong card), and check the seller isn’t behind this card’s cheap sales. Then the OneMate team looks at it and approves it by hand.'],
+  ['Clean and safe', 'Language confirmed on the listing, a seller with 99%+ positive feedback from 100+ ratings (99.5% for sellers in Japan; 98.5% for “Best right now”), postage shown, and nothing in the title saying DIY, custom, graded, used, worn, damaged, played, pre-order, comes with a magazine, or a set of cards.'],
 ];
 
 export default function Pick() {
@@ -26,6 +27,7 @@ export default function Pick() {
   const { pick, reload } = usePick();
   return (
     <Screen max={720} onRefresh={reload}>
+      <PendingPick style={{ marginBottom: 16 }} />
       <TopPickCard />
       <MorePicks style={{ marginTop: 16 }} />
       <Panel style={{ marginTop: 16, gap: 14 }}>

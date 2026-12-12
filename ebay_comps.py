@@ -42,7 +42,7 @@ RESERVE = 5
 # 12 Dec 2026: the COMPS_PER_RUN variable was never set, so every run used the free plan's 3 lookups and the sweep
 # never ran (49 of 5,000 used this month). "auto" (the default) spreads what's left over the rest of the month, keeping
 # PICK_RESERVE a day for the top pick's live sold checks (ebay_value.py), up to AUTO_DAILY_MAX a run.
-PICK_RESERVE = 30
+PICK_RESERVE = 60
 AUTO_DAILY_MAX = 160
 JP_VALUABLE = 13          # US$ (about A$20): Japanese cards whose English guide price is this or more
 JP_VALUABLE_DAYS = 28      # 9 Dec 2026: was 18; with the English sweep both run on a 4-week cycle

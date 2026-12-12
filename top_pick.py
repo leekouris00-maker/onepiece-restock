@@ -59,7 +59,8 @@ OUT_POST = 10.50                    # tracked postage within Australia when you 
 RESALE_MIN, RESALE_ROI = 30.0, 20.0  # the "profit if you resold it" line only from A$30 and 20% return
 STICKY = 1.20                       # a new pick must score 20% more than the current one to replace it
 PICK_HOURS = 6                      # a listing older than this can't be the top pick (and an unsold pick is dropped)
-LOOSE_HOURS = 12                    # "Best right now" can be a little older (was 24: a real deal doesn't sit for a day)
+LOOSE_HOURS = 72                    # "Best right now": up to 3 days old (12 Dec 4:55pm: 12h left no pick all day; the listing
+                                    # is re-checked live before it's shown, and fresher deals still rank higher)
 SOLD_DAYS = 45                      # eBay sold prices older than this aren't used (top pick)
 MIN_SOLD = 5                        # sales needed for a sold-price value (top pick)
 LOOSE_SOLD_DAYS, LOOSE_MIN_SOLD = 90, 3   # "Best right now": 3+ sales in 90 days
@@ -80,7 +81,7 @@ TIERS = {
             seller_pct=99.0, seller_n=100, seller_pct_jp=99.5, langs=("ebay",), ja_min_n=MIN_ACTIVE_JA, ja_min_pct=25.0, ja_tight=0.65, ja_p25=1.0,
             drop_30=-15.0, drop_7=-8.0, tcg_under=1.0),
     # still good value, when nothing passes the strict set
-    2: dict(name="Best right now", min_value=50.0, min_pct=25.0, max_pct=55.0, min_gain=0.0, need_sold=True, max_hours=LOOSE_HOURS,
+    2: dict(name="Best right now", min_value=50.0, min_pct=20.0, max_pct=55.0, min_gain=0.0, need_sold=True, max_hours=LOOSE_HOURS,
             sold_days=LOOSE_SOLD_DAYS, min_sold=LOOSE_MIN_SOLD, under_p25=False,
             seller_pct=98.5, seller_n=100, seller_pct_jp=99.0, langs=("ebay", "title", "seller"), ja_min_n=4, ja_min_pct=30.0, ja_tight=0.5, ja_p25=1.0,
             drop_30=-25.0, drop_7=-12.0, tcg_under=1.0),
@@ -342,7 +343,7 @@ def _price(v):
         return None
 
 
-def sold_stats(sales, x, q, now):
+def sold_stats(sales, x, q, now, fx=1.5):
     """A live sold check from CompsAPI's raw sales: only raw copies of the same number, language, version and
     printing as the listing. {"q", "at", "sales": [[date, US$], ...] newest first, "raw": sales looked at}."""
     num = str(x.get("num") or "").upper()
@@ -360,7 +361,19 @@ def sold_stats(sales, x, q, now):
         usd, day = _price(it.get("price")), str(it.get("last_sold") or it.get("sold") or "")[:10]
         if not usd or not day or _days_ago(day, now) > LOOSE_SOLD_DAYS:
             continue
-        keep.append([day, round(usd, 2)])
+        who = it.get("seller")
+        who = (who.get("username") or who.get("name")) if isinstance(who, dict) else who
+        keep.append([day, round(usd, 2)] + ([str(who)] if who else []))
+    # Sales far below what this card goes for are other printings or proxies whose titles don't say so (Japanese
+    # OP05-119 parallel "sold" at US$7-13 next to one at US$152). The floor is a quarter of the lower of the
+    # TCGplayer market / the cheaper Japanese asking prices; then odd ones beyond 3x / a third of the median go.
+    anchor = min(v for v in (float(x.get("ref_p25") or 0) if ja else 0, float(x.get("ref") or 0)) if v) \
+        if (x.get("ref") or x.get("ref_p25")) else 0
+    if anchor:
+        keep = [s for s in keep if s[1] * fx >= anchor / 4]
+    if len(keep) >= 5:
+        mid = statistics.median(s[1] for s in keep)
+        keep = [s for s in keep if mid / 3 <= s[1] <= mid * 3]
     keep.sort(key=lambda s: s[0], reverse=True)
     return {"q": q, "at": int(now), "sales": keep[:30], "raw": len(sales or [])}
 
@@ -371,7 +384,7 @@ def sold_for(x, tier, comps, checks, fx, now):
     t = TIERS[tier]
     c = (checks or {}).get(check_key(x))
     if c and now - (c.get("at") or 0) < CHECK_DAYS * 86400:
-        prices = [p for d, p in c.get("sales") or [] if _days_ago(d, now) <= t["sold_days"]]
+        prices = [s[1] for s in c.get("sales") or [] if _days_ago(s[0], now) <= t["sold_days"]]
         if len(prices) < t["min_sold"]:
             return None
         lo, hi = _quartiles(prices)
@@ -382,7 +395,8 @@ def sold_for(x, tier, comps, checks, fx, now):
     else:
         key = x.get("card") if not printing_tags(x.get("title"), x.get("num")) else None
     item = ((comps or {}).get("items") or {}).get(key or "")
-    if not item or (item.get("count") or 0) < t["min_sold"] or not item.get("median"):
+    # only sweep prices checked for the exact printing ("v": 2, 12 Dec 2026); older ones mixed versions
+    if not item or (item.get("v") or 0) < 2 or (item.get("count") or 0) < t["min_sold"] or not item.get("median"):
         return None
     if _days_ago(item.get("newest") or item.get("at"), now) > t["sold_days"]:
         return None
@@ -478,6 +492,12 @@ def assess(x, tier, rows, comps, fx, now, versions=None, supply=None, checks=Non
     pct = round((worth - total) / worth * 100, 1) if worth else 0
     if pct >= t["max_pct"]:
         return None, "too cheap to trust"
+    # The card's own price, before postage and GST, against the same value: overseas postage can hide a card
+    # priced far too low to be real (12 Dec 2026: Buggy OP09-042 alt art, US$14 + A$23 postage/GST = A$46.64,
+    # "27% under" A$64 sales, but the card alone was 63% under: a reprint, proxy or wrong version).
+    item = float(x.get("price") or 0)
+    if item and worth and (worth - item) / worth * 100 >= t["max_pct"]:
+        return None, f"too cheap to trust (the card alone is {round((worth - item) / worth * 100)}% under before postage)"
     if pct < t["min_pct"]:
         return None, "not far enough under recent eBay sales" if worth_from == "sold" else \
             "not far enough under " + ("TCGplayer market" if worth_from == "tcgplayer" else "the cheaper Japanese copies")
@@ -503,6 +523,8 @@ def needs_check(items, cat, comps, checks, now, supply=None):
         k = check_key(x)
         c = (checks or {}).get(k)
         if k in seen or (c and now - (c.get("at") or 0) < CHECK_DAYS * 86400):
+            continue
+        if sold_for(x, 1, comps, None, 1.0, now):      # the daily sweep already has this exact card's sales
             continue
         score, _ = assess(x, 2, rows, comps, fx, now, versions, supply, checks, presold=True)
         if score is not None:
