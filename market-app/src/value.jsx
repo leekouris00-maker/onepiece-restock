@@ -50,7 +50,7 @@ function ValueRow({ x }) {
           <T w="bold" size={16}>{aud(x.total)}</T>
           <T w="semi" size={13} style={{ color: c.up }}>{Math.round(x.pct)}% under</T>
         </View>
-        <T mute size={12}>{x.ref_kind === 'tcgplayer' ? `TCGplayer ${aud(x.ref)}${x.profit > 0 ? ` · resale ~${aud(x.profit)} after fees` : ''}` : `Other Japanese listings: median ${aud(x.ref)} (${x.ref_n})`}</T>
+        <T mute size={12}>{x.ref_kind === 'tcgplayer' ? `TCGplayer ${aud(x.ref)}${x.profit > 0 ? ` · resale ~${aud(x.profit)} after fees` : ''}` : x.ref_kind === 'sold' ? `Recent eBay sales: median ${aud(x.ref)}${x.sold_n ? ` (${x.sold_n})` : ''}` : `Other Japanese listings: median ${aud(x.ref)} (${x.ref_n})`}</T>
         <T mute size={11.5}>{[x.post_guess ? 'postage not shown (A$8 added)' : x.gst ? 'incl. GST' : 'delivered', `from ${x.where}`, x.offers ? 'offers' : null].filter(Boolean).join(' · ')}</T>
         <T size={11.5} style={{ color: x.lang_by === 'guess' ? '#f2c94c' : c.mute }}>{langLine}</T>
         {x.warn ? <T size={11.5} style={{ color: '#f2c94c' }}>Very cheap for this card: check it's the right version and real</T> : null}

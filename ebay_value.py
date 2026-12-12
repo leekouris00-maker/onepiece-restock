@@ -4,7 +4,8 @@ Every 2 hours (.github/workflows/ebay-value.yml): read the newest eBay Buy It No
 Australia, work out each one's language, and keep the ones listed well under what the card is worth:
   - English cards: against TCGplayer's market price (market_catalog.json), cheapest version that fits.
   - Japanese cards: against the median delivered price of the OTHER Japanese listings of the same number
-    and version (needs 4+ others), so Japanese cards are never valued at English prices.
+    and version (needs 4+ others), so Japanese cards are never valued at English prices; or, failing that,
+    against eBay sales of the exact printing (13 Dec 2026).
 Writes ebay_value.json (committed to the repo; the app reads it from raw GitHub, like card_images.json),
 shown in Market > Restocks while restocks are quiet. No database step.
 
@@ -35,12 +36,18 @@ OUT = os.path.join(HERE, "ebay_value.json")
 CATALOG = os.path.join(HERE, "market_catalog.json")
 ITEM_URL = "https://api.ebay.com/buy/browse/v1/item/"
 
-EN = dict(min_value=30.0, min_pct=25.0, min_save=10.0, floor_pct=20.0, warn_pct=40.0, sell_fee=13.0)
+# 13 Dec 2026: English min_pct 25 -> 20, to match "Best right now" (20% under): listings 20-25% under TCGplayer never
+# reached the top pick checks at all
+EN = dict(min_value=30.0, min_pct=20.0, min_save=10.0, floor_pct=20.0, warn_pct=40.0, sell_fee=13.0)
 JA = dict(min_value=20.0, min_pct=25.0, min_save=10.0, floor_pct=30.0, min_others=4)
+# 13 Dec 2026: a Japanese listing that fails the asking-price comparison (too few other copies, or not 25% under them)
+# still gets in when eBay sales of its exact printing (the sweep's "v": 2 entries or a live check) put it SOLD_MIN_PCT
+# or more under what it sells for. ref_kind "sold"; the asking median is kept in ask_med.
+SOLD_MIN_PCT = 20.0
 SELLER = {"min_pct": 97.0, "min_n": 10}
 KEEP_DAYS = 3            # a listing not seen in search for 3 days drops off
 REF_HOURS = 12           # Japanese comparison prices are reused for 12 hours
-EN_PER_RUN, JA_PER_RUN, CARD_SEARCHES, LANG_LOOKUPS, RECHECKS = 6, 5, 8, 20, 10
+EN_PER_RUN, JA_PER_RUN, CARD_SEARCHES, LANG_LOOKUPS, RECHECKS = 4, 5, 8, 20, 10     # English 6 -> 4 (13 Dec 2026)
 # 12 Dec 2026: every top pick is valued on eBay sold prices of the exact printing. The best candidates without a
 # fresh check get one CompsAPI search each: at most CHECKS_PER_RUN a run and CHECKS_PER_DAY a day (the Starter plan
 # has 5,000 a month; ebay_comps.py keeps PICK_RESERVE a day aside for these).
@@ -48,7 +55,7 @@ CHECKS_PER_RUN, CHECKS_PER_DAY = 6, 60
 # Sold-first search (12 Dec 2026): most listings the general searches find are priced at or above what they sell for.
 # So each run also searches eBay for SOLD_PER_RUN cards whose exact printing has 5+ sales in 45 days (the daily sweep)
 # and is worth A$50+, taking turns through them; their cheap copies then go through the same checks.
-SOLD_PER_RUN = 4
+SOLD_PER_RUN = 8          # 4 -> 8 (13 Dec 2026): the searches that actually find picks
 CHECKS = os.path.join(HERE, tp.CHECKS_FILE)
 JA_SEARCHES = ["one piece card japanese", "one piece japanese alt art", "one piece japanese manga",
                "one piece japanese sp parallel", "one piece japanese promo", "one piece japanese super parallel",
@@ -252,8 +259,9 @@ def sold_queries(targets, slot):
     return [q for _, q in (targets[start:] + targets[:start])[:SOLD_PER_RUN]]
 
 
-def run(cid, secret, cat, old, now, log=print, sold_qs=()):
+def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=None):
     idx = catalog_index(cat)
+    fx = float((cat.get("meta") or {}).get("fx") or 1.5)
     hour = int(now // 1800)          # half-hour slot: runs are every 30 min, and two runs in one hour searched the same things
     # listings kept from earlier runs go through today's junk and name checks too
     keep = {x["id"]: x for x in old.get("items") or [] if not junk(x.get("title"))
@@ -329,13 +337,22 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=()):
             med, n, low, p25 = ja_ref(pool + [b], b["num"], b["tags"], b["id"])
             if med is not None:
                 refs[k] = [med, n, low, now, p25]
-        if med is None or n < JA["min_others"] or med < JA["min_value"]:
+        pct = (med - b["total"]) / med * 100 if med else 0
+        if not (med is None or n < JA["min_others"] or med < JA["min_value"]) and not (
+                pct < JA["min_pct"] or med - b["total"] < JA["min_save"] or b["total"] < med * JA["floor_pct"] / 100):
+            found.append(dict(b, card=None, ref=med, ref_kind="listings", ref_n=n, ref_name=None, pct=round(pct, 1),
+                              profit=None, warn=False, ref_p25=p25))
             continue
-        pct = (med - b["total"]) / med * 100
-        if pct < JA["min_pct"] or med - b["total"] < JA["min_save"] or b["total"] < med * JA["floor_pct"] / 100:
+        # not enough under the other listings (or too few of them): what does this exact printing sell for?
+        s = tp.sold_for(dict(b, lang="ja"), 2, comps, checks, fx, now) if (comps or checks) else None
+        if not s or s["median"] < JA["min_value"]:
             continue
-        found.append(dict(b, card=None, ref=med, ref_kind="listings", ref_n=n, ref_name=None, pct=round(pct, 1),
-                          profit=None, warn=False, ref_p25=p25))
+        sm = s["median"]
+        spct = (sm - b["total"]) / sm * 100
+        if spct < SOLD_MIN_PCT or sm - b["total"] < JA["min_save"] or b["total"] < sm * JA["floor_pct"] / 100:
+            continue
+        found.append(dict(b, card=None, ref=sm, ref_kind="sold", ref_n=n, ref_name=None, pct=round(spct, 1),
+                          profit=None, warn=False, ref_p25=p25, ask_med=med, sold_n=s["n"]))
     # Check the language field on new finds (eBay's item specifics beat the title)
     looked = 0
     for x in sorted(found, key=lambda x: -x["pct"]):
@@ -641,7 +658,7 @@ def main():
     targets = sold_targets(comps, cat, tg, now, prev_checks)
     sold_qs = sold_queries(targets, int(now // 1800))
     print(f"sold-first: {len(targets)} card(s) with solid sales; searching {sold_qs}")
-    out, calls = run(cid, secret, cat, old, now, sold_qs=sold_qs)
+    out, calls = run(cid, secret, cat, old, now, sold_qs=sold_qs, comps=comps, checks=prev_checks)
     if out is None:
         print("::warning::eBay refused the key or the day's limit is used up; nothing written.")
         return 0

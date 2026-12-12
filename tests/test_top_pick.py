@@ -506,6 +506,41 @@ class SoldFirst(unittest.TestCase):
         self.assertIn("not far enough", tp.assess(x, 1, rows, None, 1.5, NOW, None, None, c)[1])
 
 
+class ThinJapaneseMarket(unittest.TestCase):
+    """13 Dec 2026: eBay sales of the exact printing value a Japanese card even when few copies are listed,
+    or the asking prices are spread over several versions. Without those sales the old reasons stand."""
+    NAMI = "One Piece Nami OP01-016 Japanese"
+    SALES = sold("j:OP01-016", median=100.0)                         # sells for A$150
+
+    def test_few_copies_valued_on_sales(self):
+        score, facts = why_not(ja(title=self.NAMI, total=110.0, n=1, p25=130.0), 2, self.SALES)
+        self.assertIsNotNone(score, facts)
+        self.assertEqual((facts["worth"], facts["worth_from"]), (150.0, "sold"))
+
+    def test_few_copies_listed_cheaper_still_out(self):
+        self.assertEqual(why_not(ja(title=self.NAMI, total=110.0, n=2, p25=100.0), 2, self.SALES)[1],
+                         "not under the cheaper Japanese copies")
+
+    def test_spread_out_asking_prices_valued_on_sales(self):
+        score, facts = why_not(ja(title=self.NAMI, total=110.0, p25=60.0), 2, self.SALES)
+        self.assertIsNotNone(score, facts)
+        self.assertEqual(facts["worth_from"], "sold")
+
+    def test_no_sales_old_reasons(self):
+        self.assertEqual(why_not(ja(title=self.NAMI, n=1), 2, {})[1], "too few Japanese copies to compare")
+        self.assertEqual(why_not(ja(title=self.NAMI, p25=60.0), 2, {})[1], "Japanese prices too spread out")
+
+    def test_let_in_on_sales_uses_the_asking_median_only_as_a_cap(self):
+        # in the feed on its sales (ref = sold median A$150), 6 tight copies asking A$130: capped at the asking prices
+        x = ja(title=self.NAMI, total=85.0, ref=150.0, ref_kind="sold", ask_med=130.0, n=6, p25=120.0)
+        score, facts = why_not(x, 2, self.SALES)
+        self.assertIsNotNone(score, facts)
+        self.assertEqual((facts["worth"], facts["worth_from"]), (110.5, "ja_listings"))     # 85% of A$130
+
+    def test_still_needs_20_percent_under_sales(self):
+        self.assertIn("not far enough", why_not(ja(title=self.NAMI, total=130.0, n=0, p25=None), 2, self.SALES)[1])
+
+
 class CompsBudget(unittest.TestCase):
     def test_quota_and_auto_budget(self):
         import datetime as dt

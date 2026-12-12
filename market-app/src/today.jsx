@@ -91,11 +91,22 @@ export function TodayStrip({ style }) {
   const mover = useMover();
   const restock = useLatestRestock();
   const { list: deals } = useDeals();
-  const { pick } = usePick();
+  const { pick, pending, approval } = usePick();
   const plan = usePlan(d.session), locked = lockedFor(plan);
   const newDeals = (deals || []).filter(x => Date.now() - new Date(x.found_at).getTime() < 3 * 864e5);
 
   const tiles = [];
+  // Owner only (13 Dec 2026): a listing waiting for approval comes first, so it's seen before it goes stale
+  if (plan.owner && approval && pending) {
+    tiles.push(
+      <Tile key="approve" icon="shield-checkmark-outline" kicker="Top pick to approve" title={pending.title} strong wide={wide}
+        a11y={`Top pick waiting for your approval: ${pending.title}`}
+        art={pending.image ? <Image source={{ uri: pending.image }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
+        onPress={() => router.push('/pick')}>
+        <T size={12.5} numberOfLines={1} style={{ color: c.accent }}>{`A$${Number(pending.total).toFixed(2)} · ${Math.round(pending.pct)}% under · Tap to approve or reject`}</T>
+      </Tile>
+    );
+  }
   // rewards: first when there's something to do (Morning Log not read yet, a bounty to claim), otherwise last
   let rewards = null, rewardsFirst = false;
   if (pts.mode === 'server' || pts.mode === 'device') {
