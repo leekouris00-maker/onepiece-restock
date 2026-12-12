@@ -140,6 +140,11 @@ class CollectionAndListings(unittest.TestCase):
         self.assertEqual(len(tb.new_listings({"Gumnut": [l]}, known, [])), 1)
 
 
+# The sweep only searches releases from 3 weeks ago to 6 months ahead of today, so the test's release is
+# dated from today (a fixed 2026-11-20 fell out of the window on 12 Dec 2026 and the test failed).
+SOON = (__import__("datetime").date.today() + __import__("datetime").timedelta(days=7)).isoformat()
+
+
 class Sweep(unittest.TestCase):
     GG = "https://shop.goodgames.com.au"
 
@@ -166,7 +171,7 @@ class Sweep(unittest.TestCase):
         tb.PAGE_HINTS.clear()
         self.cfg = {"sealed": {"max_price": 260, "shopify_collections": [
             {"name": "Good Games (sealed)", "url": self.GG + "/collections/one-piece-card-game/products.json?limit=250"}]},
-            "extra_shops": False, "releases": [{"date": "2026-11-20", "name": "OP-18 The Dominance of God"}]}
+            "extra_shops": False, "releases": [{"date": SOON, "name": "OP-18 The Dominance of God"}]}
 
     def tearDown(self):
         tb.fetch_json, tb.HTTP.allowed, tb.HTTP.robots_on = self._fetch, self._allowed, self._robots
