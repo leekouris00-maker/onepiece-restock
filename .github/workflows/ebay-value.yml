@@ -33,8 +33,13 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Photo check and notification tools
+        run: pip install --quiet opencv-python-headless numpy pywebpush py-vapid cryptography
+
       - name: Look for good value
         env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}                 # Lee's approvals (pick_reviews) and his phone notification
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
           EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
           COMPSAPI_KEY: ${{ secrets.COMPSAPI_KEY || secrets.COMPSAPI_API }}   # live eBay sold check of top pick candidates

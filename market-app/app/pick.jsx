@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { useTrack } from '../src/data';
 import { Button, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
-import { TopPickCard, usePick } from '../src/toppick';
+import { PendingPick, TopPickCard, usePick } from '../src/toppick';
 import { MorePicks } from '../src/morepicks';
 import { TcgCredit } from '../src/credit';
 
@@ -18,7 +18,8 @@ const RULES = [
   ['Actually selling', 'A card with lots of listings on eBay and no recent sales isn’t a deal, however cheap the listing.'],
   ['Fresh', 'A deal this good usually sells within the hour, so a listing over 6 hours old can’t be the “Top pick” (3 days for “Best right now”, and we check it’s still for sale at that price first). Newer listings and cards that sell often rank higher.'],
   ['Honest resale maths', '“Profit if you resold it” is only shown when it’s at least A$30 and a 20% return after eBay’s ~13.5% fees and A$10.50 tracked postage. Otherwise we say how far under recent sales it is, for your collection.'],
-  ['Clean and safe', 'Language confirmed on the listing, a seller with 99%+ positive feedback from 100+ ratings (99.5% for sellers in Japan; 98.5% from 50+ for “Best right now”), postage shown, and nothing in the title saying DIY, custom, graded, used, worn, damaged, played, pre-order, comes with a magazine, or a set of cards.'],
+  ['Looked at by a person', 'Before a listing goes live we check it’s still for sale at that price, compare its photos with the official picture of that exact version, compare it with the next-cheapest copy from an established seller (a listing far below every other copy is usually a fake or the wrong card), and check the seller isn’t behind this card’s cheap sales. Then the OneMate team looks at it and approves it by hand.'],
+  ['Clean and safe', 'Language confirmed on the listing, a seller with 99%+ positive feedback from 100+ ratings (99.5% for sellers in Japan; 98.5% for “Best right now”), postage shown, and nothing in the title saying DIY, custom, graded, used, worn, damaged, played, pre-order, comes with a magazine, or a set of cards.'],
 ];
 
 export default function Pick() {
@@ -26,6 +27,7 @@ export default function Pick() {
   const { pick, reload } = usePick();
   return (
     <Screen max={720} onRefresh={reload}>
+      <PendingPick style={{ marginBottom: 16 }} />
       <TopPickCard />
       <MorePicks style={{ marginTop: 16 }} />
       <Panel style={{ marginTop: 16, gap: 14 }}>

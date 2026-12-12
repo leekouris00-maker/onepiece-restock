@@ -83,7 +83,7 @@ TIERS = {
     # still good value, when nothing passes the strict set
     2: dict(name="Best right now", min_value=50.0, min_pct=20.0, max_pct=55.0, min_gain=0.0, need_sold=True, max_hours=LOOSE_HOURS,
             sold_days=LOOSE_SOLD_DAYS, min_sold=LOOSE_MIN_SOLD, under_p25=False,
-            seller_pct=98.5, seller_n=50, seller_pct_jp=99.0, langs=("ebay", "title", "seller"), ja_min_n=4, ja_min_pct=30.0, ja_tight=0.5, ja_p25=1.0,
+            seller_pct=98.5, seller_n=100, seller_pct_jp=99.0, langs=("ebay", "title", "seller"), ja_min_n=4, ja_min_pct=30.0, ja_tight=0.5, ja_p25=1.0,
             drop_30=-25.0, drop_7=-12.0, tcg_under=1.0),
 }
 # Anything in the title that means it isn't one clean, raw, real card in good condition
@@ -361,7 +361,9 @@ def sold_stats(sales, x, q, now, fx=1.5):
         usd, day = _price(it.get("price")), str(it.get("last_sold") or it.get("sold") or "")[:10]
         if not usd or not day or _days_ago(day, now) > LOOSE_SOLD_DAYS:
             continue
-        keep.append([day, round(usd, 2)])
+        who = it.get("seller")
+        who = (who.get("username") or who.get("name")) if isinstance(who, dict) else who
+        keep.append([day, round(usd, 2)] + ([str(who)] if who else []))
     # Sales far below what this card goes for are other printings or proxies whose titles don't say so (Japanese
     # OP05-119 parallel "sold" at US$7-13 next to one at US$152). The floor is a quarter of the lower of the
     # TCGplayer market / the cheaper Japanese asking prices; then odd ones beyond 3x / a third of the median go.
@@ -370,7 +372,7 @@ def sold_stats(sales, x, q, now, fx=1.5):
     if anchor:
         keep = [s for s in keep if s[1] * fx >= anchor / 4]
     if len(keep) >= 5:
-        mid = statistics.median(p for _, p in keep)
+        mid = statistics.median(s[1] for s in keep)
         keep = [s for s in keep if mid / 3 <= s[1] <= mid * 3]
     keep.sort(key=lambda s: s[0], reverse=True)
     return {"q": q, "at": int(now), "sales": keep[:30], "raw": len(sales or [])}
@@ -382,7 +384,7 @@ def sold_for(x, tier, comps, checks, fx, now):
     t = TIERS[tier]
     c = (checks or {}).get(check_key(x))
     if c and now - (c.get("at") or 0) < CHECK_DAYS * 86400:
-        prices = [p for d, p in c.get("sales") or [] if _days_ago(d, now) <= t["sold_days"]]
+        prices = [s[1] for s in c.get("sales") or [] if _days_ago(s[0], now) <= t["sold_days"]]
         if len(prices) < t["min_sold"]:
             return None
         lo, hi = _quartiles(prices)

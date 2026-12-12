@@ -8,7 +8,8 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { loadJSON, track, useData } from './data';
+import { loadJSON, supabase, track, useData } from './data';
+import { toast } from './toast';
 import { useTheme } from './theme';
 import { Button, Panel, Skel, T } from './ui';
 import { openBuy, usePlan } from './earn';
@@ -37,7 +38,8 @@ function load(force) {
 export function usePick() {
   const [data, setData] = useState(cache);
   useEffect(() => { subs.add(setData); load(); return () => subs.delete(setData); }, []);
-  return { ready: !!data, pick: data ? data.pick || null : null, updated: data ? data.updated : null, reload: () => load(true) };
+  return { ready: !!data, pick: data ? data.pick || null : null, pending: data ? data.pending || null : null,
+    approval: !!(data && data.approval), updated: data ? data.updated : null, reload: () => load(true) };
 }
 
 function Why({ lines }) {
@@ -46,7 +48,9 @@ function Why({ lines }) {
     <View style={{ gap: 7 }}>
       {lines.map(l => (
         <View key={l} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-          <Ionicons name="checkmark-circle" size={16} color={c.up} style={{ marginTop: 1 }} />
+          {/check it yourself|No other copies/.test(l)
+            ? <Ionicons name="alert-circle" size={16} color={c.gold || c.accent} style={{ marginTop: 1 }} />
+            : <Ionicons name="checkmark-circle" size={16} color={c.up} style={{ marginTop: 1 }} />}
           <T size={13.5} style={{ flex: 1 }}>{l}</T>
         </View>
       ))}
@@ -117,6 +121,70 @@ export function TopPickCard({ style, more }) {
       {more ? <Pressable onPress={() => router.push('/pick')} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
         <T size={13} w="medium" style={{ color: c.accent }}>How we pick</T><Ionicons name="chevron-forward" size={14} color={c.accent} />
       </Pressable> : null}
+    </Panel>
+  );
+}
+
+// Owner only (12 Dec 2026): every pick waits for the owner's approval. ebay_value.py puts the best listing that
+// passed every check (photo, seller, next-cheapest copy, sold prices) and isn't reviewed yet in "pending", and sends
+// the owner a notification. Approve -> it becomes the live pick; Reject -> never picked again, and that seller is out.
+// review_pick() (supabase/2026-12-12c-pick-reviews.sql) also starts the eBay job, so it shows in a minute or two.
+export function PendingPick({ style }) {
+  const d = useData(), c = useTheme(), plan = usePlan(d.session);
+  const { pending: q, approval, pick, reload } = usePick();
+  const [busy, setBusy] = useState(null);
+  const [done, setDone] = useState({});
+  if (!plan.owner || !approval) return null;
+  if (!q) return (
+    <Panel style={style}>
+      <T size={12} w="semi" mute style={{ letterSpacing: 0.4 }}>WAITING FOR YOUR APPROVAL</T>
+      <T mute size={13.5}>{pick ? 'Nothing new to review. The live pick is one you approved.' : 'Nothing to review right now. When a listing passes every check you’ll get a notification.'}</T>
+    </Panel>
+  );
+  const decided = done[q.id];
+  const review = async decision => {
+    if (!supabase || busy) return;
+    setBusy(decision);
+    const { error } = await supabase.rpc('review_pick', { p_id: q.id, p_decision: decision, p_seller: q.seller_id || null,
+      p_card: q.card || q.num, p_title: q.title, p_total: q.total });
+    setBusy(null);
+    if (error) { toast(error.message || 'Couldn’t save that'); return; }
+    track('pick_' + decision);
+    setDone(m => ({ ...m, [q.id]: decision }));
+    toast(decision === 'approved' ? 'Approved: it goes live in a minute or two' : 'Rejected: that listing and seller won’t be picked');
+    setTimeout(() => reload(), 90000);
+  };
+  return (
+    <Panel style={[{ borderColor: c.gold || c.accent, borderWidth: 1 }, style]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Ionicons name="shield-checkmark" size={15} color={c.gold || c.accent} />
+        <T size={12} w="semi" mute style={{ letterSpacing: 0.4, flex: 1 }}>{`WAITING FOR YOUR APPROVAL${q.tier === 2 ? ' · BEST RIGHT NOW' : ' · TOP PICK'}`}</T>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 14 }}>
+        <Pressable onPress={() => openBuy(q.url, 'review:' + (q.card || q.num))} accessibilityLabel="Open the listing on eBay">
+          <View style={{ width: 96, height: 134, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise }}>
+            {q.image ? <Image source={{ uri: q.image.replace('s-l225', 's-l500') }} style={{ width: 96, height: 134 }} contentFit="cover" /> : null}
+          </View>
+        </Pressable>
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <T mono size={12} mute>{`${q.lang === 'ja' ? 'JP' : 'EN'} · ${q.num}${q.seller_id ? ` · seller ${q.seller_id}` : ''}`}</T>
+          <T w="semi" size={14.5} numberOfLines={3}>{q.title}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+            <T w="bold" size={20}>{aud(q.total)}</T>
+            <T w="semi" size={14} style={{ color: c.up }}>{`${Math.round(q.pct)}% under`}</T>
+          </View>
+          <T mute size={12.5}>{`Recent eBay sales: median ${aud(q.sold)} (${q.sold_n})${q.price != null && q.total - q.price > 0.5 ? ` · card ${aud(q.price)} + postage/GST` : ''}`}</T>
+        </View>
+      </View>
+      <Why lines={q.why || []} />
+      <Button ghost icon="open-outline" onPress={() => openBuy(q.url, 'review:' + (q.card || q.num))}>Check the photos on eBay</Button>
+      {decided ? <T w="semi" size={14} style={{ color: decided === 'approved' ? c.up : c.down }}>{decided === 'approved' ? 'Approved. It goes live in a minute or two.' : 'Rejected. The next listing that passes will come to you.'}</T> : (
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button icon="checkmark" style={{ flex: 1 }} disabled={!!busy} onPress={() => review('approved')}>{busy === 'approved' ? 'Saving…' : 'Approve'}</Button>
+          <Button danger icon="close" style={{ flex: 1 }} disabled={!!busy} onPress={() => review('rejected')}>{busy === 'rejected' ? 'Saving…' : 'Reject and ban seller'}</Button>
+        </View>
+      )}
+      <T mute size={11.5}>{`Found ${since(q.checked)}. Only you see this. Rejecting also stops this seller’s listings being picked.`}</T>
     </Panel>
   );
 }

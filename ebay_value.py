@@ -153,7 +153,7 @@ def basics(item):
             "country": country, "where": ew.COUNTRY.get(country, country),
             "offers": "BEST_OFFER" in (item.get("buyingOptions") or []),
             "seller": [seller.get("feedbackPercentage"), seller.get("feedbackScore")],
-            "listed": listed_at(item)}
+            "seller_id": seller.get("username"), "listed": listed_at(item)}
 
 
 def listed_at(item):
@@ -223,7 +223,7 @@ def sold_targets(comps, cat, tg, now, checks=None):
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
     out = []
     for k, c in (checks or {}).items():
-        prices = [p for d, p in c.get("sales") or [] if tp._days_ago(d, now) <= tp.SOLD_DAYS]
+        prices = [s[1] for s in c.get("sales") or [] if tp._days_ago(s[0], now) <= tp.SOLD_DAYS]
         if len(prices) >= tp.MIN_SOLD and statistics.median(prices) * fx >= tp.TIERS[2]["min_value"] and c.get("q"):
             out.append((-len(prices), k, c["q"]))
     for k, e in ((comps or {}).get("items") or {}).items():
@@ -440,48 +440,182 @@ def sold_checks(key, out, cat, comps, old, now, log=print, call=None):
     return {"checks": checks, "used": used}, calls
 
 
-def pick_now(cid, secret, out, cat, comps, prev, now, log=print, tries=5, checks=None):
-    """Choose Our top pick and look at its listing once more right before showing it: still for sale, same price.
-    A listing that has gone is taken off the list; one whose price changed is judged again at the new price
-    (passed over if it changes again)."""
-    calls, passed, repriced = 0, set(), set()
-    for _ in range(tries):
-        pool = [x for x in out["items"] if x["id"] not in passed]
-        p = tp.choose(pool, cat, comps, prev, now, checks=checks)
-        if not p:
-            return None, calls
-        if prev and p["id"] == prev.get("id") and now - (prev.get("checked") or 0) < 3600:
-            return p, calls                                 # looked at within the hour
-        calls += 1
+# ---------------------------------------------------------------- before a pick is shown (12 Dec 2026)
+# Lee: "Every top pick has been bad so far". He chose: a photo match, seller checks, "alone at the bottom", and his
+# own approval of every pick before it goes live. The best few listings that pass top_pick.py are looked at here:
+#   1. still for sale at that price (a new price is judged again);
+#   2. seller: not banned by a rejected pick; not the seller behind the cheap end of this card's recent sales;
+#   3. alone at the bottom: not under ALONE x the next-cheapest copy from an established seller;
+#   4. photo: pick_photo.py, not clearly another version's artwork;
+#   5. Lee's approval (pick_reviews, market-app/supabase/2026-12-12c-pick-reviews.sql). The best listing that passes
+#      1-4 and that Lee hasn't seen is "pending" (he gets a notification); the pick is the best one he approved.
+#      Until that table exists, picks go live without approval (as before).
+VERIFY_PER_RUN = 6          # listings looked at closely per run (each: 1-2 eBay calls + pictures)
+VERIFY_HOURS = 6            # a close look is reused this long (unless the price changes)
+ALONE = 0.6                 # a pick under 60% of the next-cheapest good copy looks like a fake or the wrong card
+OWN_CHEAP = 2               # the seller made 2+ of the card's cheap sales (under 75% of the median): out
+TRUSTED = (99.0, 100)       # "established seller" for the next-cheapest comparison
+
+
+def reviews_now(log=print):
+    """{"approved", "rejected", "banned"} from pick_reviews, or None when approval isn't set up (no table/secret)."""
+    if not os.environ.get("SUPABASE_URL") or not os.environ.get("SUPABASE_SERVICE_KEY"):
+        return None
+    import push_alerts as pa
+    try:
+        rows = pa.sb("GET", "pick_reviews?select=listing_id,decision,seller") or []
+    except Exception as e:  # noqa: BLE001
+        log(f"::notice::pick approval not set up yet (run market-app/supabase/2026-12-12c-pick-reviews.sql): {str(e)[:120]}")
+        return None
+    out = {"approved": set(), "rejected": set(), "banned": set()}
+    for r in rows:
+        out["approved" if r.get("decision") == "approved" else "rejected"].add(r.get("listing_id"))
+        if r.get("decision") == "rejected" and r.get("seller"):
+            out["banned"].add(str(r["seller"]).lower())
+    return out
+
+
+def own_cheap_sales(x, check):
+    """How many of this card's cheap recent sales (under 75% of the median) were this seller's."""
+    who = str(x.get("seller_id") or "").lower()
+    sales = (check or {}).get("sales") or []
+    if not who or not sales or len(sales[0]) < 3:
+        return 0
+    mid = statistics.median(s[1] for s in sales)
+    return sum(1 for s in sales if len(s) > 2 and str(s[2] or "").lower() == who and s[1] < 0.75 * mid)
+
+
+def next_cheapest(cid, secret, x, now, names):
+    """Delivered price of the cheapest other copy of the same card (number, language, version, printing) from an
+    established seller, and how many such copies there are."""
+    num, want = x["num"], tp.version_of(x.get("title"), x.get("num"))
+    found = search(cid, secret, tp.check_query(x, names), now)
+    tots = []
+    for it in found:
+        b = basics(it)
+        if not b or b["id"] == x["id"] or tp.red_flag(b["title"]) or df.card_numbers(b["title"]) != {num}:
+            continue
+        lang, _ = language(b["title"], b["country"])
+        if lang != x.get("lang") or tp.version_of(b["title"], num) != want:
+            continue
         try:
-            full = get_item(cid, secret, p["id"], now)
-        except ew.EbayError as e:
-            log(f"top pick check: {e}")
-            return p, calls                                 # eBay busy: the 2-hourly recheck still applies
-        avail = ((full.get("estimatedAvailabilities") or [{}])[0] or {}).get("estimatedAvailabilityStatus")
-        c = ew.cost(full, add_gst=True) if not full.get("_gone") else None
-        if full.get("_gone") or avail == "OUT_OF_STOCK":
-            log(f"top pick {p['num']} has sold; trying the next")
-            out["items"] = [x for x in out["items"] if x["id"] != p["id"]]
-            prev = None if prev and prev.get("id") == p["id"] else prev
+            sp, sn = float(b["seller"][0] or 0), int(b["seller"][1] or 0)
+        except (TypeError, ValueError):
             continue
-        if c and abs(c[3] - p["total"]) > max(1.0, p["total"] * 0.01) and c[1] is not None:
-            # the price changed: judge the listing again at its new price (12 Dec 2026: Zoro EB04-007 went from
-            # A$296 to A$326, still 20% under its sales, and used to be passed over)
-            if p["id"] in repriced:
-                passed.add(p["id"])
+        if sp >= TRUSTED[0] and sn >= TRUSTED[1] and not b.get("post_guess"):
+            tots.append(b["total"])
+    return (min(tots) if tots else None), len(tots)
+
+
+def verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log=print):
+    """A close look at one listing. (verdict, notes, calls): verdict "ok", "gone", "repriced" (x updated) or the
+    reason it's out."""
+    calls = 1
+    try:
+        full = get_item(cid, secret, x["id"], now)
+    except ew.EbayError as e:
+        return f"eBay didn't answer ({e})", [], calls
+    avail = ((full.get("estimatedAvailabilities") or [{}])[0] or {}).get("estimatedAvailabilityStatus")
+    if full.get("_gone") or avail == "OUT_OF_STOCK":
+        return "gone", [], calls
+    c = ew.cost(full, add_gst=True)
+    if c and c[1] is not None and abs(c[3] - x["total"]) > max(1.0, x["total"] * 0.01):
+        x.update(price=c[0], post=c[1], gst=c[2], total=round(c[3], 2))
+        if x.get("ref"):
+            x["pct"] = round((x["ref"] - x["total"]) / x["ref"] * 100, 1)
+        return "repriced", [], calls
+    seller = full.get("seller") or {}
+    x["seller_id"] = seller.get("username") or x.get("seller_id")
+    if reviews and str(x.get("seller_id") or "").lower() in reviews["banned"]:
+        return "seller banned (a pick of theirs was rejected)", [], calls
+    if own_cheap_sales(x, (checks or {}).get(tp.check_key(x))) >= OWN_CHEAP:
+        return "this seller made the cheap end of the card's recent sales", [], calls
+    notes = []
+    calls += 1
+    try:
+        nxt, n = next_cheapest(cid, secret, x, now, names)
+    except ew.EbayError as e:
+        nxt, n = None, 0
+        log(f"  next-cheapest search: {e}")
+    if nxt and x["total"] < ALONE * nxt:
+        return f"far cheaper than every other copy (next from an established seller: A${nxt:,.2f})", [], calls
+    notes.append(f"Next cheapest from an established seller: A${nxt:,.0f}" if nxt else "No other copies from established sellers to compare")
+    import pick_photo
+    ph = pick_photo.check(x, cat, jpc, full, tp.ja_key(x, comps) if x.get("lang") == "ja" else None, log=log)
+    x["photo"] = {k: ph.get(k) for k in ("verdict", "best_name", "why")}
+    log(f"  {x['num']} A${x['total']:.2f}: photo {ph['verdict']} {ph.get('scores') or ph.get('why') or ''} · next cheapest {nxt} ({n} copies)")
+    if ph["verdict"] == "other":
+        return f"photo looks like {ph.get('best_name') or 'another version'}", [], calls
+    notes.append("Photo matches the official picture of this version" if ph["verdict"] == "match"
+                 else "Photo not matched to the official picture: check it yourself")
+    return "ok", notes, calls
+
+
+def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, reviews=None, jpc=None, cache=None):
+    """(pick, pending, eBay calls). pick: the best listing that passes every check and, when approval is set up,
+    that Lee approved. pending: the best one that passes and he hasn't reviewed (None without approval)."""
+    calls, looked, out_ids, cache = 0, 0, set(), cache if cache is not None else {}
+    names = None
+    pick = pending = None
+    for _ in range(VERIFY_PER_RUN * 2):
+        pool = [x for x in out["items"] if x["id"] not in out_ids and not (reviews and x["id"] in reviews["rejected"])]
+        best = tp.ranked(pool, cat, comps, now, None, checks)
+        nxt = next(((t, s, x, f) for t, s, x, f in best if not (pending and x["id"] == pending["id"])), None)
+        if not nxt:
+            break
+        tier, score, x, facts = nxt
+        approved = reviews is None or x["id"] in reviews["approved"]
+        v = cache.get(x["id"])
+        if v and v.get("total") == x["total"] and now - v.get("at", 0) < VERIFY_HOURS * 3600 and not approved:
+            verdict, notes = v["verdict"], v.get("notes") or []
+        elif v and approved and v.get("total") == x["total"] and now - v.get("at", 0) < 3600:
+            verdict, notes = v["verdict"], v.get("notes") or []          # an approved pick: looked at hourly
+        else:
+            if looked >= VERIFY_PER_RUN:
+                break
+            looked += 1
+            names = names if names is not None else jp_names()
+            verdict, notes, n = verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log)
+            calls += n
+            if verdict == "repriced":
+                log(f"top pick {x['num']} is now A${x['total']:.2f}; judging it again")
                 continue
-            repriced.add(p["id"])
-            log(f"top pick {p['num']} is now A${c[3]:.2f} (was A${p['total']:.2f}); checking it again")
-            for x in out["items"]:
-                if x["id"] == p["id"]:
-                    x.update(price=c[0], post=c[1], gst=c[2], total=round(c[3], 2))
-                    if x.get("ref"):
-                        x["pct"] = round((x["ref"] - x["total"]) / x["ref"] * 100, 1)
-            prev = None if prev and prev.get("id") == p["id"] else prev
+            cache[x["id"]] = {"verdict": verdict, "notes": notes, "total": x["total"], "at": int(now), "photo": x.get("photo")}
+        if verdict == "gone":
+            log(f"top pick {x['num']} has sold; trying the next")
+            out["items"] = [i for i in out["items"] if i["id"] != x["id"]]
             continue
-        return p, calls
-    return None, calls
+        if verdict != "ok":
+            log(f"top pick {x['num']} A${x['total']:.2f} out: {verdict}")
+            out_ids.add(x["id"])
+            continue
+        p = tp.make(tier, score, x, facts, now, since=prev.get("picked") if prev and prev.get("id") == x["id"] else None)
+        p["why"] = p["why"] + notes
+        p.update(seller_id=x.get("seller_id"), photo=(x.get("photo") or (cache.get(x["id"]) or {}).get("photo") or {}).get("verdict"))
+        if approved:
+            pick = p
+            break
+        if pending is None:
+            pending = p
+        out_ids.add(x["id"])          # keep looking for an approved one below it
+    return pick, pending, calls
+
+
+def notify_owner(pending, log=print):
+    """A phone notification to the owner(s): a pick is waiting for approval."""
+    try:
+        import push_alerts as pa
+        pem, _pub = pa.keys()
+        owners = [r["user_id"] for r in pa.sb("GET", "owners?select=user_id") or []]
+        subs = pa.sb("GET", "push_subs?select=endpoint,user_id,sub&user_id=in.(" + ",".join(owners) + ")") if owners else []
+        payload = {"title": f"Top pick to review: {pending['num']} · {round(pending['pct'])}% under",
+                   "body": f"{pending['title'][:80]} · A${pending['total']:,.2f}", "url": "https://onemate.au/pick", "tag": "pick-review"}
+        sent = sum(1 for s in subs or [] if pa.send(pem, s["sub"], payload) == "ok")
+        log(f"pick review notification: {sent} phone(s)")
+        return sent
+    except Exception as e:  # noqa: BLE001  (a missing notification never stops the pick)
+        log(f"::warning::pick review notification failed: {type(e).__name__}: {str(e)[:120]}")
+        return 0
 
 
 def main():
@@ -519,8 +653,24 @@ def main():
     if not ckey:
         print("::notice::No COMPSAPI_KEY, so top pick candidates get no live sold check (only the daily sweep's prices).")
     checked, sold_calls = sold_checks(ckey, out, cat, comps, old_checks, time.time())
-    out["pick"], more = pick_now(cid, secret, out, cat, comps, old.get("pick"), time.time(), checks=checked["checks"])
+    reviews = reviews_now()
+    try:
+        jpc = ec.jp_cards(json.load(open(os.path.join(HERE, "jp_catalog.json"), encoding="utf-8")), cat)
+    except (OSError, ValueError):
+        jpc = {}
+    cache = {k: v for k, v in (old_checks.get("verified") or {}).items() if time.time() - v.get("at", 0) < 86400}
+    out["pick"], out["pending"], more = pick_now(cid, secret, out, cat, comps, old.get("pick"), time.time(), checks=checked["checks"],
+                                                 reviews=reviews, jpc=jpc, cache=cache)
+    checked["verified"] = cache
     calls += more
+    out["approval"] = reviews is not None
+    out["pending_sent"] = old.get("pending_sent")
+    if out["pending"] and out["pending"]["id"] != out["pending_sent"] and not a.dry:
+        notify_owner(out["pending"])
+        out["pending_sent"] = out["pending"]["id"]
+    if out["pending"]:
+        q = out["pending"]
+        print(f"Waiting for approval: {q['num']} A${q['total']:.2f} ({q['pct']:.0f}% under) {q['title'][:60]}")
     print(f"{sold_calls} sold check(s) this run, {checked['used'][1]} today")
     out["counts"] = {"en": sum(1 for x in out["items"] if x["lang"] == "en"), "ja": sum(1 for x in out["items"] if x["lang"] == "ja")}
     print(f"{calls} eBay calls · {out['counts']['en']} English, {out['counts']['ja']} Japanese good-value listings")
