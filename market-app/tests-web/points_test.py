@@ -34,6 +34,7 @@ async def run(case, member, steps):
             if '/rest/v1/owned' in u and route.request.method == 'GET': return await route.fulfill(json=owned)
             if '/rpc/my_plan' in u: return await route.fulfill(json={'live': True, 'owner': False, 'member': member, 'source': 'stripe' if member else None})
             if '/rpc/my_points' in u: return await route.fulfill(json=points(member))
+            if '/rpc/card_interest' in u: return await route.fulfill(json={'watched': [{'card': 't:485262', 'n': 7}], 'wanted': [{'card': 't:530122', 'n': 4, 'at': 180}]})
             if '/rpc/my_referral' in u: return await route.fulfill(json={'code': 'OM9823', 'joined': 0, 'rewarded': 0})
             if '/rpc/' in u: return await route.fulfill(json=None)
             if '/auth/v1/user' in u: return await route.fulfill(json=sess['user'])
@@ -65,5 +66,5 @@ async def run(case, member, steps):
 async def main():
     async def bounties(pg): await pg.get_by_role('tab', name='Bounties').first.click(); await pg.wait_for_timeout(800)
     await run('free', False, [('rewards', '/rewards', 4000, None), ('shop', '/shop', 4000, None), ('card', f'/card/{KEY}', 6000, None), ('bounties', '/rewards', 3000, bounties)])
-    await run('pro', True, [('shop', '/shop', 4000, None), ('poster', '/poster', 6000, None), ('card', f'/card/{KEY}', 6000, None), ('home', '/', 5000, None)])
+    await run('pro', True, [('shop', '/shop', 4000, None), ('poster', '/poster', 6000, None), ('card', f'/card/{KEY}', 6000, None), ('home', '/', 5000, None), ('pick', '/pick', 5000, None), ('movers-price', '/movers?tab=price', 4000, None), ('movers-meta', '/movers?tab=meta&dir=down', 4000, None)])
 asyncio.run(main())

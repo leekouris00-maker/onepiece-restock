@@ -190,7 +190,22 @@ def sold_price(comps, key, fx, now):
     return round(float(c["median"]) * fx, 2), int(c["count"])
 
 
-def assess(x, tier, rows, comps, fx, now, versions=None):
+DEAD_LISTINGS = 10
+
+
+def not_selling(key, comps, supply):
+    """True when a card is listed a lot (10+ matching eBay listings today) but has no eBay sales in the window:
+    a cheap listing of a card nobody buys isn't a deal. Needs both numbers; otherwise False."""
+    if not key or not supply:
+        return False
+    rows = (supply or {}).get(key) or []
+    if not rows or (rows[-1][1] or 0) < DEAD_LISTINGS:
+        return False
+    c = ((comps or {}).get("items") or {}).get(key)
+    return bool(c) and ((c.get("count") or 0) == 0 or c.get("none"))
+
+
+def assess(x, tier, rows, comps, fx, now, versions=None, supply=None):
     """(score, facts) if listing x passes this tier's checks, else (None, the reason it doesn't)."""
     t = TIERS[tier]
     ja = x.get("lang") == "ja"
@@ -261,6 +276,8 @@ def assess(x, tier, rows, comps, fx, now, versions=None):
         worth = sold[0] if sold else ref
         base_kind = "sold" if sold else "tcgplayer"
         min_pct = t["min_pct"]
+    if not_selling(x.get("card") or ja_key(x), comps, supply):
+        return None, "lots listed but nothing selling"
     if t["need_sold"] and not sold:
         return None, "needs 5+ eBay sales of this exact card to value it"
     if sold:
@@ -313,7 +330,7 @@ def why(x, facts, tier):
     return out
 
 
-def ranked(items, cat, comps, now):
+def ranked(items, cat, comps, now, supply=None):
     """Every listing that passes, best first: [(tier, score, listing, facts)]."""
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
     rows, versions = catalog_rows(cat), versions_by_number(cat)
@@ -322,7 +339,7 @@ def ranked(items, cat, comps, now):
         if x.get("gone"):
             continue
         for tier in (1, 2):
-            score, facts = assess(x, tier, rows, comps, fx, now, versions)
+            score, facts = assess(x, tier, rows, comps, fx, now, versions, supply)
             if score is not None:
                 out.append((tier, score, x, facts))
                 break
@@ -342,9 +359,15 @@ def make(tier, score, x, facts, now, since=None):
     return p
 
 
-def choose(items, cat, comps, prev, now):
-    """The pick (a dict) or None. prev is the last pick (from ebay_value.json), kept while it still deserves it."""
-    best = ranked(items, cat, comps, now)
+def choose(items, cat, comps, prev, now, supply=None):
+    """The pick (a dict) or None. prev is the last pick (from ebay_value.json), kept while it still deserves it.
+    supply: supply_history.json (listing counts, from card_signals.py --supply), for the "nothing selling" check."""
+    if supply is None:
+        try:
+            supply = json.load(open(os.path.join(HERE, "supply_history.json"), encoding="utf-8"))
+        except (OSError, ValueError):
+            supply = {}
+    best = ranked(items, cat, comps, now, supply)
     live = {x["id"]: x for x in items or [] if not x.get("gone")}
     if prev and prev.get("id") in live and now - (prev.get("picked") or 0) < PICK_HOURS * 3600:
         mine = next((r for r in best if r[2]["id"] == prev["id"]), None)

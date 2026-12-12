@@ -14,6 +14,7 @@ import { ChipRow } from './screen';
 import { usePref } from './prefs';
 import { openBuy } from './earn';
 import { TcgCredit } from './credit';
+import { MorePicks } from './morepicks';
 import { TopPickCard } from './toppick';
 
 const aud = n => 'A$' + Number(n).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -70,6 +71,7 @@ export function ValueView() {
   return (
     <View style={{ gap: 12 }}>
       <TopPickCard more />
+      <MorePicks />
       <ChipRow>
         <Chip on={lang === 'en'} onPress={() => setLang('en')}>{`English ${n.en}`}</Chip>
         <Chip on={lang === 'ja'} onPress={() => setLang('ja')}>{`Japanese ${n.ja}`}</Chip>
