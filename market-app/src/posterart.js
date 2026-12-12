@@ -14,13 +14,15 @@ const NUM = '"PosterNum", "Bodoni Moda", Georgia, serif';   // full-height (lini
 
 // ---------- assets ----------
 let fontsP = null;
-export function loadPosterFonts() {
+// srcs (12 Dec 2026, the iPhone/Android app): { 'poster-head.woff2': 'data:font/woff2;base64,…', … } used in place
+// of the site's /fonts/ files, so the poster draws offline inside the app's web view
+export function loadPosterFonts(srcs) {
   if (fontsP) return fontsP;
   if (typeof document === 'undefined' || typeof FontFace === 'undefined') return (fontsP = Promise.resolve());
-  const base = siteBase() + 'fonts/';
+  const base = srcs ? '' : siteBase() + 'fonts/';
   const faces = [['PosterHead', 'poster-head.woff2', { weight: '900' }], ['PosterSC', 'poster-sc.woff2', {}], ['PosterItalic', 'poster-italic.woff2', { style: 'italic' }], ['PosterNum', 'poster-num.woff2', { weight: '900' }]];
   fontsP = Promise.all(faces.map(([name, file, desc]) => {
-    const f = new FontFace(name, `url(${base}${file})`, desc);
+    const f = new FontFace(name, `url(${srcs ? srcs[file] : base + file})`, desc);
     return f.load().then(x => { document.fonts.add(x); }).catch(() => {});
   })).then(() => {});
   return fontsP;
