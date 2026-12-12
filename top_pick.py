@@ -433,18 +433,27 @@ def assess(x, tier, rows, comps, fx, now, versions=None, supply=None, checks=Non
     total = float(x.get("total") or 0)
     facts = {"seller_pct": sp, "seller_n": sn, "hours": None if hours is None else round(hours, 1)}
     if ja:
-        ref = float(x.get("ref") or 0)
-        if (x.get("ref_n") or 0) < t["ja_min_n"]:
-            return None, "too few Japanese copies to compare"
-        # The other copies must agree on a price: a wide spread means the number covers several versions
-        p25 = x.get("ref_p25")
-        if not p25 or p25 < ref * t["ja_tight"]:
-            return None, "Japanese prices too spread out"
-        if total > p25 * t["ja_p25"]:
-            return None, "not under the cheaper Japanese copies"
-        facts.update(ref_n=x.get("ref_n"), p25=p25)
-        ceiling = min(ref * 0.85, p25)          # asking prices only ever cap the value: the cheaper quarter, at most 85% of the median
-        ceiling_kind = "ja_listings"
+        # ref = the median asking price of the other Japanese copies; for a listing let in on its eBay sales
+        # (ref_kind "sold", 13 Dec 2026) that median is in ask_med instead
+        ref = float((x.get("ask_med") if x.get("ref_kind") == "sold" else x.get("ref")) or 0)
+        p25, n_ask = x.get("ref_p25"), x.get("ref_n") or 0
+        few = n_ask < t["ja_min_n"]
+        spread = not few and (not p25 or not ref or p25 < ref * t["ja_tight"])
+        if few or spread:
+            # 13 Dec 2026: a thin or mixed market of asking prices no longer rules a card out when eBay sales of this
+            # exact printing value it (verify() still checks it isn't alone at the bottom). Without those sales: out.
+            if not sold_for(x, tier, comps, checks, fx, now):
+                return None, "too few Japanese copies to compare" if few else "Japanese prices too spread out"
+            # a few copies of the same version listed cheaper: this one isn't the buy (a mixed spread proves nothing)
+            if few and p25 and total > p25 * t["ja_p25"]:
+                return None, "not under the cheaper Japanese copies"
+            ceiling, ceiling_kind = None, None
+        else:
+            if total > p25 * t["ja_p25"]:
+                return None, "not under the cheaper Japanese copies"
+            facts.update(ref_n=n_ask, p25=p25)
+            ceiling = min(ref * 0.85, p25)          # asking prices only ever cap the value: the cheaper quarter, at most 85% of the median
+            ceiling_kind = "ja_listings"
     else:
         row = rows.get(x.get("card") or "")
         if not row:
@@ -472,6 +481,9 @@ def assess(x, tier, rows, comps, fx, now, versions=None, supply=None, checks=Non
         return None, "lots listed but nothing selling"
     if presold:
         worth = ceiling
+        if worth is None:                       # valued on eBay sales alone (thin Japanese market)
+            s0 = sold_for(x, tier, comps, checks, fx, now)
+            worth = s0["median"] if s0 else 0
         pct = round((worth - total) / worth * 100, 1) if worth else 0
         if worth < t["min_value"] or not t["min_pct"] <= pct < t["max_pct"]:
             return None, "not a candidate"
@@ -485,7 +497,7 @@ def assess(x, tier, rows, comps, fx, now, versions=None, supply=None, checks=Non
     if sold.get("p25") and sold.get("p75") and sold["p75"] > SPREAD * sold["p25"]:
         return None, "recent sales too spread out (mixed versions)"
     # the value is recent sales, capped by TCGplayer / the cheaper Japanese listings: never more than either says
-    worth, worth_from = (sold["median"], "sold") if sold["median"] <= ceiling else (ceiling, ceiling_kind)
+    worth, worth_from = (sold["median"], "sold") if ceiling is None or sold["median"] <= ceiling else (ceiling, ceiling_kind)
     facts.update(sold=sold["median"], sold_n=sold["n"], sold_p25=sold.get("p25"), sold_src=sold["src"])
     if worth < t["min_value"]:
         return None, "card not worth enough"

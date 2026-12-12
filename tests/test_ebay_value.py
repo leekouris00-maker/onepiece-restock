@@ -93,6 +93,50 @@ class Run(unittest.TestCase):
         out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None)
         self.assertEqual([x for x in out["items"] if x["lang"] == "ja"], [])
 
+    def test_english_20_percent_under_tcgplayer_gets_in(self):
+        self.searches["*"] = [item("e1", "One Piece Card OP09-004 Shanks SP", 118)]          # 21% under A$150
+        out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None)
+        self.assertEqual([x["id"] for x in out["items"]], ["e1"])
+
+    def test_japanese_with_few_copies_gets_in_on_its_sales(self):
+        # only 2 other copies listed, but the exact printing sells for A$150 (US$100): A$100 is 33% under
+        day = __import__("time").strftime("%Y-%m-%d", __import__("time").localtime(NOW - 86400))
+        comps = {"items": {"j:OP09-004": {"count": 12, "median": 100.0, "newest": day, "v": 2}}}
+        others = [item(f"o{i}", "One Piece OP09-004 Shanks Japanese", p) for i, p in enumerate([140, 150])]
+        self.searches["*"] = others + [item("j1", "One Piece OP09-004 Shanks Japanese", 100)]
+        out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None, comps=comps)
+        got = [x for x in out["items"] if x["lang"] == "ja"]
+        self.assertEqual([x["id"] for x in got], ["j1"])
+        x = got[0]
+        self.assertEqual((x["ref_kind"], x["ref"], x["pct"], x["ask_med"]), ("sold", 150.0, 33.3, 125.0))   # ask_med: the card's shared asking reference
+        # no sales for the printing: still left out, as before
+        out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None, comps={})
+        self.assertEqual([x for x in out["items"] if x["lang"] == "ja"], [])
+
+    def test_sales_dont_beat_the_going_price(self):
+        # the printing "sold" for A$150, but other copies are listed at about the same price as this one
+        day = __import__("time").strftime("%Y-%m-%d", __import__("time").localtime(NOW - 86400))
+        comps = {"items": {"j:OP09-004": {"count": 12, "median": 100.0, "newest": day, "v": 2}}}
+        others = [item(f"o{i}", "One Piece OP09-004 Shanks Japanese", p) for i, p in enumerate([98, 110, 150])]
+        self.searches["*"] = others + [item("j1", "One Piece OP09-004 Shanks Japanese", 100)]
+        out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None, comps=comps)
+        self.assertNotIn("j1", [x["id"] for x in out["items"] if x.get("ref_kind") == "sold"])
+        # far too cheap for its sales: never let in that way
+        self.searches["*"] = [item("j2", "One Piece OP09-004 Shanks Japanese", 60)]           # 60% under A$150
+        out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None, comps=comps)
+        self.assertEqual([x for x in out["items"] if x.get("ref_kind") == "sold"], [])
+
+    def test_kept_sales_listings_judged_again(self):
+        # from an earlier run, in on its sales; now 2 copies of the same version are listed at about its price
+        old = {"items": [{"id": "k1", "lang": "ja", "num": "OP09-004", "vtags": [], "total": 50.0, "ref": 150.0, "ref_kind": "sold",
+                          "pct": 33.3, "found": NOW - 600, "seen": NOW - 600, "title": "One Piece OP09-004 Shanks Japanese"}]}
+        self.searches["*"] = [item(f"o{i}", "One Piece OP09-004 Shanks Japanese", p) for i, p in enumerate([48, 55])]
+        out, _ = ev.run("i", "s", CAT, old, NOW, log=lambda *a: None)
+        self.assertNotIn("k1", [x["id"] for x in out["items"]])
+        self.searches["*"] = []                                                   # nothing near its price: it stays
+        out, _ = ev.run("i", "s", CAT, old, NOW, log=lambda *a: None)
+        self.assertIn("k1", [x["id"] for x in out["items"]])
+
     def test_language_field_drops_mismatch(self):
         self.searches["*"] = [item("e1", "One Piece Card OP09-004 Shanks SP", 85, post=5)]
         self.items["e1"] = {"localizedAspects": [{"name": "Card Language", "value": "Japanese"}]}
