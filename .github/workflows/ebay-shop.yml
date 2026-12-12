@@ -34,6 +34,7 @@ jobs:
             push_alerts.py
             deal_finder.py
             ebay_value.py
+            ebay_comps.py
             ebay_watch.py
             top_pick.py
             market_catalog.json
