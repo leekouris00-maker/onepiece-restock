@@ -157,6 +157,16 @@ class Tightened(unittest.TestCase):
         self.assertEqual(facts["base"], "sold")
 
 
+class Demand(unittest.TestCase):
+    def test_listed_a_lot_but_not_selling_is_out(self):
+        supply = {"t:1": [[1, 14, 80.0, None]]}
+        dead = {"items": {"t:1": {"count": 0, "none": True}}}
+        r = tp.assess(en(), 2, tp.catalog_rows(CAT), dead, 1.5, NOW, None, supply)
+        self.assertEqual(r[1], "lots listed but nothing selling")
+        self.assertIsNotNone(tp.assess(en(), 2, tp.catalog_rows(CAT), dead, 1.5, NOW, None, {"t:1": [[1, 4, 80.0]]})[0])   # few listings
+        self.assertIsNotNone(tp.assess(en(), 1, tp.catalog_rows(CAT), SOLD, 1.5, NOW, None, supply)[0])                    # it sells
+
+
 class HasValue(unittest.TestCase):
     def test_falling_price_is_out(self):
         x = en(title="One Piece Monkey.D.Luffy OP05-119 Alt Art", card="t:2", name="Monkey.D.Luffy (119) (Alternate Art)", ref=90.0, total=55.0)

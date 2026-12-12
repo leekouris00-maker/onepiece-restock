@@ -325,8 +325,29 @@ def build(here=HERE, today=None):
     return head, files
 
 
+DEAD_LISTINGS = 10          # "lots listed, nothing selling": this many matching listings and no sales in 30 days
+
+
+def demand(files):
+    """{key: [sales in 30 days or None, listings today or None]} for every card with either, plus the keys that are
+    listed a lot but not selling (the app and top_pick.py skip those). One small file for the whole catalog."""
+    out, dead = {}, []
+    for items in files.values():
+        for k, e in items.items():
+            n30 = (e.get("liq") or {}).get("n30")
+            n = (e.get("supply") or {}).get("n")
+            if n30 is None and n is None:
+                continue
+            out[k] = [n30, n]
+            if n is not None and n >= DEAD_LISTINGS and n30 == 0:
+                dead.append(k)
+    return {"items": out, "dead": sorted(dead)}
+
+
 def write(head, files, out_dir=OUT_DIR):
     os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(os.path.dirname(out_dir), "card_demand.json"), "w", encoding="utf-8") as f:
+        json.dump(dict(updated=head["updated"], **demand(files)), f, separators=(",", ":"))
     for g, items in files.items():
         with open(os.path.join(out_dir, f"{g}.json"), "w", encoding="utf-8") as f:
             json.dump(dict(head, items=items), f, ensure_ascii=False, separators=(",", ":"))

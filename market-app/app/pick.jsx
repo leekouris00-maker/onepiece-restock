@@ -6,6 +6,7 @@ import { useTrack } from '../src/data';
 import { Button, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
 import { TopPickCard, usePick } from '../src/toppick';
+import { MorePicks } from '../src/morepicks';
 import { TcgCredit } from '../src/credit';
 
 const RULES = [
@@ -13,6 +14,7 @@ const RULES = [
   ['The exact same card', 'Same number, language, version and condition. A listing for a standard parallel that says manga, wanted, SP, gold, silver, anniversary, serial, winner, flagship or championship is a different card. PRB-01 reprints are kept apart from the original printing.'],
   ['25–55% under', 'Under 25% isn’t a deal; 55% or more under is usually a fake, a proxy or the wrong version.'],
   ['A card that holds its value', 'Worth A$60 or more, and its price can’t be falling: no more than 15% down over a month or 8% over a week.'],
+  ['Actually selling', 'A card with 10+ listings on eBay and no sales this month isn’t a deal, however cheap the listing.'],
   ['Fresh', 'A deal this good usually sells within the hour, so a listing over 6 hours old can’t be the top pick, and a pick that hasn’t sold after 6 hours is dropped. Newer listings and cards that sell often rank higher.'],
   ['Honest resale maths', '“Profit if you resold it” is only shown when it’s at least A$30 and a 20% return after eBay’s ~13.5% fees and A$10.50 tracked postage. Otherwise we say how far under recent sales it is, for your collection.'],
   ['Clean and safe', 'Language confirmed on the listing, a seller with 99%+ positive feedback and 100+ ratings (99.5% for sellers in Japan), postage shown, and nothing in the title saying DIY, custom, graded, damaged, played, whitening or a set of cards.'],
@@ -24,6 +26,7 @@ export default function Pick() {
   return (
     <Screen max={720} onRefresh={reload}>
       <TopPickCard />
+      <MorePicks style={{ marginTop: 16 }} />
       <Panel style={{ marginTop: 16, gap: 14 }}>
         <T w="semi" size={15}>How we pick</T>
         <T mute size={13.5}>Every 30 minutes we look through new eBay listings that post to Australia. One listing becomes the pick only if it passes all of these:</T>
