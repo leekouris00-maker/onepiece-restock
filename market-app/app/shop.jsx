@@ -2,7 +2,7 @@
 // Fixed points prices, no mystery or random items.
 // 12 Dec 2026 (supabase/2026-12-12-points-economy.sql): 750 points = A$1 (balances held then were multiplied by 7.5).
 //   Unlock now: digital rewards for everyone, straight away, once each (poster frames, holo border, +5 alerts, 7 days of Pro).
-//   12 Dec 2026 (supabase/2026-12-12c-poster-looks.sql): poster looks in three tiers (East Blue, Grand Line, New World for
+//   12 Dec 2026 (supabase/2026-12-12d-poster-looks.sql): poster looks in three tiers (East Blue, Grand Line, New World for
 //   Pro), each drawn as a real thumbnail, with "Try it on" (your own poster with that look) and a free bonus look per tier.
 //   Pro rewards: store discounts on orders over a minimum, and packs/singles that come with a store order or are posted
 //   for a fee. Free accounts can browse them; swapping opens the Pro page.

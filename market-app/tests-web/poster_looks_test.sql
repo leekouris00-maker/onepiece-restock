@@ -1,4 +1,4 @@
--- Local Postgres check of supabase/2026-12-12c-poster-looks.sql (12 Dec 2026).
+-- Local Postgres check of supabase/2026-12-12d-poster-looks.sql (12 Dec 2026).
 -- Load shim.sql and every earlier file first (earn.sql before earn-rates.sql), then run this file.
 \set ON_ERROR_STOP 1
 insert into auth.users (id, email, created_at) values
@@ -16,8 +16,8 @@ insert into public.points_ledger (user_id, delta, kind, label) values
   ('00000000-0000-0000-0000-0000000000b1', 20000, 'adjust', 'test'), ('00000000-0000-0000-0000-0000000000c1', 40000, 'adjust', 'test'),
   ('00000000-0000-0000-0000-0000000000d1', 1000, 'adjust', 'test');
 
-\ir ../supabase/2026-12-12c-poster-looks.sql
-\ir ../supabase/2026-12-12c-poster-looks.sql
+\ir ../supabase/2026-12-12d-poster-looks.sql
+\ir ../supabase/2026-12-12d-poster-looks.sql
 select pg_temp.check((select count(*) from public.shop_items where tier is not null) = 21, '21 looks incl. bonuses');
 select pg_temp.check((select cost from public.shop_items where id = 'frame_sail') = 150, 'old prices unchanged');
 
