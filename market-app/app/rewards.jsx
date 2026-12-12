@@ -206,7 +206,7 @@ export default function Rewards() {
             const top = (e.prizes || []).flatMap(p => p.cards || []).map(num => cardsFor(d, num)[0]).filter(Boolean)[0];
             return <T key={e.id} size={13.5} numberOfLines={2}>{`${e.name}, until ${niceDate(e.end)}${top && top.m ? ` · ${top.num} ${d.money(top.m)}` : ''}`}</T>;
           })}
-          {meta && meta.rising.length ? <T size={13.5} numberOfLines={2}>{`Showing up more in winning decks: ${meta.rising.slice(0, 3).map(r => r.num).join(', ')}`}</T> : null}
+          {meta && meta.rising.length ? <T size={13.5} numberOfLines={2}>{`Showing up more in ${meta.card_basis === 'field' ? 'tournament decks' : 'winning decks'}: ${meta.rising.slice(0, 3).map(r => r.num).join(', ')}`}</T> : null}
         </Panel> : null}
         <ShareAndRefer e={e} />
       </> : null}

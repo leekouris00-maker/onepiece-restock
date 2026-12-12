@@ -92,8 +92,61 @@ def test_leaders_count_finishes_without_lists():
 def test_rising_falling():
     m = run()
     rising = {r["num"] for r in m["rising"]}
-    falling = {r["num"] for r in m["falling"]}
-    assert "OP17-050" in rising and "OP09-078" in falling
+    assert "OP17-050" in rising and m["card_basis"] == "field"
+    assert m["field_before"] == 0 and m["falling"] == []         # the 2 weeks before were another format: no field
+
+
+# ---- field basis (12 Dec 2026): every player's leader x the leader's published lists ----
+def player(place, lead_num, name, cards=None):
+    return {"placing": place, "name": f"p{place}", "deck": {"id": lead_num, "name": name},
+            "decklist": deck(lead_num, cards) if cards is not None else None}
+
+
+def run_field(events, standings):
+    out = os.path.join(tempfile.mkdtemp(), "meta.json")
+    mr.OUT, mr.PAIRS = out, os.path.join(os.path.dirname(out), "meta_pairs.json")
+    mr.build(events, lambda p: [] if p.endswith("/pairings") else standings.get(p.split("/")[2], []), NOW)
+    return json.load(open(out))
+
+
+def test_field_shares_move_cards_without_new_lists():
+    # before: 6 Gunko, 2 Franky; now: 2 Gunko, 6 Franky. Only the old event published lists (pooled profiles).
+    evs = [ev("a", "[OP18] cup now", 2, players=8), ev("b", "[OP18] cup before", 20, players=8)]
+    st = {"ea": [player(i, "OP18-060", "Saint Gunko") for i in (1, 2)] + [player(i, "OP18-021", "Franky") for i in range(3, 9)],
+          "eb": [player(i, "OP18-060", "Saint Gunko", ["OP18-084"]) for i in range(1, 7)]
+                + [player(7, "OP18-021", "Franky", ["OP18-061", "EB02-017"]), player(8, "OP18-021", "Franky", ["OP18-061"])]}
+    m = run_field(evs, st)
+    assert m["field_now"] == 8 and m["field_before"] == 8 and m["lists_now"] == 0 and m["lists_before"] == 8
+    assert m["coverage_now"] == 1.0
+    up = {r["num"]: r for r in m["rising"]}
+    down = {r["num"]: r for r in m["falling"]}
+    assert up["OP18-061"]["rate"] == 0.75 and up["OP18-061"]["prev"] == 0.25
+    assert up["EB02-017"]["rate"] == 0.375 and up["EB02-017"]["prev"] == 0.125      # in half of Franky's lists
+    assert down["OP18-084"]["rate"] == 0.25 and down["OP18-084"]["prev"] == 0.75
+    fl = {l["id"]: l for l in m["field_leaders"]}
+    assert fl["OP18-021"]["name"] == "Franky" and fl["OP18-021"]["share"] == 0.75 and fl["OP18-021"]["prev"] == 0.25
+    assert m["decks"] == []                                      # 8-player events: not "top decks"
+
+
+def test_separate_profiles_need_five_lists_each_side():
+    field = {"now": {"X": 10}, "before": {"X": 10}}
+    five_new = [{"A", "NEW"}] * 5
+    five_old = [{"A", "OLD"}] * 5
+    r = mr.field_rates(field, {"now": {"X": five_new}, "before": {"X": five_old}})
+    assert r["now"]["NEW"] == 1.0 and "NEW" not in r["before"] and r["before"]["OLD"] == 1.0
+    r = mr.field_rates(field, {"now": {"X": five_new[:4]}, "before": {"X": five_old}})     # 4 new lists: pooled
+    assert r["now"] == r["before"] and abs(r["now"]["NEW"] - 4 / 9) < 1e-9
+
+
+def test_leaders_without_lists_lower_coverage():
+    r = mr.field_rates({"now": {"X": 3, "Y": 1}, "before": {}}, {"now": {"X": [{"A"}]}, "before": {}})
+    assert r["coverage"]["now"] == 0.75 and r["now"]["A"] == 0.75 and r["coverage"]["before"] == 0
+
+
+def test_lead_key():
+    assert mr.lead_key({"id": "OP18-060", "name": "Saint Gunko"}) == "OP18-060"
+    assert mr.lead_key({"id": "xebec", "name": "Rocks.D.Xebec"}) == "Rocks.D.Xebec"
+    assert mr.lead_key({"name": "Buggy"}) == "Buggy" and mr.lead_key({}) == ""
 
 
 if __name__ == "__main__":

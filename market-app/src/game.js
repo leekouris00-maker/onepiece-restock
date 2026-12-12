@@ -138,17 +138,30 @@ export function deckRows(d, dk) {
 export const deckText = dk => dk.cards.map(([num, n]) => `${n}x${num}`).join('\n');
 
 // ---- Before it spikes (6 Dec 2026) ----
+// ---- How meta.json counts a card's share (12 Dec 2026) ----
+// "field": estimated over every player's deck (the leader each player used x how often that leader's published
+// lists run the card), because the big online cups stopped publishing decklists. Older files: top-8 decklists.
+export const fieldBasis = meta => !!meta && meta.card_basis === 'field';
+export const deckWord = meta => (fieldBasis(meta) ? 'decks' : 'top decks');
+export const basisText = meta => (!meta ? '' : fieldBasis(meta)
+  ? `estimated from the leader each of ${meta.field_now} players used and ${(meta.lists_now || 0) + (meta.lists_before || 0)} published decklists`
+  : `from ${meta.decks_now} top decklists`);
+
 // Cards showing up in more winning decks (meta.json "rising") whose price hasn't caught up yet. For each card number:
 // the version worth watching = the most valuable English print worth A$10+ whose price is flat or down over the same
 // 2 weeks (+5% at most). If every version worth A$10+ has already gone up more than that, it's "already moving".
 // Bulk-only cards (no version worth A$10) are left out: nothing worth buying ahead. Banned cards are left out.
+// 12 Dec 2026: with the "field" basis (meta_radar.py: every player's leader x that leader's published lists) a
+// card's share is of ALL decks, so shares are smaller: 8%+ of decks and up 4+ points counts (was 20% / 10 points
+// of top-8 lists).
 export const SPIKE_MIN_AUD = 10, SPIKE_MAX_UP = 5;
 export function beforeSpike(d, meta, game) {
   const before = [], moving = [];
   if (!meta || !d.cat || !d.priceAt) return { before, moving };
   const days = meta.window_days || 14, lists = meta.decks_now || 0;
+  const [minRate, minUp] = fieldBasis(meta) ? [0.08, 0.04] : [0.2, 0.1];
   for (const r of meta.rising || []) {
-    if (r.rate < 0.2 || r.delta < 0.1) continue;
+    if (r.rate < minRate || r.delta < minUp) continue;
     const info = banInfo(game, r.num);
     if (info && info.banned) continue;
     const vs = ((d.byNum && d.byNum.get(U(r.num))) || []).filter(x => x.t === 'card' && !x.mine && !x.jp && x.m != null);
