@@ -283,7 +283,7 @@ export default function Shop() {
         {p ? <View style={{ gap: 12 }}>
           {p.slot ? <View style={{ alignItems: 'center', gap: 6 }}>
             {PosterNative ? <View style={{ width: '100%', maxWidth: 300 }}>
-              <PosterNative data={tryOn.data} urls={tryOn.urls} moving={false} label={`Your poster with ${p.label}`} />
+              <PosterNative data={tryOn.data} urls={tryOn.urls} moving label={`Your poster with ${p.label}`} />
             </View> : Platform.OS === 'web' ? <View style={{ width: '100%', maxWidth: 300 }}>
               <PosterCanvas data={tryOn.data} urls={tryOn.urls} label={`Your poster with ${p.label}`} style={{ borderRadius: 12 }} />
             </View> : <Swatch slot={p.slot} id={p.val} width={260} height={184} radius={12} />}

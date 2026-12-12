@@ -82,7 +82,7 @@ export default function Poster() {
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 60, gap: 16, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
       {/* the poster */}
-      {PosterNative ? <PosterNative ref={nativeRef} data={posterData} urls={P.urls} moving={!!FRAMES[posterData.frame]?.moving} label={`Wanted poster: ${shown}, ${berries(b)}, ${r.label}`} />
+      {PosterNative ? <PosterNative ref={nativeRef} data={posterData} urls={P.urls} moving label={`Wanted poster: ${shown}, ${berries(b)}, ${r.label}`} />
         : <PosterCanvas data={posterData} urls={P.urls} canvasRef={canvasRef} cleanRef={clean_} picRef={picRef} label={`Wanted poster: ${shown}, ${berries(b)}, ${r.label}`} />}
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
