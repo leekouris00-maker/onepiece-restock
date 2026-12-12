@@ -111,7 +111,7 @@
   },
   "t:723255": {
    "q": "one piece OP18-010 Tony Tony.Chopper",
-   "at": "2026-12-12T01:30+00:00",
+   "at": "2026-12-12T05:51+00:00",
    "count": 1,
    "median": 0.66,
    "p25": 0.66,
@@ -130,7 +130,7 @@
     }
    ],
    "none": false,
-   "v": 1
+   "v": 2
   },
   "t:728606": {
    "q": "one piece DON Card Gold",
@@ -229,11 +229,11 @@
   },
   "t:725432": {
    "q": "one piece OP13-051 Boa Hancock OP13-051 Mini Case Set Vol. 3 Sunohara Artwork",
-   "at": "2026-12-12T01:30+00:00",
-   "count": 6,
-   "median": 6.0,
-   "p25": 4.99,
-   "p75": 6.65,
+   "at": "2026-12-12T05:51+00:00",
+   "count": 8,
+   "median": 6.33,
+   "p25": 6.0,
+   "p75": 7.0,
    "min": 3.25,
    "max": 7.0,
    "newest": "2026-12-04",
@@ -285,14 +285,30 @@
      "sold": "2026-11-18",
      "offer": false,
      "grade": "Raw"
+    },
+    {
+     "title": "Boa Hancock (Mini Case Set Vol. 3 Sunohara Artwork)OP13-051. Cards Foil",
+     "url": "https://www.ebay.com/itm/366795389939?nordt=true",
+     "price": 7.0,
+     "sold": "2026-11-09",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Boa Hancock (Mini Case Set Vol. 3 Sunohara Artwork) Foil [OP-PR - OP13-051] NM",
+     "url": "https://www.ebay.com/itm/366792947567?nordt=true",
+     "price": 7.0,
+     "sold": "2026-11-07",
+     "offer": false,
+     "grade": "Raw"
     }
    ],
    "none": false,
-   "v": 1
+   "v": 2
   },
   "t:735246": {
    "q": "one piece OP18-093 Sleeptids These Things Are a Vision of the World...",
-   "at": "2026-12-12T01:30+00:00",
+   "at": "2026-12-12T05:51+00:00",
    "count": 4,
    "median": 0.99,
    "p25": 0.99,
@@ -335,17 +351,17 @@
     }
    ],
    "none": false,
-   "v": 1
+   "v": 2
   },
   "t:709836": {
    "q": "one piece OP17-118 Rocks.D.Xebec",
-   "at": "2026-12-12T01:30+00:00",
-   "count": 4,
-   "median": 8.91,
-   "p25": 7.83,
-   "p75": 12.21,
-   "min": 6.0,
-   "max": 12.21,
+   "at": "2026-12-12T05:51+00:00",
+   "count": 100,
+   "median": 9.03,
+   "p25": 7.5,
+   "p75": 10.0,
+   "min": 3.65,
+   "max": 13.27,
    "newest": "2026-12-12",
    "sales": [
     {
@@ -379,10 +395,58 @@
      "sold": "2026-12-10",
      "offer": false,
      "grade": "Raw"
+    },
+    {
+     "title": "Rocks.D.Xebec (118) OP17-118 The World's Strongest Warriors Foil",
+     "url": "https://www.ebay.com/itm/227652973407?nordt=true",
+     "price": 6.8,
+     "sold": "2026-12-10",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece #OP17-118 Rocks. D. Xebec Secret Rare The World’s Strongest Warriors",
+     "url": "https://www.ebay.com/itm/860198385554?nordt=true",
+     "price": 7.5,
+     "sold": "2026-12-10",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Bandai One Piece CCG Rocks.D.Xebec OP17-118 Character Foil EN New Flash",
+     "url": "https://www.ebay.com/itm/206742733967?nordt=true",
+     "price": 10.87,
+     "sold": "2026-12-09",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece TCG Rocks.D.Xebec SEC OP17-118 The World's Strongest Warriors English",
+     "url": "https://www.ebay.com/itm/377716889265?nordt=true",
+     "price": 9.84,
+     "sold": "2026-12-09",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece TCG Rocks D. Xebec OP17-118 B0013-070",
+     "url": "https://www.ebay.com/itm/820451142374?nordt=true",
+     "price": 11.0,
+     "sold": "2026-12-09",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece TCG Rocks D. Xebec OP17-118 B0013-091",
+     "url": "https://www.ebay.com/itm/820451142406?nordt=true",
+     "price": 11.0,
+     "sold": "2026-12-09",
+     "offer": false,
+     "grade": "Raw"
     }
    ],
    "none": false,
-   "v": 1
+   "v": 2
   },
   "t:710861": {
    "q": "one piece OP17-093 Monkey.D.Luffy",
@@ -3399,11 +3463,11 @@
  },
  "usage": {
   "plan": "starter",
-  "monthly_used": 52,
+  "monthly_used": 212,
   "monthly_quota": 5000,
   "rpm_limit": 120,
   "day_utc": "2026-12-12",
-  "used": 52,
+  "used": 212,
   "daily_cap": null,
   "expires": null,
   "trial_hours": null,
