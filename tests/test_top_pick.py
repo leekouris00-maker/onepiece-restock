@@ -96,11 +96,11 @@ class RealDeal(unittest.TestCase):
         self.assertIn("needs 5+ eBay sales", why_not(en(), comps=old)[1])
         self.assertIn("needs 5+ eBay sales", why_not(en(), comps=sold(n=4))[1])
 
-    def test_no_sales_can_still_be_best_right_now(self):
-        score, facts = why_not(en(), 2, comps=None)
-        self.assertIsNotNone(score)
-        self.assertEqual(facts["base"], "tcgplayer")
-        self.assertFalse(facts["resale"])                                                   # never claims a profit without sales
+    def test_no_sales_no_pick(self):
+        # 12 Dec 2026: "Best right now" can't be valued on TCGplayer or asking prices alone any more
+        self.assertIn("needs 3+ eBay sales", why_not(en(), 2, comps=None)[1])
+        self.assertIn("needs 3+ eBay sales", why_not(ja(), 2, comps=None)[1])
+        self.assertIsNotNone(why_not(en(), 2, comps=sold(n=3, newest=time.strftime("%Y-%m-%d", time.localtime(NOW - 80 * 86400))))[0])
 
 
 class Tightened(unittest.TestCase):
@@ -126,6 +126,7 @@ class Tightened(unittest.TestCase):
         self.assertEqual(tp.freshness(4), 0.4)
         self.assertIn("6 hours", why_not(en(found=NOW - 7 * 3600))[1])                     # too old for the top pick
         self.assertIsNotNone(why_not(en(found=NOW - 7 * 3600), 2)[0])                      # still "Best right now"
+        self.assertIn("12 hours", why_not(en(found=NOW - 13 * 3600), 2)[1])                # but not for a day
         new, older = why_not(en(listed=NOW - 600)), why_not(en(listed=NOW - 4 * 3600))
         self.assertGreater(new[0], older[0])
 
@@ -152,7 +153,7 @@ class Tightened(unittest.TestCase):
         self.assertEqual(tp.ja_key(dict(num="OP05-119", vtags=["aa"])), "j:OP05-119_p1")
         self.assertIsNone(tp.ja_key(dict(num="OP05-119", vtags=["manga"])))
         comps = sold("j:OP01-016", median=120.0)                                             # sells for A$180
-        score, facts = why_not(ja(vtags=[]), 1, comps)
+        score, facts = why_not(ja(title="One Piece Nami OP01-016 Japanese", total=120.0, ref=250.0, p25=220.0), 1, comps)
         self.assertIsNotNone(score, facts)
         self.assertEqual(facts["base"], "sold")
 
@@ -163,7 +164,7 @@ class Demand(unittest.TestCase):
         dead = {"items": {"t:1": {"count": 0, "none": True}}}
         r = tp.assess(en(), 2, tp.catalog_rows(CAT), dead, 1.5, NOW, None, supply)
         self.assertEqual(r[1], "lots listed but nothing selling")
-        self.assertIsNotNone(tp.assess(en(), 2, tp.catalog_rows(CAT), dead, 1.5, NOW, None, {"t:1": [[1, 4, 80.0]]})[0])   # few listings
+        self.assertIn("needs 3+", tp.assess(en(), 2, tp.catalog_rows(CAT), dead, 1.5, NOW, None, {"t:1": [[1, 4, 80.0]]})[1])   # few listings: just unvalued
         self.assertIsNotNone(tp.assess(en(), 1, tp.catalog_rows(CAT), SOLD, 1.5, NOW, None, supply)[0])                    # it sells
 
 
@@ -177,12 +178,14 @@ class HasValue(unittest.TestCase):
 
 
 class Japanese(unittest.TestCase):
-    def test_tight_prices_pass_as_best_right_now(self):
-        self.assertIn("needs 5+ eBay sales", why_not(ja(), 1)[1])                        # asking prices can't make a top pick
-        score, facts = why_not(ja(), 2)
-        self.assertIsNotNone(score)
-        self.assertEqual(facts["worth"], 170.0)                 # the cheaper quarter, not the median
-        self.assertFalse(facts["resale"])
+    def test_asking_prices_only_cap_the_value(self):
+        self.assertIn("needs 5+ eBay sales", why_not(ja(), 1)[1])                        # asking prices can't make a pick
+        x = ja(title="One Piece Nami OP01-016 Japanese")
+        score, facts = why_not(x, 2, sold("j:OP01-016", median=200.0))                     # sells for A$300, others ask A$170+
+        self.assertIsNotNone(score, facts)
+        self.assertEqual((facts["worth"], facts["worth_from"]), (170.0, "ja_listings"))     # the lower of the two
+        score, facts = why_not(x, 2, sold("j:OP01-016", median=100.0))                     # sells for A$150: sales win
+        self.assertEqual((facts["worth"], facts["worth_from"]), (150.0, "sold"))
 
     def test_spread_out_prices_mean_mixed_versions(self):
         self.assertEqual(why_not(ja(p25=60.0), 2)[1], "Japanese prices too spread out")
@@ -212,15 +215,12 @@ class AlwaysAPick(unittest.TestCase):
         c = en("c", total=75.0, listed=NOW - 300)
         self.assertEqual(tp.choose([a, c], CAT, SOLD, first, NOW)["id"], "c")
 
-    def test_last_pick_stands_in_for_up_to_6_hours(self):
+    def test_a_pick_that_stops_passing_is_dropped(self):
         a = en("a")
         first = tp.choose([a], CAT, SOLD, None, NOW - 3600)
-        worse = dict(a, seller=["95.0", 3])                      # now fails every check
-        p = tp.choose([worse], CAT, SOLD, first, NOW)
-        self.assertEqual(p["id"], "a")
-        self.assertTrue(p["stale"])
+        worse = dict(a, seller=["95.0", 3])                      # now fails a check
+        self.assertIsNone(tp.choose([worse], CAT, SOLD, first, NOW))   # 12 Dec 2026: no stale stand-in
         self.assertIsNone(tp.choose([], CAT, SOLD, first, NOW))  # listing gone: no pick
-        self.assertIsNone(tp.choose([worse], CAT, SOLD, first, NOW + 6 * 3600))   # unsold after 6 hours: dropped
 
     def test_gone_listings_are_skipped(self):
         self.assertIsNone(tp.choose([en(gone=NOW)], CAT, SOLD, None, NOW))
@@ -288,7 +288,7 @@ class Versions(unittest.TestCase):
 
     def test_expensive_version_without_sales_is_out(self):
         for tier in (1, 2):
-            self.assertIn("several versions", self.assess(self.x(), tier)[1])
+            self.assertIn("eBay sales", self.assess(self.x(), tier)[1])
         self.assertEqual(tp.ranked([self.x()], self.CAT2, None, NOW), [])
 
     def test_confirmed_by_ebay_sales_passes(self):
@@ -299,15 +299,130 @@ class Versions(unittest.TestCase):
 
     def test_cheapest_version_is_not_held_back(self):
         x = en(title="Boa Hancock OP01-078 Parallel", total=60.0, ref=115.5, card="t:11", name="Boa Hancock (Parallel)", num="OP01-078")
-        # parallel (US$77) is 77x the US$1 regular: ambiguous too, so it needs sales
-        self.assertIn("several versions", self.assess(x, 2)[1])
+        self.assertIn("eBay sales", self.assess(x, 2)[1])          # every pick needs sales now
 
     def test_top_pick_always_needs_sales(self):
         cat = {"meta": {"fx": 1.5}, "cards": [["20", "s", "OP05-119", "Monkey.D.Luffy (SP)", "SEC", "card", 600.0, 0, [[30, 590.0], [7, 600.0]]]]}
         x = en(title="One Piece Luffy OP05-119 SP English", total=600.0, ref=900.0, card="t:20", name="Monkey.D.Luffy (SP)", num="OP05-119")
         r = tp.assess(x, 1, tp.catalog_rows(cat), None, 1.5, NOW, tp.versions_by_number(cat))
         self.assertIn("needs 5+ eBay sales", r[1])
-        self.assertIsNotNone(tp.assess(x, 2, tp.catalog_rows(cat), None, 1.5, NOW, tp.versions_by_number(cat))[0])
+
+
+def check(x, sales, q="q"):
+    """A live sold check from raw CompsAPI-style sales: [(title, US$, days ago, graded?)]."""
+    raw = [{"title": t, "price": usd, "last_sold": time.strftime("%Y-%m-%d", time.localtime(NOW - d * 86400)),
+            "card": {"graded": g}} for t, usd, d, g in sales]
+    return {tp.check_key(x): tp.sold_stats(raw, x, q, NOW)}
+
+
+class SoldChecks(unittest.TestCase):
+    """12 Dec 2026: every pick is valued on sales of the exact printing, checked live for the best candidates."""
+    def test_only_same_number_version_printing_language_raw(self):
+        x = ja("st", title="Boa Hancock ST17-004 SR Japanese", num="ST17-004", total=20.0, ref=40.0, p25=35.0)
+        c = check(x, [("Boa Hancock ST17-004 SR Japanese", 20.0, 3, False),
+                      ("Boa Hancock ST17-004 SR Japanese NM", 22.0, 5, False),
+                      ("Boa Hancock ST17-004 Storage Box Promo Japanese", 200.0, 2, False),   # another printing
+                      ("Boa Hancock ST17-004 SR Parallel Japanese", 90.0, 2, False),          # another version
+                      ("Boa Hancock ST17-004 SR English", 15.0, 2, False),                    # another language
+                      ("Boa Hancock ST17-004 SR Japanese", 25.0, 2, True),                    # graded
+                      ("Boa Hancock ST17-004 SR Japanese lot x3", 30.0, 2, False),            # lot
+                      ("Boa Hancock ST17-005 SR Japanese", 99.0, 2, False),                   # another number
+                      ("Boa Hancock ST17-004 SR Japanese", 21.0, 120, False)])                # too old
+        self.assertEqual(sorted(p for _, p in next(iter(c.values()))["sales"]), [20.0, 22.0])
+
+    def test_check_values_the_pick(self):
+        x = en(total=95.0)
+        c = check(x, [("One Piece Shanks OP09-004 SP", usd, d, False) for usd, d in ((100, 1), (98, 3), (105, 6), (101, 9), (99, 20))])
+        score, facts = why_not(x, 1, comps=None) if False else tp.assess(x, 1, tp.catalog_rows(CAT), None, 1.5, NOW, None, None, c)
+        self.assertIsNotNone(score, facts)
+        self.assertEqual((facts["sold"], facts["sold_n"], facts["sold_src"]), (150.0, 5, "check"))
+        # the live check (exact printing) wins over a mixed sweep price
+        sweep = sold(median=300.0)
+        self.assertEqual(tp.assess(x, 1, tp.catalog_rows(CAT), sweep, 1.5, NOW, None, None, c)[1]["sold"], 150.0)
+
+    def test_spread_out_sales_mean_mixed_versions(self):
+        x = en(total=95.0)
+        c = check(x, [("One Piece Shanks OP09-004 SP", usd, 2, False) for usd in (40, 45, 100, 200, 220, 230, 240)])
+        self.assertIn("spread out", tp.assess(x, 2, tp.catalog_rows(CAT), None, 1.5, NOW, None, None, c)[1])
+
+    def test_top_pick_must_beat_most_recent_sales(self):
+        x = en(total=100.0)
+        c = check(x, [("One Piece Shanks OP09-004 SP", usd, 2, False) for usd in (60, 62, 140, 141, 142, 143)])
+        r = tp.assess(x, 1, tp.catalog_rows(CAT), None, 1.5, NOW, None, None, c)
+        self.assertEqual(r[1], "not under the cheaper recent sales")
+
+    def test_candidates_for_a_check(self):
+        fresh, waiting, old = en("f", total=95.0), en("w", total=40.0, ref=60.0, title="One Piece Roronoa Zoro OP06-118 Alt Art", card="t:3",
+                                                    name="Roronoa Zoro (Alternate Art)", num="OP06-118"), en("o", found=NOW - 20 * 3600)
+        done = check(fresh, [])
+        todo = tp.needs_check([fresh, waiting, old], CAT, None, done, NOW)
+        self.assertEqual([x["id"] for x in todo], ["w"])          # f was just checked; o is too old to be a pick
+        self.assertEqual(tp.check_query(waiting), "one piece OP06-118 Roronoa Zoro alt art")
+        self.assertIn("japanese", tp.check_query(ja(), {"OP01-016": "Nami"}))
+        self.assertIn("Nami", tp.check_query(ja(), {"OP01-016": "Nami"}))
+
+    def test_lots_listed_and_no_sales(self):
+        x = ja(n=14)
+        self.assertEqual(tp.assess(x, 2, {}, None, 1.5, NOW, None, None, check(x, []))[1], "lots listed but nothing selling")
+
+
+class WrongVersion(unittest.TestCase):
+    def test_valued_as_a_pricier_version_than_the_title_says(self):
+        x = en(title="Bandai One Piece OP09-004 Shanks SP Special Foil English", name="Shanks (SP) (Silver)")
+        self.assertIn("silver", why_not(x, 2)[1])
+        self.assertIsNone(tp.chase_flag("Shanks OP09-004 Special Foil", "Shanks (SP)"))
+
+    def test_printings_share_a_number(self):
+        self.assertEqual(tp.printing_tags("Boa Hancock ST17-004 SR Storage Box Set Promo"), {"storage_box"})
+        self.assertEqual(tp.printing_tags("Luffy ST13-003 7-Eleven Campaign"), {"seven_eleven"})
+        self.assertEqual(tp.printing_tags("Luffy PRB01-001 The Best", "PRB01-001"), set())
+        self.assertEqual(tp.printing_tags("Shanks OP01-120 SEC Japanese NM"), set())
+        self.assertIsNone(tp.ja_key(dict(title="Boa Hancock ST17-004 Storage Box Promo Japanese", num="ST17-004")))
+        self.assertIsNone(tp.ja_key(dict(title="Luffy OP05-119 Parallel Japanese", num="OP05-119"),
+                                    {"items": {"j:OP05-119_p2": {}}}))      # two parallels: can't tell which
+
+    def test_more_red_flags(self):
+        for t in ("Loki OP17-119 SEC Parallel Japan Used", "Luffy ST29-001 Magazine Vol.21 Promo Japanese PRESALE",
+                  "ONE PIECE Magazine Vol.21 + Luffy ST29-001 Promo Card Japan", "Luffy ST21-014 Weekly Shonen Jump 2025 Promo",
+                  "Nami OP01-016 Japanese pre-order", "Zoro OP01-025 light wear Japanese"):
+            self.assertIsNotNone(tp.red_flag(t), t)
+        self.assertIsNone(tp.red_flag("ONE PIECE Card Luffy ST29-001 Magazine Vol.21 Promo Card Only Japanese"))
+        self.assertIsNone(tp.red_flag("Sanji OP01-005 Unused Japanese NM"))
+
+
+class LiveChecksInTheJob(unittest.TestCase):
+    def test_sold_checks_capped_and_saved(self):
+        items = [en(str(i), total=95.0 + i, title=f"Shanks OP09-004 SP copy{i}") for i in range(6)]
+        asked = []
+
+        def call(path, key, **p):
+            asked.append(p)
+            return {"items": [{"title": "One Piece Shanks OP09-004 SP", "price": 100, "last_sold": DAY}] * 5}
+        out = {"items": items}
+        got, n = ev.sold_checks("k", out, CAT, None, {}, NOW, log=lambda *_: None, call=call)
+        self.assertEqual(n, 1)                                    # all six are the same card + version: one search
+        self.assertEqual(asked[0]["graded"], "false")
+        self.assertNotIn("lang", asked[0])
+        p = tp.choose(items, CAT, None, None, NOW, checks=got["checks"])
+        self.assertEqual((p["tier"], p["sold_n"]), (1, 5))
+        # nothing new to check: no calls; another day resets the count
+        self.assertEqual(ev.sold_checks("k", out, CAT, None, got, NOW + 60, log=lambda *_: None, call=call)[1], 0)
+        ja_items = [ja(str(i), title=f"Nami OP0{i}-016 Japanese", num=f"OP0{i}-016") for i in range(1, 9)]
+        got2, n = ev.sold_checks("k", {"items": ja_items}, CAT, None, {"used": [time.strftime("%Y-%m-%d", time.gmtime(NOW)), ev.CHECKS_PER_DAY - 2]},
+                                 NOW, log=lambda *_: None, call=call)
+        self.assertEqual((n, got2["used"][1]), (2, ev.CHECKS_PER_DAY))   # the daily cap
+        self.assertEqual(asked[-1]["lang"], "ja")
+        self.assertEqual(ev.sold_checks("", {"items": ja_items}, CAT, None, {}, NOW, call=call)[1], 0)   # no key: no calls
+
+
+class CompsBudget(unittest.TestCase):
+    def test_quota_and_auto_budget(self):
+        import datetime as dt
+        import ebay_comps as ec
+        self.assertEqual(ec.remaining({"monthly_quota": 5000, "monthly_used": 49}), 4951)
+        self.assertEqual(ec.auto_budget(4951, dt.datetime(2026, 12, 12, tzinfo=dt.timezone.utc)), ec.AUTO_DAILY_MAX)
+        self.assertEqual(ec.auto_budget(1000, dt.datetime(2026, 12, 22, tzinfo=dt.timezone.utc)), (1000 - 5 - 30 * 10) // 10)
+        self.assertEqual(ec.auto_budget(None, dt.datetime(2026, 12, 12, tzinfo=dt.timezone.utc)), 3)
 
 
 if __name__ == "__main__":

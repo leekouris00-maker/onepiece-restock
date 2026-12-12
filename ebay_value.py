@@ -29,6 +29,7 @@ sys.path.insert(0, HERE)
 import deal_finder as df  # noqa: E402  (title reading: card numbers, version words, graded/lots/fakes)
 import ebay_watch as ew   # noqa: E402  (eBay sign-in, calls, delivered cost incl. GST)
 import top_pick as tp     # noqa: E402  (Our top pick, for Pro: the single best of these)
+import ebay_comps as ec   # noqa: E402  (CompsAPI: live eBay sold check of the best few top pick candidates)
 
 OUT = os.path.join(HERE, "ebay_value.json")
 CATALOG = os.path.join(HERE, "market_catalog.json")
@@ -40,6 +41,11 @@ SELLER = {"min_pct": 97.0, "min_n": 10}
 KEEP_DAYS = 3            # a listing not seen in search for 3 days drops off
 REF_HOURS = 12           # Japanese comparison prices are reused for 12 hours
 EN_PER_RUN, JA_PER_RUN, CARD_SEARCHES, LANG_LOOKUPS, RECHECKS = 4, 3, 8, 20, 10
+# 12 Dec 2026: every top pick is valued on eBay sold prices of the exact printing. The best candidates without a
+# fresh check get one CompsAPI search each: at most CHECKS_PER_RUN a run and CHECKS_PER_DAY a day (the Starter plan
+# has 5,000 a month; ebay_comps.py keeps PICK_RESERVE a day aside for these).
+CHECKS_PER_RUN, CHECKS_PER_DAY = 4, 30
+CHECKS = os.path.join(HERE, tp.CHECKS_FILE)
 JA_SEARCHES = ["one piece card japanese", "one piece japanese alt art", "one piece japanese manga",
                "one piece japanese sp parallel", "one piece japanese promo", "one piece japanese super parallel",
                "one piece card game japanese sec"]
@@ -238,7 +244,10 @@ def run(cid, secret, cat, old, now, log=print):
                 nums = df.card_numbers(b["title"])
                 if len(nums) != 1:
                     continue
-                b.update(lang=lang, lang_by=by, num=next(iter(nums)), tags=df.tags_of(b["title"]))
+                num = next(iter(nums))
+                # Japanese copies are compared only with the same version AND printing (magazine, storage box, event pack...)
+                tags = df.tags_of(b["title"]) | (tp.printing_tags(b["title"], num) if lang == "ja" else frozenset())
+                b.update(lang=lang, lang_by=by, num=num, tags=tags)
                 (seen_ja if lang == "ja" else seen_en).append(b)
     found = []
     # English: against TCGplayer
@@ -278,7 +287,7 @@ def run(cid, secret, cat, old, now, log=print):
                 pids.add(x["id"])
                 lg, _ = language(x["title"], x["country"])
                 if lg == "ja" and df.card_numbers(x["title"]) == {b["num"]}:
-                    pool.append(dict(x, num=b["num"], tags=df.tags_of(x["title"])))
+                    pool.append(dict(x, num=b["num"], tags=df.tags_of(x["title"]) | tp.printing_tags(x["title"], b["num"])))
             med, n, low, p25 = ja_ref(pool + [b], b["num"], b["tags"], b["id"])
             if med is not None:
                 refs[k] = [med, n, low, now, p25]
@@ -346,13 +355,59 @@ def run(cid, secret, cat, old, now, log=print):
             "counts": {"en": sum(1 for x in items if x["lang"] == "en"), "ja": sum(1 for x in items if x["lang"] == "ja")}}, calls
 
 
-def pick_now(cid, secret, out, cat, comps, prev, now, log=print, tries=3):
+def jp_names(path=os.path.join(HERE, "jp_catalog.json")):
+    """Japanese card number -> its English name, for sold searches."""
+    try:
+        rows = json.load(open(path, encoding="utf-8")).get("cards") or []
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for r in rows:
+        if len(r) > 3 and r[2] and r[3]:
+            out.setdefault(str(r[2]).upper(), str(r[3]))
+    return out
+
+
+def sold_checks(key, out, cat, comps, old, now, log=print, call=None):
+    """Live eBay sold check (CompsAPI) for the best top pick candidates that don't have a fresh one. Returns
+    ({check key: check}, CompsAPI calls). Checks are kept CHECK_DAYS; the day's count is kept in the same file."""
+    call = call or ec.call
+    checks = {k: v for k, v in (old.get("checks") or {}).items() if now - (v.get("at") or 0) < tp.CHECK_DAYS * 86400}
+    day = time.strftime("%Y-%m-%d", time.gmtime(now))
+    used = list(old.get("used") or [None, 0])
+    if used[0] != day:
+        used = [day, 0]
+    calls = 0
+    if key:
+        names = None
+        for x in tp.needs_check(out["items"], cat, comps, checks, now)[:CHECKS_PER_RUN]:
+            if used[1] >= CHECKS_PER_DAY:
+                log(f"sold checks: {CHECKS_PER_DAY} used today")
+                break
+            names = names if names is not None else jp_names()
+            q = tp.check_query(x, names)
+            params = {"q": q[:300], "days": 90, "exclude": "junk", "best_offer": 1, "graded": "false"}
+            if x.get("lang") == "ja":
+                params["lang"] = "ja"
+            resp = call("comps", key, **params)
+            used[1] += 1
+            calls += 1
+            if not resp.get("ok", True):
+                log(f"sold check '{q}': {resp.get('error')}")
+                continue
+            c = tp.sold_stats(resp.get("items") or [], x, q, now)
+            checks[tp.check_key(x)] = c
+            log(f"sold check '{q}': {len(c['sales'])} matching of {c['raw']} sales")
+    return {"checks": checks, "used": used}, calls
+
+
+def pick_now(cid, secret, out, cat, comps, prev, now, log=print, tries=3, checks=None):
     """Choose Our top pick and look at its listing once more right before showing it: still for sale, same price.
     A listing that has gone is taken off the list; one whose price went up is passed over this time."""
     calls, passed = 0, set()
     for _ in range(tries):
         pool = [x for x in out["items"] if x["id"] not in passed]
-        p = tp.choose(pool, cat, comps, prev, now)
+        p = tp.choose(pool, cat, comps, prev, now, checks=checks)
         if not p:
             return None, calls
         if prev and p["id"] == prev.get("id") and now - (prev.get("checked") or 0) < 3600:
@@ -393,20 +448,30 @@ def main():
     if out is None:
         print("::warning::eBay refused the key or the day's limit is used up; nothing written.")
         return 0
-    comps_p = os.path.join(HERE, "ebay_comps.json")
-    comps = json.load(open(comps_p, encoding="utf-8")) if os.path.exists(comps_p) else {}
-    out["pick"], more = pick_now(cid, secret, out, cat, comps, old.get("pick"), time.time())
+    comps = tp.load_comps(HERE)             # ebay_comps.json + the per-set sweep files
+    try:
+        old_checks = json.load(open(CHECKS, encoding="utf-8"))
+    except (OSError, ValueError):
+        old_checks = {}
+    ckey = (os.environ.get("COMPSAPI_KEY") or "").strip()
+    if not ckey:
+        print("::notice::No COMPSAPI_KEY, so top pick candidates get no live sold check (only the daily sweep's prices).")
+    checked, sold_calls = sold_checks(ckey, out, cat, comps, old_checks, time.time())
+    out["pick"], more = pick_now(cid, secret, out, cat, comps, old.get("pick"), time.time(), checks=checked["checks"])
     calls += more
+    print(f"{sold_calls} sold check(s) this run, {checked['used'][1]} today")
     out["counts"] = {"en": sum(1 for x in out["items"] if x["lang"] == "en"), "ja": sum(1 for x in out["items"] if x["lang"] == "ja")}
     print(f"{calls} eBay calls · {out['counts']['en']} English, {out['counts']['ja']} Japanese good-value listings")
     p = out["pick"]
-    print(f"Our top pick: {p['label']} · {p['num']} A${p['total']:.2f} vs A${p['ref']:.2f} ({p['pct']:.0f}% under) {p['title'][:60]}"
+    print(f"Our top pick: {p['label']} · {p['num']} A${p['total']:.2f} vs A${p['worth']:.2f} ({p['pct']:.0f}% under, {p['sold_n']} sales) {p['title'][:60]}"
           if p else "Our top pick: nothing good enough right now")
     for x in out["items"][:15]:
         print(f"  {x['lang']} {x['num']} A${x['total']:.2f} vs A${x['ref']:.2f} ({x['pct']:.0f}% under) {x['title'][:70]}")
     if not a.dry:
         with open(OUT, "w", encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+        with open(CHECKS, "w", encoding="utf-8") as f:
+            json.dump(checked, f, ensure_ascii=False, separators=(",", ":"))
     return 0
 
 

@@ -37,6 +37,7 @@ jobs:
         env:
           EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
           EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          COMPSAPI_KEY: ${{ secrets.COMPSAPI_KEY || secrets.COMPSAPI_API }}   # live eBay sold check of top pick candidates
         run: python ebay_value.py ${{ inputs.dry && '--dry' || '' }}
 
       - name: Save
@@ -45,6 +46,7 @@ jobs:
           git config user.name "market-data"
           git config user.email "restock-bot@users.noreply.github.com"
           [ -f ebay_value.json ] && git add ebay_value.json
+          [ -f top_pick_checks.json ] && git add top_pick_checks.json
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git commit -m "Update eBay good value"
           for i in 1 2 3 4 5; do
