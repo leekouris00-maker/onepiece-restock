@@ -45,7 +45,7 @@ export const MILESTONE_TOTAL = MILESTONES.reduce((s, m) => s + m.pts, 0);
 //   digital  anyone, straight away (no 30-day wait), once per account. They cost nothing to give.
 //   credit   Pro only: a discount on a store order of at least minOrder (one points discount per order).
 //   physical Pro only: comes with a paid store order (over orderOver, if set) or posted on its own for postFee.
-// Poster looks (12 Dec 2026, supabase/2026-12-12c-poster-looks.sql) are digital rewards with a tier, the poster slot they
+// Poster looks (12 Dec 2026, supabase/2026-12-12d-poster-looks.sql) are digital rewards with a tier, the poster slot they
 // fill and the look (src/posterart.js). `looks: true` ones only show once that file has been run (pts.looks).
 export const SHOP = [
   // East Blue
@@ -327,7 +327,7 @@ export function usePoints() {
         if (r.error) throw new Error(nice(r.error));
         publish({ data: { ...cache.data, poster: r.data } }); return r.data;
       },
-      // 12 Dec 2026 poster looks (supabase/2026-12-12c-poster-looks.sql): one slot at a time; null = the free default
+      // 12 Dec 2026 poster looks (supabase/2026-12-12d-poster-looks.sql): one slot at a time; null = the free default
       looks: !!s.looks,
       setPosterLook: async (slot, val) => {
         const r = await supabase.rpc('set_poster_look', { slot, look: val || null });
