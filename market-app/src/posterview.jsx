@@ -1,6 +1,7 @@
 // The wanted poster on screen, shared by the poster page and the points shop's "Try it on" (12 Dec 2026).
 //   usePoster(pts, tryOn)  everything the poster shows (name, bounty, card, looks), optionally with one look swapped in
-//   PosterCanvas           the canvas (web), with the moving parts (storm, scales, prism, embers, aura) drawn over it
+//   PosterCanvas           the canvas (web), with the moving parts (storm, scales, prism, embers, aura, Devil Fruits, Haki)
+//                          drawn over it
 //   Swatch                 a small picture of one look, for the shop and the poster's pickers
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, View } from 'react-native';
@@ -65,7 +66,7 @@ export function usePoster(pts, tryOn) {
 // the poster on screen (web): one canvas, redrawn when anything on it changes, with the moving parts over it
 export function PosterCanvas({ data, urls, canvasRef, cleanRef, picRef, label, style }) {
   const own = useRef(null), cv = canvasRef || own;
-  const [pic, setPic] = useState(null), [ready, setReady] = useState(false), [card, setCard] = useState(null);
+  const [pic, setPic] = useState(null), [ready, setReady] = useState(false), [card, setCard] = useState(null), [geo, setGeo] = useState(null);
   const key = urls.filter(Boolean).join('|');
   const still = reduceMotion();
   useEffect(() => { let alive = true; loadPosterFonts().then(() => alive && setReady(true)); return () => { alive = false; }; }, []);
@@ -80,25 +81,26 @@ export function PosterCanvas({ data, urls, canvasRef, cleanRef, picRef, label, s
     if (!ready || !cv.current) return;
     paintPoster(cv.current, { ...data, pic, still });
     setCard(cv.current.__omCard ? [...cv.current.__omCard] : null);
+    setGeo(cv.current.__omGeo || null);
   }, [ready, pic, sig]);
   const moving = !still && (FRAMES[data.frame]?.moving === 'shimmer');
   return (
     <View accessibilityRole="image" accessibilityLabel={label} style={[{ width: '100%', aspectRatio: 1080 / 1560, borderRadius: 10, overflow: 'hidden', backgroundColor: '#0b0908' }, style]}>
       {React.createElement('canvas', { ref: cv, width: 1080, height: 1560, style: { width: '100%', height: '100%', display: 'block' } })}
-      {ready && !still ? <FxLayer data={data} card={card} /> : null}
+      {ready && !still ? <FxLayer data={data} card={card} geo={geo} /> : null}
       {moving ? <Shimmer /> : null}
     </View>
   );
 }
 
 // the moving parts, at half size and about 30 frames a second; paused when the page is hidden
-function FxLayer({ data, card }) {
+function FxLayer({ data, card, geo }) {
   const ref = useRef(null);
-  const sig = JSON.stringify([data.frame, data.border, data.fx, data.name, card]);
-  const on = !!makeFx(data, card);
+  const sig = JSON.stringify([data.frame, data.border, data.fx, data.haki, data.name, card, geo]);
+  const on = !!makeFx(data, card, geo);
   useEffect(() => {
     const cv = ref.current; if (!cv) return;
-    const fx = makeFx(data, card); if (!fx) return;
+    const fx = makeFx(data, card, geo); if (!fx) return;
     const g = cv.getContext('2d'); let raf = 0, t0 = performance.now(), last = 0;
     const tick = now => {
       raf = requestAnimationFrame(tick);
@@ -133,7 +135,7 @@ function Shimmer() {
 }
 
 // one look, drawn small (web); an icon elsewhere
-const SLOT_ICON = { frame: 'image-outline', paper: 'document-outline', pin: 'pin-outline', stamp: 'document-text-outline', border: 'color-palette-outline', ink: 'text-outline', fx: 'sparkles-outline' };
+const SLOT_ICON = { frame: 'image-outline', paper: 'document-outline', pin: 'pin-outline', stamp: 'document-text-outline', border: 'color-palette-outline', ink: 'text-outline', fx: 'sparkles-outline', haki: 'flash-outline' };
 export function Swatch({ slot, id, width = 120, height = 85, radius = 8, color = '#e8b85c', dim }) {
   const ref = useRef(null);
   const [ready, setReady] = useState(false);

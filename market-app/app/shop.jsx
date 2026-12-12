@@ -14,14 +14,14 @@ import { supabase, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { useWide } from '../src/layout';
 import { Button, CardArt, Chip, Panel, Sheet, T } from '../src/ui';
-import { SHOP, PRICES_SET, SWAP_WAIT_DAYS, TIERS, audOf, nextBonus, niceDay, shopRulesLive, shopShows, shopTerms, swapOpens, tierOf, usePoints, withPro } from '../src/points';
+import { SHOP, PRICES_SET, SWAP_WAIT_DAYS, TIERS, audOf, nextBonus, niceDay, shopRulesLive, shopShows, shopTerms, swapOpens, tierOf, tierThings, usePoints, withPro } from '../src/points';
 import { slotLooks } from '../src/posterart';
 import { PosterCanvas, Swatch, ownsLook, usePoster } from '../src/posterview';
 import PosterNative from '../src/posternative';
 import { earnRates, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
 import { toast } from '../src/toast';
 
-const slotName = { frame: 'Frame', paper: 'Paper', pin: 'Pin', stamp: 'Stamp', border: 'Card border', ink: 'Lettering', fx: 'Effect' };
+const slotName = { frame: 'Frame', paper: 'Paper', pin: 'Pin', stamp: 'Stamp', border: 'Card border', ink: 'Lettering', fx: 'Effect', haki: 'Haki' };
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 const money = n => `A$${Number(n).toFixed(Number.isInteger(Number(n)) ? 0 : 2)}`;
 
@@ -171,13 +171,13 @@ export default function Shop() {
           <View style={{ flex: 1 }}>
             <T size={11} w="bold" style={{ color: t.color, letterSpacing: 0.8 }}>TIER BONUS · CAN’T BE BOUGHT</T>
             <T w="semi" size={14}>{t.bonus.label}</T>
-            <T mute size={12}>{gotBonus ? 'Yours. Put it on in Customise on your poster.' : `Own all ${all} ${t.label} looks and it’s yours free${left ? ` (${left.toLocaleString()} points to go)` : ''}.`}</T>
+            <T mute size={12}>{gotBonus ? 'Yours. Put it on in Customise on your poster.' : `Own all ${all} ${tierThings(t)} and it’s yours free${left ? ` (${left.toLocaleString()} points to go)` : ''}.`}</T>
           </View>
           <Ionicons name={gotBonus ? 'checkmark-circle' : 'gift-outline'} size={22} color={gotBonus ? c.up : t.color} />
         </View> : null}
         {t.pro && !member ? <Pressable onPress={() => router.push('/pro')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: c.gold + '55' }}>
           <Ionicons name="lock-closed" size={16} color={c.gold} />
-          <T size={13} style={{ flex: 1 }}>{`New World looks are for Pro members, and they stay yours for good. Pro also earns ${timesMore(earnRates(s))} the points, so you get here sooner.`}</T>
+          <T size={13} style={{ flex: 1 }}>{`${tierThings(t)} are for Pro members, and they stay yours for good. Pro also earns ${timesMore(earnRates(s))} the points, so you get here sooner.`}</T>
           <T w="semi" size={13} style={{ color: c.gold }}>See Pro ›</T>
         </Pressable> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{list.map(x => <LookTile key={x.id} x={x} t={t} />)}</View>
@@ -230,7 +230,7 @@ export default function Shop() {
       {/* poster looks, in tiers */}
       <View style={{ gap: 2, marginTop: 4 }}>
         <T w="bold" size={20}>Poster looks</T>
-        <T mute size={12.5}>{pts.looks ? 'Dress up your wanted poster, from East Blue to the New World. Each look is yours for good, and every tier has a bonus look you can only get by finishing it. Tap any look to try it on.' : 'Frames and borders for your wanted poster. Each one once, and it’s yours for good.'}</T>
+        <T mute size={12.5}>{pts.looks ? `Dress up your wanted poster, from East Blue to the New World${pts.lookLv >= 2 ? ', then give it Haki and a Devil Fruit' : ''}. Each look is yours for good, and every tier has a bonus look you can only get by finishing it. Tap any look to try it on.` : 'Frames and borders for your wanted poster. Each one once, and it’s yours for good.'}</T>
       </View>
       {TIERS.map(t => <TierBlock key={t.id} t={t} />)}
 
@@ -276,7 +276,7 @@ export default function Shop() {
 
       <Panel title="How points work">
         <T size={13.5} mute>Earn points with the daily check-in, streak bonuses, milestones and weekly bounties in Rewards. Every reward is fixed: nothing is left to chance. Points can’t be bought, sold or moved to another account, and have no cash value. Pro members earn more points than free accounts (see Rewards).</T>
-        <T size={13.5} mute>Poster looks come in three tiers. East Blue and Grand Line are for everyone; New World looks are for Pro members, and once unlocked they stay yours even if Pro ends. Own every look in a tier and its bonus look unlocks free. Unlocks are for everyone, straight away, once each. Store discounts, packs and singles are for Pro members and open once your account is 30 days old. A store discount comes off one store order of at least the amount shown (before postage), one points discount per order. Packs and singles come with a paid store order (a single pack: an order over A$50), or are posted on their own for A$8.50 tracked postage within Australia; packs posted alone come as a 3-pack. The booster box posts free. On 12 Dec 2026 the shop moved to 750 points = A$1 and every balance held then was multiplied by 7.5. Full rules are in the Terms of use.</T>
+        <T size={13.5} mute>{pts.lookLv >= 2 ? 'Poster looks come in tiers. East Blue, Grand Line and Haki are for everyone; New World looks and Devil Fruits are for Pro members, and once unlocked they stay yours even if Pro ends. A poster wears one Devil Fruit (round its edge) and one Haki (round its card) at a time.' : 'Poster looks come in three tiers. East Blue and Grand Line are for everyone; New World looks are for Pro members, and once unlocked they stay yours even if Pro ends.'} Own every look in a tier and its bonus look unlocks free. Unlocks are for everyone, straight away, once each. Store discounts, packs and singles are for Pro members and open once your account is 30 days old. A store discount comes off one store order of at least the amount shown (before postage), one points discount per order. Packs and singles come with a paid store order (a single pack: an order over A$50), or are posted on their own for A$8.50 tracked postage within Australia; packs posted alone come as a 3-pack. The booster box posts free. On 12 Dec 2026 the shop moved to 750 points = A$1 and every balance held then was multiplied by 7.5. Full rules are in the Terms of use.</T>
       </Panel>
 
       <Sheet open={!!p} onClose={() => setPick(null)} title={p ? p.label : ''}>
@@ -313,7 +313,7 @@ export default function Shop() {
           {!can ? <Button ghost onPress={() => { setPick(null); router.push({ pathname: '/account', params: { back: '1' } }); }}>Sign in to swap</Button>
             : pGot ? <Button ghost disabled icon="checkmark-circle">Unlocked</Button>
             : pLock ? <>
-                <T size={13.5}>{`${p.kind === 'digital' ? 'New World looks are for Pro members, and stay yours for good even if Pro ends.' : 'This one is for Pro members.'} Pro also earns ${timesMore(earnRates(s))} the points on every check-in, streak and bounty.`}</T>
+                <T size={13.5}>{`${p.kind === 'digital' ? `${tierThings(tierOf(p.tier))} are for Pro members, and stay yours for good even if Pro ends.` : 'This one is for Pro members.'} Pro also earns ${timesMore(earnRates(s))} the points on every check-in, streak and bounty.`}</T>
                 <Button icon="sparkles" onPress={() => { setPick(null); router.push('/pro'); }}>See Pro</Button>
               </>
             : pWait ? <Button ghost disabled>{`Swaps open on ${niceDay(opens)}`}</Button>
