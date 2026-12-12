@@ -1,16 +1,137 @@
 {
- "updated": "2026-12-11T20:41:08+00:00",
+ "updated": "2026-12-12T05:08:11+00:00",
  "source": "Limitless TCG",
  "source_url": "https://play.limitlesstcg.com/tournaments?game=OP",
  "window_days": 14,
  "top": 8,
  "min_players": 16,
  "format": "OP18",
- "events": 14,
+ "events": 36,
  "decks_now": 0,
  "decks_before": 8,
  "finishes_now": 48,
  "finishes_before": 48,
+ "card_basis": "field",
+ "field_now": 500,
+ "field_before": 574,
+ "lists_now": 26,
+ "lists_before": 109,
+ "coverage_now": 0.922,
+ "coverage_before": 0.934,
+ "field_leaders": [
+  {
+   "id": "OP17-039",
+   "name": "Rocks.D.Xebec",
+   "share": 0.136,
+   "prev": 0.157,
+   "players": 68
+  },
+  {
+   "id": "OP18-021",
+   "name": "Franky",
+   "share": 0.122,
+   "prev": 0.038,
+   "players": 61
+  },
+  {
+   "id": "OP09-042",
+   "name": "Buggy",
+   "share": 0.108,
+   "prev": 0.118,
+   "players": 54
+  },
+  {
+   "id": "OP18-060",
+   "name": "Saint Gunko",
+   "share": 0.084,
+   "prev": 0.129,
+   "players": 42
+  },
+  {
+   "id": "EB05-010",
+   "name": "Nico Robin",
+   "share": 0.066,
+   "prev": 0.059,
+   "players": 33
+  },
+  {
+   "id": "OP14-001",
+   "name": "Trafalgar Law",
+   "share": 0.064,
+   "prev": 0.017,
+   "players": 32
+  },
+  {
+   "id": "ST10-002",
+   "name": "Monkey.D.Luffy",
+   "share": 0.064,
+   "prev": 0.059,
+   "players": 32
+  },
+  {
+   "id": "OP15-058",
+   "name": "Enel",
+   "share": 0.048,
+   "prev": 0.051,
+   "players": 24
+  },
+  {
+   "id": "OP18-079",
+   "name": "Spandam",
+   "share": 0.048,
+   "prev": 0.035,
+   "players": 24
+  },
+  {
+   "id": "OP13-001",
+   "name": "Monkey.D.Luffy",
+   "share": 0.038,
+   "prev": 0.037,
+   "players": 19
+  },
+  {
+   "id": "ST30-001",
+   "name": "Luffy & Ace",
+   "share": 0.024,
+   "prev": 0.026,
+   "players": 12
+  },
+  {
+   "id": "OP18-022",
+   "name": "Monkey.D.Luffy",
+   "share": 0.022,
+   "prev": 0.028,
+   "players": 11
+  },
+  {
+   "id": "OP12-081",
+   "name": "Koala",
+   "share": 0.016,
+   "prev": 0.005,
+   "players": 8
+  },
+  {
+   "id": "OP13-004",
+   "name": "Sabo",
+   "share": 0.014,
+   "prev": 0.031,
+   "players": 7
+  },
+  {
+   "id": "OP12-061",
+   "name": "Donquixote Rosinante",
+   "share": 0.012,
+   "prev": 0.023,
+   "players": 6
+  },
+  {
+   "id": "OP14-041",
+   "name": "Boa Hancock",
+   "share": 0.01,
+   "prev": 0.007,
+   "players": 5
+  }
+ ],
  "leaders": [
   {
    "name": "Buggy",
@@ -141,67 +262,158 @@
    "lists": 0
   }
  ],
- "rising": [],
- "falling": [
+ "rising": [
   {
-   "num": "OP15-078",
-   "rate": 0,
-   "prev": 0.375,
-   "delta": -0.375
+   "num": "OP18-021",
+   "rate": 0.122,
+   "prev": 0.038,
+   "delta": 0.084
   },
   {
-   "num": "OP16-056",
-   "rate": 0,
-   "prev": 0.25,
-   "delta": -0.25
+   "num": "OP18-034",
+   "rate": 0.166,
+   "prev": 0.082,
+   "delta": 0.084
   },
   {
-   "num": "OP17-045",
-   "rate": 0,
-   "prev": 0.25,
-   "delta": -0.25
+   "num": "OP18-061",
+   "rate": 0.122,
+   "prev": 0.038,
+   "delta": 0.084
   },
   {
-   "num": "OP09-056",
-   "rate": 0,
-   "prev": 0.25,
-   "delta": -0.25
+   "num": "OP18-075",
+   "rate": 0.122,
+   "prev": 0.038,
+   "delta": 0.084
   },
   {
-   "num": "OP17-052",
-   "rate": 0,
-   "prev": 0.25,
-   "delta": -0.25
+   "num": "OP18-076",
+   "rate": 0.122,
+   "prev": 0.038,
+   "delta": 0.084
+  },
+  {
+   "num": "OP18-077",
+   "rate": 0.122,
+   "prev": 0.038,
+   "delta": 0.084
+  },
+  {
+   "num": "EB02-017",
+   "rate": 0.193,
+   "prev": 0.115,
+   "delta": 0.078
+  },
+  {
+   "num": "OP18-078",
+   "rate": 0.122,
+   "prev": 0.046,
+   "delta": 0.076
+  },
+  {
+   "num": "EB02-061",
+   "rate": 0.098,
+   "prev": 0.031,
+   "delta": 0.067
+  },
+  {
+   "num": "OP18-070",
+   "rate": 0.098,
+   "prev": 0.031,
+   "delta": 0.067
+  },
+  {
+   "num": "OP18-072",
+   "rate": 0.098,
+   "prev": 0.031,
+   "delta": 0.067
+  },
+  {
+   "num": "ST18-004",
+   "rate": 0.098,
+   "prev": 0.038,
+   "delta": 0.06
   },
   {
    "num": "OP09-078",
-   "rate": 0,
-   "prev": 0.25,
-   "delta": -0.25
+   "rate": 0.145,
+   "prev": 0.091,
+   "delta": 0.054
   },
   {
-   "num": "EB05-021",
-   "rate": 0,
-   "prev": 0.25,
-   "delta": -0.25
+   "num": "OP18-031",
+   "rate": 0.183,
+   "prev": 0.132,
+   "delta": 0.051
   },
   {
-   "num": "OP17-056",
-   "rate": 0,
-   "prev": 0.25,
-   "delta": -0.25
+   "num": "OP18-066",
+   "rate": 0.073,
+   "prev": 0.023,
+   "delta": 0.05
+  }
+ ],
+ "falling": [
+  {
+   "num": "OP18-064",
+   "rate": 0.1,
+   "prev": 0.146,
+   "delta": -0.046
   },
   {
-   "num": "OP08-051",
-   "rate": 0,
-   "prev": 0.25,
-   "delta": -0.25
+   "num": "OP18-051",
+   "rate": 0.048,
+   "prev": 0.093,
+   "delta": -0.045
   },
   {
-   "num": "OP17-055",
-   "rate": 0,
-   "prev": 0.25,
-   "delta": -0.25
+   "num": "OP18-060",
+   "rate": 0.084,
+   "prev": 0.129,
+   "delta": -0.045
+  },
+  {
+   "num": "OP18-065",
+   "rate": 0.084,
+   "prev": 0.129,
+   "delta": -0.045
+  },
+  {
+   "num": "OP18-083",
+   "rate": 0.084,
+   "prev": 0.129,
+   "delta": -0.045
+  },
+  {
+   "num": "OP18-084",
+   "rate": 0.084,
+   "prev": 0.129,
+   "delta": -0.045
+  },
+  {
+   "num": "OP18-085",
+   "rate": 0.084,
+   "prev": 0.129,
+   "delta": -0.045
+  },
+  {
+   "num": "OP18-088",
+   "rate": 0.084,
+   "prev": 0.129,
+   "delta": -0.045
+  },
+  {
+   "num": "OP18-093",
+   "rate": 0.084,
+   "prev": 0.129,
+   "delta": -0.045
+  },
+  {
+   "num": "OP18-096",
+   "rate": 0.084,
+   "prev": 0.129,
+   "delta": -0.045
   }
  ],
  "decks": [],
