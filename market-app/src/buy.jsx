@@ -10,6 +10,7 @@ import { CardArt, T } from './ui';
 import { Heading } from './screen';
 import { earns, ebaySearch, openBuy, tcgProduct, useSettings } from './earn';
 import { storePhoto, useListings } from './store';
+import { HScroll } from './hscroll';
 
 const aud = n => 'A$' + Number(n).toLocaleString('en-AU', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 export const listingPrice = aud;
@@ -62,9 +63,9 @@ export function StoreRail({ style }) {
   return (
     <View style={[{ marginTop: 22, gap: 10 }, style]}>
       <Heading onMore={() => router.push('/store')}>From our store</Heading>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+      <HScroll contentContainerStyle={{ gap: 12 }}>
         {live.slice(0, 12).map(x => <ListingTile key={x.id} x={x} width={128} />)}
-      </ScrollView>
+      </HScroll>
     </View>
   );
 }

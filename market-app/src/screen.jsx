@@ -8,6 +8,7 @@ import { useWide } from './layout';
 import { haptic } from './haptic';
 import { useData } from './data';
 import { keyParts } from './keys';
+import { HScroll } from './hscroll';
 
 export const BAR_SPACE = 30;
 
@@ -120,10 +121,10 @@ export function ChipRow({ children, pad = 0, style }) {
   const wide = useWide();
   if (wide) return <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: pad }, style]}>{children}</View>;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+    <HScroll keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ gap: 8, paddingHorizontal: pad }} style={style}>
       {children}
-    </ScrollView>
+    </HScroll>
   );
 }
 
@@ -132,8 +133,8 @@ export function TileRail({ children, pad = 18 }) {
   const wide = useWide();
   if (wide) return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, rowGap: 22, paddingVertical: 14 }}>{children}</View>;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingVertical: 12, paddingHorizontal: pad }} style={{ marginHorizontal: -pad }}>
+    <HScroll contentContainerStyle={{ gap: 14, paddingVertical: 12, paddingHorizontal: pad }} style={{ marginHorizontal: -pad }}>
       {children}
-    </ScrollView>
+    </HScroll>
   );
 }

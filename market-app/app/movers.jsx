@@ -16,6 +16,7 @@ import { useTheme } from '../src/theme';
 import { basisText, cardsFor, deckWord, fieldBasis, useGame } from '../src/game';
 import { usePref } from '../src/prefs';
 import { PERIODS, SoldLine, hotMovers, soldOf, useInterest } from '../src/morepicks';
+import { HScroll } from '../src/hscroll';
 
 const TABS = [['mine', 'My cards'], ['price', 'Price movers'], ['meta', 'Meta movers']];
 const SELLING = 5;      // "Only cards that sell": 5+ eBay sales in the last 30 days
@@ -48,9 +49,9 @@ export default function Movers() {
   return (
     <FlatList data={data} keyExtractor={x => x.key} style={{ width: '100%', maxWidth: 900, alignSelf: 'center' }}
       ListHeaderComponent={<View style={{ padding: 18, gap: 10 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <HScroll contentContainerStyle={{ gap: 8 }}>
           {TABS.map(([v, l]) => <Chip key={v} on={tab === v} onPress={() => setTab(v)}>{l}</Chip>)}
-        </ScrollView>
+        </HScroll>
         {tab !== 'mine' ? <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <Chip on={dir > 0} onPress={() => setDir(1)}>{tab === 'meta' ? 'Rising' : 'Up'}</Chip>
           <Chip on={dir < 0} onPress={() => setDir(-1)}>{tab === 'meta' ? 'Falling' : 'Down'}</Chip>

@@ -18,6 +18,7 @@ import { RANKS, berries, lookShows, rankOf, tierOf, unlockFor, usePoints } from 
 import { Bar, BountyBreakdown, RankBadge } from '../src/bounty';
 import PosterNative from '../src/posternative';
 import { refUrl, useMyReferral } from '../src/referral';
+import { ChipRow } from '../src/screen';
 
 export default function Poster() {
   const d = useData(), c = useTheme(), pts = usePoints();
@@ -91,9 +92,9 @@ export default function Poster() {
       </View>
       {/* 12 Dec 2026: every look on the poster, slot by slot. Locked looks show what they cost and where they come from. */}
       {pts.mode === 'server' ? <Panel title="Customise" right={<Pressable onPress={() => router.push('/shop')} hitSlop={8}><T w="semi" size={13} style={{ color: c.accent }}>Points shop ›</T></Pressable>}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+        <ChipRow>
           {SLOTS.filter(x => x.id === 'frame' || (pts.looks && (x.id !== 'haki' || pts.lookLv >= 2))).map(x => <Chip key={x.id} on={slot === x.id} onPress={() => setSlot(x.id)}>{x.label}</Chip>)}
-        </ScrollView>
+        </ChipRow>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {Object.entries(SLOTS.find(x => x.id === slot).looks).filter(([id, f]) => {
             if (slot === 'frame' && f.rank) return true;

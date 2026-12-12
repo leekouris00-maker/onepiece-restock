@@ -13,6 +13,7 @@ import { getPref, setPref, usePref } from './prefs';
 import { Button, Sheet, T, RoundAction } from './ui';
 import { haptic } from './haptic';
 import { RESTOCKS_LIVE } from './soon';
+import { HScroll } from './hscroll';
 
 // what can be a shortcut (tools that open something), and their short names for the row
 const SHORT = {
@@ -55,7 +56,7 @@ function available(d, id) {
 function Row({ wide, children }) {
   return wide
     ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginHorizontal: -4 }}>{children}</View>
-    : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 4 }} style={{ marginHorizontal: -4 }}>{children}</ScrollView>;
+    : <HScroll contentContainerStyle={{ gap: 6, paddingRight: 4 }} style={{ marginHorizontal: -4 }}>{children}</HScroll>;
 }
 
 export function Shortcuts({ style }) {
