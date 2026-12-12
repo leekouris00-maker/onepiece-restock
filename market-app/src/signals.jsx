@@ -128,7 +128,7 @@ function Liquidity({ e, fx, locked, go }) {
         <T size={13}>{r.label}</T>
       </View> : null}
       {locked ? <Locked label="Pro market signal" go={go} why="signals" /> : <>
-        {l ? <Row label="Sales in the last 30 days"><T w="semi" size={13.5}>{`${l.n30}${l.grade === 'illiquid' ? ` (90 days: ${l.n90})` : ''}`}</T></Row> : null}
+        {l ? <Row label="Sold on eBay"><T w="semi" size={13.5}>{[l.n7 != null ? `${l.n7} in 7d` : null, `${l.n30} in 30d`, l.n90 != null ? `${l.n90} in 90d` : null].filter(Boolean).join(' · ')}</T></Row> : null}
         {l ? <Pill text={LIQ[l.grade][0]} tone={LIQ[l.grade][1]} /> : null}
         {l && l.grade === 'low' ? <T mute size={12}>Few sales: one odd sale can move the chart.</T> : null}
         {l && l.grade === 'illiquid' ? <T mute size={12}>No sales this month: treat any price with caution.</T> : null}
