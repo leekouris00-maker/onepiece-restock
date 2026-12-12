@@ -126,7 +126,18 @@ class Run(unittest.TestCase):
         out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None, comps=comps)
         self.assertEqual([x for x in out["items"] if x.get("ref_kind") == "sold"], [])
 
+    def test_kept_sales_listings_judged_again(self):
+        # from an earlier run, in on its sales; now 2 copies of the same version are listed at about its price
+        old = {"items": [{"id": "k1", "lang": "ja", "num": "OP09-004", "vtags": [], "total": 50.0, "ref": 150.0, "ref_kind": "sold",
+                          "pct": 33.3, "found": NOW - 600, "seen": NOW - 600, "title": "One Piece OP09-004 Shanks Japanese"}]}
+        self.searches["*"] = [item(f"o{i}", "One Piece OP09-004 Shanks Japanese", p) for i, p in enumerate([48, 55])]
+        out, _ = ev.run("i", "s", CAT, old, NOW, log=lambda *a: None)
+        self.assertNotIn("k1", [x["id"] for x in out["items"]])
+        self.searches["*"] = []                                                   # nothing near its price: it stays
+        out, _ = ev.run("i", "s", CAT, old, NOW, log=lambda *a: None)
+        self.assertIn("k1", [x["id"] for x in out["items"]])
 
+    def test_language_field_drops_mismatch(self):
         self.searches["*"] = [item("e1", "One Piece Card OP09-004 Shanks SP", 85, post=5)]
         self.items["e1"] = {"localizedAspects": [{"name": "Card Language", "value": "Japanese"}]}
         out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None)

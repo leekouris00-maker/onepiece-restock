@@ -410,6 +410,14 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
             x["gone"] = now
         else:
             x["seen"] = now
+    # Listings in on their sales are judged again every run against everything listed now (going price, too cheap)
+    vt = lambda y: frozenset(y.get("vtags") if y.get("vtags") is not None else y.get("tags") or ())
+    pool = {y["id"]: y for y in list(keep.values()) + seen_ja if y.get("lang", "ja") == "ja"}
+    for x in [x for x in keep.values() if x.get("ref_kind") == "sold"]:
+        near = sum(1 for y in pool.values() if y["id"] != x["id"] and y.get("num") == x.get("num") and vt(y) == vt(x)
+                   and y.get("total") and y["total"] <= x["total"] * GOING_PRICE)
+        if near >= 2 or (x.get("pct") or 0) >= tp.TIERS[2]["max_pct"]:
+            keep.pop(x["id"], None)
     items = [x for x in keep.values() if not x.get("gone") and now - x["seen"] < KEEP_DAYS * 86400]
     items.sort(key=lambda x: -x["found"])
     refs = {k: v for k, v in refs.items() if now - v[3] < REF_HOURS * 3600}
