@@ -2,20 +2,26 @@
 // Fixed points prices, no mystery or random items.
 // 12 Dec 2026 (supabase/2026-12-12-points-economy.sql): 750 points = A$1 (balances held then were multiplied by 7.5).
 //   Unlock now: digital rewards for everyone, straight away, once each (poster frames, holo border, +5 alerts, 7 days of Pro).
+//   12 Dec 2026 (supabase/2026-12-12c-poster-looks.sql): poster looks in three tiers (East Blue, Grand Line, New World for
+//   Pro), each drawn as a real thumbnail, with "Try it on" (your own poster with that look) and a free bonus look per tier.
 //   Pro rewards: store discounts on orders over a minimum, and packs/singles that come with a store order or are posted
 //   for a fee. Free accounts can browse them; swapping opens the Pro page.
 import React, { useCallback, useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { Linking, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { supabase, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { useWide } from '../src/layout';
 import { Button, CardArt, Chip, Panel, Sheet, T } from '../src/ui';
-import { SHOP, PRICES_SET, SWAP_WAIT_DAYS, audOf, nextBonus, niceDay, shopRulesLive, shopTerms, swapOpens, usePoints, withPro } from '../src/points';
+import { SHOP, PRICES_SET, SWAP_WAIT_DAYS, TIERS, audOf, nextBonus, niceDay, shopRulesLive, shopShows, shopTerms, swapOpens, tierOf, usePoints, withPro } from '../src/points';
+import { slotLooks } from '../src/posterart';
+import { PosterCanvas, Swatch, ownsLook, usePoster } from '../src/posterview';
+import PosterNative from '../src/posternative';
 import { earnRates, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
 import { toast } from '../src/toast';
 
+const slotName = { frame: 'Frame', paper: 'Paper', pin: 'Pin', stamp: 'Stamp', border: 'Card border', ink: 'Lettering', fx: 'Effect' };
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 const money = n => `A$${Number(n).toFixed(Number.isInteger(Number(n)) ? 0 : 2)}`;
 
@@ -27,7 +33,12 @@ export default function Shop() {
   const [pick, setPick] = useState(null), [opt, setOpt] = useState('order');
   const [busy, setBusy] = useState(false);
   const can = pts.mode === 'server' || pts.mode === 'device';
-  const items = SHOP.map(x => ({ ...x, card: x.k && d.card ? d.card(x.k) : null }));
+  const items = SHOP.filter(x => shopShows(x, pts)).map(x => ({ ...x, card: x.k && d.card ? d.card(x.k) : null }));
+  const params = useLocalSearchParams();
+  const [justGot, setJustGot] = useState(null);   // a look just unlocked: the sheet offers to put it on
+  useEffect(() => { const x = params.item && items.find(i => i.id === params.item); if (x) setPick(x); }, [params.item, pts.looks]);
+  const tryOn = usePoster(pts, pick && pick.slot ? { slot: pick.slot, val: pick.val } : null);
+  const member = !plan.live || plan.member || plan.owner;
   const nb = nextBonus(pts.streak);
   const [owner, setOwner] = useState(false);
   useEffect(() => { if (d.session && supabase) supabase.rpc('am_owner').then(r => setOwner(!!r.data?.owner), () => {}); }, [d.session]);
@@ -36,7 +47,8 @@ export default function Shop() {
   const proLocked = rules && plan.live && !plan.member && !plan.owner;   // then Pro rewards are for members
   const have = id => pts.unlocks && pts.unlocks.has(id);
   const cols = wide ? 3 : 2, gap = 10, w = Math.floor((Math.min(width, 760) - 36 - gap * (cols - 1)) / cols);
-  const choose = x => { setOpt(x.kind === 'physical' && !x.withOrder ? 'post' : x.kind === 'physical' && x.withOrder ? 'order' : null); setPick(x); };
+  const lw = Math.floor((Math.min(width, 760) - 36 - 26 - gap * (cols - 1)) / cols);   // look tiles sit inside a tier's box
+  const choose = x => { setJustGot(null); setOpt(x.kind === 'physical' && !x.withOrder ? 'post' : x.kind === 'physical' && x.withOrder ? 'order' : null); setPick(x); };
   const postOk = x => x.postAlone || !rules, feeOf = x => (rules ? x.postFee || 0 : 0);
 
   const redeem = async x => {
@@ -44,12 +56,22 @@ export default function Shop() {
     setBusy(true);
     try {
       const o = x.kind === 'physical' ? opt : null;
-      const id = await pts.redeem(x, o);
-      setPick(null);
-      if (x.kind === 'digital') toast(x.id === 'pass7' ? 'Pro is on for 7 days. Enjoy it.' : `Unlocked: ${x.label}`, x.id.startsWith('frame') || x.id === 'holo' ? { action: { label: 'See poster', onPress: () => router.push('/poster') } } : undefined);
+      const { id, bonus } = await pts.redeem(x, o);
+      if (x.slot) setJustGot(x.id); else setPick(null);
+      const bt = bonus ? TIERS.find(t => t.bonus.id === bonus) : null;
+      if (bt) toast(`${bt.label} complete! Bonus unlocked: ${bt.bonus.label}`, { action: { label: 'See poster', onPress: () => router.push('/poster') } });
+      else if (x.kind === 'digital') toast(x.id === 'pass7' ? 'Pro is on for 7 days. Enjoy it.' : `Unlocked: ${x.label}`, x.slot ? { action: { label: 'See poster', onPress: () => router.push('/poster') } } : undefined);
       else toast(`Swapped ${x.cost.toLocaleString()} points for ${x.label}`, { action: { label: 'Undo', onPress: () => pts.cancel(id).catch(e => toast(e.message || String(e))) } });
       if (x.id === 'pass7') plan.reload();
     } catch (e) { toast(e.message || String(e)); } finally { setBusy(false); }
+  };
+  // put a look on the poster straight from the shop
+  const wear = async x => {
+    try {
+      if (x.slot === 'frame') await pts.setPoster(pts.poster && pts.poster.item ? pts.poster.item : null, x.val);
+      else await pts.setPosterLook(x.slot, x.val);
+      setPick(null); setJustGot(null); router.push('/poster');
+    } catch (e) { toast(e.message || String(e)); }
   };
   const payPostage = () => { const u = proCheckout(s.post_link, d.session); if (u) Linking.openURL(u); else toast('We’ll email you a link to pay the postage'); };
 
@@ -84,8 +106,86 @@ export default function Shop() {
     );
   };
 
-  const digital = items.filter(x => x.kind === 'digital'), proItems = items.filter(x => x.kind !== 'digital');
-  const p = pick, pLock = p && p.pro && proLocked, pGot = p && p.once && have(p.id), pWait = p && p.kind !== 'digital' && opens;
+  // a poster look: its real thumbnail, the tier's colour, and what it takes
+  const LookTile = ({ x, t }) => {
+    const got = have(x.id), lock = x.pro && !member, enough = pts.pts >= x.cost, part = Math.min(1, pts.pts / x.cost);
+    const look = slotLooks(x.slot)[x.val] || {};
+    const sw = lw - 18;
+    return (
+      <Pressable onPress={() => choose(x)} accessibilityRole="button" accessibilityLabel={`${look.label || x.label}, ${t.label}, ${x.cost} points${lock ? ', Pro' : ''}${got ? ', unlocked' : ''}`}
+        style={({ pressed, hovered }) => ({ width: lw, padding: 8, gap: 6, borderRadius: 14, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: got ? c.up + '88' : enough && !lock ? t.color : c.line })}>
+        <View>
+          <Swatch slot={x.slot} id={x.val} width={sw} height={Math.round(sw * 0.708)} radius={9} color={t.color} />
+          <View style={{ position: 'absolute', left: 6, top: 6, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.7)' }}>
+            <T size={10} w="bold" style={{ color: t.color, letterSpacing: 0.8 }}>{(slotName[x.slot] || x.slot).toUpperCase()}</T>
+          </View>
+          {got ? <View style={{ position: 'absolute', right: 6, top: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: c.up, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="checkmark" size={14} color="#0c0c0d" /></View>
+            : lock ? <View style={{ position: 'absolute', right: 6, top: 6, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.7)' }}>
+                <Ionicons name="lock-closed" size={10} color={c.gold} /><T size={10.5} w="semi" style={{ color: c.gold }}>Pro</T></View> : null}
+          {slotLooks(x.slot)[x.val]?.moving && x.val !== 'holo' ? <View style={{ position: 'absolute', right: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.7)' }}>
+            <Ionicons name="play" size={9} color="#fff" /><T size={10} w="semi" style={{ color: '#fff' }}>Moves</T></View> : null}
+        </View>
+        <View style={{ paddingHorizontal: 4, gap: 4 }}>
+          <T w="bold" size={14} numberOfLines={1}>{look.label || x.label}</T>
+          {got ? <T size={12} w="semi" style={{ color: c.up }}>Yours</T> : <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <Ionicons name="sparkles" size={12} color={t.color} />
+              <T w="bold" size={14}>{x.cost.toLocaleString()}</T>
+              <T mute size={11.5} style={{ flex: 1, textAlign: 'right' }}>{lock ? 'Pro' : enough ? 'Ready' : `${(x.cost - pts.pts).toLocaleString()} to go`}</T>
+            </View>
+            <View style={{ height: 4, borderRadius: 2, backgroundColor: c.soft, overflow: 'hidden' }}>
+              <View style={{ width: `${part * 100}%`, height: 4, backgroundColor: lock ? c.mute : t.color }} />
+            </View>
+          </>}
+        </View>
+      </Pressable>
+    );
+  };
+  // one tier: its badge, how much of it you own, its bonus, and its looks
+  const TierBlock = ({ t }) => {
+    const list = items.filter(x => x.tier === t.id);
+    if (!list.length) return null;
+    const own = list.filter(x => have(x.id)).length, all = list.length, gotBonus = have(t.bonus.id), full = pts.looks;
+    const left = list.filter(x => !have(x.id)).reduce((a, x) => a + x.cost, 0);
+    return (
+      <View style={{ gap: 10, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: t.color + '55', backgroundColor: c.panel }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: t.color, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color + '1f' }}>
+            <T w="bold" size={t.n.length > 2 ? 13 : 15} style={{ color: t.color, fontFamily: Platform.OS === 'web' ? 'Georgia, serif' : undefined }}>{t.n}</T>
+          </View>
+          <View style={{ flex: 1, gap: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <T w="bold" size={18}>{t.label}</T>
+              {t.pro ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: c.gold + '22' }}>
+                <Ionicons name="sparkles" size={10} color={c.gold} /><T size={10.5} w="bold" style={{ color: c.gold }}>PRO</T></View> : null}
+            </View>
+            <T mute size={12.5}>{t.blurb}</T>
+          </View>
+          {full ? <T w="semi" size={13} style={{ color: own === all ? c.up : t.color }}>{`${own}/${all}`}</T> : null}
+        </View>
+        {full ? <View style={{ height: 6, borderRadius: 3, backgroundColor: c.soft, overflow: 'hidden' }}>
+          <View style={{ width: `${(own / all) * 100}%`, height: 6, backgroundColor: own === all ? c.up : t.color }} />
+        </View> : null}
+        {full ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: 12, backgroundColor: c.soft }}>
+          <Swatch slot={t.bonus.slot} id={t.bonus.val} width={70} height={50} radius={7} dim={!gotBonus} color={t.color} />
+          <View style={{ flex: 1 }}>
+            <T size={11} w="bold" style={{ color: t.color, letterSpacing: 0.8 }}>TIER BONUS · CAN’T BE BOUGHT</T>
+            <T w="semi" size={14}>{t.bonus.label}</T>
+            <T mute size={12}>{gotBonus ? 'Yours. Put it on in Customise on your poster.' : `Own all ${all} ${t.label} looks and it’s yours free${left ? ` (${left.toLocaleString()} points to go)` : ''}.`}</T>
+          </View>
+          <Ionicons name={gotBonus ? 'checkmark-circle' : 'gift-outline'} size={22} color={gotBonus ? c.up : t.color} />
+        </View> : null}
+        {t.pro && !member ? <Pressable onPress={() => router.push('/pro')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: c.gold + '55' }}>
+          <Ionicons name="lock-closed" size={16} color={c.gold} />
+          <T size={13} style={{ flex: 1 }}>{`New World looks are for Pro members, and they stay yours for good. Pro also earns ${timesMore(earnRates(s))} the points, so you get here sooner.`}</T>
+          <T w="semi" size={13} style={{ color: c.gold }}>See Pro ›</T>
+        </Pressable> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{list.map(x => <LookTile key={x.id} x={x} t={t} />)}</View>
+      </View>
+    );
+  };
+  const digital = items.filter(x => x.kind === 'digital' && !x.tier), proItems = items.filter(x => x.kind !== 'digital');
+  const p = pick, pLock = p && p.pro && (p.kind === 'digital' ? !member : proLocked), pGot = p && p.once && have(p.id), pWait = p && p.kind !== 'digital' && opens;
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 60, gap: 16, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
       {pts.mode === 'device' ? <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.soft }}>
@@ -127,10 +227,17 @@ export default function Shop() {
         </View>
       </View> : null}
 
-      {/* unlock now */}
+      {/* poster looks, in tiers */}
       <View style={{ gap: 2, marginTop: 4 }}>
-        <T w="bold" size={18}>Unlock now</T>
-        <T mute size={12.5}>For everyone, straight away. Each one once, and it’s yours for good.</T>
+        <T w="bold" size={20}>Poster looks</T>
+        <T mute size={12.5}>{pts.looks ? 'Dress up your wanted poster, from East Blue to the New World. Each look is yours for good, and every tier has a bonus look you can only get by finishing it. Tap any look to try it on.' : 'Frames and borders for your wanted poster. Each one once, and it’s yours for good.'}</T>
+      </View>
+      {TIERS.map(t => <TierBlock key={t.id} t={t} />)}
+
+      {/* handy unlocks */}
+      <View style={{ gap: 2, marginTop: 4 }}>
+        <T w="bold" size={18}>Handy unlocks</T>
+        <T mute size={12.5}>For everyone, straight away. Each one once.</T>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{digital.map(x => <Tile key={x.id} x={x} />)}</View>
 
@@ -169,11 +276,28 @@ export default function Shop() {
 
       <Panel title="How points work">
         <T size={13.5} mute>Earn points with the daily check-in, streak bonuses, milestones and weekly bounties in Rewards. Every reward is fixed: nothing is left to chance. Points can’t be bought, sold or moved to another account, and have no cash value. Pro members earn more points than free accounts (see Rewards).</T>
-        <T size={13.5} mute>Unlocks are for everyone, straight away, once each. Store discounts, packs and singles are for Pro members and open once your account is 30 days old. A store discount comes off one store order of at least the amount shown (before postage), one points discount per order. Packs and singles come with a paid store order (a single pack: an order over A$50), or are posted on their own for A$8.50 tracked postage within Australia; packs posted alone come as a 3-pack. The booster box posts free. On 12 Dec 2026 the shop moved to 750 points = A$1 and every balance held then was multiplied by 7.5. Full rules are in the Terms of use.</T>
+        <T size={13.5} mute>Poster looks come in three tiers. East Blue and Grand Line are for everyone; New World looks are for Pro members, and once unlocked they stay yours even if Pro ends. Own every look in a tier and its bonus look unlocks free. Unlocks are for everyone, straight away, once each. Store discounts, packs and singles are for Pro members and open once your account is 30 days old. A store discount comes off one store order of at least the amount shown (before postage), one points discount per order. Packs and singles come with a paid store order (a single pack: an order over A$50), or are posted on their own for A$8.50 tracked postage within Australia; packs posted alone come as a 3-pack. The booster box posts free. On 12 Dec 2026 the shop moved to 750 points = A$1 and every balance held then was multiplied by 7.5. Full rules are in the Terms of use.</T>
       </Panel>
 
       <Sheet open={!!p} onClose={() => setPick(null)} title={p ? p.label : ''}>
         {p ? <View style={{ gap: 12 }}>
+          {p.slot ? <View style={{ alignItems: 'center', gap: 6 }}>
+            {PosterNative ? <View style={{ width: '100%', maxWidth: 300 }}>
+              <PosterNative data={tryOn.data} urls={tryOn.urls} moving={false} label={`Your poster with ${p.label}`} />
+            </View> : Platform.OS === 'web' ? <View style={{ width: '100%', maxWidth: 300 }}>
+              <PosterCanvas data={tryOn.data} urls={tryOn.urls} label={`Your poster with ${p.label}`} style={{ borderRadius: 12 }} />
+            </View> : <Swatch slot={p.slot} id={p.val} width={260} height={184} radius={12} />}
+            <T mute size={12}>{have(p.id) ? 'On your poster' : `Try it on: your poster with ${slotLooks(p.slot)[p.val]?.label || p.label}${slotLooks(p.slot)[p.val]?.moving && p.val !== 'holo' ? ' (it moves on screen)' : ''}`}</T>
+          </View> : null}
+          {p.tier ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tierOf(p.tier).color }} />
+            <T size={12.5} w="semi" style={{ color: tierOf(p.tier).color }}>{`${tierOf(p.tier).label} · ${slotName[p.slot] || ''}`}</T>
+          </View> : null}
+          {justGot === p.id ? <>
+            <T size={15}>{`Unlocked. ${slotLooks(p.slot)[p.val]?.label || p.label} is yours for good.`}</T>
+            <Button icon="brush-outline" onPress={() => wear(p)}>Put it on my poster</Button>
+            <Button ghost onPress={() => { setPick(null); setJustGot(null); }}>Keep shopping</Button>
+          </> : <>
           <T size={15}>{p.kind === 'digital' ? `Costs ${p.cost.toLocaleString()} points. You have ${pts.pts.toLocaleString()}.`
             : `Costs ${p.cost.toLocaleString()} points (about A$${p.aud.toFixed(2)} of value). You have ${pts.pts.toLocaleString()}.`}</T>
           <T mute size={13.5}>{p.id === 'pass7' ? 'Every Pro feature for 7 days from the moment you swap. Once per account, and not while you already have Pro.' : shopTerms(p, opt, rules)}</T>
@@ -189,12 +313,14 @@ export default function Shop() {
           {!can ? <Button ghost onPress={() => { setPick(null); router.push({ pathname: '/account', params: { back: '1' } }); }}>Sign in to swap</Button>
             : pGot ? <Button ghost disabled icon="checkmark-circle">Unlocked</Button>
             : pLock ? <>
-                <T size={13.5}>{`This one is for Pro members. Pro also earns ${timesMore(earnRates(s))} the points on every check-in, streak and bounty.`}</T>
+                <T size={13.5}>{`${p.kind === 'digital' ? 'New World looks are for Pro members, and stay yours for good even if Pro ends.' : 'This one is for Pro members.'} Pro also earns ${timesMore(earnRates(s))} the points on every check-in, streak and bounty.`}</T>
                 <Button icon="sparkles" onPress={() => { setPick(null); router.push('/pro'); }}>See Pro</Button>
               </>
             : pWait ? <Button ghost disabled>{`Swaps open on ${niceDay(opens)}`}</Button>
             : pts.pts >= p.cost ? <Button icon="swap-horizontal" disabled={busy} onPress={() => redeem(p)}>{p.kind === 'digital' ? `Unlock for ${p.cost.toLocaleString()} points` : `Swap ${p.cost.toLocaleString()} points`}</Button>
             : <Button ghost disabled>{`${(p.cost - pts.pts).toLocaleString()} more points needed`}</Button>}
+          {pGot && p.slot ? <Button ghost icon="brush-outline" onPress={() => wear(p)}>Put it on my poster</Button> : null}
+          </>}
         </View> : null}
       </Sheet>
     </ScrollView>

@@ -45,12 +45,34 @@ export const MILESTONE_TOTAL = MILESTONES.reduce((s, m) => s + m.pts, 0);
 //   digital  anyone, straight away (no 30-day wait), once per account. They cost nothing to give.
 //   credit   Pro only: a discount on a store order of at least minOrder (one points discount per order).
 //   physical Pro only: comes with a paid store order (over orderOver, if set) or posted on its own for postFee.
+// Poster looks (12 Dec 2026, supabase/2026-12-12c-poster-looks.sql) are digital rewards with a tier, the poster slot they
+// fill and the look (src/posterart.js). `looks: true` ones only show once that file has been run (pts.looks).
 export const SHOP = [
-  { id: 'frame_sail', kind: 'digital', label: 'Poster frame: Sailcloth', sub: 'Canvas and rope frame for your wanted poster', icon: 'image-outline', cost: 150, once: true },
-  { id: 'frame_navy', kind: 'digital', label: 'Poster frame: Navy Notice', sub: 'Blue-grey notice-board frame for your poster', icon: 'image-outline', cost: 150, once: true },
-  { id: 'holo', kind: 'digital', label: 'Holographic card border', sub: 'A shimmering border on your poster card', icon: 'color-palette-outline', cost: 200, once: true },
+  // East Blue
+  { id: 'frame_sail', kind: 'digital', tier: 'east', slot: 'frame', val: 'sail', label: 'Poster frame: Sailcloth', sub: 'Canvas and rope frame for your wanted poster', icon: 'image-outline', cost: 150, once: true },
+  { id: 'frame_navy', kind: 'digital', tier: 'east', slot: 'frame', val: 'navy', label: 'Poster frame: Navy Notice', sub: 'Blue-grey notice-board frame for your poster', icon: 'image-outline', cost: 150, once: true },
+  { id: 'holo', kind: 'digital', tier: 'east', slot: 'border', val: 'holo', label: 'Holographic card border', sub: 'A shimmering border on your poster card', icon: 'color-palette-outline', cost: 200, once: true },
+  { id: 'pin_wax', kind: 'digital', tier: 'east', slot: 'pin', val: 'wax', looks: true, label: 'Pin: Wax Seal', sub: 'Red sealing wax pressed with an anchor', icon: 'ellipse', cost: 250, once: true },
+  { id: 'stamp_doa', kind: 'digital', tier: 'east', slot: 'stamp', val: 'doa', looks: true, label: 'Stamp: Dead or Alive', sub: 'The classic notice stamp, in red ink', icon: 'document-text-outline', cost: 300, once: true },
+  { id: 'paper_salt', kind: 'digital', tier: 'east', slot: 'paper', val: 'salt', looks: true, label: 'Paper: Salt-Stained', sub: 'Bleached by sea spray, tide lines and salt', icon: 'water-outline', cost: 400, once: true },
+  // Grand Line
+  { id: 'frame_drift', kind: 'digital', tier: 'grand', slot: 'frame', val: 'drift', looks: true, label: 'Poster frame: Driftwood & Rope', sub: 'Sea-worn planks, lashed with rope', icon: 'image-outline', cost: 600, once: true },
+  { id: 'border_gold', kind: 'digital', tier: 'grand', slot: 'border', val: 'gold', looks: true, label: 'Gold Foil card border', sub: 'Embossed gold edge with corner pieces', icon: 'color-palette-outline', cost: 700, once: true },
+  { id: 'stamp_most', kind: 'digital', tier: 'grand', slot: 'stamp', val: 'most', looks: true, label: 'Stamp: Most Wanted', sub: 'A bold oval stamp across your portrait', icon: 'document-text-outline', cost: 800, once: true },
+  { id: 'pin_dagger', kind: 'digital', tier: 'grand', slot: 'pin', val: 'dagger', looks: true, label: 'Pin: Dagger', sub: 'Your notice, nailed up with a dagger', icon: 'flash-outline', cost: 900, once: true },
+  { id: 'frame_map', kind: 'digital', tier: 'grand', slot: 'frame', val: 'map', looks: true, label: 'Poster frame: Treasure Map', sub: 'Old chart, dotted route, compass rose', icon: 'map-outline', cost: 1000, once: true },
+  { id: 'paper_scorch', kind: 'digital', tier: 'grand', slot: 'paper', val: 'scorch', looks: true, label: 'Paper: Scorched', sub: 'Charred edges and burn holes', icon: 'flame-outline', cost: 1200, once: true },
+  // New World (Pro members; kept for good once unlocked)
+  { id: 'border_prism', kind: 'digital', tier: 'new', slot: 'border', val: 'prism', looks: true, pro: true, label: 'Prism Foil card border', sub: 'Rainbow foil with a light that runs round it', icon: 'color-palette-outline', cost: 1500, once: true },
+  { id: 'stamp_seal', kind: 'digital', tier: 'new', slot: 'stamp', val: 'seal', looks: true, pro: true, label: 'Stamp: Emperor’s Seal', sub: 'A pressed gold-foil seal with a crown', icon: 'ribbon-outline', cost: 1500, once: true },
+  { id: 'frame_storm', kind: 'digital', tier: 'new', slot: 'frame', val: 'storm', looks: true, pro: true, label: 'Poster frame: Storm Front', sub: 'Thunderheads and rain; lightning strikes on screen', icon: 'thunderstorm-outline', cost: 2000, once: true },
+  { id: 'frame_seaking', kind: 'digital', tier: 'new', slot: 'frame', val: 'seaking', looks: true, pro: true, label: 'Poster frame: Sea King Scales', sub: 'Iridescent scales with a moving sheen', icon: 'fish-outline', cost: 2000, once: true },
+  { id: 'fx_embers', kind: 'digital', tier: 'new', slot: 'fx', val: 'embers', looks: true, pro: true, label: 'Effect: Drifting Embers', sub: 'Glowing embers rise over your poster', icon: 'bonfire-outline', cost: 2500, once: true },
+  { id: 'paper_black', kind: 'digital', tier: 'new', slot: 'paper', val: 'black', looks: true, pro: true, label: 'Paper: Black Notice', sub: 'Black stock printed in gold', icon: 'moon-outline', cost: 3000, once: true },
+  // handy unlocks
   { id: 'alerts5', kind: 'digital', label: '+5 price alerts', sub: 'Five more price alerts, for good', icon: 'notifications-outline', cost: 250, once: true },
   { id: 'pass7', kind: 'digital', label: '7 days of Pro', sub: 'Every Pro feature for a week. Once per account', icon: 'sparkles-outline', cost: 300, once: true },
+  // store rewards
   { id: 'c5', kind: 'credit', pro: true, label: 'A$5 off a store order', sub: 'On orders of A$40 or more', icon: 'pricetag-outline', cost: 3750, aud: 5, minOrder: 40 },
   { id: 'c10', kind: 'credit', pro: true, label: 'A$10 off a store order', sub: 'On orders of A$80 or more', icon: 'pricetag-outline', cost: 7500, aud: 10, minOrder: 80 },
   { id: 'pack', kind: 'physical', pro: true, label: 'OP-18 booster pack', sub: 'Added free to a store order over A$50', k: 't:712904', cost: 6750, aud: 9, withOrder: true, orderOver: 50, postAlone: false },
@@ -60,6 +82,25 @@ export const SHOP = [
   { id: 'single50', kind: 'physical', pro: true, label: 'Any single up to A$50', sub: 'With any store order, or posted for A$8.50', icon: 'albums-outline', cost: 37500, aud: 50, withOrder: true, postAlone: true, postFee: 8.5 },
   { id: 'box', kind: 'physical', pro: true, label: 'OP-18 booster box', sub: 'Sealed, posted free', k: 't:712901', cost: 210000, aud: 280, withOrder: true, postAlone: true, postFee: 0 },
 ];
+// what this account can see in the shop (new looks wait for the database update)
+export const shopShows = (x, pts) => !x.looks || !!(pts && pts.looks);
+// The three tiers of poster looks. Own every look in a tier and its bonus unlocks free (it can't be bought).
+export const TIERS = [
+  { id: 'east', n: 'I', label: 'East Blue', color: '#c08a4e', blurb: 'Where every crew starts. First looks for your poster.',
+    bonus: { id: 'bonus_east', label: 'Compass Rose pin', slot: 'pin', val: 'compass' } },
+  { id: 'grand', n: 'II', label: 'Grand Line', color: '#8fb6e8', blurb: 'Rougher seas, richer looks. For collectors who keep showing up.',
+    bonus: { id: 'bonus_grand', label: 'Gilded Lettering', slot: 'ink', val: 'gilt' } },
+  { id: 'new', n: 'III', label: 'New World', color: '#e8b85c', pro: true, blurb: 'Moving frames, foil and fire. Pro members unlock these, and they stay yours for good.',
+    bonus: { id: 'bonus_new', label: 'Conqueror’s Aura', slot: 'fx', val: 'aura' } },
+];
+export const tierOf = id => TIERS.find(t => t.id === id) || null;
+// which unlock gives a look (shop item or tier bonus); null = free (defaults and rank frames)
+export function unlockFor(slot, val) {
+  const x = SHOP.find(i => i.slot === slot && i.val === val);
+  if (x) return { id: x.id, item: x, tier: x.tier };
+  const t = TIERS.find(t => t.bonus.slot === slot && t.bonus.val === val);
+  return t ? { id: t.bonus.id, bonus: true, tier: t.id } : null;
+}
 // The terms promise 30 days' notice on what the shop costs, so the new rules (Pro-only, minimum orders, postage on
 // items posted alone) start on SHOP_RULES_FROM. Before that a swap follows the old rules. The database decides (pts.rules).
 export const SHOP_RULES_FROM = '2027-01-11';
@@ -241,7 +282,7 @@ function useDevice() {
         return { state: { ...o, pts: o.pts - it.cost, swaps: [{ id: sid, label: it.label, cost: it.cost, status: 'requested', at: new Date().toISOString() }, ...o.swaps].slice(0, 10), log: [entry(-it.cost, `Swapped for ${it.label}`), ...o.log].slice(0, 80) }, out: sid };
       });
       if (short) throw new Error('Not enough points for that yet.');
-      return id;
+      return { id, bonus: null };
     },
     cancel: async id => change(o => {
       const s = o.swaps.find(x => x.id === id && x.status === 'requested'); if (!s) return { state: o, out: false };
@@ -271,7 +312,7 @@ export function usePoints() {
       checkedIn: !!s.checked_in, streak: s.streak || 0, freezeLeft: s.freeze_left !== false,
       checkIn: async () => { const r = await call('check_in'); return { already: !!r.already, bonus: r.bonus || 0, streak: r.streak }; },
       claim: async m => { const r = await call('claim_milestone', { mid: m.id }); return !!r.claimed; },
-      redeem: async (it, opt) => { const r = await call('redeem', opt ? { item_id: it.id, opt } : { item_id: it.id }); return r.redemption; },
+      redeem: async (it, opt) => { const r = await call('redeem', opt ? { item_id: it.id, opt } : { item_id: it.id }); return { id: r.redemption, bonus: r.bonus || null }; },
       cancel: async id => { await call('cancel_redemption', { rid: id }); return true; },
       // bounties: null until supabase/2026-11-27-bounty.sql has been run
       bounty: s.bounty != null ? s.bounty : null, quests: s.quests || null, week: s.week || null,
@@ -283,6 +324,13 @@ export function usePoints() {
       earnedBounty: s.earned_bounty != null ? s.earned_bounty : null, rules: typeof s.rules === 'boolean' ? s.rules : undefined,
       setPoster: async (item, frame) => {
         const r = await supabase.rpc('set_poster', { item: item || null, frame: frame || null });
+        if (r.error) throw new Error(nice(r.error));
+        publish({ data: { ...cache.data, poster: r.data } }); return r.data;
+      },
+      // 12 Dec 2026 poster looks (supabase/2026-12-12c-poster-looks.sql): one slot at a time; null = the free default
+      looks: !!s.looks,
+      setPosterLook: async (slot, val) => {
+        const r = await supabase.rpc('set_poster_look', { slot, look: val || null });
         if (r.error) throw new Error(nice(r.error));
         publish({ data: { ...cache.data, poster: r.data } }); return r.data;
       },
@@ -298,5 +346,6 @@ export function usePoints() {
     checkIn: dev.checkIn, claim: dev.claim, redeem: dev.redeem, cancel: dev.cancel,
     bounty: null, quests: null, week: null, sets: new Set(), remind: false,
     ppa: POINTS_PER_AUD, unlocks: new Set(), poster: null, month: null, earnedBounty: null, setPoster: async () => null,
+    looks: false, setPosterLook: async () => null,
   };
 }
