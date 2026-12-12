@@ -149,7 +149,7 @@ class Sweep(unittest.TestCase):
                           "woocommerce": [], "shopify_search": [
                               {"name": "A", "base": "https://a.example.com"},
                               {"name": "B", "base": "https://b.example.com", "sweep": False}]},
-               "extra_shops": False, "sweep_queries": ["PEB-01"],
+               "extra_shops": False, "sweep_queries": ["PEB-01"], "sweep_per_run": 2,   # fewer than the searches, so it batches
                # dated from today: the sweep only searches releases from 3 weeks ago to 6 months ahead
                "releases": [{"date": (__import__("datetime").date.today() + __import__("datetime").timedelta(days=7)).isoformat(),
                              "name": "OP-18 The Dominance of God"}]}
