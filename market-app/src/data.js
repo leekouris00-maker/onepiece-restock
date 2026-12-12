@@ -11,6 +11,13 @@ const RAW = 'https://raw.githubusercontent.com/leekouris00-maker/onepiece-restoc
 const SB_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const SB_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
+// 12 Dec 2026: eBay sold entries only count once ebay_comps.py has checked every sale is this exact printing
+// ("v"): before that, a search for a card also counted its Alt Art / SP sales. An older copy (cached file) is ignored.
+export const checkedComps = items => {
+  const out = {};
+  for (const k in items || {}) if (items[k] && items[k].v) out[k] = items[k];
+  return out;
+};
 export const RAW_BASE = RAW;
 export const supabase = SB_URL && SB_KEY
   ? createClient(SB_URL, SB_KEY, { auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } })
@@ -211,7 +218,7 @@ export function DataProvider({ children }) {
     setCatError(null);
     if (isNew('market_catalog.json', ct)) applyCat(c);
     if (j && j.cards && isNew('jp_catalog.json', jt)) setJpRaw(j);
-    if (isNew('ebay_comps.json', et)) setComps((e && e.items) || {});
+    if (isNew('ebay_comps.json', et)) setComps(checkedComps((e && e.items) || {}));
     // own picture copies: not needed to show prices, so loaded after and never an error
     loadJSON('card_images.json', fresh).then(([im]) => setOwnImages(im)).catch(() => {});
   }, [applyCat]);
@@ -223,7 +230,7 @@ export function DataProvider({ children }) {
         const j = JSON.parse(t);
         if (name === 'market_catalog.json') { shown.current[name] = t; applyCat(j); }
         else if (name === 'jp_catalog.json') { shown.current[name] = t; setJpRaw(j); }
-        else if (name === 'ebay_comps.json') { shown.current[name] = t; setComps(j.items || {}); }
+        else if (name === 'ebay_comps.json') { shown.current[name] = t; setComps(checkedComps(j.items || {})); }
         else if (name === 'card_images.json') { setOwnImages(j); return; }
         else return;
         setStale(false);
