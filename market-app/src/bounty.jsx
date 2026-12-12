@@ -78,7 +78,7 @@ export function BountyCard({ pts }) {
         {nr.next ? <>
           <Bar frac={nr.frac} />
           <T mute size={12.5}>{nr.can ? `You can swap for ${nr.can.label} now · ` : ''}{`${nr.toGo.toLocaleString()} more for ${nr.next.label}`}</T>
-        </> : <T mute size={12.5}>You can swap for anything in the shop.</T>}
+        </> : <T mute size={12.5}>{pts.rate && pts.rate.live && pts.rate.pct < pts.rate.pro ? 'You can afford every unlock. Pro opens store discounts, packs and singles.' : 'You can swap for anything in the shop.'}</T>}
       </Pressable>
     </View>
   );

@@ -28,6 +28,7 @@ import { TcgCredit } from '../../src/credit';
 import { FeaturedShop } from '../../src/sponsors';
 import { useSold } from '../../src/soldlazy';
 import { alertsBonus, usePoints } from '../../src/points';
+import { CardSignals } from '../../src/signals';
 
 // Let long names wrap after the dots in "Monkey.D.Luffy" (an invisible break point) instead of mid-word
 const breakable = s => s.replace(/\.(?=\S)/g, '.​');
@@ -161,6 +162,7 @@ export default function CardScreen() {
         <SignalLine card={card} />
         <PriceHistory card={card} width={Math.min(width, 820) - 40} />
       </> : null}
+      {!card.mine && !card.x ? <CardSignals card={card} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 12 }}>
         {!card.mine && !card.jp && <T style={{ color: c.link }} onPress={() => openBuy(`https://www.tcgplayer.com/product/${card.k.slice(2)}`)}>Open on TCGplayer</T>}
         {enOf ? <T style={{ color: c.link }} onPress={() => router.push({ pathname: '/card/[k]', params: { k: enOf.k } })}>English version</T> : null}

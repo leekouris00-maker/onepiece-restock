@@ -69,7 +69,7 @@ export default function Shop() {
           </View> : null}
         </View>
         <T w="bold" size={14.5} numberOfLines={2}>{x.label}</T>
-        <T mute size={12} numberOfLines={2}>{x.sub}</T>
+        <T mute size={12} numberOfLines={2}>{rules || x.kind === 'digital' ? x.sub : x.kind === 'credit' ? 'Off anything in the store until 11 Jan' : 'Posted free until 11 Jan'}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
           <Ionicons name="sparkles" size={13} color={c.accent} />
           <T w="bold" size={15}>{x.cost.toLocaleString()}</T>
