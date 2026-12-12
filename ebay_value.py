@@ -40,11 +40,11 @@ JA = dict(min_value=20.0, min_pct=25.0, min_save=10.0, floor_pct=30.0, min_other
 SELLER = {"min_pct": 97.0, "min_n": 10}
 KEEP_DAYS = 3            # a listing not seen in search for 3 days drops off
 REF_HOURS = 12           # Japanese comparison prices are reused for 12 hours
-EN_PER_RUN, JA_PER_RUN, CARD_SEARCHES, LANG_LOOKUPS, RECHECKS = 4, 3, 8, 20, 10
+EN_PER_RUN, JA_PER_RUN, CARD_SEARCHES, LANG_LOOKUPS, RECHECKS = 6, 5, 8, 20, 10
 # 12 Dec 2026: every top pick is valued on eBay sold prices of the exact printing. The best candidates without a
 # fresh check get one CompsAPI search each: at most CHECKS_PER_RUN a run and CHECKS_PER_DAY a day (the Starter plan
 # has 5,000 a month; ebay_comps.py keeps PICK_RESERVE a day aside for these).
-CHECKS_PER_RUN, CHECKS_PER_DAY = 4, 30
+CHECKS_PER_RUN, CHECKS_PER_DAY = 6, 60
 CHECKS = os.path.join(HERE, tp.CHECKS_FILE)
 JA_SEARCHES = ["one piece card japanese", "one piece japanese alt art", "one piece japanese manga",
                "one piece japanese sp parallel", "one piece japanese promo", "one piece japanese super parallel",
@@ -216,7 +216,7 @@ def ja_queries(cat, hour):
 # ---------------------------------------------------------------- one run
 def run(cid, secret, cat, old, now, log=print):
     idx = catalog_index(cat)
-    hour = int(now // 3600)
+    hour = int(now // 1800)          # half-hour slot: runs are every 30 min, and two runs in one hour searched the same things
     # listings kept from earlier runs go through today's junk and name checks too
     keep = {x["id"]: x for x in old.get("items") or [] if not junk(x.get("title"))
             and (x.get("lang") != "en" or tp.name_ok(x.get("title"), x.get("ref_name")))}

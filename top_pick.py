@@ -59,7 +59,8 @@ OUT_POST = 10.50                    # tracked postage within Australia when you 
 RESALE_MIN, RESALE_ROI = 30.0, 20.0  # the "profit if you resold it" line only from A$30 and 20% return
 STICKY = 1.20                       # a new pick must score 20% more than the current one to replace it
 PICK_HOURS = 6                      # a listing older than this can't be the top pick (and an unsold pick is dropped)
-LOOSE_HOURS = 12                    # "Best right now" can be a little older (was 24: a real deal doesn't sit for a day)
+LOOSE_HOURS = 72                    # "Best right now": up to 3 days old (12 Dec 4:55pm: 12h left no pick all day; the listing
+                                    # is re-checked live before it's shown, and fresher deals still rank higher)
 SOLD_DAYS = 45                      # eBay sold prices older than this aren't used (top pick)
 MIN_SOLD = 5                        # sales needed for a sold-price value (top pick)
 LOOSE_SOLD_DAYS, LOOSE_MIN_SOLD = 90, 3   # "Best right now": 3+ sales in 90 days
@@ -82,7 +83,7 @@ TIERS = {
     # still good value, when nothing passes the strict set
     2: dict(name="Best right now", min_value=50.0, min_pct=25.0, max_pct=55.0, min_gain=0.0, need_sold=True, max_hours=LOOSE_HOURS,
             sold_days=LOOSE_SOLD_DAYS, min_sold=LOOSE_MIN_SOLD, under_p25=False,
-            seller_pct=98.5, seller_n=100, seller_pct_jp=99.0, langs=("ebay", "title", "seller"), ja_min_n=4, ja_min_pct=30.0, ja_tight=0.5, ja_p25=1.0,
+            seller_pct=98.5, seller_n=50, seller_pct_jp=99.0, langs=("ebay", "title", "seller"), ja_min_n=4, ja_min_pct=30.0, ja_tight=0.5, ja_p25=1.0,
             drop_30=-25.0, drop_7=-12.0, tcg_under=1.0),
 }
 # Anything in the title that means it isn't one clean, raw, real card in good condition

@@ -126,7 +126,8 @@ class Tightened(unittest.TestCase):
         self.assertEqual(tp.freshness(4), 0.4)
         self.assertIn("6 hours", why_not(en(found=NOW - 7 * 3600))[1])                     # too old for the top pick
         self.assertIsNotNone(why_not(en(found=NOW - 7 * 3600), 2)[0])                      # still "Best right now"
-        self.assertIn("12 hours", why_not(en(found=NOW - 13 * 3600), 2)[1])                # but not for a day
+        self.assertIsNotNone(why_not(en(found=NOW - 13 * 3600), 2)[0])                     # up to 3 days
+        self.assertIn("72 hours", why_not(en(found=NOW - 73 * 3600), 2)[1])
         new, older = why_not(en(listed=NOW - 600)), why_not(en(listed=NOW - 4 * 3600))
         self.assertGreater(new[0], older[0])
 
@@ -421,7 +422,7 @@ class CompsBudget(unittest.TestCase):
         import ebay_comps as ec
         self.assertEqual(ec.remaining({"monthly_quota": 5000, "monthly_used": 49}), 4951)
         self.assertEqual(ec.auto_budget(4951, dt.datetime(2026, 12, 12, tzinfo=dt.timezone.utc)), ec.AUTO_DAILY_MAX)
-        self.assertEqual(ec.auto_budget(1000, dt.datetime(2026, 12, 22, tzinfo=dt.timezone.utc)), (1000 - 5 - 30 * 10) // 10)
+        self.assertEqual(ec.auto_budget(1000, dt.datetime(2026, 12, 22, tzinfo=dt.timezone.utc)), (1000 - 5 - ec.PICK_RESERVE * 10) // 10)
         self.assertEqual(ec.auto_budget(None, dt.datetime(2026, 12, 12, tzinfo=dt.timezone.utc)), 3)
 
 

@@ -16,9 +16,9 @@ const RULES = [
   ['25–55% under', 'Under 25% isn’t a deal; 55% or more under is usually a fake, a proxy or the wrong version.'],
   ['A card that holds its value', 'Worth A$60 or more for “Top pick” (A$50 for “Best right now”), and its price can’t be falling: no more than 15% down over a month or 8% over a week.'],
   ['Actually selling', 'A card with lots of listings on eBay and no recent sales isn’t a deal, however cheap the listing.'],
-  ['Fresh', 'A deal this good usually sells within the hour, so a listing over 6 hours old can’t be the “Top pick” (12 hours for “Best right now”). Newer listings and cards that sell often rank higher.'],
+  ['Fresh', 'A deal this good usually sells within the hour, so a listing over 6 hours old can’t be the “Top pick” (3 days for “Best right now”, and we check it’s still for sale at that price first). Newer listings and cards that sell often rank higher.'],
   ['Honest resale maths', '“Profit if you resold it” is only shown when it’s at least A$30 and a 20% return after eBay’s ~13.5% fees and A$10.50 tracked postage. Otherwise we say how far under recent sales it is, for your collection.'],
-  ['Clean and safe', 'Language confirmed on the listing, a seller with 100+ ratings and 99%+ positive feedback (99.5% for sellers in Japan), postage shown, and nothing in the title saying DIY, custom, graded, used, worn, damaged, played, pre-order, comes with a magazine, or a set of cards.'],
+  ['Clean and safe', 'Language confirmed on the listing, a seller with 99%+ positive feedback from 100+ ratings (99.5% for sellers in Japan; 98.5% from 50+ for “Best right now”), postage shown, and nothing in the title saying DIY, custom, graded, used, worn, damaged, played, pre-order, comes with a magazine, or a set of cards.'],
 ];
 
 export default function Pick() {
