@@ -250,12 +250,22 @@ class CheckedBeforeShown(unittest.TestCase):
         self.assertEqual(looked, ["a", "b"])
         self.assertEqual([x["id"] for x in out["items"]], ["b"])     # the sold one is off the list too
 
-    def test_price_went_up(self):
+    def at(self, price):
+        return lambda *a: {"price": {"value": str(price), "currency": "AUD"},
+                           "shippingOptions": [{"shippingCost": {"value": "0", "currency": "AUD"}}], "itemLocation": {"country": "AU"}}
+
+    def test_price_went_up_too_far(self):
         out = {"items": [en("a", total=80.0)]}
-        ev.get_item = lambda *a: {"price": {"value": "120", "currency": "AUD"},
-                                  "shippingOptions": [{"shippingCost": {"value": "0", "currency": "AUD"}}], "itemLocation": {"country": "AU"}}
+        ev.get_item = self.at(125)                       # sells for A$150: only 17% under now
         p, _ = ev.pick_now("id", "s", out, CAT, SOLD, None, NOW, log=lambda *_: None)
         self.assertIsNone(p)
+
+    def test_price_went_up_but_still_a_deal(self):
+        out = {"items": [en("a", total=80.0)]}
+        ev.get_item = self.at(115)                       # 23% under: still "Best right now", at the new price
+        p, calls = ev.pick_now("id", "s", out, CAT, SOLD, None, NOW, log=lambda *_: None)
+        self.assertEqual((p["id"], p["total"], p["tier"]), ("a", 115.0, 2))
+        self.assertEqual(calls, 2)
 
     def test_feed_drops_proxies_and_wrong_names(self):
         self.assertTrue(ev.junk("Bandai One Piece DIY Enel OP05-100 SP"))

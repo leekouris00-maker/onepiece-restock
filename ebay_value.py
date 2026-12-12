@@ -440,10 +440,11 @@ def sold_checks(key, out, cat, comps, old, now, log=print, call=None):
     return {"checks": checks, "used": used}, calls
 
 
-def pick_now(cid, secret, out, cat, comps, prev, now, log=print, tries=3, checks=None):
+def pick_now(cid, secret, out, cat, comps, prev, now, log=print, tries=5, checks=None):
     """Choose Our top pick and look at its listing once more right before showing it: still for sale, same price.
-    A listing that has gone is taken off the list; one whose price went up is passed over this time."""
-    calls, passed = 0, set()
+    A listing that has gone is taken off the list; one whose price changed is judged again at the new price
+    (passed over if it changes again)."""
+    calls, passed, repriced = 0, set(), set()
     for _ in range(tries):
         pool = [x for x in out["items"] if x["id"] not in passed]
         p = tp.choose(pool, cat, comps, prev, now, checks=checks)
@@ -464,9 +465,19 @@ def pick_now(cid, secret, out, cat, comps, prev, now, log=print, tries=3, checks
             out["items"] = [x for x in out["items"] if x["id"] != p["id"]]
             prev = None if prev and prev.get("id") == p["id"] else prev
             continue
-        if c and c[3] > p["total"] * 1.03:
-            log(f"top pick {p['num']} went up to A${c[3]:.2f}; trying the next")
-            passed.add(p["id"])
+        if c and abs(c[3] - p["total"]) > max(1.0, p["total"] * 0.01) and c[1] is not None:
+            # the price changed: judge the listing again at its new price (12 Dec 2026: Zoro EB04-007 went from
+            # A$296 to A$326, still 20% under its sales, and used to be passed over)
+            if p["id"] in repriced:
+                passed.add(p["id"])
+                continue
+            repriced.add(p["id"])
+            log(f"top pick {p['num']} is now A${c[3]:.2f} (was A${p['total']:.2f}); checking it again")
+            for x in out["items"]:
+                if x["id"] == p["id"]:
+                    x.update(price=c[0], post=c[1], gst=c[2], total=round(c[3], 2))
+                    if x.get("ref"):
+                        x["pct"] = round((x["ref"] - x["total"]) / x["ref"] * 100, 1)
             prev = None if prev and prev.get("id") == p["id"] else prev
             continue
         return p, calls
