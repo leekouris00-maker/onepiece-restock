@@ -8,6 +8,8 @@
 // border, lettering and effect. Rank frames come with your bounty; the rest are unlocked in the points shop or as a
 // tier's completion bonus. Every look is our own drawing (sea, ships, maps, wax and foil), nothing copied.
 import { siteBase } from './ocr';
+import { bolt, rng, roundRect } from './posterkit';
+import { FRUIT_FX, HAKI_FX, STILL_T, drawFruit, drawHaki, posterGeo } from './posterfx';
 
 export const POSTER_W = 1080, POSTER_H = 1560;
 const INK = '#2a1b0c', RED = '#8a2a18';
@@ -47,11 +49,6 @@ export function loadCardPicture(urls) {
 }
 
 // ---------- helpers ----------
-function rng(seedText) {
-  let h = 1779033703 ^ seedText.length;
-  for (let i = 0; i < seedText.length; i++) { h = Math.imul(h ^ seedText.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
-  return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
-}
 const fitFont = (g, text, family, size, maxW, extra = '', min = 18) => {
   let s = size;
   for (;;) { g.font = `${extra}${s}px ${family}`; if (g.measureText(text).width <= maxW || s <= min) return s; s -= 2; }
@@ -85,30 +82,13 @@ function rule(g, x1, x2, y, diamond, behind = '#e6cf9b') {
     g.beginPath(); g.arc(cx - 22, y, 3.2, 0, 7); g.arc(cx + 22, y, 3.2, 0, 7); g.fill();
   }
 }
-const roundRect = (g, x, y, w, h, rr) => {
-  g.beginPath(); g.moveTo(x + rr, y); g.arcTo(x + w, y, x + w, y + h, rr); g.arcTo(x + w, y + h, x, y + h, rr); g.arcTo(x, y + h, x, y, rr); g.arcTo(x, y, x + w, y, rr); g.closePath();
-};
 const goldGrad = (g, x1, y1, x2, y2) => {
   const gr = g.createLinearGradient(x1, y1, x2, y2);
   [[0, '#7a5214'], [0.18, '#e9c46a'], [0.34, '#a8782a'], [0.5, '#fff0b0'], [0.66, '#b5862e'], [0.84, '#f0d27c'], [1, '#7a5214']].forEach(([o, c]) => gr.addColorStop(o, c));
   return gr;
 };
+const TAU_ = Math.PI * 2;
 const RAINBOW = ['#ff6ec7', '#ffd36e', '#7cff9b', '#6ecbff', '#b48cff', '#ff6ec7'];
-// a jagged lightning bolt from (x1,y1) towards (x2,y2)
-function bolt(g, x1, y1, x2, y2, r, jag, forks = 1) {
-  const n = 9, pts = [[x1, y1]];
-  for (let i = 1; i < n; i++) { const t = i / n; pts.push([x1 + (x2 - x1) * t + (r() - 0.5) * jag, y1 + (y2 - y1) * t + (r() - 0.5) * jag]); }
-  pts.push([x2, y2]);
-  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); pts.forEach(p => g.lineTo(p[0], p[1])); g.stroke();
-  for (let f = 0; f < forks; f++) {
-    const p = pts[2 + Math.floor(r() * (n - 4))], a = Math.atan2(y2 - y1, x2 - x1) + (r() < 0.5 ? -0.7 : 0.7), l = Math.hypot(x2 - x1, y2 - y1) * 0.3;
-    g.save(); g.lineWidth = g.lineWidth * 0.55;
-    g.beginPath(); g.moveTo(p[0], p[1]);
-    let x = p[0], y = p[1];
-    for (let i = 0; i < 4; i++) { x += Math.cos(a) * l / 4 + (r() - 0.5) * jag * 0.6; y += Math.sin(a) * l / 4 + (r() - 0.5) * jag * 0.6; g.lineTo(x, y); }
-    g.stroke(); g.restore();
-  }
-}
 // twisted rope along a path of straight runs: [[x1,y1,x2,y2], ...]
 function rope(g, runs, thick) {
   for (const [x1, y1, x2, y2] of runs) {
@@ -175,6 +155,7 @@ export const PINS = {
   wax: { label: 'Wax Seal', unlock: 'pin_wax' },
   dagger: { label: 'Dagger', unlock: 'pin_dagger' },
   compass: { label: 'Compass Rose', unlock: 'bonus_east' },
+  fruit: { label: 'Devil Fruit', unlock: 'bonus_fruit' },
 };
 export const STAMPS = {
   verified: { label: 'Verified Collector' },
@@ -196,6 +177,22 @@ export const EFFECTS = {
   none: { label: 'None' },
   embers: { label: 'Drifting Embers', unlock: 'fx_embers', moving: 'embers' },
   aura: { label: 'Conqueror’s Aura', unlock: 'bonus_new', moving: 'aura' },
+  // 12 Dec 2026: Devil Fruits (src/posterfx.js), round the poster's edge
+  flame: { label: 'Flame Fruit', unlock: 'fx_flame', moving: 'fruit' },
+  ice: { label: 'Ice Fruit', unlock: 'fx_ice', moving: 'fruit' },
+  thunder: { label: 'Thunder Fruit', unlock: 'fx_thunder', moving: 'fruit' },
+  quake: { label: 'Quake Fruit', unlock: 'fx_quake', moving: 'fruit' },
+  magma: { label: 'Magma Fruit', unlock: 'fx_magma', moving: 'fruit' },
+  light: { label: 'Light Fruit', unlock: 'fx_light', moving: 'fruit' },
+  dark: { label: 'Darkness Fruit', unlock: 'fx_dark', moving: 'fruit' },
+};
+// 12 Dec 2026: Haki (src/posterfx.js), round the card; a slot of its own, so it can go with any effect
+export const HAKIS = {
+  none: { label: 'None' },
+  observe: { label: 'Observation Haki', unlock: 'haki_observe', moving: 'haki' },
+  armament: { label: 'Armament Haki', unlock: 'haki_armament', moving: 'haki' },
+  conqueror: { label: 'Conqueror’s Haki', unlock: 'haki_conqueror', moving: 'haki' },
+  all: { label: 'All Three Haki', unlock: 'bonus_haki', moving: 'haki' },
 };
 // every slot, in the order the poster page shows them; the first look in each is the free default (frames: your rank)
 export const SLOTS = [
@@ -206,10 +203,11 @@ export const SLOTS = [
   { id: 'border', label: 'Card border', looks: BORDERS },
   { id: 'ink', label: 'Lettering', looks: INKS },
   { id: 'fx', label: 'Effect', looks: EFFECTS },
+  { id: 'haki', label: 'Haki', looks: HAKIS },
 ];
 export const slotLooks = id => (SLOTS.find(s => s.id === id) || {}).looks || {};
 // the default look of a slot (frames: by rank)
-export const DEFAULTS = { paper: 'parchment', pin: 'tack', stamp: 'verified', border: 'none', ink: 'ink', fx: 'none' };
+export const DEFAULTS = { paper: 'parchment', pin: 'tack', stamp: 'verified', border: 'none', ink: 'ink', fx: 'none', haki: 'none' };
 
 // how each paper is printed
 const LOOK = {
@@ -578,6 +576,26 @@ function paintPin(g, id, tx, ty, W, PX, PY, r) {
     pg.addColorStop(0, '#fff0b0'); pg.addColorStop(0.5, '#b8862e'); pg.addColorStop(1, '#5a3a0e');
     g.fillStyle = pg; g.beginPath(); g.arc(0, 6, 13, 0, 7); g.fill();
     void dx; void dy;
+  } else if (id === 'fruit') {
+    // a devil fruit (our own drawing): a round fruit covered in swirls, with a curled stem and a leaf
+    const R = 34;
+    g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 12; g.shadowOffsetY = 5;
+    const body = () => { g.beginPath(); g.moveTo(tx, ty - R * 0.78); g.bezierCurveTo(tx + R * 1.15, ty - R * 1.05, tx + R * 1.2, ty + R * 0.95, tx, ty + R); g.bezierCurveTo(tx - R * 1.2, ty + R * 0.95, tx - R * 1.15, ty - R * 1.05, tx, ty - R * 0.78); g.closePath(); };
+    const fg = g.createRadialGradient(tx - 12, ty - 12, 3, tx, ty, R * 1.2);
+    fg.addColorStop(0, '#c48af0'); fg.addColorStop(0.5, '#7b3cc0'); fg.addColorStop(1, '#3a1466');
+    body(); g.fillStyle = fg; g.fill();
+    g.shadowColor = 'transparent';
+    g.save(); body(); g.clip();
+    g.strokeStyle = 'rgba(230,200,255,0.75)'; g.lineWidth = 2.4; g.lineCap = 'round';
+    const curl = (cx, cy, s, turn) => { g.beginPath(); for (let a = 0; a <= TAU_ * 1.6; a += 0.25) { const rr = s * a / (TAU_ * 1.6); const x = cx + Math.cos(a * turn) * rr, y = cy + Math.sin(a * turn) * rr; a ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); };
+    [[-14, -12, 9, 1], [10, -14, 8, -1], [-18, 8, 8, -1], [2, 4, 10, 1], [18, 10, 8, 1], [-4, 22, 8, -1], [-26, -2, 6, 1], [24, -4, 6, -1]].forEach(([x, y, s, k]) => curl(tx + x, ty + y, s, k));
+    g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.ellipse(tx - 13, ty - 14, 10, 5, -0.6, 0, 7); g.fill();
+    g.restore();
+    g.strokeStyle = '#4a3a12'; g.lineWidth = 4.5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(tx, ty - R * 0.78); g.quadraticCurveTo(tx - 2, ty - R * 1.25, tx + 9, ty - R * 1.35); g.quadraticCurveTo(tx + 16, ty - R * 1.38, tx + 13, ty - R * 1.2); g.stroke();
+    const lg = g.createLinearGradient(tx + 2, ty - R * 1.1, tx - 26, ty - R * 1.4); lg.addColorStop(0, '#5f9a2e'); lg.addColorStop(1, '#2f5a14');
+    g.fillStyle = lg; g.beginPath(); g.moveTo(tx + 1, ty - R * 0.95); g.quadraticCurveTo(tx - 14, ty - R * 1.6, tx - 30, ty - R * 1.25); g.quadraticCurveTo(tx - 14, ty - R * 0.85, tx + 1, ty - R * 0.95); g.fill();
+    g.strokeStyle = 'rgba(20,40,8,0.6)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(tx, ty - R * 0.97); g.quadraticCurveTo(tx - 14, ty - R * 1.2, tx - 27, ty - R * 1.25); g.stroke();
   } else if (id === 'compass') {
     g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 12; g.shadowOffsetY = 5;
     const R = 34, bg2 = g.createRadialGradient(tx - 10, ty - 12, 2, tx, ty, R);
@@ -786,7 +804,7 @@ export function paintPoster(cv, d) {
   const glow = g.createRadialGradient(ix + iw / 2, iy + ih * 0.42, 20, ix + iw / 2, iy + ih / 2, iw * 0.62);
   glow.addColorStop(0, 'rgba(255,220,160,0.20)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = glow; g.fillRect(ix, iy, iw, ih);
-  let card = null;
+  let card = null, picRect = null;
   if (d.pic) {
     const ch = ih - 56, cw = ch * (d.pic.width / d.pic.height || 0.716), cx = ix + iw / 2 - cw / 2, cyy = iy + 28;
     g.save();
@@ -803,14 +821,14 @@ export function paintPoster(cv, d) {
     sh.addColorStop(0, 'rgba(255,255,255,0.10)'); sh.addColorStop(0.4, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.12)');
     g.fillStyle = sh; g.fillRect(cx, cyy, cw, ch);
     g.restore();
-    card = [cx - 6, cyy - 6, cw + 12, ch + 12, rr + 4];
+    card = [cx - 6, cyy - 6, cw + 12, ch + 12, rr + 4]; picRect = [cx, cyy, cw, ch, rr];
   } else if (d.preview) {
     // shop previews without a card: a plain card shape so borders still show
     const ch = ih - 56, cw = ch * 0.716, cx = ix + iw / 2 - cw / 2, cyy = iy + 28;
     const cg = g.createLinearGradient(cx, cyy, cx + cw, cyy + ch); cg.addColorStop(0, '#3a2c1e'); cg.addColorStop(1, '#17110b');
     g.save(); roundRect(g, cx, cyy, cw, ch, 14); g.fillStyle = cg; g.fill(); g.restore();
     g.fillStyle = 'rgba(232,206,150,0.5)'; g.textAlign = 'center'; g.font = `900 200px ${HEAD}`; g.fillText('?', ix + iw / 2, iy + ih / 2 + 70);
-    card = [cx - 6, cyy - 6, cw + 12, ch + 12, 18];
+    card = [cx - 6, cyy - 6, cw + 12, ch + 12, 18]; picRect = [cx, cyy, cw, ch, 14];
   } else {
     g.fillStyle = 'rgba(232,206,150,0.55)'; g.textAlign = 'center';
     g.font = `900 260px ${HEAD}`; g.fillText('?', ix + iw / 2, iy + ih / 2 + 90);
@@ -847,13 +865,20 @@ export function paintPoster(cv, d) {
     if (d.fx === 'embers') embersStill(g, W, H, rng(`embers|${d.name}`));
     if (d.fx === 'aura') auraStill(g, W, H, M, rng(`aura|${d.name}`));
   } else if (d.fx === 'aura') auraStill(g, W, H, M, rng(`aura|${d.name}`), 0.35);   // a quiet base the moving aura crackles over
-  cv.__omCard = card;
+  // Devil Fruits round the edge, Haki round the card (src/posterfx.js); on screen they move, so only the shared picture draws them here
+  const geo = { P: [ix, iy, iw, ih], C: picRect };
+  if (d.still !== false) {
+    if (FRUIT_FX[d.fx]) drawFruit(g, d.fx, posterGeo(1, geo), STILL_T);
+    if (HAKI_FX[d.haki]) drawHaki(g, d.haki, posterGeo(1, geo), STILL_T);
+  }
+  cv.__omCard = card; cv.__omGeo = geo;
   return cv;
 }
 
 // ---------- the moving parts (screen only) ----------
 // A small overlay canvas over the poster. Returns null if nothing moves. d: the poster's data, card: [x,y,w,h,rr].
-export function makeFx(d, card) {
+// geo: { P, C } from the poster (cv.__omGeo), for the Devil Fruit and Haki effects.
+export function makeFx(d, card, geo) {
   const parts = [];
   const W = POSTER_W, H = POSTER_H, M = 34;
   const band = g => { g.beginPath(); g.rect(0, 0, W, H); g.rect(M, M + 6, W - 2 * M, H - 2 * M - 6); g.clip('evenodd'); };
@@ -922,6 +947,8 @@ export function makeFx(d, card) {
       auraStill(g, W, H, M, rng(`aura-live${seed % 23}`), 0.45 + 0.35 * pulse);
     });
   }
+  if (FRUIT_FX[d.fx]) parts.push((g, t) => drawFruit(g, d.fx, posterGeo(g.canvas.width / W, geo), t));
+  if (HAKI_FX[d.haki]) parts.push((g, t) => drawHaki(g, d.haki, posterGeo(g.canvas.width / W, geo), t));
   if (!parts.length) return null;
   return (g, t) => { for (const p of parts) p(g, t); };
 }
@@ -992,6 +1019,23 @@ export function paintSwatch(cv, slot, id) {
       g.restore();
     }
     if (id === 'aura') auraStill(g, W, H, M, r, 1.1);
+    // Devil Fruits: drawn at about the size they are on a phone's poster
+    if (FRUIT_FX[id]) { const sc = 0.42; drawFruit(g, id, { W: W / sc, H: H / sc, M: M / sc, sc, P: [0, 0, 1, 1], C: null, holes: [] }, STILL_T); }
+  } else if (slot === 'haki') {
+    const M = Math.round(W * 0.06);
+    paperBox(LOOK.parchment, M, M, W - 2 * M, H - 2 * M);
+    // a portrait window with a card in it, at about the size they are on a phone's poster
+    const sc = 0.4, VW = W / sc, VH = H / sc, P = [VW * 0.16, VH * 0.11, VW * 0.68, VH * 0.78];
+    const ch = P[3] - 44, cw = ch * 0.716, C = [VW / 2 - cw / 2, P[1] + 22, cw, ch, 12];
+    g.save(); g.scale(sc, sc);
+    const ph = g.createLinearGradient(P[0], P[1], P[0] + P[2], P[1] + P[3]); ph.addColorStop(0, '#4a3520'); ph.addColorStop(1, '#1d140b');
+    g.fillStyle = ph; g.fillRect(P[0], P[1], P[2], P[3]);
+    g.strokeStyle = INK; g.lineWidth = 6; g.strokeRect(P[0] - 8, P[1] - 8, P[2] + 16, P[3] + 16);
+    const cg = g.createLinearGradient(C[0], C[1], C[0] + C[2], C[1] + C[3]); cg.addColorStop(0, '#5b4a7a'); cg.addColorStop(0.5, '#2a3d5c'); cg.addColorStop(1, '#1a2230');
+    roundRect(g, C[0], C[1], C[2], C[3], C[4]); g.fillStyle = cg; g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(C[0] + C[2] * 0.1, C[1] + C[3] * 0.62, C[2] * 0.8, C[3] * 0.28);
+    g.restore();
+    if (HAKI_FX[id]) drawHaki(g, id, { W: VW, H: VH, M: M / sc, sc, P, C, holes: [] }, STILL_T);
   }
 }
 

@@ -1,0 +1,623 @@
+// Haki and Devil Fruit effects for the wanted poster (12 Dec 2026). All our own drawing (fire, frost, lightning,
+// magma, smoke, cracked air, light; ripples, a black coating, black lightning); nothing traced or copied.
+//
+// Where they go, so the poster itself always reads:
+//   Devil Fruits (the Effect slot) live round the edge: the frame band and the paper's margin, fading out before any
+//   writing, with gaps left over the "Collectors' Register" line and onemate.au.
+//   Haki (its own slot) lives in the portrait window round your card and never covers the card.
+// So a poster can wear one fruit and one Haki at once.
+//
+// Every effect is drawn from the time alone, so the picture you share is one moment of it (STILL_T) and the screen
+// plays it. Each is drawn on a scratch layer, cut to its area with a soft mask, then laid on the poster.
+import { bolt, rng, roundRect } from './posterkit';
+
+export const STILL_T = 1850;            // the moment the shared picture shows
+const TAU = Math.PI * 2;
+const fract = v => v - Math.floor(v);
+const hasDoc = () => typeof document !== 'undefined';
+
+// ---------- poster geometry ----------
+// G: { W, H, M (frame band), sc (canvas pixels per unit), P [x,y,w,h] portrait window, C [x,y,w,h,rr] card, holes }
+const PW_ = 1080, PH_ = 1560;
+const HOLES = [[PW_ / 2 - 300, 80, 600, 42], [PW_ / 2 - 112, 1466, 224, 32], [PW_ / 2 - 34, 26, 68, 80]];   // the header line, onemate.au and the pin
+const DEFAULT_P = [140, 400, 800, 556];
+export function posterGeo(sc, geo) {
+  return { W: PW_, H: PH_, M: 34, sc, P: (geo && geo.P) || DEFAULT_P, C: (geo && geo.C) || null, holes: HOLES };
+}
+// where the card is (or would be, when the poster has no card yet)
+function cardOf(G) {
+  if (G.C) return G.C;
+  const [x, y, w, h] = G.P, ch = h - 56, cw = ch * 0.716;
+  return [x + w / 2 - cw / 2, y + 28, cw, ch, 14];
+}
+
+// ---------- scratch canvases, masks, sprites ----------
+const pool = new Map();
+function scratch(key, w, h) {
+  let c = pool.get(key);
+  if (!c) { c = document.createElement('canvas'); pool.set(key, c); }
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  return c;
+}
+// masks and baked (unchanging) parts of an effect, kept until they're the least recently used of the last few
+const masks = new Map(), bakes = new Map();
+function cached(key, w, h, build, store = masks, cap = 16) {
+  let m = store.get(key);
+  if (m) { store.delete(key); store.set(key, m); return m; }
+  m = document.createElement('canvas'); m.width = w; m.height = h;
+  build(m.getContext('2d'));
+  if (store.size >= cap) store.delete(store.keys().next().value);
+  store.set(key, m);
+  return m;
+}
+// a part of an effect that never changes, drawn once at this canvas size
+function baked(lg, G, key, draw) {
+  const w = lg.canvas.width, h = lg.canvas.height;
+  return cached(`${key}|${w}|${h}|${G.W}|${G.H}`, w, h, m => { m.setTransform(G.sc, 0, 0, G.sc, 0, 0); draw(m); }, bakes, 8);
+}
+function stamp(lg, cv, alpha = 1, op = 'source-over') {
+  lg.save(); lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalAlpha = alpha; lg.globalCompositeOperation = op; lg.drawImage(cv, 0, 0); lg.restore();
+}
+// light running through a baked picture: only the part under a moving band (x1,y1 → x2,y2, centre at q in 0..1) shows
+function sweep(lg, G, cv, x1, y1, x2, y2, q, width, alpha = 1) {
+  const w = lg.canvas.width, h = lg.canvas.height, S = scratch(`sweep|${w}x${h}`, w, h), sg = S.getContext('2d');
+  sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, w, h); sg.drawImage(cv, 0, 0);
+  sg.setTransform(G.sc, 0, 0, G.sc, 0, 0); sg.globalCompositeOperation = 'destination-in';
+  const at = v => Math.min(1, Math.max(0, v)), gr = sg.createLinearGradient(x1, y1, x2, y2);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(at(q - width), 'rgba(0,0,0,0)'); gr.addColorStop(at(q), `rgba(0,0,0,${alpha})`); gr.addColorStop(at(q + width), 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  sg.fillStyle = gr; sg.fillRect(0, 0, G.W, G.H);
+  stamp(lg, S, 1, 'lighter');
+}
+const memos = new Map();
+const memo = (key, make) => { let v = memos.get(key); if (!v) { v = make(); memos.set(key, v); } return v; };
+
+// draw on a scratch layer, keep only what's inside the mask, lay it on g
+function layer(g, G, mask, blend, draw) {
+  const w = g.canvas.width, h = g.canvas.height;
+  const L = scratch(`layer|${w}x${h}`, w, h), lg = L.getContext('2d');
+  lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, w, h);
+  lg.setTransform(G.sc, 0, 0, G.sc, 0, 0);
+  lg.save(); draw(lg); lg.restore();
+  lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = 'destination-in'; lg.drawImage(mask, 0, 0); lg.globalCompositeOperation = 'source-over';
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = blend; g.drawImage(L, 0, 0); g.restore();
+}
+
+// strongest at the very edge, gone by `dep` units in (top, bottom, left, right), with gaps over the poster's writing
+function edgeMask(g, G, dep) {
+  const w = g.canvas.width, h = g.canvas.height;
+  return cached(`e|${w}|${h}|${G.W}|${G.H}|${G.M}|${dep}|${G.holes ? G.holes.join(';') : ''}`, w, h, m => {
+    m.setTransform(G.sc, 0, 0, G.sc, 0, 0);
+    const { W, H, M } = G;
+    m.globalCompositeOperation = 'lighter';
+    const side = (x, y, ww, hh, x1, y1, x2, y2, D) => {
+      const gr = m.createLinearGradient(x1, y1, x2, y2), a = Math.min(0.9, M / D);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(a, 'rgba(255,255,255,1)');
+      for (let k = 1; k <= 6; k++) gr.addColorStop(Math.min(1, a + (1 - a) * k / 6), `rgba(255,255,255,${Math.pow(1 - k / 6, 1.6).toFixed(3)})`);
+      m.fillStyle = gr; m.fillRect(x, y, ww, hh);
+    };
+    const [t, b, l, r] = dep;
+    side(0, 0, W, t, 0, 0, 0, t, t);
+    side(0, H - b, W, b, 0, H, 0, H - b, b);
+    side(0, 0, l, H, 0, 0, l, 0, l);
+    side(W - r, 0, r, H, W, 0, W - r, 0, r);
+    m.globalCompositeOperation = 'destination-out';
+    // soft oval gaps over the writing
+    for (const [x, y, ww, hh] of G.holes || []) {
+      const rx = ww / 2 + 46, ry = hh / 2 + 34;
+      m.save(); m.translate(x + ww / 2, y + hh / 2); m.scale(rx, ry);
+      const gr = m.createRadialGradient(0, 0, 0, 0, 0, 1);
+      gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.62, 'rgba(0,0,0,0.92)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      m.fillStyle = gr; m.fillRect(-1, -1, 2, 2); m.restore();
+    }
+  });
+}
+// the portrait window, strongest close to the card, with the card itself cut out
+function hakiMask(g, G) {
+  const w = g.canvas.width, h = g.canvas.height, C = cardOf(G);
+  return cached(`h|${w}|${h}|${G.P}|${C}`, w, h, m => {
+    m.setTransform(G.sc, 0, 0, G.sc, 0, 0);
+    const [px, py, pw, ph] = G.P, mx = C[0] + C[2] / 2, my = C[1] + C[3] / 2;
+    const gr = m.createRadialGradient(mx, my, Math.min(C[2], C[3]) * 0.45, mx, my, Math.hypot(pw, ph) * 0.55);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0.45)');
+    m.fillStyle = gr; m.fillRect(px, py, pw, ph);
+    m.globalCompositeOperation = 'destination-out'; m.fillStyle = '#000';
+    roundRect(m, C[0] + 3, C[1] + 3, C[2] - 6, C[3] - 6, Math.max(2, C[4] - 3)); m.fill();
+  });
+}
+// the frame band only (outside the paper)
+function bandClip(g, G) { const { W, H, M } = G; g.beginPath(); g.rect(0, 0, W, H); g.rect(M, M + 6, W - 2 * M, H - 2 * M - 6); g.clip('evenodd'); }
+
+// a soft round glow, drawn once and stamped (much cheaper than a gradient per particle)
+const sprites = new Map();
+function glow(rgb, core = true) {
+  const key = rgb + core;
+  let c = sprites.get(key);
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  if (core) { gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.22, `rgba(${rgb},0.9)`); }
+  else { gr.addColorStop(0, `rgba(${rgb},0.85)`); gr.addColorStop(0.45, `rgba(${rgb},0.45)`); }
+  gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  sprites.set(key, c);
+  return c;
+}
+function dot(g, spr, x, y, r, a = 1) {
+  if (a <= 0.01 || r <= 0) return;
+  g.globalAlpha = Math.min(1, a); g.drawImage(spr, x - r, y - r, r * 2, r * 2); g.globalAlpha = 1;
+}
+// a point on the rectangle `ins` in from the edge, going round clockwise; [x, y, inward nx, ny]
+function perim(G, u, ins) {
+  const w = G.W - 2 * ins, h = G.H - 2 * ins;
+  let d = fract(u) * 2 * (w + h);
+  if (d < w) return [ins + d, ins, 0, 1];
+  d -= w; if (d < h) return [G.W - ins, ins + d, -1, 0];
+  d -= h; if (d < w) return [G.W - ins - d, G.H - ins, 0, -1];
+  d -= w; return [ins, G.H - ins - d, 1, 0];
+}
+// a four-point twinkle, added to the current path
+function starPath(g, x, y, s) {
+  g.moveTo(x, y - s); g.quadraticCurveTo(x, y, x + s, y); g.quadraticCurveTo(x, y, x, y + s); g.quadraticCurveTo(x, y, x - s, y); g.quadraticCurveTo(x, y, x, y - s);
+}
+// the point where a ray from the card's centre at angle a leaves the card, pushed out by d
+function fromCard(C, a, d) {
+  const mx = C[0] + C[2] / 2, my = C[1] + C[3] / 2, c = Math.cos(a), s = Math.sin(a);
+  const k = Math.min(Math.abs(c) > 1e-6 ? C[2] / 2 / Math.abs(c) : 1e9, Math.abs(s) > 1e-6 ? C[3] / 2 / Math.abs(s) : 1e9);
+  return [mx + c * (k + d), my + s * (k + d)];
+}
+
+// =====================================================================================================================
+// Devil Fruits: round the edge
+// =====================================================================================================================
+
+// one tongue of flame, added to the current path
+function tonguePath(g, x, y, h, w, ph, T) {
+  const fl = 0.78 + 0.2 * Math.sin(T * 8.3 + ph) + 0.1 * Math.sin(T * 21 + ph * 3);
+  const hh = h * fl, sway = Math.sin(T * 3.1 + ph) * w * 0.5 + Math.sin(T * 7.7 + ph * 2) * w * 0.18;
+  g.moveTo(x - w / 2, y);
+  g.bezierCurveTo(x - w * 0.6, y - hh * 0.45, x + sway * 0.4 - w * 0.18, y - hh * 0.72, x + sway, y - hh);
+  g.bezierCurveTo(x + sway * 0.4 + w * 0.25, y - hh * 0.62, x + w * 0.6, y - hh * 0.4, x + w / 2, y);
+  g.closePath();
+}
+function flame(g, t, G) {
+  const { W, H } = G, T = t / 1000;
+  const set = memo(`flame|${W}|${H}`, () => {
+    const r = rng('flame'), out = [];
+    for (let x = -14; x < W + 14; x += 28) out.push([x + r() * 10, H + 10, 95 + r() * 95, 30 + r() * 18, r() * TAU]);
+    for (let y = H + 10; y > -30; y -= 50) {
+      const k = 0.5 + 0.5 * (y / H);
+      out.push([6 + r() * 16, y, (70 + r() * 55) * k, 28 + r() * 12, r() * TAU]);
+      out.push([W - 6 - r() * 16, y, (70 + r() * 55) * k, 28 + r() * 12, r() * TAU]);
+    }
+    for (let x = 30; x < W - 20; x += 62) out.push([x + r() * 20, 34, 30 + r() * 16, 22, r() * TAU]);
+    return out;
+  });
+  // heat: the edge glows, hottest at the bottom
+  const heat = g.createLinearGradient(0, H, 0, 0);
+  heat.addColorStop(0, `rgba(255,90,10,${0.78 + 0.08 * Math.sin(T * 6.1)})`); heat.addColorStop(1, 'rgba(200,40,10,0.5)');
+  g.fillStyle = heat; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'lighter';
+  for (const [col, hk, wk, a] of [['190,25,5', 1, 1, 0.7], ['255,105,15', 0.78, 0.72, 0.75], ['255,195,60', 0.52, 0.48, 0.85], ['255,250,215', 0.28, 0.26, 0.95]]) {
+    g.fillStyle = `rgba(${col},${a})`;
+    g.beginPath();
+    for (const [x, y, h, w, ph] of set) tonguePath(g, x, y, h * hk, w * wk, ph, T);
+    g.fill();
+  }
+  // sparks thrown up off the flames
+  const r = rng('sparks'), spr = glow('255,150,40');
+  for (let i = 0; i < 48; i++) {
+    const base = set[Math.floor(r() * set.length)], life = fract(T * (0.35 + r() * 0.4) + r());
+    const x = base[0] + Math.sin(T * 2 + i) * 14 + (r() - 0.5) * 30, y = base[1] - 20 - life * (160 + r() * 160);
+    dot(g, spr, x, y, 3 + r() * 4, (1 - life) * 0.95);
+  }
+}
+
+// frost crystals: a branch that splits into smaller branches
+function branch(p, x, y, a, len, depth, r) {
+  const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+  p.moveTo(x, y); p.lineTo(x2, y2);
+  if (depth <= 0) return;
+  for (const f of [0.32, 0.62, 0.86]) {
+    const bx = x + (x2 - x) * f, by = y + (y2 - y) * f, bl = len * (0.46 - f * 0.28) * (0.8 + r() * 0.4);
+    branch(p, bx, by, a + 1.05, bl, depth - 1, r); branch(p, bx, by, a - 1.05, bl, depth - 1, r);
+  }
+}
+function ice(g, t, G) {
+  const { W, H, M } = G, T = t / 1000;
+  const P = memo(`ice|${W}|${H}`, () => {
+    const r = rng('ice'), p = new Path2D(), n = Math.round(2 * (W + H) / 78), tips = [];
+    for (let i = 0; i < n; i++) {
+      const [x, y, nx, ny] = perim(G, (i + r() * 0.6) / n, M * 0.25), big = r() < 0.35;
+      const a = Math.atan2(ny, nx) + (r() - 0.5) * 1.0, len = (big ? 105 : 62) + r() * 45;
+      branch(p, x, y, a, len, big ? 2 : 1, r);
+      tips.push([x + Math.cos(a) * len, y + Math.sin(a) * len]);
+    }
+    for (const [cx, cy, a0] of [[0, 0, Math.PI / 4], [W, 0, Math.PI * 3 / 4], [W, H, -Math.PI * 3 / 4], [0, H, -Math.PI / 4]]) {
+      for (const da of [-0.32, 0, 0.32]) { const len = 150 + r() * 70; branch(p, cx, cy, a0 + da, len, 2, r); tips.push([cx + Math.cos(a0 + da) * len, cy + Math.sin(a0 + da) * len]); }
+    }
+    return { p, tips };
+  });
+  // the edge freezes over
+  const fr = g.createLinearGradient(0, 0, W, H);
+  fr.addColorStop(0, 'rgba(200,236,255,0.82)'); fr.addColorStop(0.5, 'rgba(150,205,245,0.75)'); fr.addColorStop(1, 'rgba(205,240,255,0.82)');
+  g.fillStyle = fr; g.fillRect(0, 0, W, H);
+  // cold mist rolling along the edges
+  const mist = glow('235,248,255', false);
+  for (let i = 0; i < 18; i++) {
+    const u = fract(i / 18 + T * 0.012 * (i % 2 ? 1 : -1)), [x, y] = perim(G, u, M * 0.6);
+    dot(g, mist, x, y, 70 + 20 * Math.sin(T + i), 0.55);
+  }
+  // crystals: a blue body with a white edge (drawn once), and a glint running across them
+  const body = baked(g, G, 'ice-body', m => {
+    m.lineCap = 'round'; m.lineJoin = 'round';
+    m.strokeStyle = 'rgba(40,120,200,0.55)'; m.lineWidth = 5.5; m.stroke(P.p);
+    m.strokeStyle = 'rgba(250,254,255,0.98)'; m.lineWidth = 2; m.stroke(P.p);
+  });
+  const shine = baked(g, G, 'ice-shine', m => { m.lineCap = 'round'; m.strokeStyle = '#ffffff'; m.lineWidth = 4; m.stroke(P.p); });
+  stamp(g, body);
+  sweep(g, G, shine, 0, 0, W, H, fract(T / 3.4) * 1.6 - 0.3, 0.07);
+  g.globalCompositeOperation = 'lighter';
+  // twinkles on the crystal tips
+  g.fillStyle = '#ffffff'; g.beginPath();
+  P.tips.forEach(([x, y], i) => { const s = Math.pow(Math.max(0, Math.sin(T * 1.9 + i * 2.3)), 6) * 16; if (s > 1) starPath(g, x, y, s); });
+  g.fill();
+  // snow drifting down past the edges
+  const flake = glow('230,245,255'), r = rng('snow');
+  for (let i = 0; i < 70; i++) {
+    const side = i % 4, sp = 0.05 + r() * 0.07, ph = r();
+    const x = side === 0 ? r() * 90 : side === 1 ? W - r() * 90 : r() * W, y0 = side < 2 ? 0 : side === 2 ? 0 : H - 110;
+    const range = side < 2 ? H : 110, y = y0 + fract(T * sp * (side < 2 ? 1 : 3) + ph) * range;
+    dot(g, flake, x + Math.sin(T * 1.3 + i) * 10, y, 2.5 + r() * 3, 0.9);
+  }
+}
+
+function thunder(g, t, G) {
+  const { W, H, M } = G, T = t / 1000, tick = Math.floor(t / 70);
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = `rgba(255,190,50,${0.3 + 0.08 * Math.sin(T * 11)})`; g.fillRect(0, 0, W, H);
+  // arcs crawling round the edge, each with a fork that jumps inwards
+  const arcs = [], forks = [], N = 10;
+  for (let i = 0; i < N; i++) {
+    const r = rng(`th${i}|${tick}`);
+    if (r() < 0.2) continue;
+    const u0 = fract(i / N + T * 0.04 * (i % 2 ? 1 : -1.3)), span = 0.04 + r() * 0.05, pts = [];
+    for (let k = 0; k <= 14; k++) {
+      const [x, y, nx, ny] = perim(G, u0 + span * k / 14, M * 0.5), j = k === 0 || k === 14 ? 0 : (r() - 0.5) * 34;
+      pts.push([x + nx * j, y + ny * j, nx, ny]);
+    }
+    arcs.push(pts);
+    if (r() < 0.65) {
+      const [x, y, nx, ny] = pts[3 + Math.floor(r() * 8)], len = 45 + r() * 70, f = [[x, y]];
+      for (let k = 1; k <= 5; k++) f.push([x + nx * len * k / 5 + (r() - 0.5) * 22, y + ny * len * k / 5 + (r() - 0.5) * 22]);
+      forks.push(f);
+    }
+  }
+  const trace = () => { g.beginPath(); for (const a of [...arcs, ...forks]) { g.moveTo(a[0][0], a[0][1]); for (const p of a) g.lineTo(p[0], p[1]); } };
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  trace();
+  g.strokeStyle = 'rgba(255,170,30,0.3)'; g.lineWidth = 16; g.stroke();
+  g.strokeStyle = 'rgba(255,220,90,0.9)'; g.lineWidth = 5; g.stroke();
+  g.strokeStyle = 'rgba(255,255,245,1)'; g.lineWidth = 1.8; g.stroke();
+  // charge gathering in the corners
+  const orb = glow('255,200,60');
+  [[M * 0.5, M * 0.5], [W - M * 0.5, M * 0.5], [W - M * 0.5, H - M * 0.5], [M * 0.5, H - M * 0.5]].forEach(([x, y], i) => dot(g, orb, x, y, 40 + 10 * Math.sin(T * 5 + i * 1.7), 0.95));
+  // every so often, a big strike along one side
+  const per = 2600, n = Math.floor(t / per), age = t - n * per;
+  if (age < 420) {
+    const a = age < 60 ? 1 : age < 120 ? 0.35 : age < 200 ? 0.9 : 1 - (age - 200) / 220;
+    g.fillStyle = `rgba(255,235,150,${0.3 * a})`; g.fillRect(0, 0, W, H);
+    const c = n % 4, from = [[M * 0.5, M * 0.5], [W - M * 0.5, M * 0.5], [W - M * 0.5, H - M * 0.5], [M * 0.5, H - M * 0.5]][c];
+    const to = [[W * 0.55, M * 0.5], [W - M * 0.5, H * 0.45], [W * 0.45, H - M * 0.5], [M * 0.5, H * 0.55]][c];
+    for (const [w, col] of [[20, `rgba(255,170,30,${0.4 * a})`], [7, `rgba(255,230,120,${a})`], [2.4, `rgba(255,255,255,${a})`]]) {
+      g.strokeStyle = col; g.lineWidth = w; bolt(g, from[0], from[1], to[0], to[1], rng(`big${n}`), 40, 3);
+    }
+  }
+}
+
+function magma(g, t, G) {
+  const { W, H, M } = G, T = t / 1000;
+  const cr = memo(`magma|${W}|${H}`, () => {
+    const r = rng('magma'), p = new Path2D(), n = Math.round(2 * (W + H) / 30);
+    for (let i = 0; i < n; i++) {
+      let [x, y, nx, ny] = perim(G, r(), M * (0.05 + r() * 2.4)), a = Math.atan2(ny, nx) + (r() - 0.5) * 2.6;
+      p.moveTo(x, y);
+      const steps = 3 + Math.floor(r() * 4);
+      for (let k = 0; k < steps; k++) { a += (r() - 0.5) * 1.2; const l = 14 + r() * 24; x += Math.cos(a) * l; y += Math.sin(a) * l; p.lineTo(x, y); }
+    }
+    return p;
+  });
+  // cooled rock over the edge
+  g.fillStyle = 'rgba(34,13,6,0.93)'; g.fillRect(0, 0, W, H);
+  const crust = glow('70,28,12', false), r0 = rng('crust');
+  for (let i = 0; i < 40; i++) { const [x, y] = perim(G, r0(), M * r0() * 2); dot(g, crust, x, y, 30 + r0() * 40, 0.7); }
+  // glowing cracks that breathe
+  const pulse = 0.72 + 0.28 * Math.sin(T * 2.1);
+  const hotCracks = baked(g, G, 'magma-glow', m => {
+    m.lineJoin = 'round'; m.lineCap = 'round'; m.globalCompositeOperation = 'lighter';
+    m.strokeStyle = 'rgba(255,60,0,0.42)'; m.lineWidth = 11; m.stroke(cr);
+    m.strokeStyle = 'rgba(255,120,20,0.9)'; m.lineWidth = 3.6; m.stroke(cr);
+    m.strokeStyle = 'rgba(255,210,90,0.35)'; m.lineWidth = 1.5; m.stroke(cr);
+  });
+  const core = baked(g, G, 'magma-core', m => { m.lineJoin = 'round'; m.lineCap = 'round'; m.strokeStyle = 'rgba(255,250,200,1)'; m.lineWidth = 2; m.stroke(cr); });
+  stamp(g, hotCracks, pulse, 'lighter');
+  // fresh lava running down through them
+  sweep(g, G, core, 0, 0, 0, H, fract(T / 2.6) * 1.3 - 0.15, 0.1);
+  g.globalCompositeOperation = 'lighter';
+  // drips down the sides
+  const hot = glow('255,130,20'), r = rng('drips');
+  g.lineCap = 'round';
+  for (let i = 0; i < 14; i++) {
+    const left = i % 2 === 0, x = left ? M * 0.5 + r() * 26 : W - M * 0.5 - r() * 26, y0 = r() * H * 0.4, len = H * (0.35 + r() * 0.3);
+    const life = fract(T * (0.07 + r() * 0.05) + r()), y = y0 + life * len, fade = life > 0.85 ? (1 - life) / 0.15 : 1;
+    const tr = g.createLinearGradient(x, y - 90, x, y);
+    tr.addColorStop(0, 'rgba(255,90,10,0)'); tr.addColorStop(1, `rgba(255,150,30,${0.9 * fade})`);
+    g.strokeStyle = tr; g.lineWidth = 7; g.beginPath(); g.moveTo(x, y - 90); g.lineTo(x, y); g.stroke();
+    dot(g, hot, x, y + 4, 14, fade);
+  }
+  // bubbles popping along the bottom
+  for (let i = 0; i < 16; i++) {
+    const x = (i + 0.5) / 16 * W + Math.sin(i * 7) * 20, a = fract(T * (0.5 + (i % 5) * 0.08) + i * 0.37), rad = 5 + a * 16;
+    g.strokeStyle = `rgba(255,170,60,${(1 - a) * 0.95})`; g.lineWidth = 2.5; g.beginPath(); g.arc(x, H - M * 0.55 - a * 8, rad, 0, TAU); g.stroke();
+    if (a > 0.88) dot(g, hot, x, H - M * 0.55 - 8, 26, (1 - a) * 6);
+  }
+}
+
+function dark(g, t, G) {
+  const { W, H, M } = G, T = t / 1000;
+  g.fillStyle = 'rgba(8,2,16,0.8)'; g.fillRect(0, 0, W, H);
+  const smoke = glow('10,3,20', false), vio = glow('80,24,130', false);
+  // a whirlpool of dark in every corner
+  [[0, 0, 1], [W, 0, -1], [W, H, 1], [0, H, -1]].forEach(([cx, cy, dir], c) => {
+    for (let k = 0; k < 16; k++) {
+      const a = k * 0.62 + T * 0.6 * dir + c, rad = 24 + k * 15;
+      dot(g, k % 3 ? smoke : vio, cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, 44 + k * 3.5, 0.85);
+    }
+  });
+  // smoke creeping along the edges
+  for (let i = 0; i < 44; i++) {
+    const u = fract(i / 44 + T * 0.013 * (i % 2 ? 1 : -1)), [x, y, nx, ny] = perim(G, u, M * 0.5), d = 22 + 26 * Math.sin(T * 0.9 + i * 1.3);
+    dot(g, i % 4 ? smoke : vio, x + nx * d, y + ny * d, 62 + 24 * Math.sin(T * 1.2 + i * 2), 0.75);
+  }
+  // a violet rim where the dark meets the light
+  g.globalCompositeOperation = 'lighter';
+  const rim = 0.45 + 0.2 * Math.sin(T * 2.4);
+  g.strokeStyle = `rgba(150,70,230,${0.18 * rim})`; g.lineWidth = 16; g.strokeRect(M * 0.9, M * 0.9, W - M * 1.8, H - M * 1.8);
+  g.strokeStyle = `rgba(190,120,255,${0.6 * rim})`; g.lineWidth = 2.5; g.strokeRect(M * 0.9, M * 0.9, W - M * 1.8, H - M * 1.8);
+  // light being pulled into the dark
+  const speck = glow('200,160,255'), r = rng('pull');
+  for (let i = 0; i < 40; i++) {
+    const c = i % 4, cx = c === 1 || c === 2 ? W : 0, cy = c >= 2 ? H : 0, dir = c % 2 ? -1 : 1;
+    const life = fract(T * (0.25 + r() * 0.2) + r()), ph = r() * TAU, rad = 320 * (1 - life), a = ph + life * 6 * dir;
+    dot(g, speck, cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, 2.5 + 3 * (1 - life), life < 0.12 ? life / 0.12 : 1 - life * 0.7);
+  }
+}
+
+function quake(g, t, G) {
+  const { W, H, M } = G, per = 2400, n = Math.floor(t / per), age = (t - n * per) / 1000, hit = Math.exp(-age * 4.5);
+  const cr = memo(`quake|${W}|${H}`, () => {
+    const r = rng('quake'), p = new Path2D();
+    const centres = [[W - M * 0.7, M * 1.1], [M * 0.7, H - M * 1.1], [W - M * 0.5, H * 0.56], [M * 0.5, H * 0.3]];
+    for (const [cx, cy] of centres) {
+      const rays = 9 + Math.floor(r() * 3), ends = [];
+      for (let k = 0; k < rays; k++) {
+        const a = k / rays * TAU + r() * 0.35, len = 120 + r() * 190, seg = [[cx, cy]];
+        p.moveTo(cx, cy);
+        for (let s = 1; s <= 7; s++) { const d = len * s / 7, x = cx + Math.cos(a) * d + (r() - 0.5) * 12, y = cy + Math.sin(a) * d + (r() - 0.5) * 12; p.lineTo(x, y); seg.push([x, y]); }
+        ends.push(seg);
+      }
+      for (const ring of [1, 3, 5]) for (let k = 0; k < rays; k++) {
+        if (r() < 0.25) continue;
+        const A = ends[k][ring], B = ends[(k + 1) % rays][ring];
+        p.moveTo(A[0], A[1]); p.lineTo((A[0] + B[0]) / 2 + (r() - 0.5) * 14, (A[1] + B[1]) / 2 + (r() - 0.5) * 14); p.lineTo(B[0], B[1]);
+      }
+    }
+    return { p, centres };
+  });
+  const shake = Math.sin(age * 70) * 8 * Math.exp(-age * 6);
+  g.translate(shake, shake * 0.6);
+  // the air turns pale where it's cracked, brighter at each hit
+  g.fillStyle = `rgba(215,230,250,${0.32 + 0.3 * hit})`; g.fillRect(-20, -20, W + 40, H + 40);
+  // cracks: a dark split with light inside
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  g.strokeStyle = 'rgba(18,24,34,0.85)'; g.lineWidth = 4.5; g.stroke(cr.p);
+  g.strokeStyle = `rgba(255,255,255,${0.8 + 0.2 * hit})`; g.lineWidth = 1.8; g.stroke(cr.p);
+  g.globalCompositeOperation = 'lighter';
+  g.strokeStyle = `rgba(150,215,255,${0.15 + 0.55 * hit})`; g.lineWidth = 11; g.stroke(cr.p);
+  // the shock goes out from where it struck
+  const [cx, cy] = cr.centres[n % 4];
+  for (const lag of [0, 0.13, 0.26]) {
+    const a = age - lag;
+    if (a <= 0 || a > 0.9) continue;
+    g.strokeStyle = `rgba(225,240,255,${(1 - a / 0.9) * 0.95})`; g.lineWidth = 9 * (1 - a / 0.9) + 1.5;
+    g.beginPath(); g.arc(cx, cy, a * 950, 0, TAU); g.stroke();
+  }
+  // chips of shattered air, shaken loose
+  const r = rng('chips'); g.fillStyle = 'rgba(240,248,255,0.85)'; g.beginPath();
+  for (let i = 0; i < 30; i++) {
+    const [ccx, ccy] = cr.centres[i % 4], a = r() * TAU, d = 30 + r() * 150, s = 4 + r() * 7, jx = Math.sin(age * 90 + i) * 4 * hit;
+    const x = ccx + Math.cos(a) * d + jx, y = ccy + Math.sin(a) * d;
+    g.moveTo(x, y - s); g.lineTo(x + s * 0.8, y + s * 0.5); g.lineTo(x - s * 0.6, y + s * 0.7); g.closePath();
+  }
+  g.fill();
+}
+
+function light(g, t, G) {
+  const { W, H, M } = G, T = t / 1000;
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = `rgba(255,205,90,${0.42 + 0.08 * Math.sin(T * 3)})`; g.fillRect(0, 0, W, H);
+  // beams sweeping out of each corner
+  [[0, 0, 0], [W, 0, Math.PI / 2], [W, H, Math.PI], [0, H, Math.PI * 1.5]].forEach(([cx, cy, a0], i) => {
+    for (const k of [0, 1]) {
+      const a = a0 + (0.5 + 0.5 * Math.sin(T * (0.7 + k * 0.4) + i * 1.9 + k * 2)) * Math.PI / 2, L = 900;
+      const gr = g.createLinearGradient(cx, cy, cx + Math.cos(a) * L, cy + Math.sin(a) * L);
+      gr.addColorStop(0, 'rgba(255,248,210,0.22)'); gr.addColorStop(0.45, 'rgba(255,225,140,0.08)'); gr.addColorStop(1, 'rgba(255,225,140,0)');
+      g.fillStyle = gr;
+      for (const wd of [0.018, 0.04, 0.07]) {   // three widths stacked: a soft-edged beam
+        g.beginPath(); g.moveTo(cx, cy);
+        g.lineTo(cx + Math.cos(a - wd) * L, cy + Math.sin(a - wd) * L); g.lineTo(cx + Math.cos(a + wd) * L, cy + Math.sin(a + wd) * L); g.closePath(); g.fill();
+      }
+    }
+  });
+  // light racing round the edge, with a tail
+  const ph = glow('255,220,110');
+  for (let i = 0; i < 36; i++) {
+    const sp = (i % 3 + 1) * 0.03 * (i % 2 ? 1 : -1);
+    for (let k = 0; k < 5; k++) { const [x, y, nx, ny] = perim(G, i / 36 + T * sp - k * 0.004 * Math.sign(sp), M * 0.5); const o = Math.sin(i * 3.1) * 14; dot(g, ph, x + nx * o, y + ny * o, 9 - k * 1.4, 1 - k * 0.18); }
+  }
+  // glints that flare and fade
+  g.fillStyle = '#fffbe8'; g.beginPath();
+  const r = rng('glints');
+  for (let i = 0; i < 18; i++) { const [x, y, nx, ny] = perim(G, r(), M * 0.5), d = r() * 60, s = Math.pow(Math.max(0, Math.sin(T * 1.6 + i * 2.1)), 5) * 30; if (s > 1) starPath(g, x + nx * d, y + ny * d, s); }
+  g.fill();
+}
+
+// the edge effects: how far in each reaches (top, bottom, left, right) and how it's laid on
+export const FRUIT_FX = {
+  flame: { depth: [100, 165, 125, 125], blend: 'source-over', draw: flame },
+  ice: { depth: [110, 120, 125, 125], blend: 'source-over', draw: ice },
+  thunder: { depth: [105, 115, 120, 120], blend: 'lighter', draw: thunder, still: 2600 + 150 },
+  magma: { depth: [100, 125, 120, 120], blend: 'source-over', draw: magma },
+  dark: { depth: [120, 130, 130, 130], blend: 'source-over', draw: dark },
+  quake: { depth: [125, 135, 140, 140], blend: 'source-over', draw: quake, still: 2400 + 170 },
+  light: { depth: [105, 115, 120, 120], blend: 'lighter', draw: light },
+};
+export function drawFruit(g, id, G, t) {
+  const f = FRUIT_FX[id];
+  if (!f || !hasDoc()) return;
+  const tt = t === STILL_T && f.still != null ? f.still : t;   // some show best at a particular moment
+  layer(g, G, edgeMask(g, G, f.depth), f.blend, lg => f.draw(lg, tt, G));
+}
+
+// =====================================================================================================================
+// Haki: round the card
+// =====================================================================================================================
+
+function observe(g, t, G, k = 1) {
+  const C = cardOf(G), [cx, cy, cw, ch, rr] = C, mx = cx + cw / 2, my = cy + ch / 2, T = t / 1000, [px, py, pw, ph] = G.P;
+  g.globalCompositeOperation = 'lighter';
+  const gl = g.createRadialGradient(mx, my, Math.min(cw, ch) * 0.4, mx, my, Math.max(pw, ph) * 0.62);
+  gl.addColorStop(0, `rgba(40,190,230,${(0.42 + 0.1 * Math.sin(T * 2)) * k})`); gl.addColorStop(1, 'rgba(40,190,230,0)');
+  g.fillStyle = gl; g.fillRect(px, py, pw, ph);
+  // ripples going out from the card: it senses everything around it
+  const R0 = Math.hypot(cw, ch) / 2 - 20;
+  for (let i = 0; i < 5; i++) {
+    const a = fract(T / 3 + i / 5), R = R0 + a * 300, al = Math.pow(1 - a, 1.1) * Math.min(1, a * 6) * k;
+    g.beginPath(); g.arc(mx, my, R, 0, TAU);
+    g.strokeStyle = `rgba(90,225,255,${0.3 * al})`; g.lineWidth = 22; g.stroke();
+    g.strokeStyle = `rgba(230,253,255,${al})`; g.lineWidth = 3; g.stroke();
+  }
+  // a sweep going round, like something listening
+  const sw = T * 1.4;
+  for (let j = 0; j < 14; j++) {
+    const a = sw - j * 0.05;
+    g.strokeStyle = `rgba(140,240,255,${(0.32 - j * 0.022) * k})`; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(...fromCard(C, a, 4)); g.lineTo(mx + Math.cos(a) * 600, my + Math.sin(a) * 600); g.stroke();
+  }
+  // a glimpse of what's next: faint copies of the card a step either side
+  for (const s of [-1, 1]) {
+    const o = s * (30 + 24 * Math.sin(T * 1.9 + s)), al = (0.45 + 0.25 * Math.sin(T * 3.7 + s * 2)) * k;
+    roundRect(g, cx + o, cy - Math.abs(o) * 0.12, cw, ch, rr);
+    g.strokeStyle = `rgba(150,240,255,${al})`; g.lineWidth = 2.5; g.stroke();
+    g.fillStyle = `rgba(80,200,240,${al * 0.18})`; g.fill();
+  }
+  // motes circling the card
+  const mote = glow('140,240,255');
+  for (let i = 0; i < 22; i++) {
+    const a = i * 0.97 + T * 0.55 * (i % 2 ? 1 : -1), rad = Math.max(cw, ch) * 0.5 + 36 + (i % 5) * 20;
+    dot(g, mote, mx + Math.cos(a) * rad * 0.95, my + Math.sin(a) * rad * 0.78, 4 + (i % 3), 0.9 * k);
+  }
+}
+
+function armament(g, t, G, k = 1) {
+  const C = cardOf(G), [cx, cy, cw, ch, rr] = C, mx = cx + cw / 2, my = cy + ch / 2, T = t / 1000;
+  // the black spreads out from the card, its edge rippling like something alive
+  const halo = new Path2D(), N = 220, reach = 120 * k;
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, a = u * TAU;
+    const d = reach * (0.5 + 0.16 * Math.sin(u * TAU * 5 + T * 2.4) + 0.1 * Math.sin(u * TAU * 11 - T * 3.3) + 0.34 * Math.pow(Math.abs(Math.sin(u * TAU * 9 + T * 1.7 + Math.sin(u * 40) * 0.6)), 6));
+    const [x, y] = fromCard(C, a, d);
+    i ? halo.lineTo(x, y) : halo.moveTo(x, y);
+  }
+  halo.closePath();
+  g.fillStyle = 'rgba(6,5,10,0.96)'; g.fill(halo);
+  // hardened like polished metal: a faint cool sheen near the card, darkest at the rippling edge
+  const met = g.createRadialGradient(mx, my, Math.min(cw, ch) * 0.5, mx, my, Math.max(cw, ch) * 0.5 + reach);
+  met.addColorStop(0, 'rgba(70,60,95,0.55)'); met.addColorStop(1, 'rgba(0,0,0,0)');
+  g.save(); g.clip(halo); g.fillStyle = met; g.fillRect(mx - cw, my - ch, cw * 2, ch * 2); g.restore();
+  // gloss: violet sheen and a hard white highlight that slides round it
+  const a = T * 0.9, R = Math.max(cw, ch);
+  g.save(); g.clip(halo);
+  const sh = g.createLinearGradient(mx - Math.cos(a) * R, my - Math.sin(a) * R, mx + Math.cos(a) * R, my + Math.sin(a) * R);
+  sh.addColorStop(0, 'rgba(110,40,170,0)'); sh.addColorStop(0.44, 'rgba(120,50,190,0)'); sh.addColorStop(0.48, 'rgba(150,80,230,0.28)'); sh.addColorStop(0.5, 'rgba(255,255,255,0.7)');
+  sh.addColorStop(0.52, 'rgba(150,80,230,0.28)'); sh.addColorStop(0.56, 'rgba(120,50,190,0)'); sh.addColorStop(1, 'rgba(110,40,170,0)');
+  g.globalCompositeOperation = 'lighter'; g.fillStyle = sh; g.fillRect(mx - R, my - R, R * 2, R * 2);
+  g.restore();
+  g.strokeStyle = 'rgba(175,95,255,0.75)'; g.lineWidth = 3; g.stroke(halo);
+  // the card's own edge hardens to polished black, with light running round it
+  g.globalCompositeOperation = 'source-over';
+  roundRect(g, cx - 3, cy - 3, cw + 6, ch + 6, rr + 2);
+  g.strokeStyle = '#08070c'; g.lineWidth = 13; g.stroke();
+  const p = fract(T / 2.2), hx = mx + Math.cos(p * TAU) * R, hy = my + Math.sin(p * TAU) * R;
+  const hl = g.createRadialGradient(hx, hy, 0, hx, hy, R * 0.55);
+  hl.addColorStop(0, 'rgba(255,255,255,0.95)'); hl.addColorStop(0.35, 'rgba(200,160,255,0.5)'); hl.addColorStop(1, 'rgba(200,160,255,0)');
+  g.globalCompositeOperation = 'lighter'; g.strokeStyle = hl; g.lineWidth = 4; g.stroke();
+  // little black sparks flick off it
+  g.globalCompositeOperation = 'source-over';
+  const tick = Math.floor(t / 110);
+  for (let i = 0; i < 5; i++) {
+    const r = rng(`ar${i}|${tick}`), ang = r() * TAU, [x1, y1] = fromCard(C, ang, reach * 0.6), [x2, y2] = fromCard(C, ang + (r() - 0.5) * 0.2, reach + 30 + r() * 50);
+    for (const [w, col] of [[6, 'rgba(160,80,255,0.4)'], [2.2, '#050308']]) { g.strokeStyle = col; g.lineWidth = w; bolt(g, x1, y1, x2, y2, rng(`ar${i}|${tick}`), 14, 0); }
+  }
+}
+
+function conqueror(g, t, G, k = 1) {
+  const C = cardOf(G), [cx, cy, cw, ch] = C, mx = cx + cw / 2, my = cy + ch / 2, T = t / 1000, [px, py, pw, ph] = G.P;
+  const per = 3200, age = t % per, burst = age < 650 ? 1 - age / 650 : 0;
+  // the air round the card turns heavy and red
+  const pr = g.createRadialGradient(mx, my, Math.min(cw, ch) * 0.35, mx, my, Math.max(pw, ph) * 0.65);
+  pr.addColorStop(0, `rgba(150,0,18,${(0.55 + 0.12 * Math.sin(T * 3) + 0.3 * burst) * k})`); pr.addColorStop(1, 'rgba(40,0,6,0)');
+  g.fillStyle = pr; g.fillRect(px, py, pw, ph);
+  // black lightning out of the card
+  const tick = Math.floor(t / 85), n = Math.round((7 + 10 * burst) * k);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  for (let i = 0; i < n; i++) {
+    const seed = `cq${i}|${tick}`, r = rng(seed), a = r() * TAU, [x1, y1] = fromCard(C, a, 2);
+    const len = 170 + r() * 220 + burst * 160;
+    let x2 = x1 + Math.cos(a + (r() - 0.5) * 0.6) * len, y2 = y1 + Math.sin(a + (r() - 0.5) * 0.6) * len;
+    x2 = Math.max(px + 6, Math.min(px + pw - 6, x2)); y2 = Math.max(py + 6, Math.min(py + ph - 6, y2));
+    for (const [w, col] of [[24, 'rgba(255,10,40,0.3)'], [11, 'rgba(255,40,60,0.95)'], [5.5, '#040001']]) {
+      g.strokeStyle = col; g.lineWidth = w; bolt(g, x1, y1, x2, y2, rng(seed + 'b'), 44, 2);
+    }
+  }
+}
+
+// the frame flashes red when Conqueror's Haki bursts out (outside the paper only)
+function conquerorBand(g, t, G) {
+  const age = t % 3200, burst = age < 650 ? 1 - age / 650 : 0;
+  if (burst <= 0) return;
+  const { W, H, M } = G;
+  g.save(); g.setTransform(G.sc, 0, 0, G.sc, 0, 0); bandClip(g, G);
+  g.fillStyle = `rgba(120,0,16,${0.75 * burst})`; g.fillRect(0, 0, W, H);
+  const tick = Math.floor(t / 85);
+  for (let i = 0; i < 8; i++) {
+    const r = rng(`cqb${i}|${tick}`), [x, y] = perim(G, r(), M * 0.5);
+    const [ex, ey] = perim(G, (i + r()) / 8 + 0.05, M * 0.5);
+    for (const [w, col] of [[10, `rgba(255,30,50,${0.5 * burst})`], [3, `rgba(10,0,2,${burst})`]]) { g.strokeStyle = col; g.lineWidth = w; bolt(g, x, y, ex, ey, rng(`cqb${i}|${tick}b`), 18, 1); }
+  }
+  g.restore();
+}
+
+export const HAKI_FX = {
+  observe: { parts: [['observe', 1]] },
+  armament: { parts: [['armament', 1]] },
+  conqueror: { parts: [['conqueror', 1]], band: true, still: 3200 + 380 },
+  all: { parts: [['armament', 0.8], ['conqueror', 0.55], ['observe', 0.75]], band: true, still: 3200 + 380 },
+};
+const HAKI_DRAW = { observe: [observe, 'lighter'], armament: [armament, 'source-over'], conqueror: [conqueror, 'source-over'] };
+export function drawHaki(g, id, G, t) {
+  const h = HAKI_FX[id];
+  if (!h || !hasDoc()) return;
+  const mask = hakiMask(g, G), tt = t === STILL_T && h.still != null ? h.still : t;
+  for (const [part, k] of h.parts) { const [fn, blend] = HAKI_DRAW[part]; layer(g, G, mask, blend, lg => fn(lg, tt, G, k)); }
+  if (h.band) conquerorBand(g, tt, G);
+}

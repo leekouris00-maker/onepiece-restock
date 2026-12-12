@@ -69,6 +69,18 @@ export const SHOP = [
   { id: 'frame_seaking', kind: 'digital', tier: 'new', slot: 'frame', val: 'seaking', looks: true, pro: true, label: 'Poster frame: Sea King Scales', sub: 'Iridescent scales with a moving sheen', icon: 'fish-outline', cost: 2000, once: true },
   { id: 'fx_embers', kind: 'digital', tier: 'new', slot: 'fx', val: 'embers', looks: true, pro: true, label: 'Effect: Drifting Embers', sub: 'Glowing embers rise over your poster', icon: 'bonfire-outline', cost: 2500, once: true },
   { id: 'paper_black', kind: 'digital', tier: 'new', slot: 'paper', val: 'black', looks: true, pro: true, label: 'Paper: Black Notice', sub: 'Black stock printed in gold', icon: 'moon-outline', cost: 3000, once: true },
+  // Haki (12 Dec 2026, supabase/2026-12-12e-haki-devil-fruits.sql): its own poster slot, round your card. For everyone.
+  { id: 'haki_observe', kind: 'digital', tier: 'haki', slot: 'haki', val: 'observe', looks: 2, label: 'Observation Haki', sub: 'Rings of sense ripple out from your card, with a glimpse of what comes next', icon: 'eye-outline', cost: 2000, once: true },
+  { id: 'haki_armament', kind: 'digital', tier: 'haki', slot: 'haki', val: 'armament', looks: 2, label: 'Armament Haki', sub: 'Your card hardens to polished black, and the black spreads round it', icon: 'shield-outline', cost: 2800, once: true },
+  { id: 'haki_conqueror', kind: 'digital', tier: 'haki', slot: 'haki', val: 'conqueror', looks: 2, label: 'Conqueror’s Haki', sub: 'Black lightning tears out of your card and the frame flashes red', icon: 'flash-outline', cost: 3600, once: true },
+  // Devil Fruits (same file): the Effect slot, round the poster's edge. Pro members; kept for good once unlocked.
+  { id: 'fx_flame', kind: 'digital', tier: 'fruit', slot: 'fx', val: 'flame', looks: 2, pro: true, label: 'Devil Fruit: Flame', sub: 'Fire licks up every edge of your poster', icon: 'flame-outline', cost: 2500, once: true },
+  { id: 'fx_ice', kind: 'digital', tier: 'fruit', slot: 'fx', val: 'ice', looks: 2, pro: true, label: 'Devil Fruit: Ice', sub: 'Frost creeps in from the edges while snow falls', icon: 'snow-outline', cost: 2500, once: true },
+  { id: 'fx_thunder', kind: 'digital', tier: 'fruit', slot: 'fx', val: 'thunder', looks: 2, pro: true, label: 'Devil Fruit: Thunder', sub: 'Lightning crawls round the frame, with big strikes', icon: 'thunderstorm-outline', cost: 3000, once: true },
+  { id: 'fx_quake', kind: 'digital', tier: 'fruit', slot: 'fx', val: 'quake', looks: 2, pro: true, label: 'Devil Fruit: Quake', sub: 'The air cracks at the corners and shakes with every hit', icon: 'pulse-outline', cost: 3000, once: true },
+  { id: 'fx_magma', kind: 'digital', tier: 'fruit', slot: 'fx', val: 'magma', looks: 2, pro: true, label: 'Devil Fruit: Magma', sub: 'Molten cracks glow and lava drips down the sides', icon: 'bonfire-outline', cost: 3500, once: true },
+  { id: 'fx_light', kind: 'digital', tier: 'fruit', slot: 'fx', val: 'light', looks: 2, pro: true, label: 'Devil Fruit: Light', sub: 'Golden beams sweep the edges and light races round', icon: 'sunny-outline', cost: 3500, once: true },
+  { id: 'fx_dark', kind: 'digital', tier: 'fruit', slot: 'fx', val: 'dark', looks: 2, pro: true, label: 'Devil Fruit: Darkness', sub: 'Darkness swirls in from the corners and swallows the light', icon: 'moon-outline', cost: 4000, once: true },
   // handy unlocks
   { id: 'alerts5', kind: 'digital', label: '+5 price alerts', sub: 'Five more price alerts, for good', icon: 'notifications-outline', cost: 250, once: true },
   { id: 'pass7', kind: 'digital', label: '7 days of Pro', sub: 'Every Pro feature for a week. Once per account', icon: 'sparkles-outline', cost: 300, once: true },
@@ -82,8 +94,9 @@ export const SHOP = [
   { id: 'single50', kind: 'physical', pro: true, label: 'Any single up to A$50', sub: 'With any store order, or posted for A$8.50', icon: 'albums-outline', cost: 37500, aud: 50, withOrder: true, postAlone: true, postFee: 8.5 },
   { id: 'box', kind: 'physical', pro: true, label: 'OP-18 booster box', sub: 'Sealed, posted free', k: 't:712901', cost: 210000, aud: 280, withOrder: true, postAlone: true, postFee: 0 },
 ];
-// what this account can see in the shop (new looks wait for the database update)
-export const shopShows = (x, pts) => !x.looks || !!(pts && pts.looks);
+// what this account can see in the shop (new looks wait for their database update: looks true = 12d, 2 = 12e)
+const lookLevel = v => (v === true ? 1 : Number(v) || 0);
+export const shopShows = (x, pts) => !x.looks || (!!pts && (pts.lookLv || (pts.looks ? 1 : 0)) >= lookLevel(x.looks));
 // The three tiers of poster looks. Own every look in a tier and its bonus unlocks free (it can't be bought).
 export const TIERS = [
   { id: 'east', n: 'I', label: 'East Blue', color: '#c08a4e', blurb: 'Where every crew starts. First looks for your poster.',
@@ -92,8 +105,22 @@ export const TIERS = [
     bonus: { id: 'bonus_grand', label: 'Gilded Lettering', slot: 'ink', val: 'gilt' } },
   { id: 'new', n: 'III', label: 'New World', color: '#e8b85c', pro: true, blurb: 'Moving frames, foil and fire. Pro members unlock these, and they stay yours for good.',
     bonus: { id: 'bonus_new', label: 'Conqueror’s Aura', slot: 'fx', val: 'aura' } },
+  // 12 Dec 2026 (supabase/2026-12-12e-haki-devil-fruits.sql): two collections beside the three seas
+  { id: 'haki', n: '覇', label: 'Haki', things: 'Haki', color: '#e0566a', looks: 2, blurb: 'Willpower you can see. It wraps the card on your poster, and goes with any Devil Fruit.',
+    bonus: { id: 'bonus_haki', label: 'All Three Haki', slot: 'haki', val: 'all' } },
+  { id: 'fruit', n: '実', label: 'Devil Fruits', things: 'Devil Fruits', color: '#a978e8', pro: true, looks: 2, blurb: 'One power round the edge of your poster. Pro members unlock these, and they stay yours for good.',
+    bonus: { id: 'bonus_fruit', label: 'Devil Fruit pin', slot: 'pin', val: 'fruit' } },
 ];
 export const tierOf = id => TIERS.find(t => t.id === id) || null;
+// what a tier's looks are called in a sentence ("New World looks", "Devil Fruits")
+export const tierThings = t => (t ? t.things || `${t.label} looks` : 'These looks');
+// does this account see this look yet? (a look from a newer database update stays hidden until it's run)
+export function lookShows(pts, slot, val) {
+  const x = SHOP.find(i => i.slot === slot && i.val === val);
+  if (x) return shopShows(x, pts);
+  const t = TIERS.find(t => t.bonus.slot === slot && t.bonus.val === val);
+  return !t || shopShows({ looks: t.looks || true }, pts);
+}
 // which unlock gives a look (shop item or tier bonus); null = free (defaults and rank frames)
 export function unlockFor(slot, val) {
   const x = SHOP.find(i => i.slot === slot && i.val === val);
@@ -328,7 +355,7 @@ export function usePoints() {
         publish({ data: { ...cache.data, poster: r.data } }); return r.data;
       },
       // 12 Dec 2026 poster looks (supabase/2026-12-12d-poster-looks.sql): one slot at a time; null = the free default
-      looks: !!s.looks,
+      looks: !!s.looks, lookLv: Number(s.looks) || 0,
       setPosterLook: async (slot, val) => {
         const r = await supabase.rpc('set_poster_look', { slot, look: val || null });
         if (r.error) throw new Error(nice(r.error));
@@ -346,6 +373,6 @@ export function usePoints() {
     checkIn: dev.checkIn, claim: dev.claim, redeem: dev.redeem, cancel: dev.cancel,
     bounty: null, quests: null, week: null, sets: new Set(), remind: false,
     ppa: POINTS_PER_AUD, unlocks: new Set(), poster: null, month: null, earnedBounty: null, setPoster: async () => null,
-    looks: false, setPosterLook: async () => null,
+    looks: false, lookLv: 0, setPosterLook: async () => null,
   };
 }

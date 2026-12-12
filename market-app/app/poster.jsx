@@ -12,7 +12,7 @@ import { useTheme } from '../src/theme';
 import { Button, CardArt, Chip, Panel, T } from '../src/ui';
 import { usePref } from '../src/prefs';
 import { toast } from '../src/toast';
-import { RANKS, berries, rankOf, tierOf, unlockFor, usePoints } from '../src/points';
+import { RANKS, berries, lookShows, rankOf, tierOf, unlockFor, usePoints } from '../src/points';
 import { Bar, BountyBreakdown, RankBadge } from '../src/bounty';
 import { refUrl, useMyReferral } from '../src/referral';
 
@@ -98,13 +98,12 @@ export default function Poster() {
       {/* 12 Dec 2026: every look on the poster, slot by slot. Locked looks show what they cost and where they come from. */}
       {pts.mode === 'server' ? <Panel title="Customise" right={<Pressable onPress={() => router.push('/shop')} hitSlop={8}><T w="semi" size={13} style={{ color: c.accent }}>Points shop ›</T></Pressable>}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-          {SLOTS.filter(x => x.id === 'frame' || pts.looks).map(x => <Chip key={x.id} on={slot === x.id} onPress={() => setSlot(x.id)}>{x.label}</Chip>)}
+          {SLOTS.filter(x => x.id === 'frame' || (pts.looks && (x.id !== 'haki' || pts.lookLv >= 2))).map(x => <Chip key={x.id} on={slot === x.id} onPress={() => setSlot(x.id)}>{x.label}</Chip>)}
         </ScrollView>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {Object.entries(SLOTS.find(x => x.id === slot).looks).filter(([id, f]) => {
             if (slot === 'frame' && f.rank) return true;
-            const u = unlockFor(slot, id);
-            return !u || pts.looks || !u.item?.looks;
+            return lookShows(pts, slot, id);
           }).map(([id, f]) => {
             const mine = ownsLook(pts, slot, id, b), on = looks[slot] === id;
             const u = unlockFor(slot, id), t = u ? tierOf(u.tier) : null;
