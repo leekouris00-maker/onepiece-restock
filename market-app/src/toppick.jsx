@@ -83,7 +83,7 @@ export function TopPickCard({ style, more }) {
         <View style={{ flex: 1, gap: 3 }}>
           <T w="bold" size={20} style={{ color: c.up }}>{`${Math.round(p.pct)}% under`}</T>
           <T size={14}>{`${ja ? 'A Japanese' : 'An English'} card worth about ${whole(p.worth)}, listed on eBay for ${whole(p.total)} delivered.`}</T>
-          <T mute size={12.5}>{`About ${whole(p.gain)} in it after fees · picked ${since(p.picked)}`}</T>
+          <T mute size={12.5}>{`${p.resale ? `About ${whole(p.gain)} profit if resold, after fees and postage` : `${whole(p.under ?? p.worth - p.total)} below ${p.base === 'sold' ? 'recent sales' : 'what it’s worth'}`} · picked ${since(p.picked)}`}</T>
         </View>
       </View>
       <Button onPress={() => { track('pick_locked'); goPro('pick'); }}>See today’s pick with Pro</Button>
@@ -107,7 +107,7 @@ export function TopPickCard({ style, more }) {
             <T w="bold" size={22}>{aud(p.total)}</T>
             <T w="semi" size={14} style={{ color: c.up }}>{`${Math.round(p.pct)}% under`}</T>
           </View>
-          <T mute size={12.5}>{ja ? `Other Japanese copies: median ${aud(p.ref)}` : `TCGplayer market ${aud(p.ref)}`}</T>
+          <T mute size={12.5}>{p.base === 'sold' ? `Recent eBay sales: median ${aud(p.sold)} (${p.sold_n})` : ja ? `Other Japanese copies: median ${aud(p.ref)}` : `TCGplayer market ${aud(p.ref)}`}</T>
         </View>
       </View>
       <Why lines={p.why || []} />

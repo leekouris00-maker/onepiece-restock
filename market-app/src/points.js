@@ -13,7 +13,19 @@ import { usePref } from './prefs';
 // what someone on `pct` % actually gets for a normal amount (same rounding as the database: nearest, at least 1)
 export const earnAt = (base, pct = 100) => (base > 0 ? Math.max(1, Math.floor((base * pct + 50) / 100)) : base);
 const RATE100 = { pct: 100, live: false, free: 100, pro: 100 };
-export const POINT_AUD = 0.01;          // 100 points = A$1 of shop value
+// 12 Dec 2026: what the same reward pays with Pro, for free accounts while Pro is on (null otherwise). Shown as
+// "+3 (+15 with Pro)" wherever points are earned, so the difference isn't hidden.
+export function proPays(pts, base) {
+  const r = pts && pts.rate;
+  if (!r || !r.live || pts.mode !== 'server' || r.pct >= r.pro) return null;
+  return earnAt(base, r.pro);
+}
+export const withPro = (pts, base) => { const p = proPays(pts, base); return p == null ? '' : ` (+${p} with Pro)`; };
+// Shop rate (12 Dec 2026): 750 points = A$1 of shop value (was 100 = A$1; every balance held then was multiplied by 7.5,
+// supabase/2026-12-12-points-economy.sql). Earning didn't change. The database sends the live rate as pts.ppa; this is
+// the fallback. Every points-to-dollars sum in the app goes through audOf().
+export const POINTS_PER_AUD = 750;
+export const audOf = (points, ppa = POINTS_PER_AUD) => (Number(points) || 0) / (Number(ppa) || POINTS_PER_AUD);
 export const CHECKIN = 10;              // one check-in a day
 export const WEEK_BONUS = 50;           // every 7th day in a row
 export const MONTH_BONUS = 250;         // day 30 in a row (instead of the 7-day bonus that day)
@@ -29,17 +41,41 @@ export const MILESTONES = [
 ];
 export const MILESTONE_TOTAL = MILESTONES.reduce((s, m) => s + m.pts, 0);
 
-// The shop: fixed points prices (100 points = A$1). The database has the same list (shop_items) and charges from it.
+// The shop (12 Dec 2026). The database has the same list (shop_items) and charges from it.
+//   digital  anyone, straight away (no 30-day wait), once per account. They cost nothing to give.
+//   credit   Pro only: a discount on a store order of at least minOrder (one points discount per order).
+//   physical Pro only: comes with a paid store order (over orderOver, if set) or posted on its own for postFee.
 export const SHOP = [
-  { id: 'c5', label: 'A$5 store credit', sub: 'Off anything in the store', icon: 'pricetag-outline', cost: 500, aud: 5 },
-  { id: 'pack', label: 'OP-18 booster pack', sub: 'Sealed, shipped free', k: 't:712904', cost: 900, aud: 9 },
-  { id: 'c10', label: 'A$10 store credit', sub: 'Off anything in the store', icon: 'pricetag-outline', cost: 1000, aud: 10 },
-  { id: 'single20', label: 'Any single up to A$20', sub: 'You choose the card', icon: 'albums-outline', cost: 2000, aud: 20 },
-  { id: 'c25', label: 'A$25 store credit', sub: 'Off anything in the store', icon: 'pricetag-outline', cost: 2500, aud: 25 },
-  { id: 'single50', label: 'Any single up to A$50', sub: 'You choose the card', icon: 'albums-outline', cost: 5000, aud: 50 },
-  { id: 'box', label: 'OP-18 booster box', sub: 'Sealed, shipped free', k: 't:712901', cost: 28000, aud: 280 },
+  { id: 'frame_sail', kind: 'digital', label: 'Poster frame: Sailcloth', sub: 'Canvas and rope frame for your wanted poster', icon: 'image-outline', cost: 150, once: true },
+  { id: 'frame_navy', kind: 'digital', label: 'Poster frame: Navy Notice', sub: 'Blue-grey notice-board frame for your poster', icon: 'image-outline', cost: 150, once: true },
+  { id: 'holo', kind: 'digital', label: 'Holographic card border', sub: 'A shimmering border on your poster card', icon: 'color-palette-outline', cost: 200, once: true },
+  { id: 'alerts5', kind: 'digital', label: '+5 price alerts', sub: 'Five more price alerts, for good', icon: 'notifications-outline', cost: 250, once: true },
+  { id: 'pass7', kind: 'digital', label: '7 days of Pro', sub: 'Every Pro feature for a week. Once per account', icon: 'sparkles-outline', cost: 300, once: true },
+  { id: 'c5', kind: 'credit', pro: true, label: 'A$5 off a store order', sub: 'On orders of A$40 or more', icon: 'pricetag-outline', cost: 3750, aud: 5, minOrder: 40 },
+  { id: 'c10', kind: 'credit', pro: true, label: 'A$10 off a store order', sub: 'On orders of A$80 or more', icon: 'pricetag-outline', cost: 7500, aud: 10, minOrder: 80 },
+  { id: 'pack', kind: 'physical', pro: true, label: 'OP-18 booster pack', sub: 'Added free to a store order over A$50', k: 't:712904', cost: 6750, aud: 9, withOrder: true, orderOver: 50, postAlone: false },
+  { id: 'pack3', kind: 'physical', pro: true, label: '3 OP-18 booster packs', sub: 'With any store order, or posted for A$8.50', k: 't:712904', cost: 20250, aud: 27, withOrder: true, postAlone: true, postFee: 8.5 },
+  { id: 'single20', kind: 'physical', pro: true, label: 'Any single up to A$20', sub: 'With any store order, or posted for A$8.50', icon: 'albums-outline', cost: 15000, aud: 20, withOrder: true, postAlone: true, postFee: 8.5 },
+  { id: 'c25', kind: 'credit', pro: true, label: 'A$25 off a store order', sub: 'On orders of A$200 or more', icon: 'pricetag-outline', cost: 18750, aud: 25, minOrder: 200 },
+  { id: 'single50', kind: 'physical', pro: true, label: 'Any single up to A$50', sub: 'With any store order, or posted for A$8.50', icon: 'albums-outline', cost: 37500, aud: 50, withOrder: true, postAlone: true, postFee: 8.5 },
+  { id: 'box', kind: 'physical', pro: true, label: 'OP-18 booster box', sub: 'Sealed, posted free', k: 't:712901', cost: 210000, aud: 280, withOrder: true, postAlone: true, postFee: 0 },
 ];
-export const PRICES_SET = 'November 2026';
+// The terms promise 30 days' notice on what the shop costs, so the new rules (Pro-only, minimum orders, postage on
+// items posted alone) start on SHOP_RULES_FROM. Before that a swap follows the old rules. The database decides (pts.rules).
+export const SHOP_RULES_FROM = '2027-01-11';
+export const shopRulesLive = pts => (pts && typeof pts.rules === 'boolean' ? pts.rules : dayKey() >= SHOP_RULES_FROM);
+// what a physical swap or store discount comes with, in words (same as the database's "terms")
+export function shopTerms(x, opt, rules = true) {
+  if (!rules && x.kind === 'credit') return `A$${x.aud} off anything in the store. From 11 Jan 2027: on orders of A$${x.minOrder} or more, Pro members only.`;
+  if (!rules && x.kind === 'physical') return opt === 'post' ? 'Posted on its own, postage free (until 11 Jan 2027)' : 'Comes with your next store order';
+  if (x.kind === 'credit') return `A$${x.aud} off a store order of A$${x.minOrder} or more (before postage). One points discount per order.`;
+  if (x.kind !== 'physical') return x.sub;
+  if (opt === 'post') return x.postFee ? `Posted on its own · A$${x.postFee.toFixed(2)} postage to pay` : 'Posted on its own, postage free';
+  return `Comes with your next paid store order${x.orderOver ? ` over A$${x.orderOver}` : ''}`;
+}
+// extra price alerts bought with points
+export const alertsBonus = unlocks => (unlocks && unlocks.has && unlocks.has('alerts5') ? 5 : 0);
+export const PRICES_SET = 'December 2026';
 
 // Swaps open once an account is 30 days old (earning starts straight away). The database checks this too;
 // the app's owner is exempt there so swaps can be tested.
@@ -59,6 +95,7 @@ export const BERRIES = 1000000;
 export const RANKS = [
   { id: 'rookie', label: 'Rookie', at: 0, icon: 'boat-outline' },
   { id: 'supernova', label: 'Supernova', at: 500, icon: 'flash-outline' },
+  { id: 'worstgen', label: 'Worst Generation', at: 1000, icon: 'skull-outline' },   // 12 Dec 2026: fills the gap before Warlord
   { id: 'warlord', label: 'Warlord', at: 2000, icon: 'shield-half-outline' },
   { id: 'emperor', label: 'Emperor', at: 5000, icon: 'diamond-outline' },
   { id: 'king', label: 'Pirate King', at: 10000, icon: 'trophy-outline' },
@@ -234,13 +271,21 @@ export function usePoints() {
       checkedIn: !!s.checked_in, streak: s.streak || 0, freezeLeft: s.freeze_left !== false,
       checkIn: async () => { const r = await call('check_in'); return { already: !!r.already, bonus: r.bonus || 0, streak: r.streak }; },
       claim: async m => { const r = await call('claim_milestone', { mid: m.id }); return !!r.claimed; },
-      redeem: async it => { const r = await call('redeem', { item_id: it.id }); return r.redemption; },
+      redeem: async (it, opt) => { const r = await call('redeem', opt ? { item_id: it.id, opt } : { item_id: it.id }); return r.redemption; },
       cancel: async id => { await call('cancel_redemption', { rid: id }); return true; },
       // bounties: null until supabase/2026-11-27-bounty.sql has been run
       bounty: s.bounty != null ? s.bounty : null, quests: s.quests || null, week: s.week || null,
       sets: new Set(s.sets || []), remind: !!s.remind,
       claimQuest: async id => { const r = await call('claim_quest', { qid: id }); return !!r.claimed; },
       claimSet: async (x, pct) => { await call('claim_set', { code: x.code, size: x.size, pct }); return true; },
+      // 12 Dec 2026 (null/empty until supabase/2026-12-12-points-economy.sql has been run)
+      ppa: s.ppa || POINTS_PER_AUD, unlocks: new Set(s.unlocks || []), poster: s.poster || null, month: s.month || null,
+      earnedBounty: s.earned_bounty != null ? s.earned_bounty : null, rules: typeof s.rules === 'boolean' ? s.rules : undefined,
+      setPoster: async (item, frame) => {
+        const r = await supabase.rpc('set_poster', { item: item || null, frame: frame || null });
+        if (r.error) throw new Error(nice(r.error));
+        publish({ data: { ...cache.data, poster: r.data } }); return r.data;
+      },
       setRemind: async on => { const r = await supabase.rpc('set_streak_reminder', { onoff: on }); if (r.error) throw new Error(nice(r.error)); publish({ data: { ...cache.data, remind: on } }); },
     };
   }
@@ -252,5 +297,6 @@ export function usePoints() {
     checkedIn: v.days.includes(dayKey()), streak: st.n, freezeLeft: st.freezeLeft,
     checkIn: dev.checkIn, claim: dev.claim, redeem: dev.redeem, cancel: dev.cancel,
     bounty: null, quests: null, week: null, sets: new Set(), remind: false,
+    ppa: POINTS_PER_AUD, unlocks: new Set(), poster: null, month: null, earnedBounty: null, setPoster: async () => null,
   };
 }

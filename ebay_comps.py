@@ -228,6 +228,30 @@ def graded_watch(owned, catalog, skip, jpc=None):
     return out
 
 
+GRADE_EV_CARDS = int(os.environ.get("GRADE_EV_CARDS", "40") or 0)   # 12 Dec 2026: most valuable cards with PSA 9/10 prices
+GRADE_EV_MIN_AUD = 40.0
+GRADE_EV_DAYS = 30                    # looked up again after this many days
+
+
+def grading_watch(catalog, skip):
+    """PSA 10 and PSA 9 lookups for the most valuable English cards, for Pro's grading calculator (card_signals.py).
+    Same keys as owned slabs ('<card>|PSA 10'), so a card someone owns graded isn't looked up twice."""
+    fx = float((catalog.get("meta") or {}).get("fx") or 1.5)
+    rows = [c for c in catalog.get("cards") or [] if c[5] == "card" and c[2] and c[6] and c[6] * fx >= GRADE_EV_MIN_AUD]
+    rows.sort(key=lambda c: -c[6])
+    out = []
+    for c in rows[:GRADE_EV_CARDS]:
+        name = re.sub(r"\s*\((?:\d{3})\)", "", c[3])
+        for g in ("PSA 10", "PSA 9"):
+            wid = f"t:{c[0]}|{g}"
+            if wid in skip:
+                continue
+            q = re.sub(r"[\[\]()!]", " ", f"one piece {c[2]} {name} {g}")
+            out.append({"id": wid, "q": re.sub(r"\s+", " ", q).strip(), "lang": None, "graded": True, "grade": g, "ev": True,
+                        "tier": 2, "refresh": GRADE_EV_DAYS, "value": c[6]})
+    return out
+
+
 def only_grade(r, grade):
     """Keep the sales of exactly this grade (a PSA 10 search also finds PSA 9s) and work out their median."""
     def norm(t):                      # "PSA 10" / "psa 10.0" / "Beckett 9.5" -> ("PSA", 10.0)
@@ -349,6 +373,7 @@ def main():
     owned = supabase_owned()
     watch += auto_watch(owned, catalog, {w["id"] for w in watch}, jpc)
     watch += graded_watch(owned, catalog, {w["id"] for w in watch}, jpc)
+    watch += grading_watch(catalog, {w["id"] for w in watch})
     watch += en_sweep(catalog, {w["id"] for w in watch})
     watch += jp_sweep(jpc, {w["id"] for w in watch})
     out = load(OUT, {"items": {}})
@@ -377,7 +402,7 @@ def main():
     # Graded copies with no graded price yet go first of all: until they're looked up the app can only show the raw
     # price, which is badly off for a slab (owned cards already have a TCGplayer price to fall back on).
     def no_slab_price(w):
-        return bool(w.get("grade")) and not (items.get(w["id"]) or {}).get("at")
+        return bool(w.get("grade")) and not w.get("ev") and not (items.get(w["id"]) or {}).get("at")
     due = sorted((w for w in watch if w.get("id") and w.get("q") and age(w) >= w.get("refresh", REFRESH_DAYS)),
                  key=lambda w: (not no_slab_price(w), not w.get("pro"), w.get("tier", 1 if w.get("auto") else 0), -min(age(w), 10 ** 5), -w.get("value", 0)))
     n_sweep = sum(1 for w in watch if w.get("sweep"))

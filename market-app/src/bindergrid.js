@@ -25,7 +25,7 @@ function profile(lum, w, h, dir, T, from = 0, to = dir === 'x' ? h : w) {
 // in a column (dark for a third of it) doesn't count as a gap.
 function stretches(pr, minLen, emptyLen) {
   const n = pr.length, sorted = [...pr].sort((x, y) => x - y);
-  const thr = Math.max(0.4, 0.68 * sorted[Math.floor(n * 0.97)]);
+  const thr = Math.max(0.32, 0.68 * sorted[Math.floor(n * 0.97)]);   // 0.32: gaps half washed out by glare still count
   const out = [];
   let a = 0, dark = pr[0] >= thr;
   for (let i = 1; i <= n; i++) {
@@ -37,6 +37,16 @@ function stretches(pr, minLen, emptyLen) {
     }
   }
   return out;
+}
+
+// How even a run of stretches is (1 = all the same length): pockets are all the same size, so an even run
+// is more likely the real grid than one pulled off-centre by the binder's edge or a noisy strip
+function evenness(lens) {
+  if (lens.length < 2) return 1;
+  const mean = lens.reduce((a, b) => a + b, 0) / lens.length;
+  if (mean <= 0) return 0;
+  const sd = Math.sqrt(lens.reduce((a, b) => a + (b - mean) ** 2, 0) / lens.length);
+  return Math.max(0, 1 - Math.min(1, sd / mean));
 }
 
 function percentile(lum, q) {
@@ -59,7 +69,8 @@ function findCols(px, w, cols) {
   if (full.length > cols) {
     let best = null;
     for (let i = 0; i + cols <= full.length; i++) {
-      const r = full.slice(i, i + cols), v = r.reduce((t, x) => t + (x.empty ? 0 : x.b - x.a), 0);
+      const r = full.slice(i, i + cols);
+      const v = r.reduce((t, x) => t + (x.empty ? 0 : x.b - x.a), 0) * (0.65 + 0.35 * evenness(r.map(x => x.b - x.a)));
       if (!best || v > best.v) best = { r, v };
     }
     run = best.r;
@@ -127,7 +138,8 @@ export function findGrid(lum, w, h, cols, rows) {
   if (rs.length > rows) {
     let best = null;
     for (let i = 0; i + rows <= rs.length; i++) {
-      const r = rs.slice(i, i + rows), v = r.reduce((t, x) => t + x.vis, 0);
+      const r = rs.slice(i, i + rows);
+      const v = r.reduce((t, x) => t + x.vis, 0) * (0.65 + 0.35 * evenness(r.map(x => x.bottom - x.top)));
       if (!best || v > best.v + 1e-6) best = { r, v };
     }
     rs = best.r;

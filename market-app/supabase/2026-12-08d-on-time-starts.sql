@@ -45,7 +45,7 @@ begin
     ('gh:stripe-sync',     '*/5 * * * *',   'stripe-sync.yml'),      -- Pro switches on within ~5 minutes of paying
     ('gh:ebay-shop',       '4,19,34,49 * * * *', 'ebay-shop.yml'),
     ('gh:deal-alerts',     '23 */2 * * *',  'deal-alerts.yml'),
-    ('gh:ebay-value',      '41 */2 * * *',  'ebay-value.yml'),       -- eBay deals + Our top pick
+    ('gh:ebay-value',      '11,41 * * * *', 'ebay-value.yml'),       -- eBay deals + Our top pick (every 30 min since 12 Dec 2026)
     -- the morning chain, in order (8:41–9:07am Melbourne)
     ('gh:tcgplayer',       '41 20 * * *',   'tcgplayer.yml'),
     ('gh:meta-radar',      '41 20 * * *',   'meta-radar.yml'),

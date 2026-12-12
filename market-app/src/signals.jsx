@@ -1,0 +1,240 @@
+// Card analytics for Pro (12 Dec 2026): from "what is this worth?" to "should I buy, import, grade or hold?".
+// card_signals.py writes card_signals/<set>.json once a day (see that file for where every number comes from);
+// a card page loads its set's file. Four modules, matched on the exact card (number, language, version, raw):
+//   1. Liquidity & supply   30-day sales, liquidity grade, supply drain, cheapest listing vs sales, 52-week range
+//   2. AU vs import          delivered cost bought in Australia, from Japan or from the US (postage + 10% GST)
+//   3. AU grading ROI        PSA 9/10 prices, gem rate, Australian middleman fees, expected value, break-even
+//   4. Meta & price driver   top-cut use, leaders, single-leader risk, ban watch, set lifecycle
+// Free accounts (while Pro is on) see each module's shape with the verdicts and numbers hidden.
+import React, { useEffect, useState } from 'react';
+import { Pressable, TextInput, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { RAW_BASE, track, useData } from './data';
+import { useTheme } from './theme';
+import { Chip, Panel, T } from './ui';
+import { goPro, ProTag } from './buy';
+import { usePlan } from './earn';
+import { usePref } from './prefs';
+
+// ---------- settings (same figures as card_signals.py) ----------
+export const MIN_ARBITRAGE_CARD_AUD = 25;
+export const AU_POST_TRACKED_AUD = 10.55;
+export const JP_IMPORT_SHIPPING_AUD = 25;
+export const US_IMPORT_SHIPPING_AUD = 28;
+// Grading through an Australian middleman (Dec 2026): PSA Value tiers are paused, so the Standard tier is the floor.
+// Return freight, insurance, customs and GST included. A Pro member can put in their own fee.
+export const GRADING = {
+  floor: 110,          // AU_PSA_FLOOR_COST_AUD: Standard, up to ~A$1,500 insured value (about A$70–75 if Value tiers reopen)
+  priority: 170,       // PSA 10 worth A$1,500–2,250
+  express: 390,        // PSA 10 worth A$2,250+
+  sellFee: 0.135, outPost: 10.55,
+  turnaround: { en: '5–6 months', jp: '7–8 months (via PSA Hong Kong)' },
+};
+export const gradingCost = p10 => (p10 >= 2250 ? GRADING.express : p10 >= 1500 ? GRADING.priority : GRADING.floor);
+
+const files = {};
+const bucketOf = card => (card && card.g != null && !card.mine && !card.x ? (card.jp ? 'jp-' : '') + String(card.g).replace(/[^A-Za-z0-9_-]/g, '_') : null);
+function loadBucket(b) {
+  if (!files[b]) files[b] = fetch(RAW_BASE + `card_signals/${b}.json?h=` + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  return files[b];
+}
+export function useSignals(card) {
+  const b = bucketOf(card);
+  const [s, setS] = useState(null);
+  useEffect(() => {
+    let alive = true; setS(null);
+    if (b) loadBucket(b).then(j => { if (alive && j && j.items && j.items[card.k]) setS({ e: j.items[card.k], head: j }); });
+    return () => { alive = false; };
+  }, [b, card?.k]);
+  return s;
+}
+
+const A = (v, dp) => (v == null ? '–' : (v < 0 ? '−' : '') + 'A$' + Math.abs(v).toLocaleString('en-AU', { maximumFractionDigits: dp ?? (Math.abs(v) >= 100 ? 0 : 2), minimumFractionDigits: dp ?? 0 }));
+const pct = v => `${v > 0 ? '+' : ''}${Math.round(v)}%`;
+const LIQ = { high: ['High liquidity', 'up'], moderate: ['Moderate liquidity', null], low: ['Low / thin', 'warn'], illiquid: ['Illiquid', 'down'] };
+const DRIVER = {
+  meta: ['Meta-driven', 'Price is fuelled by tournament play: higher drop risk on bans, reprints or meta shifts.'],
+  collector: ['Collector-driven', 'Value is anchored by rarity and collector demand, largely insulated from tournament shifts.'],
+  hybrid: ['Playable chase', 'Carries both collector appeal and competitive demand: tends to dip when its deck rotates out.'],
+};
+const LIFE = { upcoming: 'Not out yet', launch: 'Launch volatility (days 1–10)', settling: 'Settling after launch', dip: 'Typical supply-dip window (days 14–35)', mature: 'Post-print maturity (day 90+)' };
+
+// ---------- the modules ----------
+export function CardSignals({ card }) {
+  const d = useData(), c = useTheme(), s = useSignals(card);
+  const plan = usePlan(d.session), locked = plan.live && !plan.pro;
+  if (!s || card.t !== 'card') return null;
+  const { e, head } = s, fx = head.fx || d.fx || 1.5;
+  const go = why => { track('signals_locked'); goPro(why); };
+  return (
+    <Panel title="Market signals" right={locked ? <ProTag /> : <T mute size={12}>{`Updated ${String(head.updated || '').slice(0, 10)}`}</T>} style={{ marginTop: 14 }}>
+      <Liquidity e={e} fx={fx} locked={locked} go={go} />
+      <Landed e={e} card={card} fx={fx} locked={locked} go={go} head={head} />
+      <Grading e={e} card={card} fx={fx} locked={locked} go={go} />
+      <Meta e={e} locked={locked} go={go} head={head} />
+      <T mute size={11.5}>Signals are a guide built from eBay sold and listed prices, TCGplayer and online tournament results. Not financial advice.</T>
+    </Panel>
+  );
+}
+
+function Mod({ icon, title, children }) {
+  const c = useTheme();
+  return (
+    <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.line }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Ionicons name={icon} size={16} color={c.accent} />
+        <T w="semi" size={14.5} style={{ flex: 1 }}>{title}</T>
+      </View>
+      {children}
+    </View>
+  );
+}
+// a number Pro hides from free accounts: same width, no value
+function Hidden({ w = 70 }) {
+  const c = useTheme();
+  return <View accessibilityLabel="Hidden: Pro" style={{ width: w, height: 16, borderRadius: 5, backgroundColor: c.raise }} />;
+}
+function Locked({ label, go, why }) {
+  const c = useTheme();
+  return (
+    <Pressable onPress={() => go(why)} accessibilityRole="button" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: c.accentDim }}>
+      <Ionicons name="lock-closed" size={12} color={c.accent} /><T w="semi" size={12.5} style={{ color: c.accent }}>{label}</T>
+    </Pressable>
+  );
+}
+function Pill({ text, tone }) {
+  const c = useTheme();
+  const col = tone === 'up' ? c.up : tone === 'down' ? c.down : tone === 'warn' ? c.gold : c.mute;
+  return <View style={{ alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, borderWidth: 1, borderColor: col + '77' }}><T w="semi" size={12} style={{ color: col }}>{text}</T></View>;
+}
+function Row({ label, children }) {
+  return <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 24 }}><T mute size={13} style={{ flex: 1 }}>{label}</T>{children}</View>;
+}
+
+// 1. liquidity, supply, 52 weeks
+function Liquidity({ e, fx, locked, go }) {
+  const c = useTheme();
+  const r = e.range, l = e.liq, sp = e.supply;
+  if (!r && !l && !sp) return null;
+  return (
+    <Mod icon="pulse-outline" title="Liquidity & supply">
+      {r ? <View style={{ gap: 4 }}>
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: c.soft }}>
+          <View style={{ position: 'absolute', left: `${Math.max(0, Math.min(100, r.pos * 100))}%`, top: -3, marginLeft: -2, width: 4, height: 14, borderRadius: 2, backgroundColor: c.accent }} />
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <T mute size={11.5}>{`52W low ${A(r.lo * fx)}`}</T><T mute size={11.5}>{`52W high ${A(r.hi * fx)}`}</T>
+        </View>
+        <T size={13}>{r.label}</T>
+      </View> : null}
+      {locked ? <Locked label="Pro market signal" go={go} why="signals" /> : <>
+        {l ? <Row label="Sales in the last 30 days"><T w="semi" size={13.5}>{`${l.n30}${l.grade === 'illiquid' ? ` (90 days: ${l.n90})` : ''}`}</T></Row> : null}
+        {l ? <Pill text={LIQ[l.grade][0]} tone={LIQ[l.grade][1]} /> : null}
+        {l && l.grade === 'low' ? <T mute size={12}>Few sales: one odd sale can move the chart.</T> : null}
+        {l && l.grade === 'illiquid' ? <T mute size={12}>No sales this month: treat any price with caution.</T> : null}
+        {sp && sp.chg7 != null ? <Row label="eBay listings vs a week ago"><T w="semi" size={13.5} style={{ color: sp.chg7 < 0 ? c.gold : c.ink }}>{`${sp.n} · ${pct(sp.chg7)}`}</T></Row>
+          : sp ? <Row label="eBay listings today"><T w="semi" size={13.5}>{String(sp.n)}</T></Row> : null}
+        {sp && sp.drying ? <Pill text="Supply drying up" tone="warn" /> : null}
+        {sp && sp.spread != null ? <T size={13} style={{ color: sp.spread <= -10 ? c.up : sp.spread >= 15 ? c.gold : c.mute }}>
+          {sp.spread >= 15 ? `Asking prices climbing above recent sales: the cheapest is ${Math.round(sp.spread)}% over.` : sp.spread <= -10 ? `Underpriced vs recent sales: the cheapest listing is ${Math.abs(Math.round(sp.spread))}% under (${A(sp.floor)} delivered).` : `Cheapest listing ${A(sp.floor)} delivered, close to recent sales.`}
+        </T> : null}
+      </>}
+    </Mod>
+  );
+}
+
+// 2. AU local vs import
+function Landed({ e, card, fx, locked, go, head }) {
+  const c = useTheme();
+  const [open, setOpen] = useState(false);
+  const worth = (e.sold || card.m || 0) * fx, L = e.land || {};
+  if (worth < MIN_ARBITRAGE_CARD_AUD || !(L.us || L.jp)) return null;
+  const imports = [['jp', 'Japan', L.jp], ['us', 'US', L.us]].filter(x => x[2]);
+  const best = imports.sort((a, b) => a[2] - b[2])[0];
+  const au = L.au;
+  const save = au && best ? au - best[2] : null;
+  const verdict = au && best ? (save >= 10 && save / au >= 0.08 ? ['import', `Import from ${best[1]}: saves ~${A(save, 0)} landed (incl. postage & GST)`]
+    : -save >= 10 && -save / best[2] >= 0.08 ? ['local', `Buy locally: saves ~${A(-save, 0)} vs importing from ${best[1]}`] : null) : null;
+  const k = head.consts || {};
+  return (
+    <Mod icon="airplane-outline" title="AU local vs import">
+      {locked ? <>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><T size={13.5}>Save up to</T><Hidden w={54} /><T size={13.5}>comparing AU vs import</T></View>
+        <Locked label="See the 3-way landed cost" go={go} why="signals" />
+      </> : <>
+        <Row label="Bought in Australia (cheapest listing, delivered)"><T w="semi" size={13.5}>{au ? A(au) : 'No AU listing today'}</T></Row>
+        {L.jp ? <Row label="From Japan (sold median + post + GST)"><T w="semi" size={13.5}>{A(L.jp)}</T></Row> : null}
+        <Row label="From the US (TCGplayer + post + GST)"><T w="semi" size={13.5}>{A(L.us)}</T></Row>
+        {verdict ? <Pill text={verdict[1]} tone={verdict[0] === 'import' ? 'up' : null} /> : au ? <T mute size={12.5}>No clear saving either way (under A$10 or 8%).</T> : null}
+        <Pressable onPress={() => setOpen(o => !o)} hitSlop={6}><T mute size={12}>{`(incl. est. postage + 10% GST) ${open ? '▾' : 'ⓘ'}`}</T></Pressable>
+        {open ? <T mute size={12}>{`US$1 = A$${fx}. Postage: AU tracked A$${k.au_post ?? AU_POST_TRACKED_AUD} (already in the AU price), Japan A$${k.jp_ship ?? JP_IMPORT_SHIPPING_AUD}, US A$${k.us_ship ?? US_IMPORT_SHIPPING_AUD}. GST 10% on item + postage for imports. Japanese price = recent Japanese eBay sales of this version; US = TCGplayer market.`}</T> : null}
+      </>}
+    </Mod>
+  );
+}
+
+// 3. AU grading ROI
+function Grading({ e, card, fx, locked, go }) {
+  const c = useTheme();
+  const [mode, setMode] = usePref('gradeMode', 'pc');
+  const [fee, setFee] = usePref('gradeFeeOverride', '');
+  const g = e.grade;
+  const raw = (e.sold || card.m || 0) * fx;
+  if (!raw || raw < 20) return null;
+  const gem = g ? g.gem : 0.85;
+  const P10 = g && g.psa10 ? g.psa10 * fx : null, P9 = g && g.psa9 ? g.psa9 * fx : null;
+  const head = <>
+    <Row label={g && !g.gem_est ? 'PSA 10 gem rate' : 'Est. set gem rate (PSA 10)'}><T w="semi" size={13.5}>{`${Math.round(gem * 100)}%`}</T></Row>
+    <Row label="Raw · PSA 9 · PSA 10 (recent sales)"><T w="semi" size={13.5}>{locked ? '' : `${A(raw, 0)} · ${P9 ? A(P9, 0) : '–'} · ${P10 ? A(P10, 0) : '–'}`}</T>{locked ? <Hidden w={120} /> : null}</Row>
+  </>;
+  if (locked) return <Mod icon="ribbon-outline" title="Worth grading? (AU costs)">{head}<Locked label="See the verdict and expected value" go={go} why="signals" /></Mod>;
+  if (!P10) return <Mod icon="ribbon-outline" title="Worth grading? (AU costs)">{head}<T mute size={12.5}>No recent PSA 10 sales of this card yet, so no verdict. The free calculator in Tools works with your own numbers.</T></Mod>;
+  const nine = P9 ?? raw;
+  const cost = Number(String(fee).replace(',', '.')) > 0 ? Number(String(fee).replace(',', '.')) : gradingCost(P10);
+  const exit = v => (mode === 'flip' ? v * (1 - GRADING.sellFee) - GRADING.outPost : v);
+  const ev = gem * exit(P10) + (1 - gem) * exit(nine) - raw - cost;
+  const roi = ev / (raw + cost);
+  const spread = exit(P10) - exit(nine);
+  const even = spread > 0 ? (raw + cost - exit(nine)) / spread : null;
+  const verdict = ev >= 40 && roi >= 0.15 ? [`Worth grading (+${A(ev, 0)} EV)`, 'up'] : ev >= -15 ? ['Borderline: grade for your collection only', 'warn'] : [`Keep raw (${A(ev, 0)} EV)`, 'down'];
+  return (
+    <Mod icon="ribbon-outline" title="Worth grading? (AU costs)">
+      {head}
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        <Chip on={mode === 'pc'} onPress={() => setMode('pc')}>Keep it (PC)</Chip>
+        <Chip on={mode === 'flip'} onPress={() => setMode('flip')}>Sell the slab</Chip>
+      </View>
+      <Row label={`Grading through an AU middleman${fee ? ' (yours)' : ''}`}>
+        <TextInput value={String(fee)} onChangeText={setFee} placeholder={String(gradingCost(P10))} keyboardType="decimal-pad" accessibilityLabel="Your grading fee in A$"
+          placeholderTextColor={c.mute} style={{ width: 80, textAlign: 'right', color: c.ink, backgroundColor: c.soft, borderRadius: 8, paddingHorizontal: 8, minHeight: 32 }} />
+      </Row>
+      <Row label={mode === 'flip' ? 'Expected value after eBay fees and postage' : 'Expected value'}><T w="bold" size={14} style={{ color: ev >= 0 ? c.up : c.down }}>{A(ev, 0)}</T></Row>
+      <Pill text={verdict[0]} tone={verdict[1]} />
+      <T mute size={12}>{`${even != null ? `Break-even gem rate ${Math.max(0, Math.round(even * 100))}%. ` : ''}Turnaround about ${card.jp ? GRADING.turnaround.jp : GRADING.turnaround.en}. Fee includes return freight, insurance, customs and GST (Standard A$${GRADING.floor}, Priority A$${GRADING.priority} from A$1,500, Express A$${GRADING.express} from A$2,250).`}</T>
+    </Mod>
+  );
+}
+
+// 4. meta demand, price driver, ban risk
+function Meta({ e, locked, go, head }) {
+  const c = useTheme();
+  const m = e.meta, drv = e.drv && DRIVER[e.drv], life = e.life;
+  if (!m && !drv && !life) return null;
+  return (
+    <Mod icon="trophy-outline" title="Meta & price driver">
+      {drv ? <View style={{ gap: 3 }}><Pill text={drv[0]} tone={e.drv === 'collector' ? null : 'warn'} /><T mute size={12.5}>{drv[1]}</T></View> : null}
+      {locked ? <Locked label="Top-cut use, leaders and ban risk" go={go} why="signals" /> : <>
+        {m ? <>
+          <T size={13.5}>{`Played in ${m.pct}% of top-cut decks · avg ${m.avg} ${m.avg === 1 ? 'copy' : 'copies'}`}</T>
+          {(m.leaders || []).map(([name, share, delta]) => (
+            <Row key={name} label={name}><T size={13} style={{ color: delta > 0.005 ? c.up : delta < -0.005 ? c.down : c.mute }}>{`${Math.round(share * 100)}% of the meta${Math.abs(delta) >= 0.005 ? ` · ${delta > 0 ? '+' : '−'}${Math.abs(Math.round(delta * 100))} pts` : ''}`}</T></Row>))}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {m.single ? <Pill text="Single-leader dependent" tone="warn" /> : m.nlead >= 3 ? <Pill text="Multi-deck staple" tone="up" /> : null}
+            {m.watch ? <Pill text="High meta share: watch the next ban list" tone="warn" /> : null}
+          </View>
+        </> : <T mute size={12.5}>{head.meta_decks ? 'Not in recent top-cut decklists.' : 'No top-cut decklists this fortnight to check against.'}</T>}
+        {life ? <Row label="Set lifecycle"><T size={13}>{life.days >= 0 ? `${LIFE[life.stage]} · day ${life.days}` : LIFE.upcoming}</T></Row> : null}
+      </>}
+    </Mod>
+  );
+}

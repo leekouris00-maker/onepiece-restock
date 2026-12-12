@@ -18,6 +18,7 @@ import { useListings } from '../../src/store';
 import { listingPrice } from '../../src/buy';
 import { GRADERS, OwnedArt, gradeText, gradesFor, parseGrade } from '../../src/slab';
 import { EbaySoldBox } from '../../src/soldbox';
+import { usePoints } from '../../src/points';
 
 const num = v => (v === '' || v == null ? null : Number(String(v).replace(',', '.')));
 
@@ -164,6 +165,7 @@ export default function ItemScreen() {
       {d.configured && d.authReady && !d.session
         ? <Note tone="info" title="Sign in to save this" action="Sign in" onAction={() => router.push({ pathname: '/account', params: { back: '1' } })}>Your collection is saved to your account so it’s on your phone and computer. Your details here stay filled in.</Note>
         : <Button onPress={save}>{(existing ? 'Save' : 'Add to my collection') + (width >= 1000 ? (mac ? '  ⌘S' : '  Ctrl S') : '')}</Button>}
+      {existing && existing.status !== 'sold' && existing.card && /^[tj]:/.test(existing.card) ? <PosterToggle id={existing.id} /> : null}
       {existing ? <Button ghost onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/portfolio'); act.remove(existing); }}>Remove from collection</Button> : null}
       {existing && existing.status !== 'sold' && plan.owner ? (listed
         ? <Note tone="info" title={`${listed.status === 'live' ? 'On sale' : 'Draft'} in your store · ${listingPrice(listed.price)}`} action="Edit" onAction={() => router.push({ pathname: '/sell', params: { id: listed.id } })} />
@@ -171,4 +173,15 @@ export default function ItemScreen() {
       {existing && existing.status !== 'sold' && v.a != null ? <SellCalc value={v.a} paid={existing.paid} qty={existing.qty} /> : null}
     </ScrollView>
   );
+}
+
+// 12 Dec 2026: "Showcase on poster": this card becomes the picture on your wanted poster (instead of your most valuable)
+function PosterToggle({ id }) {
+  const pts = usePoints();
+  if (pts.mode !== 'server') return null;
+  const on = pts.poster && pts.poster.item === id;
+  const flip = () => pts.setPoster(on ? null : id, pts.poster ? pts.poster.frame : null)
+    .then(() => toast(on ? 'Your poster shows your most valuable card again' : 'This card is on your wanted poster now', on ? null : { action: { label: 'See it', onPress: () => router.push('/poster') } }))
+    .catch(e => toast(/set_poster|schema cache|does not exist/i.test(e.message) ? 'Needs the 12 Dec database update' : e.message));
+  return <Button ghost icon={on ? 'checkmark-circle' : 'document-text-outline'} onPress={flip}>{on ? 'On your poster · tap to undo' : 'Showcase on my poster'}</Button>;
 }

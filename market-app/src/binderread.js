@@ -95,7 +95,9 @@ export function decidePocket(numA, numB, text, known, index) {
     const scored = cands.map(k => [k, fit(k)]).filter(([, f]) => f > 0);
     const most = Math.max(0, ...scored.map(([, f]) => f));
     const named = scored.filter(([, f]) => f === most).map(([k]) => k);
-    if (named.length === 1) return { nums: named, sure: true };
+    // green only when the name agrees with the number exactly as read; a number one digit away (a guess at a
+    // misread) is shown to check, with the named card picked
+    if (named.length === 1) return { nums: named, sure: read.includes(named[0]) };
     if (named.length > 1) {
       const inRead = named.filter(k => read.includes(k));
       return inRead.length === 1 ? { nums: inRead, sure: true } : { nums: named, sure: false };
@@ -159,9 +161,13 @@ export async function readPage(img, cols, rows, reader, known, index, onPocket =
       const line = grab(img, p.x + p.w * 0.04, p.y + p.h * 0.76, p.w * 0.92, p.h * 0.2, 300);
       await setMode('text');
       const t1 = await reader.recognize(line);
-      await setMode('block');
-      const t2 = await reader.recognize(line);
-      const got = decidePocket(numA, numB, t1.data.text + '\n' + t2.data.text, known, index);
+      let got = decidePocket(numA, numB, t1.data.text, known, index);
+      // the second name read (as a block of lines) only when the first didn't settle it: saves a pass per pocket
+      if (!got?.sure) {
+        await setMode('block');
+        const t2 = await reader.recognize(line);
+        got = decidePocket(numA, numB, t1.data.text + '\n' + t2.data.text, known, index);
+      }
       const r = got ? { i, ...got } : { i, none: true };
       out.push(r);
       onPocket(i, r);

@@ -10,11 +10,16 @@ import { useTheme } from './theme';
 import { Button, FitT, Panel, T } from './ui';
 import { toast } from './toast';
 import { haptic } from './haptic';
-import { CHECKIN, QUESTS, QUEST_ALL, QUEST_PTS, SET_STEPS, SHOP, berries, rankOf, setProgress, stepsReady, usePoints, weekEnds } from './points';
+import { CHECKIN, QUESTS, QUEST_ALL, QUEST_PTS, SET_STEPS, SHOP, audOf, berries, earnAt, proPays, rankOf, setProgress, stepsReady, usePoints, weekEnds, withPro } from './points';
+import { proCheckout, usePlan } from './earn';
+import { Linking, Platform } from 'react-native';
 
-// the next thing in the shop you're working towards (or one you can already have)
-export function nextReward(pts) {
-  const list = [...SHOP].sort((a, b) => a.cost - b.cost);
+// the next thing in the shop you're working towards (or one you can already have). With the account's points object:
+// skips digital rewards already unlocked, and Pro-only rewards for free accounts while Pro is on.
+export function nextReward(pts, acct) {
+  const pro = !acct || !acct.rate || !acct.rate.live || acct.rate.pct >= acct.rate.pro;
+  const had = (acct && acct.unlocks) || new Set();
+  const list = SHOP.filter(x => !(x.once && had.has(x.id)) && (pro || !x.pro)).sort((a, b) => a.cost - b.cost);
   const next = list.find(x => x.cost > pts);
   const can = list.filter(x => x.cost <= pts).pop() || null;
   return { next, can, toGo: next ? next.cost - pts : 0, frac: next ? pts / next.cost : 1 };
@@ -41,7 +46,7 @@ export function RankBadge({ rank, size = 44 }) {
 // Rewards page top: bounty + rank (opens the wanted poster), then points + next reward (opens the shop)
 export function BountyCard({ pts }) {
   const c = useTheme();
-  const b = pts.bounty, r = rankOf(b || 0), nr = nextReward(pts.pts);
+  const b = pts.bounty, r = rankOf(b || 0), nr = nextReward(pts.pts, pts);
   return (
     <View style={{ gap: 10 }}>
       {b != null ? <Pressable onPress={() => router.push('/poster')} accessibilityRole="button" accessibilityLabel={`Your bounty ${berries(b)}, ${r.label}. Open your wanted poster`}
@@ -61,6 +66,7 @@ export function BountyCard({ pts }) {
           <Bar frac={r.frac} />
           <T mute size={12.5}>{`${berries(r.toNext, true)} to ${r.next.label}`}</T>
         </> : <T mute size={12.5}>Top rank. Your bounty keeps growing.</T>}
+        <BountyBreakdown pts={pts} />
       </Pressable> : null}
       <Pressable onPress={() => router.push('/shop')} accessibilityRole="button" accessibilityLabel="Points shop"
         style={({ pressed, hovered }) => ({ padding: 14, gap: 8, borderRadius: 12, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: c.line })}>
@@ -72,9 +78,63 @@ export function BountyCard({ pts }) {
         {nr.next ? <>
           <Bar frac={nr.frac} />
           <T mute size={12.5}>{nr.can ? `You can swap for ${nr.can.label} now · ` : ''}{`${nr.toGo.toLocaleString()} more for ${nr.next.label}`}</T>
-        </> : <T mute size={12.5}>You can swap for anything in the shop.</T>}
+        </> : <T mute size={12.5}>{pts.rate && pts.rate.live && pts.rate.pct < pts.rate.pro ? 'You can afford every unlock. Pro opens store discounts, packs and singles.' : 'You can swap for anything in the shop.'}</T>}
       </Pressable>
     </View>
+  );
+}
+
+// 12 Dec 2026: where the bounty comes from. Activity = every point ever earned at the full (100%) amount;
+// Collection = set-completion bounty. Needs earned_bounty from supabase/2026-12-12-points-economy.sql.
+export function BountyBreakdown({ pts }) {
+  const c = useTheme();
+  if (pts.bounty == null || pts.earnedBounty == null) return null;
+  const act = Math.max(0, Math.min(pts.bounty, pts.earnedBounty)), col = Math.max(0, pts.bounty - act), tot = act + col;
+  return (
+    <View style={{ gap: 5 }} accessibilityLabel={`Activity bounty ${berries(act)}, collection bounty ${berries(col)}`}>
+      <View style={{ flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: c.soft }}>
+        {tot ? <View style={{ flex: act || 0.0001, backgroundColor: c.accent }} /> : null}
+        {tot && col ? <View style={{ flex: col, backgroundColor: c.gold }} /> : null}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
+        <Key color={c.accent} label={`Activity ${berries(act, true)}`} />
+        <Key color={c.gold} label={`Collection ${berries(col, true)}`} />
+      </View>
+    </View>
+  );
+}
+function Key({ color, label }) {
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} /><T mute size={12}>{label}</T></View>;
+}
+
+// "(+15 with Pro)": muted gold with a small Pro mark, for free accounts wherever points are earned
+export function ProDelta({ pts, base, size = 12.5 }) {
+  const c = useTheme(), p = proPays(pts, base);
+  if (p == null) return null;
+  return <T size={size} w="semi" style={{ color: c.gold }}>{` (+${p} with `}<Ionicons name="ribbon" size={size - 1} color={c.gold} />{` Pro)`}</T>;
+}
+
+// 12 Dec 2026, free accounts while Pro is on: the points this month's rewards would have paid with Pro
+export function ProVault({ pts, compact }) {
+  const c = useTheme(), d = useData();
+  const plan = usePlan(d.session);
+  const m = pts.month;
+  if (pts.mode !== 'server' || !pts.rate || !pts.rate.live || pts.rate.pct >= pts.rate.pro || !m) return null;
+  const x = Math.max(0, m.missed || 0);
+  // web: straight to Stripe checkout; in the iPhone app, the Pro page (Apple in-app purchase: no outside payment links there)
+  const go = () => { const u = Platform.OS === 'web' ? proCheckout(plan.link, d.session) : null; if (u) Linking.openURL(u); else router.push('/pro'); };
+  return (
+    <Pressable onPress={go} accessibilityRole="button" accessibilityLabel={`Pro Vault: ${x} points left on the table this month. Unlock my vault`}
+      style={({ pressed, hovered }) => ({ padding: compact ? 12 : 14, gap: 8, borderRadius: 12, borderWidth: 1, borderColor: c.gold + '66', backgroundColor: pressed || hovered ? c.raise : c.panel })}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Ionicons name="lock-closed" size={18} color={c.gold} />
+        <T w="bold" size={compact ? 14.5 : 16} style={{ flex: 1 }}>Pro Vault</T>
+        <T w="semi" size={13.5} style={{ color: c.gold }}>Unlock my vault ›</T>
+      </View>
+      <T size={13.5}>{x ? `You left ${x.toLocaleString()} points on the table this month (${berries(x, true)} bounty).`
+        : `Pro earns ${earnAt(CHECKIN, pts.rate.pro)} a day instead of ${earnAt(CHECKIN, pts.rate.pct)}. Check in today and watch what you’d have had.`}</T>
+      {!compact ? <T mute size={12}>{`Free accounts earn ${pts.rate.pct}% of every reward, Pro ${pts.rate.pro}%. Points you’ve already earned stay yours either way.`}</T> : null}
+    </Pressable>
   );
 }
 
@@ -82,7 +142,7 @@ export function BountyCard({ pts }) {
 export function HomeRewardsCard() {
   const c = useTheme(), pts = usePoints();
   if (!(pts.mode === 'server' || pts.mode === 'device')) return null;
-  const nr = nextReward(pts.pts), r = pts.bounty != null ? rankOf(pts.bounty) : null;
+  const nr = nextReward(pts.pts, pts), r = pts.bounty != null ? rankOf(pts.bounty) : null;
   const left = (pts.quests || []).filter(q => !q.claimed).length;
   const ready = (pts.quests || []).filter(q => q.done && !q.claimed).length;
   const line = !pts.checkedIn ? `${pts.streak ? `${pts.streak}-day streak · ` : ''}Your movers, ban news and events · +${pts.e(CHECKIN)} points`
@@ -130,12 +190,12 @@ export function WeeklyBounties({ pts, busy, run }) {
     if (await pts.claimQuest(q.id)) {
       haptic('success');
       const all = qs.filter(x => x.claimed || x.id === q.id).length === qs.length;
-      toast(all ? `+${pts.e(QUEST_PTS)} points, and +${pts.e(QUEST_ALL)} for finishing all three this week` : `+${pts.e(QUEST_PTS)} points: ${q.label}`);
+      toast(all ? `+${pts.e(QUEST_PTS)} points, and +${pts.e(QUEST_ALL)} for finishing all three this week${withPro(pts, QUEST_PTS + QUEST_ALL)}` : `+${pts.e(QUEST_PTS)} points${withPro(pts, QUEST_PTS)}: ${q.label}`);
     }
   });
   return (
     <Panel title="Weekly bounties" right={<T mute size={12.5}>{`${n} of ${qs.length} done`}</T>}>
-      <T mute size={12.5}>{`+${pts.e(QUEST_PTS)} each, +${pts.e(QUEST_ALL)} more for all three. ${weekEnds()}.`}</T>
+      <T mute size={12.5}>{`+${pts.e(QUEST_PTS)} each`}<ProDelta pts={pts} base={QUEST_PTS} size={12.5} />{`, +${pts.e(QUEST_ALL)} more for all three. ${weekEnds()}.`}</T>
       {qs.map(q => {
         const m = QUESTS[q.id] || { icon: 'flag-outline', go: '/rewards', sub: '' };
         return (
@@ -215,6 +275,7 @@ export function ReminderRow({ pts }) {
     catch (e) { toast(e.message || String(e)); } finally { setBusy(false); }
   };
   return (
+    <View style={{ gap: 6 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
       <Ionicons name="alarm-outline" size={18} color={c.mute} />
       <View style={{ flex: 1 }}>
@@ -223,6 +284,23 @@ export function ReminderRow({ pts }) {
       </View>
       <Switch value={pts.remind} disabled={busy} onValueChange={flip} accessibilityLabel="Streak reminder"
         trackColor={{ true: c.accent, false: c.raise }} thumbColor={pts.remind ? c.onAccent : '#ccc'} />
+    </View>
+    <ShieldPill left={pts.freezeLeft} />
+    </View>
+  );
+}
+
+// 12 Dec 2026: the monthly missed-day cover, made visible ("One missed day a month doesn't break your streak")
+export function ShieldPill({ left }) {
+  const c = useTheme();
+  const t = new Date(new Date().toLocaleString('en-US', { timeZone: 'Australia/Melbourne' }));
+  const next = new Date(t.getFullYear(), t.getMonth() + 1, 1).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+  return (
+    <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999,
+      backgroundColor: left ? c.up + '1f' : c.soft, borderWidth: 1, borderColor: left ? c.up + '55' : c.line }}
+      accessibilityLabel={left ? 'One streak save left this month' : `No streak saves left. Resets ${next}`}>
+      <Ionicons name={left ? 'shield-checkmark' : 'shield-outline'} size={13} color={left ? c.up : c.mute} />
+      <T size={12} w="semi" style={{ color: left ? c.up : c.mute }}>{left ? '1 streak save left this month' : `0 streak saves left (resets ${next})`}</T>
     </View>
   );
 }

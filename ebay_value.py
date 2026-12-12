@@ -14,6 +14,7 @@ says so and writes nothing. ~45 eBay calls a run, ~550 a day (free key: 5,000 a 
 Try it:  python ebay_value.py --dry      (prints what it finds; writes nothing)
 """
 import argparse
+import calendar
 import json
 import os
 import re
@@ -141,7 +142,17 @@ def basics(item):
             "total": round(total + (8.0 if post is None else 0), 2), "post_guess": post is None,
             "country": country, "where": ew.COUNTRY.get(country, country),
             "offers": "BEST_OFFER" in (item.get("buyingOptions") or []),
-            "seller": [seller.get("feedbackPercentage"), seller.get("feedbackScore")]}
+            "seller": [seller.get("feedbackPercentage"), seller.get("feedbackScore")],
+            "listed": listed_at(item)}
+
+
+def listed_at(item):
+    """When the listing went up (eBay's itemCreationDate), as a unix time, or None."""
+    t = str(item.get("itemCreationDate") or "")[:19]
+    try:
+        return calendar.timegm(time.strptime(t, "%Y-%m-%dT%H:%M:%S")) if t else None
+    except ValueError:
+        return None
 
 
 def ref_key(num, tags):
@@ -305,8 +316,12 @@ def run(cid, secret, cat, old, now, log=print):
         if x.pop("drop", False):
             keep.pop(x["id"], None)
             continue
-        x.pop("tags", None)
+        tags = x.pop("tags", None)
+        if tags is not None:
+            x["vtags"] = sorted(tags)          # the exact version (top_pick matches Japanese sold prices on it)
         x.pop("country", None)
+        if not x.get("listed"):
+            x.pop("listed", None)
         x["found"] = (keep.get(x["id"]) or {}).get("found") or now
         x["seen"] = now
         keep[x["id"]] = x

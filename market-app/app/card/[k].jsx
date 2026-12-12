@@ -27,6 +27,8 @@ import { openBuy, usePlan, FREE_ALERTS } from '../../src/earn';
 import { TcgCredit } from '../../src/credit';
 import { FeaturedShop } from '../../src/sponsors';
 import { useSold } from '../../src/soldlazy';
+import { alertsBonus, usePoints } from '../../src/points';
+import { CardSignals } from '../../src/signals';
 
 // Let long names wrap after the dots in "Monkey.D.Luffy" (an invisible break point) instead of mid-word
 const breakable = s => s.replace(/\.(?=\S)/g, '.​');
@@ -160,6 +162,7 @@ export default function CardScreen() {
         <SignalLine card={card} />
         <PriceHistory card={card} width={Math.min(width, 820) - 40} />
       </> : null}
+      {!card.mine && !card.x ? <CardSignals card={card} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 12 }}>
         {!card.mine && !card.jp && <T style={{ color: c.link }} onPress={() => openBuy(`https://www.tcgplayer.com/product/${card.k.slice(2)}`)}>Open on TCGplayer</T>}
         {enOf ? <T style={{ color: c.link }} onPress={() => router.push({ pathname: '/card/[k]', params: { k: enOf.k } })}>English version</T> : null}
@@ -301,6 +304,7 @@ function LastSold({ card, cp, w, search, onTrack }) {
 
 // Price alert for this card: tell me when it drops below / rises above an A$ price
 function AlertBox({ card, fav, refA, src, run }) {
+  const pts = usePoints();
   const d = useData(), c = useTheme();
   const [below, setBelow] = useState(fav?.below != null ? String(fav.below) : '');
   const [above, setAbove] = useState(fav?.above != null ? String(fav.above) : '');
@@ -312,7 +316,8 @@ function AlertBox({ card, fav, refA, src, run }) {
   const plan = usePlan(d.session), free = plan.live && !plan.pro;
   const dealOk = cols.deal && !free;
   const others = d.favs.filter(f => f.card !== card.k && (f.below != null || f.above != null)).length;
-  const full = free && others >= FREE_ALERTS && !(fav && (fav.below != null || fav.above != null));
+  const limit = FREE_ALERTS + alertsBonus(pts.unlocks);      // +5 from the points shop (12 Dec 2026)
+  const full = free && others >= limit && !(fav && (fav.below != null || fav.above != null));
   return (
     <Section title="Price alert" right={<Ionicons name={has ? 'notifications' : 'notifications-outline'} size={18} color={has ? c.accent : c.mute} />}>
       <T mute size={13.5}>Now {d.aud(refA)} ({src}). When it passes your price, it shows at the top of Home and in your watchlist.</T>
@@ -321,7 +326,7 @@ function AlertBox({ card, fav, refA, src, run }) {
         <Field label="Or rises to (A$)" value={above} onChangeText={setAbove} keyboardType="decimal-pad" placeholder={(refA * 1.2).toFixed(0)} />
         {!card.mine && !free ? <Field label="Deal alert: someone lists it on eBay AU for (A$, with postage) or less" value={deal} onChangeText={setDeal} keyboardType="decimal-pad" placeholder={(refA * 0.8).toFixed(0)} style={{ flexBasis: '100%' }} /> : null}
       </View>
-      {full ? <ProNote>{`You have ${others === 1 ? "a price alert" : `${others} price alerts`} on another card, the free limit. Pro has unlimited alerts.`}</ProNote> : null}
+      {full ? <ProNote>{`You have ${others === 1 ? "a price alert" : `${others} price alerts`} on other cards, the free limit. Pro has unlimited alerts${limit === FREE_ALERTS ? ', or unlock +5 in the points shop' : ''}.`}</ProNote> : null}
       {!card.mine && free ? <ProNote>eBay deal alerts: get told when someone lists this card under your price.</ProNote> : null}
       {!card.mine && !free ? <T mute size={12}>{cols.deal ? 'Deal alerts check eBay AU Buy It Now listings every 2 hours (raw cards, matching this card number).' : 'Deal alerts switch on once eBay is connected (see Profile → Deal alerts).'}</T> : null}
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>

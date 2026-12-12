@@ -1,0 +1,48 @@
+# Card analytics for OneMate Pro (card_signals.py, 12 Dec 2026): liquidity, supply, 52-week range, AU vs import
+# landed cost, grading numbers, meta demand and price driver, written per set to card_signals/<set>.json for the
+# card pages. Once a day, after the market prices, meta and sold-price jobs. Uses EBAY_CLIENT_ID / EBAY_CLIENT_SECRET
+# for today's listing counts (one eBay search per card, SUPPLY_CARDS cards; without the secrets that part is skipped).
+name: Card analytics
+
+on:
+  schedule:
+    - cron: "43 22 * * *"     # 9:43am Melbourne in summer, after Market data prices (21:17) and the meta job
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: card-signals
+  cancel-in-progress: false
+
+jobs:
+  signals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Build card analytics
+        env:
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          TZ: Australia/Melbourne
+        run: python card_signals.py --supply ${{ vars.SUPPLY_CARDS || '120' }}
+
+      - name: Save
+        run: |
+          git config user.name "card-signals"
+          git config user.email "restock-bot@users.noreply.github.com"
+          git add card_signals supply_history.json
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Update card analytics"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && exit 0
+            sleep $((i * 7))
+          done
+          exit 1
