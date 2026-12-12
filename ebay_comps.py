@@ -23,6 +23,8 @@ eBay sold prices (comps) for the cards Lee tracks on the OneMate app, from Comps
 import argparse
 import datetime as dt
 import json
+import math
+import statistics
 import os
 import re
 import sys
@@ -48,7 +50,7 @@ JP_CHEAP_DAYS = 90
 SWEEP_SALES = 5           # sales kept for sweep lookups (keeps ebay_comps.json small enough for phones)
 WATCH, OUT = "ebay_comps_watch.json", "ebay_comps.json"
 SOLD_DIR = "ebay_sold"      # sweep cards' sales, one small file per set (the app loads a card's set when its page opens)
-COMPACT = ("median", "count", "newest", "none", "at", "q")   # what a Japanese sweep card keeps in ebay_comps.json (its price)
+COMPACT = ("median", "count", "newest", "none", "at", "q", "v")   # what a Japanese sweep card keeps in ebay_comps.json (its price)
 
 
 def call(path, key, **params):
@@ -260,6 +262,177 @@ def grading_watch(catalog, skip):
     return out
 
 
+# ---- Exact printing only (12 Dec 2026) ----
+# A search like "one piece EB03-024 Nefeltari Vivi" also finds the Alt Art and SP (same number), and /comps worked
+# its count and median out over all of them, so the plain Vivi showed Alt Art sales. Cards with a number are now
+# looked up with /sold (one request, up to 200 sales with titles) and a sale only counts when its title has the
+# card's number and exactly the card's version words (alt art, SP, manga, gold/silver, reprint, pre-release…), and,
+# for raw copies, its price isn't nearer another printing of the same number than this one. Stats are worked out
+# from the sales that count. Entries made before this ("v" missing) are cleaned and looked up again first.
+VERSION_CHECK = 2          # entries["v"]: 2 = looked up with the version check; 1 = old entry cleaned, re-look-up due
+SOLD_SIZE = 200
+
+
+def _tp():
+    import top_pick as tp     # lazy: ebay_value.py imports this file and top_pick too
+    return tp
+
+
+def _norm_tags(tags):
+    """Sellers add "alt art" to SPs, mangas and super alt arts: those imply it."""
+    tags = set(tags)
+    if tags & _tp().df.IMPLY_AA:
+        tags.discard("aa")
+    return frozenset(tags)
+
+
+def _vers(name):
+    """'Monkey.D.Luffy (Alternate Art) (Manga)' -> 'Alternate Art Manga' (number-only brackets dropped)."""
+    return " ".join(v for v in re.findall(r"\(([^)]*)\)", name or "") if not re.fullmatch(r"\s*\d+\s*", v))
+
+
+def targets(catalog, jpc):
+    """lookup key -> {num, tags, ref, lang, market, others: [(tags, market US$)]} for cards with a number.
+    ref = the catalogue name (for gold/silver/manga words); others = the other printings of that number."""
+    tp, df = _tp(), _tp().df
+    sets = set_names(catalog)
+    out, by_num = {}, {}
+    for c in catalog.get("cards") or []:
+        pid, g, num, name, _r, kind, m = (list(c) + [None] * 7)[:7]
+        if kind != "card" or not num or "japanese" in str(name).lower():
+            continue
+        num = str(num).upper()
+        tags = _norm_tags(df.tags_of(_vers(name)) | tp.printing_tags(f"{_vers(name)} {sets.get(str(g), '')}", num))
+        e = {"num": num, "tags": tags, "ref": name, "lang": "en", "market": m}
+        out["t:" + str(pid)] = e
+        by_num.setdefault(("en", num), []).append(e)
+    for k, (num, name, ver, m) in (jpc or {}).items():
+        if not num:
+            continue
+        num = str(num).upper()
+        e = {"num": num, "tags": _norm_tags(df.tags_of(ver or "")), "ref": f"{name} ({ver})" if ver else name,
+             "lang": "ja", "market": None, "jp_ver": ver or ""}
+        out[k] = e
+        by_num.setdefault(("ja", num), []).append(e)
+    for e in out.values():
+        sib = [x for x in by_num.get((e["lang"], e["num"]), []) if x is not e]
+        e["others"] = [(x["tags"], x["market"]) for x in sib]
+    return out
+
+
+def target_of(wid, tg):
+    """The lookup's card ('t:123|PSA 10' -> the 't:123' target), or None (sealed, custom 'u:' items, no number)."""
+    return tg.get(str(wid).split("|")[0])
+
+
+def sale_ok(title, price, t, graded=False):
+    """Does this sale belong to exactly this card? (number, language, version words, chase words, price)"""
+    tp, df = _tp(), _tp().df
+    title = str(title or "")
+    if t["num"] not in df.card_numbers(title):
+        return False
+    pl = tp.plain(title)
+    if any(rx.search(pl) for rx in (df.LOTS, df.FAKES, df.DAMAGED)):
+        return False
+    if not graded and tp.red_flag(title):
+        return False
+    if t["lang"] == "ja" and tp.EN_HINT.search(pl):
+        return False
+    if t["lang"] == "en" and tp.JA_HINT.search(title.lower()):
+        return False
+    if _norm_tags(tp.version_of(title, t["num"])) != t["tags"] or tp.chase_flag(title, t["ref"]):
+        return False
+    # a plain-looking title priced like another printing of this number is that printing (e.g. "EB03-024 R Foil"
+    # selling at the Alt Art's price). Printings with the same version words (a release-event stamp, a promo or
+    # starter-deck reprint) only count when their price is clearly different (2x or more). Raw only: graded prices
+    # are several times any raw market.
+    own = t.get("market")
+    if not graded and own and price:
+        d = abs(math.log(float(price) / float(own)))
+        for tags, m in t.get("others") or []:
+            if not m or (tags == t["tags"] and max(m, own) / min(m, own) < 2):
+                continue
+            if abs(math.log(float(price) / float(m))) < d:
+                return False
+    return True
+
+
+def _q(prices, f):
+    return prices[min(len(prices) - 1, int(f * len(prices)))]
+
+
+def _grade_norm(t):
+    """"PSA 10" / "psa 10.0" / "Beckett 9.5" -> ("PSA", 10.0); anything else None."""
+    m = re.match(r"\s*([A-Za-z]+)\s*(\d+(?:\.\d)?)", str(t or ""))
+    return (("BGS" if m.group(1).upper() == "BECKETT" else m.group(1).upper()), float(m.group(2))) if m else None
+
+
+def version_entry(items, t, graded=False, grade=None):
+    """/sold rows -> the entry fields (count, median, p25, p75, min, max, newest, 10 newest sales), exact card only
+    (and, for a slab lookup, exactly that grade)."""
+    keep = []
+    for it in items or []:
+        card = it.get("card") or {}
+        price = it.get("price")
+        if isinstance(price, dict):
+            price = price.get("value")
+        try:
+            price = float(price)
+        except (TypeError, ValueError):
+            continue
+        if price <= 0 or bool(card.get("graded")) != bool(graded) or not sale_ok(it.get("title"), price, t, graded):
+            continue
+        keep.append({"title": (it.get("title") or "")[:140], "url": it.get("url") or "", "price": round(price, 2),
+                     "sold": (it.get("last_sold") or it.get("sold") or "")[:10], "offer": bool(it.get("best_offer")),
+                     "grade": " ".join(str(x) for x in (card.get("grader"), card.get("grade")) if x) if card.get("graded") else "Raw",
+                     "units": int(it.get("units_sold") or 1)})
+    if grade:
+        keep = [x for x in keep if _grade_norm(x["grade"]) == _grade_norm(grade)]
+    return {**summarize(keep), **({"grade": grade} if grade else {})}
+
+
+def summarize(keep):
+    """Stats from the sales that count (odd ones over 3x / under a third of the median left out once there are 5+)."""
+    keep = sorted(keep, key=lambda x: x.get("sold") or "", reverse=True)
+    prices = sorted(float(x["price"]) for x in keep)
+    if len(prices) >= 5:
+        mid = statistics.median(prices)
+        keep = [x for x in keep if mid / 3 <= float(x["price"]) <= mid * 3]
+        prices = sorted(float(x["price"]) for x in keep)
+    n = sum(int(x.get("units") or 1) for x in keep)
+    return {"count": n, "median": round(statistics.median(prices), 2) if prices else None,
+            "p25": _q(prices, 0.25) if prices else None, "p75": _q(prices, 0.75) if prices else None,
+            "min": prices[0] if prices else None, "max": prices[-1] if prices else None,
+            "newest": max((x.get("sold") or "" for x in keep), default=""),
+            "sales": [{k: v for k, v in x.items() if k != "units"} for x in keep[:10]], "none": not keep,
+            "v": VERSION_CHECK}
+
+
+def clean_old(items, tg):
+    """Entries from before the version check: keep only their sales that pass it (and mark them for a new lookup);
+    a card whose number has other printings but whose saved sales have no titles to check is dropped until then."""
+    dropped = cleaned = 0
+    for k in list(items):
+        e, t = items[k], target_of(k, tg)
+        if not t:                                # sealed / custom items: nothing to tell apart
+            e.setdefault("v", VERSION_CHECK)
+            continue
+        if (e.get("v") or 0) >= 1:
+            continue
+        graded = "|" in k
+        sales = e.get("sales") or []
+        if sales and all("title" in x for x in sales):
+            keep = [dict(x) for x in sales if sale_ok(x.get("title"), x.get("price"), t, graded)]
+            items[k] = {**{f: e[f] for f in ("q", "at", "auto", "always", "sweep", "grade") if f in e}, **summarize(keep), "v": 1}
+            cleaned += 1
+        elif t["others"]:
+            del items[k]
+            dropped += 1
+        else:
+            e["v"] = 1
+    return cleaned, dropped
+
+
 def only_grade(r, grade):
     """Keep the sales of exactly this grade (a PSA 10 search also finds PSA 9s) and work out their median."""
     def norm(t):                      # "PSA 10" / "psa 10.0" / "Beckett 9.5" -> ("PSA", 10.0)
@@ -404,11 +577,16 @@ def main():
         del items[gone]                       # untracked on the page
     now = dt.datetime.now(dt.timezone.utc)
     today = now.date().isoformat()
+    tg = targets(catalog, jpc)
+    cleaned, dropped = clean_old(items, tg)
+    if cleaned or dropped:
+        print(f"version check: {cleaned} older entries cleaned, {dropped} dropped until they're looked up again")
 
     def age(w):
-        at = (items.get(w["id"]) or {}).get("at")
-        q_changed = (items.get(w["id"]) or {}).get("q") != w["q"]
-        if not at or q_changed:
+        e = items.get(w["id"]) or {}
+        at = e.get("at")
+        q_changed = e.get("q") != w["q"]
+        if not at or q_changed or (target_of(w["id"], tg) and (e.get("v") or 0) < VERSION_CHECK):
             return 10 ** 6
         if w.get("asked") and when(w["asked"]) > when(at):   # "Refresh" pressed in the app since the last lookup
             return 10 ** 6
@@ -450,19 +628,27 @@ def main():
         if a.dry_run:
             print("would search:", params)
             continue
-        resp = call("comps", key, **params)
+        t = target_of(w["id"], tg)
+        if t:                                    # a card with a number: every sale's title checked (exact printing)
+            params.pop("exclude", None)
+            resp = call("sold", key, **params, size=SOLD_SIZE)
+        else:
+            resp = call("comps", key, **params)
         if not resp.get("ok", True):
             print(f"  ! {w['q']}: {resp.get('error')}")
             continue
+        got = version_entry(resp.get("items"), t, bool(w.get("graded")), w.get("grade")) if t else {**slim(resp), "v": VERSION_CHECK}
         items[w["id"]] = {"q": w["q"], "at": now.isoformat(timespec="minutes"), **({"auto": True} if w.get("auto") else {}),
-                          **({"always": True} if w.get("always") else {}), **slim(resp)}
-        if w.get("grade"):
+                          **({"always": True} if w.get("always") else {}), **got}
+        if w.get("grade") and not t:
             items[w["id"]] = only_grade(items[w["id"]], w["grade"])
         r = items[w["id"]]
         if w.get("sweep"):
             r["sales"] = [{k: v for k, v in x.items() if k != "title"} for x in r["sales"][:SWEEP_SALES]]
             r["sweep"] = True
-        print(f"  {w['q']}: {r['count']} sales, median US${r['median']}")
+        found = len(resp.get("items") or [])
+        note = f" of this exact printing ({found} found)" if t else ""
+        print(f"  {w['q']}: {r['count']} sales{note}, median US${r['median']}")
         time.sleep(0.6 if paid else 7)        # free tier: 10 searches a minute; paid: 120
     out["updated"] = today
     if not a.dry_run:

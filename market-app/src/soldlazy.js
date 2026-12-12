@@ -2,12 +2,12 @@
 // TCGplayer set id, Japanese as jp-<set>), so the main file stays small. A card or item page loads its set's file
 // the first time it's needed; tracked and owned cards are already in ebay_comps.json in full.
 import { useEffect, useState } from 'react';
-import { RAW_BASE } from './data';
+import { RAW_BASE, checkedComps } from './data';
 
 const files = {};
 const bucketOf = card => (card && card.g != null && !card.mine && !card.x ? (card.jp ? 'jp-' : '') + String(card.g).replace(/[^A-Za-z0-9_-]/g, '_') : null);
 function loadBucket(b) {
-  if (!files[b]) files[b] = fetch(RAW_BASE + `ebay_sold/${b}.json?h=` + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.json() : {})).then(j => j.items || {}, () => ({}));
+  if (!files[b]) files[b] = fetch(RAW_BASE + `ebay_sold/${b}.json?h=` + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.json() : {})).then(j => checkedComps(j.items || {}), () => ({}));
   return files[b];
 }
 // the card's eBay sold entry: the main file's when it has sales, else its set file's (null while loading or none)
