@@ -9,6 +9,12 @@ event with 16+ players, and compares the last 14 days with the 14 days before:
   - matchups (6 Dec 2026): leader vs leader results from every round of current-format events in the last
     28 days (all players, not just the top 8), from /pairings + each player's deck in /standings. An event's
     games are saved in meta_pairs.json once it's over, so each event's pairings are fetched only once.
+  - rising / falling (12 Dec 2026, "field" basis): most big events (the ChinoizeCups) publish every player's
+    leader but no decklists, so card play is ESTIMATED across the whole field: for each card,
+    sum over leaders of (that leader's share of all players) x (share of that leader's published lists playing
+    the card). Leader profiles use every published list of the current format (any placing, any event size);
+    a leader gets a separate profile per fortnight only when both fortnights have 5+ lists, otherwise one pooled
+    profile, so a thin sample can't fake a card move. coverage_now = share of players whose leader has a profile.
 Writes meta.json (the app shows it on the Ban & Meta page, Top decks, card pages and the Morning Log).
 Side formats (EXTRA, "[EB05+EGB]") are left out so they don't skew the main meta.
 
@@ -31,7 +37,10 @@ OUT = os.path.join(HERE, "meta.json")
 PAIRS = os.path.join(HERE, "meta_pairs.json")     # event id -> {"date", "games": [[leader A, leader B, 1|2|0]]}
 MATCH_MIN = 5                                      # games before the app shows a matchup win rate
 CARD = re.compile(r"(?<![A-Z0-9])((?:OP|ST|EB|PRB)\d{2}-\d{3}|P-\d{3})(?![0-9])", re.I)
-MIN_PLAYERS, TOP, WINDOW, MAX_EVENTS = 16, 8, 14, 30
+MIN_PLAYERS, TOP, WINDOW, MAX_EVENTS = 16, 8, 14, 40
+FIELD_MIN = 4          # players: smaller events still count toward the field and the leader profiles
+PROFILE_MIN = 5        # published lists a leader needs in BOTH fortnights for separate before/now profiles
+MOVE_MIN, RATE_MIN = 0.02, 0.05    # a mover changes 2+ points and is in 5%+ of decks in one of the fortnights
 
 
 def get(path):
@@ -169,16 +178,21 @@ def build(events, get, now, pairs=None):
             return (now - datetime.datetime.fromisoformat(t["date"].replace("Z", "+00:00"))).total_seconds() / 3600
         except Exception:
             return 0
-    use = [t for t in events if (t.get("players") or 0) >= MIN_PLAYERS and age(t) < WINDOW * 2 and fmt_of(t) is not None]
+    use = [t for t in events if (t.get("players") or 0) >= FIELD_MIN and age(t) < WINDOW * 2 and fmt_of(t) is not None]
     use.sort(key=lambda t: t["date"], reverse=True)
     use = use[:MAX_EVENTS]
     # the current format = the tag on the newest tagged event (e.g. OP18 once the new set is legal)
     current = next((fmt_of(t) for t in use if fmt_of(t)), "")
-    print(f"{len(use)} events with {MIN_PLAYERS}+ players in the last {WINDOW * 2} days; current format {current or '?'}")
+    big = sum(1 for t in use if (t.get("players") or 0) >= MIN_PLAYERS)
+    print(f"{len(use)} events with {FIELD_MIN}+ players ({big} with {MIN_PLAYERS}+) in the last {WINDOW * 2} days; "
+          f"current format {current or '?'}")
 
-    windows = {"now": [], "before": []}      # top-8 decklists (cards) for the card shares
+    windows = {"now": [], "before": []}      # top-8 decklists (cards), for the Top decks page counts
     places = {"now": [], "before": []}       # every top-8 finish with a deck name, list or not (leader shares)
     decks = []                               # the decklists themselves, for the Top decks page
+    field = {"now": {}, "before": {}}        # leader key -> players (every player, current format)
+    lists = {"now": {}, "before": {}}        # leader key -> [set of card numbers] (every published list)
+    names = {}                               # leader key -> name
     shown = [False]
     for t in use:
         try:
@@ -187,14 +201,30 @@ def build(events, get, now, pairs=None):
             print(f"  {t['name']}: standings failed ({e})")
             continue
         w = "now" if age(t) < WINDOW else "before"
+        cur = fmt_of(t) in ("", current)
+        is_big = (t.get("players") or 0) >= MIN_PLAYERS
         # every round of current-format events, for matchups (fetched once per event: results don't change)
-        if t["id"] not in pairs and fmt_of(t) in ("", current) and hours(t) >= 8:      # over by now
+        if is_big and t["id"] not in pairs and cur and hours(t) >= 8:      # over by now
             try:
                 pairs[t["id"]] = {"date": t["date"][:10], "games": games_of(st, get(f"/tournaments/{t['id']}/pairings"))}
             except Exception as e:
                 print(f"  {t['name']}: pairings failed ({e})")
-        n = 0
+        nl = 0
         for s in st if isinstance(st, list) else []:
+            if not cur:
+                break
+            key = lead_key(s.get("deck") or {})
+            if not key:
+                continue
+            names.setdefault(key, (s.get("deck") or {}).get("name") or key)
+            field[w][key] = field[w].get(key, 0) + 1
+            if s.get("decklist"):
+                cs = cards_in(s["decklist"])
+                if cs:
+                    lists[w].setdefault(key, []).append(set(cs))
+                    nl += 1
+        n = 0
+        for s in st if isinstance(st, list) and is_big else []:
             if not s.get("placing") or s["placing"] > TOP:
                 continue
             deck = s.get("deck") or {}
@@ -221,7 +251,8 @@ def build(events, get, now, pairs=None):
                     "cards": [[k, v] for k, v in cs.items()], "total": sum(cs.values()),
                     "url": f"https://play.limitlesstcg.com/tournament/{t['id']}/standings",
                 })
-        print(f"  {t['date'][:10]} {fmt_of(t) or '-':5} {t['name'][:50]} ({t['players']} players): {n} top decklists")
+        print(f"  {t['date'][:10]} {fmt_of(t) or '-':5} {t['name'][:50]} ({t['players']} players): "
+              f"{n} top decklists, {nl} published lists")
 
     def shares(decks_, key):
         tot = len(decks_) or 1
@@ -231,15 +262,19 @@ def build(events, get, now, pairs=None):
                 out[k] = out.get(k, 0) + 1
         return {k: v / tot for k, v in out.items()}
     now_d, before_d = windows["now"], windows["before"]
-    card_now = shares(now_d, lambda d: d["cards"].keys())
-    card_before = shares(before_d, lambda d: d["cards"].keys())
+    est = field_rates(field, lists)
+    card_now, card_before = est["now"], est["before"]
     moves = []
     for k in set(card_now) | set(card_before):
         a, b = card_now.get(k, 0), card_before.get(k, 0)
-        if max(a, b) >= 0.1:
+        if max(a, b) >= RATE_MIN:
             moves.append({"num": k, "rate": round(a, 3), "prev": round(b, 3), "delta": round(a - b, 3)})
-    rising = sorted([m for m in moves if m["delta"] > 0.05], key=lambda m: -m["delta"])[:15]
-    falling = sorted([m for m in moves if m["delta"] < -0.05], key=lambda m: m["delta"])[:10]
+    rising = sorted([m for m in moves if m["delta"] >= MOVE_MIN], key=lambda m: (-m["delta"], m["num"]))[:15]
+    falling = sorted([m for m in moves if m["delta"] <= -MOVE_MIN], key=lambda m: (m["delta"], m["num"]))[:10]
+    tot = {w: sum(field[w].values()) for w in field}
+    field_leaders = sorted(({"id": k, "name": names.get(k, k), "share": round(v / (tot["now"] or 1), 3),
+                             "prev": round(field["before"].get(k, 0) / (tot["before"] or 1), 3), "players": v}
+                            for k, v in field["now"].items()), key=lambda x: -x["share"])[:16]
 
     # leaders: share of top-8 finishes (with or without a public list), wins, and the move from the 2 weeks before
     lead_now = shares(places["now"], lambda d: [d["leader"]])
@@ -265,13 +300,60 @@ def build(events, get, now, pairs=None):
         "window_days": WINDOW, "top": TOP, "min_players": MIN_PLAYERS, "format": current,
         "events": len(use), "decks_now": len(now_d), "decks_before": len(before_d),
         "finishes_now": len(places["now"]), "finishes_before": len(places["before"]),
+        "card_basis": "field", "field_now": tot["now"], "field_before": tot["before"],
+        "lists_now": sum(len(v) for v in lists["now"].values()), "lists_before": sum(len(v) for v in lists["before"].values()),
+        "coverage_now": round(est["coverage"]["now"], 3), "coverage_before": round(est["coverage"]["before"], 3),
+        "field_leaders": field_leaders,
         "leaders": leaders, "rising": rising, "falling": falling, "decks": decks[:KEEP_DECKS], "matchups": mu,
         "note": "Online community tournaments on Limitless; official paper events aren't included.",
     }
     json.dump(out, open(OUT, "w"), indent=1)
-    print(f"wrote meta.json: {len(places['now'])} top-{TOP} finishes, {len(decks)} decklists ({current}), {len(rising)} rising cards, "
-          f"{mu['games']} games for matchups")
+    print(f"wrote meta.json: {len(places['now'])} top-{TOP} finishes, {len(decks)} decklists ({current}), "
+          f"{tot['now']}/{tot['before']} players now/before, {out['lists_now']}/{out['lists_before']} published lists, "
+          f"coverage {out['coverage_now']:.0%}, {len(rising)} rising / {len(falling)} falling cards, {mu['games']} games for matchups")
     return 0
+
+
+def lead_key(deck):
+    """A player's leader: the leader card number when Limitless gives one (deck id "OP18-060"), else the deck name."""
+    i, n = str(deck.get("id") or ""), deck.get("name") or ""
+    m = CARD.fullmatch(i.strip()) if i else None
+    return m.group(1).upper() if m else (n or i)
+
+
+def field_rates(field, lists):
+    """Estimated share of ALL decks playing each card, per fortnight: sum over leaders of
+    (leader's players / all players) x (share of that leader's published lists with the card).
+    A leader gets its own before/now profile only with PROFILE_MIN+ lists in both fortnights, else one pooled
+    profile (so the move comes from the leader's share, not from a handful of lists). Leaders without any
+    published list add nothing; coverage = share of players whose leader has a profile."""
+    def incl(sets):
+        c = {}
+        for s in sets:
+            for k in s:
+                c[k] = c.get(k, 0) + 1
+        return {k: v / len(sets) for k, v in c.items()} if sets else {}
+    prof = {}
+    for L in set(field["now"]) | set(field["before"]):
+        a, b = lists["now"].get(L, []), lists["before"].get(L, [])
+        if len(a) >= PROFILE_MIN and len(b) >= PROFILE_MIN:
+            prof[L] = {"now": incl(a), "before": incl(b)}
+        elif a or b:
+            p = incl(a + b)
+            prof[L] = {"now": p, "before": p}
+    out = {"coverage": {}}
+    for w in ("now", "before"):
+        n = sum(field[w].values())
+        rates, cov = {}, 0
+        for L, k in field[w].items():
+            if L not in prof or not n:
+                continue
+            cov += k
+            for c, p in prof[L][w].items():
+                rates[c] = rates.get(c, 0) + k / n * p
+        out[w] = rates
+        out["coverage"][w] = cov / n if n else 0
+    return out
 
 
 if __name__ == "__main__":

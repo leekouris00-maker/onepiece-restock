@@ -11,7 +11,7 @@ import { ChipRow } from './screen';
 import { usePlan } from './earn';
 import { ProNote, ProTag, lockedFor } from './buy';
 import { usePref } from './prefs';
-import { affected, banText, beforeSpike, cardsFor, matchupsFor, myNums, nameFor, newsWithin, niceDate, todayIso, useGame } from './game';
+import { affected, banText, basisText, beforeSpike, cardsFor, deckWord, fieldBasis, matchupsFor, myNums, nameFor, newsWithin, niceDate, todayIso, useGame } from './game';
 
 const pct = v => `${Math.round((v || 0) * 100)}%`;
 
@@ -96,13 +96,13 @@ export function MetaView() {
           ))}
           {meta.rising.length ? <>
             <T w="semi" size={14.5} style={{ marginTop: 8 }}>Cards showing up more</T>
-            <T mute size={12}>Share of top decks playing the card, now vs before. Prices often follow.</T>
+            <T mute size={12}>{fieldBasis(meta) ? `Share of decks playing the card, now vs before (${basisText(meta)}). Prices often follow.` : 'Share of top decks playing the card, now vs before. Prices often follow.'}</T>
             {meta.rising.slice(0, 10).map(r => (
               <Pressable key={r.num} onPress={() => open(r.num)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <CardArt k={cardsFor(d, r.num)[0]?.k} num={r.num} width={30} />
                 <View style={{ flex: 1 }}>
                   <T size={13.5} numberOfLines={1}>{nameFor(d, r.num)}</T>
-                  <T mute size={11.5}>{`${r.num} · in ${pct(r.rate)} of top decks (was ${pct(r.prev)})`}{own.has(r.num) ? ' · you own it' : ''}</T>
+                  <T mute size={11.5}>{`${r.num} · in ${pct(r.rate)} of ${deckWord(meta)} (was ${pct(r.prev)})`}{own.has(r.num) ? ' · you own it' : ''}</T>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <T size={13} w="semi">{price(r.num)}</T>
@@ -120,7 +120,7 @@ export function MetaView() {
 
       {/* before it spikes: climbing the meta, price hasn't caught up (src/game.js beforeSpike) */}
       {meta ? <Panel title="Before it spikes" right={<ProTag />}>
-        <T mute size={12.5}>{`Showing up in more winning decks, but the price hasn’t moved yet. Compared over the same ${meta.window_days} days, from ${meta.decks_now} top decklists.`}</T>
+        <T mute size={12.5}>{`Showing up in more ${fieldBasis(meta) ? 'decks' : 'winning decks'}, but the price hasn’t moved yet. Compared over the same ${meta.window_days} days, ${basisText(meta)}.`}</T>
         {!spikes.before.length ? <T size={13.5}>Nothing right now: every card climbing the meta has already gone up in price.</T> : null}
         {spikes.before.slice(0, locked ? 2 : 12).map(r => (
           <Pressable key={r.num} onPress={() => router.push({ pathname: '/card/[k]', params: { k: r.watch.x.k } })} accessibilityRole="link"
@@ -128,7 +128,7 @@ export function MetaView() {
             <CardArt k={r.watch.x.k} num={r.num} width={34} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={13.5} w="semi" numberOfLines={1}>{clean(r.watch.x.n)}</T>
-              <T mute size={11.5}>{`${r.num} · in ${r.inLists} of ${r.lists} top lists (was ${pct(r.prev)})${own.has(r.num) ? ' · you own it' : ''}`}</T>
+              <T mute size={11.5}>{`${r.num} · ${fieldBasis(meta) ? `in ${pct(r.rate)} of decks` : `in ${r.inLists} of ${r.lists} top lists`} (was ${pct(r.prev)})${own.has(r.num) ? ' · you own it' : ''}`}</T>
               {r.play && r.play.k !== r.watch.x.k && r.play.m != null ? <T mute size={11.5}>{`To play: ${d.money(r.play.m)}${r.more ? ` · ${r.more} more version${r.more === 1 ? '' : 's'} still flat` : ''}`}</T> : null}
             </View>
             <View style={{ alignItems: 'flex-end' }}>

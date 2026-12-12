@@ -2,7 +2,8 @@
 // more or less in winning decks, from meta.json). Price movers leave out cards that are listed a lot but not selling.
 // 12 Dec 2026 (clearer): each price mover shows then → now in A$, the dollar and % change, and how many sold on eBay
 // over 7 / 30 days with a "Sells fast / steadily / slowly" tag; "Only cards that sell" hides thinly traded moves;
-// a short "How to read this" explains where the numbers come from. Meta movers say "in X% of top decks, up from Y%".
+// a short "How to read this" explains where the numbers come from. Meta movers say "in X% of decks, up from Y%" (estimated over
+// every player since 12 Dec: see meta_radar.py).
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -12,7 +13,7 @@ import { OwnedRow } from '../src/tiles';
 import { CardArt, Chip, Empty, T } from '../src/ui';
 import { TcgCredit } from '../src/credit';
 import { useTheme } from '../src/theme';
-import { cardsFor, useGame } from '../src/game';
+import { basisText, cardsFor, deckWord, fieldBasis, useGame } from '../src/game';
 import { usePref } from '../src/prefs';
 import { PERIODS, SoldLine, hotMovers, soldOf, useInterest } from '../src/morepicks';
 
@@ -43,7 +44,7 @@ export default function Movers() {
   const pl = PERIODS.find(x => x[0] === days)?.[1] || '7d';
   const note = tab === 'mine' ? `Your items with a price change over the last ${SPAN[days]}, biggest first.`
     : tab === 'price' ? `Cards worth A$10 or more that ${dir > 0 ? 'went up' : 'went down'} the most in the last ${SPAN[days]}.`
-    : meta ? `Cards in ${dir > 0 ? 'more' : 'fewer'} top-8 decks over the last ${meta.window_days || 14} days than the ${meta.window_days || 14} days before (${meta.source || 'online tournaments'}).` : 'Loading the meta…';
+    : meta ? `Cards in ${dir > 0 ? 'more' : 'fewer'} ${fieldBasis(meta) ? 'decks' : 'top-8 decks'} over the last ${meta.window_days || 14} days than the ${meta.window_days || 14} days before (${meta.source || 'online tournaments'}, ${basisText(meta)}).` : 'Loading the meta…';
   return (
     <FlatList data={data} keyExtractor={x => x.key} style={{ width: '100%', maxWidth: 900, alignSelf: 'center' }}
       ListHeaderComponent={<View style={{ padding: 18, gap: 10 }}>
@@ -71,7 +72,10 @@ export default function Movers() {
           <T size={13}>{'• Cards with lots of eBay listings and no sales are left out.'}</T>
         </View> : null}
         {help && tab === 'meta' ? <View style={{ gap: 6, padding: 12, borderRadius: 10, backgroundColor: c.soft }}>
-          <T size={13}>{'• “In 30% of top decks, up from 18%”: of the decks that made top 8 in recent online tournaments, 30% ran this card, compared with 18% in the two weeks before.'}</T>
+          {fieldBasis(meta) ? <>
+            <T size={13}>{'• “In 12% of decks, up from 4%”: about 12% of all decks in recent online tournaments ran this card, compared with 4% in the two weeks before.'}</T>
+            <T size={13}>{'• It’s an estimate: we know the leader every player used, but most players don’t publish their list, so each leader’s usual cards come from the lists that were published.'}</T>
+          </> : <T size={13}>{'• “In 30% of top decks, up from 18%”: of the decks that made top 8 in recent online tournaments, 30% ran this card, compared with 18% in the two weeks before.'}</T>}
           <T size={13}>{'• Rising cards are being played more. Their price often follows, but not always.'}</T>
         </View> : null}
         {tab !== 'meta' ? <TcgCredit style={{ marginTop: 0 }} /> : null}
@@ -110,6 +114,7 @@ function PriceRow({ r, days }) {
 
 function MetaRow({ r }) {
   const d = useData(), c = useTheme();
+  const { meta } = useGame();
   const x = r.card, up = (r.delta || 0) >= 0;
   const now = Math.round((r.rate || 0) * 100), was = Math.round((r.prev || 0) * 100);
   return (
@@ -118,7 +123,7 @@ function MetaRow({ r }) {
       <CardArt k={x ? x.k : null} num={r.num} width={44} noZoom />
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <T w="semi" size={14} numberOfLines={1}>{x ? `${clean(x.n)} · ${r.num}` : r.num}</T>
-        <T size={13} style={{ color: up ? c.up : c.down }}>{`${up ? '▲' : '▼'} In ${now}% of top decks, ${up ? 'up' : 'down'} from ${was}%`}</T>
+        <T size={13} style={{ color: up ? c.up : c.down }}>{`${up ? '▲' : '▼'} In ${now}% of ${deckWord(meta)}, ${up ? 'up' : 'down'} from ${was}%`}</T>
         {x ? <SoldLine s={r.s} /> : null}
       </View>
       {x && x.m != null ? <T w="medium" size={15}>{d.money(x.m)}</T> : null}
