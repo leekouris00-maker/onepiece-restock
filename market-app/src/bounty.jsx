@@ -10,7 +10,7 @@ import { useTheme } from './theme';
 import { Button, FitT, Panel, T } from './ui';
 import { toast } from './toast';
 import { haptic } from './haptic';
-import { CHECKIN, QUESTS, QUEST_ALL, QUEST_PTS, SET_STEPS, SHOP, audOf, berries, earnAt, proPays, rankOf, setProgress, stepsReady, usePoints, weekEnds, withPro } from './points';
+import { CHECKIN, QUESTS, QUEST_ALL, QUEST_PTS, SET_STEPS, SHOP, shopShows, audOf, berries, earnAt, proPays, rankOf, setProgress, stepsReady, usePoints, weekEnds, withPro } from './points';
 import { proCheckout, usePlan } from './earn';
 import { Linking, Platform } from 'react-native';
 
@@ -19,7 +19,7 @@ import { Linking, Platform } from 'react-native';
 export function nextReward(pts, acct) {
   const pro = !acct || !acct.rate || !acct.rate.live || acct.rate.pct >= acct.rate.pro;
   const had = (acct && acct.unlocks) || new Set();
-  const list = SHOP.filter(x => !(x.once && had.has(x.id)) && (pro || !x.pro)).sort((a, b) => a.cost - b.cost);
+  const list = SHOP.filter(x => !(x.once && had.has(x.id)) && (pro || !x.pro) && shopShows(x, acct)).sort((a, b) => a.cost - b.cost);
   const next = list.find(x => x.cost > pts);
   const can = list.filter(x => x.cost <= pts).pop() || null;
   return { next, can, toGo: next ? next.cost - pts : 0, frac: next ? pts / next.cost : 1 };

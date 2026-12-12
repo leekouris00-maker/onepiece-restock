@@ -1,17 +1,18 @@
 // Your wanted poster (27 Nov 2026): bounty, rank and collection at a glance, shareable as a picture.
 // The design is our own (no One Piece artwork); the "photo" is your most valuable card.
 // 8 Dec 2026: on the web the poster is drawn on a canvas (src/posterart.js), so the screen shows exactly what's shared.
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { clean, ownImage, tcgImage, useData, useTrack } from '../src/data';
-import { FRAMES, RANK_FRAME, loadCardPicture, loadPosterFonts, paintPoster, posterBlob } from '../src/posterart';
+import { clean, useData, useTrack } from '../src/data';
+import { FRAMES, RANK_FRAME, SLOTS, paintPoster, posterBlob } from '../src/posterart';
+import { PosterCanvas, Swatch, ownsLook, usePoster } from '../src/posterview';
 import { useTheme } from '../src/theme';
 import { Button, CardArt, Chip, Panel, T } from '../src/ui';
 import { usePref } from '../src/prefs';
 import { toast } from '../src/toast';
-import { RANKS, berries, rankOf, usePoints } from '../src/points';
+import { RANKS, berries, rankOf, tierOf, unlockFor, usePoints } from '../src/points';
 import { Bar, BountyBreakdown, RankBadge } from '../src/bounty';
 import { refUrl, useMyReferral } from '../src/referral';
 
@@ -25,37 +26,29 @@ export default function Poster() {
   const [name, setName] = usePref('posterName', '');
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const shown = (name || email.split('@')[0] || 'Collector').slice(0, 22);
-  const b = pts.bounty || 0, r = rankOf(b);
-  const live = d.owned.filter(o => o.status !== 'sold');
-  const value = live.reduce((s, o) => s + (d.unitAt(o, 0) || 0) * (Number(o.qty) || 1), 0);
-  const count = live.reduce((s, o) => s + (Number(o.qty) || 1), 0);
-  // 12 Dec 2026: the card you picked ("Showcase on my poster"), else your most valuable card
-  const ranked = useMemo(() => live.filter(o => o.card && /^[tj]:/.test(o.card) && !o.card.startsWith('t:x-')).sort((x, y) => (d.unitAt(y, 0) || 0) - (d.unitAt(x, 0) || 0)), [d.owned, d.cat]);
-  const chosen = pts.poster && pts.poster.item ? ranked.find(o => o.id === pts.poster.item) : null;
-  const top = chosen || ranked[0] || null;
-  // frames: one for every rank you've reached, plus any unlocked in the points shop
-  const frames = Object.entries(FRAMES).filter(([, f]) => (f.rank ? b >= (RANKS.find(x => x.id === f.rank)?.at ?? Infinity) : (pts.unlocks || new Set()).has(f.unlock)));
-  const want = pts.poster && pts.poster.frame;
-  const frame = want && frames.some(([id]) => id === want) ? want : RANK_FRAME[r.id] || 'parchment';
-  const holo = !!(pts.unlocks && pts.unlocks.has('holo'));
+  const P = usePoster(pts);
+  const { shown, top, chosen, ranked, topName, looks } = P;
+  const b = P.bounty, r = rankOf(b);
   const [pickCard, setPickCard] = useState(false);
+  const [slot, setSlot] = useState('frame');
   const save = (item, fr) => pts.setPoster(item, fr).catch(e => toast(/set_poster|schema cache|does not exist/i.test(e.message) ? 'Needs the 12 Dec database update' : e.message));
+  // 12 Dec 2026: every slot of the poster (frames keep their own call, with the card)
+  const applyLook = (sl, id) => {
+    if (sl === 'frame') return save(top && chosen ? top.id : null, id === RANK_FRAME[r.id] ? null : id);
+    return pts.setPosterLook(sl, id).catch(e => toast(/set_poster_look|schema cache|does not exist/i.test(e.message) ? 'Needs the poster looks database update' : e.message));
+  };
   const { r: myRef } = useMyReferral(!!d.session);
-  const topName = top ? clean(d.card(top.card)?.name || top.name || '') : '';
-  const topValue = top && d.unitAt(top, 0) ? d.aud(d.unitAt(top, 0)) : '';
-  const done = [...(pts.sets || [])].filter(k => k.endsWith(':100')).length;
-  const stats = `${d.aud(value)} collection · ${count.toLocaleString()} ${count === 1 ? 'card' : 'cards'}${done ? ` · ${done} ${done === 1 ? 'set' : 'sets'} complete` : ''}`;
+  const posterData = P.data;
 
-  // web: the poster canvas (drawn below by PosterCanvas); share exactly that picture
-  const canvasRef = useRef(null), clean_ = useRef(true);
+  // web: the poster canvas (drawn below by PosterCanvas); share exactly that picture (moving parts as a still)
+  const canvasRef = useRef(null), clean_ = useRef(true), picRef = useRef(null);
   const share = async () => {
     if (Platform.OS !== 'web' || !canvasRef.current) { toast('Sharing the poster works in the web app for now'); return; }
     setBusy(true);
     try {
-      let blob = clean_.current ? await posterBlob(canvasRef.current) : null;
+      let blob = clean_.current ? await posterBlob(paintPoster(document.createElement('canvas'), { ...posterData, pic: picRef.current, still: true })) : null;
       if (!blob) {          // the card picture's server didn't allow it into a saved picture: share without it
-        const tmp = paintPoster(document.createElement('canvas'), { ...posterData, pic: null });
+        const tmp = paintPoster(document.createElement('canvas'), { ...posterData, pic: null, still: true });
         blob = await posterBlob(tmp);
         toast('Shared without the card picture (its server wouldn’t allow it)');
       }
@@ -71,9 +64,8 @@ export default function Poster() {
       }
     } catch (e) { toast(e.message || String(e)); } finally { setBusy(false); }
   };
-  const posterData = { hasCard: !!top, name: shown, bounty: berries(b), rank: r.label, stats, cardName: topName, cardValue: topValue, frame, holo,
-    date: new Date().toLocaleDateString('en-AU', { month: 'short', year: 'numeric' }).toUpperCase() };
-  const picUrls = top ? [ownImage(top.card, true), top.card.startsWith('t:') ? `https://wsrv.nl/?url=${encodeURIComponent(`tcgplayer-cdn.tcgplayer.com/product/${top.card.slice(2)}_400w.jpg`)}&w=600` : null, tcgImage(top.card, 400)] : [];
+  const stats = posterData.stats;
+  void clean; void RANKS;
 
   if (pts.mode === 'signedout') return (
     <View style={{ flex: 1, backgroundColor: c.bg, padding: 18, gap: 12 }}>
@@ -85,7 +77,7 @@ export default function Poster() {
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 60, gap: 16, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
       {/* the poster */}
-      {Platform.OS === 'web' ? <PosterCanvas data={posterData} urls={picUrls} canvasRef={canvasRef} cleanRef={clean_} moving={!!FRAMES[frame]?.moving} label={`Wanted poster: ${shown}, ${berries(b)}, ${r.label}`} /> : <View accessibilityLabel={`Wanted poster: ${shown}, ${berries(b)}, ${r.label}`}
+      {Platform.OS === 'web' ? <PosterCanvas data={posterData} urls={P.urls} canvasRef={canvasRef} cleanRef={clean_} picRef={picRef} label={`Wanted poster: ${shown}, ${berries(b)}, ${r.label}`} /> : <View accessibilityLabel={`Wanted poster: ${shown}, ${berries(b)}, ${r.label}`}
         style={{ backgroundColor: PAPER, borderRadius: 6, padding: 18, gap: 10, alignItems: 'center', borderWidth: 6, borderColor: PAPER2 }}>
         <T style={{ fontFamily: SERIF, fontSize: 56, lineHeight: 62, fontWeight: '900', color: INK, letterSpacing: 4 }}>WANTED</T>
         <View style={{ width: '100%', aspectRatio: 1.25, backgroundColor: '#5b4630', borderWidth: 3, borderColor: INK, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
@@ -103,12 +95,39 @@ export default function Poster() {
         <View style={{ flex: 1 }}><Button icon="share-outline" disabled={busy} onPress={share}>{busy ? 'Making the picture…' : 'Share poster'}</Button></View>
         <Button ghost icon="create-outline" onPress={() => setEditing(e => !e)}>Name</Button>
       </View>
-      {/* 12 Dec 2026: frame and card */}
-      {pts.mode === 'server' ? <Panel title="Frame" right={<Pressable onPress={() => router.push('/shop')} hitSlop={8}><T w="semi" size={13} style={{ color: c.accent }}>More in the shop ›</T></Pressable>}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {frames.map(([id, f]) => <Chip key={id} on={id === frame} onPress={() => save(top && chosen ? top.id : null, id === RANK_FRAME[r.id] ? null : id)}>{f.label}</Chip>)}
+      {/* 12 Dec 2026: every look on the poster, slot by slot. Locked looks show what they cost and where they come from. */}
+      {pts.mode === 'server' ? <Panel title="Customise" right={<Pressable onPress={() => router.push('/shop')} hitSlop={8}><T w="semi" size={13} style={{ color: c.accent }}>Points shop ›</T></Pressable>}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          {SLOTS.filter(x => x.id === 'frame' || pts.looks).map(x => <Chip key={x.id} on={slot === x.id} onPress={() => setSlot(x.id)}>{x.label}</Chip>)}
+        </ScrollView>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {Object.entries(SLOTS.find(x => x.id === slot).looks).filter(([id, f]) => {
+            if (slot === 'frame' && f.rank) return true;
+            const u = unlockFor(slot, id);
+            return !u || pts.looks || !u.item?.looks;
+          }).map(([id, f]) => {
+            const mine = ownsLook(pts, slot, id, b), on = looks[slot] === id;
+            const u = unlockFor(slot, id), t = u ? tierOf(u.tier) : null;
+            const why = mine ? (on ? 'On your poster' : 'Tap to use')
+              : slot === 'frame' && f.rank ? `Reach ${RANKS.find(x => x.id === f.rank)?.label}`
+              : u && u.bonus ? `${t.label} bonus` : u ? `${u.item.cost.toLocaleString()} pts · ${t ? t.label : 'Shop'}` : '';
+            return (
+              <Pressable key={id} accessibilityRole="button" accessibilityLabel={`${f.label}. ${why}`}
+                onPress={() => (mine ? (on ? null : applyLook(slot, id)) : router.push({ pathname: '/shop', params: u && !u.bonus ? { item: u.id } : {} }))}
+                style={{ width: 104, gap: 4 }}>
+                <View style={{ borderRadius: 10, borderWidth: 2, borderColor: on ? c.accent : 'transparent', padding: 1 }}>
+                  <Swatch slot={slot} id={id} width={98} height={69} dim={!mine} color={t ? t.color : c.gold} />
+                  {!mine ? <View style={{ position: 'absolute', top: 5, right: 5, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="lock-closed" size={12} color={t ? t.color : c.mute} />
+                  </View> : null}
+                </View>
+                <T size={12} w={on ? 'bold' : 'semi'} numberOfLines={1}>{f.label}</T>
+                <T size={11} mute numberOfLines={1} style={!mine && t ? { color: t.color } : null}>{why}</T>
+              </Pressable>
+            );
+          })}
         </View>
-        <T mute size={12}>{`Each rank has its own frame. ${r.next ? `${r.next.label} unlocks ${FRAMES[RANK_FRAME[r.next.id]]?.label}.` : 'You have every rank frame.'}`}</T>
+        <T mute size={12}>{slot === 'frame' ? `Each rank has its own frame. ${r.next ? `${r.next.label} unlocks ${FRAMES[RANK_FRAME[r.next.id]]?.label}.` : 'You have every rank frame.'}` : 'Moving looks move on screen; the picture you share is a still of them.'}</T>
       </Panel> : null}
       {pts.mode === 'server' && ranked.length > 1 ? <Panel title="Card on your poster" right={<Pressable onPress={() => setPickCard(p => !p)} hitSlop={8}><T w="semi" size={13} style={{ color: c.accent }}>{pickCard ? 'Done' : 'Change'}</T></Pressable>}>
         <T mute size={12.5}>{chosen ? `You picked ${topName}.` : `Your most valuable card, ${topName}. Pick another here or with “Showcase on my poster” on any card in your collection.`}</T>
@@ -154,43 +173,4 @@ export default function Poster() {
       </Pressable>
     </ScrollView>
   );
-}
-
-// the poster on screen (web): one canvas, redrawn when anything on it changes
-function PosterCanvas({ data, urls, canvasRef, cleanRef, label, moving }) {
-  const [pic, setPic] = useState(null), [ready, setReady] = useState(false);
-  const key = urls.filter(Boolean).join('|');
-  useEffect(() => { let alive = true; loadPosterFonts().then(() => alive && setReady(true)); return () => { alive = false; }; }, []);
-  useEffect(() => {
-    let alive = true; setPic(null);
-    if (!key) { cleanRef.current = true; return; }
-    loadCardPicture(urls).then(p => { if (alive) { cleanRef.current = p.clean; setPic(p.img); } });
-    return () => { alive = false; };
-  }, [key]);
-  const sig = JSON.stringify(data);
-  useEffect(() => { if (ready && canvasRef.current) paintPoster(canvasRef.current, { ...data, pic }); }, [ready, pic, sig]);
-  return (
-    <View accessibilityRole="image" accessibilityLabel={label} style={{ width: '100%', aspectRatio: 1080 / 1560, borderRadius: 10, overflow: 'hidden', backgroundColor: '#0b0908' }}>
-      {React.createElement('canvas', { ref: canvasRef, width: 1080, height: 1560, style: { width: '100%', height: '100%', display: 'block' } })}
-      {moving ? <Shimmer /> : null}
-    </View>
-  );
-}
-
-// Pirate King's frame: a band of light that moves round the gold (screen only; the shared picture is a still)
-function Shimmer() {
-  useEffect(() => {
-    if (typeof document === 'undefined' || document.getElementById('om-shimmer')) return;
-    const st = document.createElement('style'); st.id = 'om-shimmer';
-    st.textContent = '@keyframes omShimmer{0%{background-position:0% 50%}100%{background-position:200% 50%}}'
-      + '@media (prefers-reduced-motion: reduce){.om-shimmer{animation:none!important}}';
-    document.head.appendChild(st);
-  }, []);
-  const band = '3.15%';
-  return React.createElement('div', { className: 'om-shimmer', 'aria-hidden': true, style: {
-    position: 'absolute', inset: 0, pointerEvents: 'none', mixBlendMode: 'screen', opacity: 0.75, padding: band, boxSizing: 'border-box',
-    background: 'linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,240,190,0.9) 45%, rgba(255,140,220,0.55) 50%, rgba(140,220,255,0.55) 55%, rgba(255,255,255,0) 70%)',
-    backgroundSize: '200% 100%', animation: 'omShimmer 3.2s linear infinite',
-    WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)', WebkitMaskComposite: 'xor',
-    mask: 'linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)' } });
 }
