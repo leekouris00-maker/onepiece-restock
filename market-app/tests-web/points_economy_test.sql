@@ -27,10 +27,21 @@ select pg_temp.check(public._bounty('00000000-0000-0000-0000-00000000000b') = 40
 \ir ../supabase/2026-12-12-points-economy.sql
 \ir ../supabase/2026-12-12-points-economy.sql
 select pg_temp.check(public._balance('00000000-0000-0000-0000-00000000000b') = 750, 'free 100 -> 750');
+select pg_temp.reset();
+insert into public.points_ledger (user_id, delta, kind, label) values ('00000000-0000-0000-0000-00000000000b', 7000, 'adjust', 'test');
 select pg_temp.check(public._balance('00000000-0000-0000-0000-00000000000c') = 7500, 'pro 1000 -> 7500');
 select pg_temp.check(public._bounty('00000000-0000-0000-0000-00000000000b') = 400, 'bounty unchanged');
 select pg_temp.check((select cost from public.redemptions where id = '00000000-0000-0000-0000-0000000000f1') = 3750, 'waiting swap re-priced');
 select pg_temp.check((select count(*) from public.points_ledger where ref = 'rate-750') = 2, 'one top-up each');
+-- before 11 Jan 2027 the old shop rules still apply: a free account can swap a pack, posted free
+update public.app_settings set value = '"2099-01-01"' where key = 'shop_rules_from';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.check(not (public.my_points()->>'rules')::boolean, 'old rules until the notice ends');
+select public.redeem('pack', 'post');
+select pg_temp.check((select fee from public.redemptions where item = 'pack' and user_id = '00000000-0000-0000-0000-00000000000b') = 0, 'old rules: free posting');
+select pg_temp.reset();
+-- from here on: the new rules
+update public.app_settings set value = '"2026-01-01"' where key = 'shop_rules_from';
 select pg_temp.check((select cost from public.shop_items where id = 'c5') = 3750 and (select min_order from public.shop_items where id = 'c5') = 40, 'c5 price');
 
 -- undoing the old swap gives back the new amount
@@ -61,7 +72,7 @@ select pg_temp.check(public.my_points()->'poster'->>'frame' = 'sail', 'poster fr
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 do $$ begin perform public.redeem('pack', 'post'); raise exception 'should fail'; exception when others then if sqlerrm not like '%only comes with a store order over A$50%' then raise; end if; end $$;
 select public.redeem('pack', 'order');
-select pg_temp.check((select terms from public.redemptions where item = 'pack') = 'Comes with your next paid store order over A$50.00', 'pack terms');
+select pg_temp.check((select terms from public.redemptions where item = 'pack' and user_id = '00000000-0000-0000-0000-00000000000c') = 'Comes with your next paid store order over A$50.00', 'pack terms');
 select public.redeem('c5');
 select pg_temp.check((select terms from public.redemptions where item = 'c5' and status = 'requested') like 'A$5 off a store order of A$40 or more%', 'voucher terms');
 -- new account: digital fine, physical waits 30 days

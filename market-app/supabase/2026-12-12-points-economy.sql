@@ -11,6 +11,9 @@
 --   * Packs and singles come with a paid store order, or are posted alone for a postage fee (A$8.50 tracked).
 --     A single pack only comes with an order over A$50; posted alone, packs come as a 3-pack.
 --   * Store discounts and physical items are Pro-only (free accounts can look, the app shows Pro).
+--   * The Rewards terms promise 30 days' notice on what the shop costs, so the new shop RULES (Pro-only, minimum orders,
+--     postage on items posted alone) start on 11 Jan 2027 (app_settings.shop_rules_from). Until then a swap follows the
+--     old rules: anyone can swap, store credit works on any order, posting is free. The app shows the notice.
 --   * New digital rewards anyone can unlock straight away (no 30-day wait): 2 poster frames, a holographic card
 --     border, +5 price alerts, 7 days of Pro (once per account, only when you don't already have Pro).
 --   * Your wanted poster's card and frame are saved to your account (poster_prefs).
@@ -18,6 +21,12 @@
 
 -- ---------- settings ----------
 insert into public.app_settings (key, value, updated_at) values ('points_per_aud', '750'::jsonb, now()) on conflict (key) do nothing;
+insert into public.app_settings (key, value, updated_at) values ('shop_rules_from', '"2027-01-11"'::jsonb, now()) on conflict (key) do nothing;
+-- true once the new shop rules apply (Melbourne date)
+create or replace function public._shop_rules() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public._mel_today() >= coalesce((public._setting('shop_rules_from') #>> '{}')::date, date '2027-01-11')
+$$;
 create or replace function public._ppa() returns integer
 language sql stable security definer set search_path = '' as $$
   select greatest(1, coalesce((public._setting('points_per_aud') #>> '{}')::integer, 750))
@@ -97,6 +106,7 @@ drop function if exists public.redeem(text);
 create or replace function public.redeem(item_id text, opt text default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare uid uuid := auth.uid(); it record; rid uuid; joined timestamptz; o text := opt; fee numeric; terms text; m record;
+        rules boolean := public._shop_rules();
 begin
   if uid is null then raise exception 'Sign in first'; end if;
   perform pg_advisory_xact_lock(hashtext('points:' || uid::text));
@@ -109,7 +119,7 @@ begin
       raise exception 'Swaps open 30 days after you join (on %)', to_char((joined + interval '30 days') at time zone 'Australia/Melbourne', 'FMDD Mon');
     end if;
   end if;
-  if it.pro_only and not public._has_pro(uid) then raise exception 'This reward is for Pro members'; end if;
+  if rules and it.pro_only and not public._has_pro(uid) then raise exception 'This reward is for Pro members'; end if;
   if it.once and (exists (select 1 from public.unlocks where user_id = uid and id = it.id)
                   or exists (select 1 from public.redemptions where user_id = uid and item = it.id and status <> 'cancelled')) then
     raise exception 'You already have this one'; end if;
@@ -119,13 +129,14 @@ begin
     if o is null then o := case when it.with_order then 'order' else 'post' end; end if;
     if o not in ('order','post') then raise exception 'Choose how it gets to you'; end if;
     if o = 'order' and not it.with_order then raise exception 'This one is posted on its own'; end if;
-    if o = 'post' and not it.post_alone then raise exception 'This one only comes with a store order over A$%', coalesce(it.order_over, 0); end if;
-    fee := case when o = 'post' then coalesce(it.post_fee, 0) else 0 end;
-    terms := case when o = 'order' then 'Comes with your next paid store order' || coalesce(' over A$' || trim(to_char(it.order_over, 'FM999990.00')), '')
+    if rules and o = 'post' and not it.post_alone then raise exception 'This one only comes with a store order over A$%', coalesce(it.order_over, 0); end if;
+    fee := case when o = 'post' and rules then coalesce(it.post_fee, 0) else 0 end;
+    terms := case when o = 'order' then 'Comes with your next paid store order' || case when rules then coalesce(' over A$' || trim(to_char(it.order_over, 'FM999990.00')), '') else '' end
                   else 'Posted on its own' || case when fee > 0 then ' · A$' || trim(to_char(fee, 'FM999990.00')) || ' postage to pay' else ', postage free' end end;
   elsif it.kind = 'credit' then
     o := null; fee := 0;
-    terms := 'A$' || trim(to_char(it.aud, 'FM999990')) || ' off a store order of A$' || trim(to_char(it.min_order, 'FM999990')) || ' or more (before postage). One points discount per order.';
+    terms := case when rules then 'A$' || trim(to_char(it.aud, 'FM999990')) || ' off a store order of A$' || trim(to_char(it.min_order, 'FM999990')) || ' or more (before postage). One points discount per order.'
+                  else 'A$' || trim(to_char(it.aud, 'FM999990')) || ' off anything in the store (swapped before 11 Jan 2027)' end;
   else
     o := null; fee := 0; terms := it.sub;
   end if;
@@ -215,7 +226,9 @@ begin
     'earned_bounty', coalesce((select sum(coalesce(base, delta)) from public.points_ledger where user_id = uid and kind in ('checkin','streak','milestone','quest')), 0),
     'unlocks', coalesce((select jsonb_agg(id order by created_at) from public.unlocks where user_id = uid), '[]'::jsonb),
     'poster', (select jsonb_build_object('item', item, 'frame', frame) from public.poster_prefs where user_id = uid),
-    'month', public._month_points(uid)
+    'month', public._month_points(uid),
+    'rules_from', coalesce(public._setting('shop_rules_from') #>> '{}', '2027-01-11'),
+    'rules', public._shop_rules()
   );
 end $$;
 
@@ -262,11 +275,20 @@ begin
   insert into public.app_settings (key, value, updated_at) values ('points_rate_topup', to_jsonb(now()::text), now());
 end $$;
 
+-- ---------- Our top pick: look every 30 minutes (was every 2 hours) ----------
+-- Only if on-time starts (2026-12-08d-on-time-starts.sql) are set up; otherwise GitHub's own schedule does it.
+do $$
+begin
+  if exists (select 1 from pg_namespace where nspname = 'cron') and exists (select 1 from cron.job where jobname = 'gh:ebay-value') then
+    perform cron.schedule('gh:ebay-value', '11,41 * * * *', format('select public._gh_dispatch(%L)', 'ebay-value.yml'));
+  end if;
+end $$;
+
 -- ---------- who can call what ----------
 do $$
 declare f text;
 begin
-  foreach f in array array['_ppa()','_month_points(uuid)'] loop
+  foreach f in array array['_ppa()','_month_points(uuid)','_shop_rules()'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
   end loop;
   foreach f in array array['redeem(text, text)','set_poster(text, text)','my_points()'] loop

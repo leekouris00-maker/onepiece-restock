@@ -9,12 +9,13 @@ import { TopPickCard, usePick } from '../src/toppick';
 import { TcgCredit } from '../src/credit';
 
 const RULES = [
-  ['Well under what it’s worth', 'English cards: at least 30% under TCGplayer’s market price for the same version. Japanese cards: at least 35% under the other Japanese copies on eBay, and cheaper than 3 in 4 of them. We never value Japanese cards at English prices.'],
-  ['Not too good to be true', 'Nothing 60% or more under (that’s usually a fake, a proxy or the wrong version), and the card’s name has to match its number.'],
-  ['Under what it actually sells for', 'When we have recent eBay sold prices for the card, the listing has to be under those too.'],
+  ['Valued on what it actually sells for', '“Top pick” needs at least 5 eBay sales of that exact card in the last 45 days, and is valued at their median, not at what sellers are asking. For English cards the price also has to be under TCGplayer market.'],
+  ['The exact same card', 'Same number, language, version and condition. A listing for a standard parallel that says manga, wanted, SP, gold, silver, anniversary, serial, winner, flagship or championship is a different card. PRB-01 reprints are kept apart from the original printing.'],
+  ['25–55% under', 'Under 25% isn’t a deal; 55% or more under is usually a fake, a proxy or the wrong version.'],
   ['A card that holds its value', 'Worth A$60 or more, and its price can’t be falling: no more than 15% down over a month or 8% over a week.'],
-  ['Money in it', 'At least A$20 profit if you resold it at market price after eBay’s fees. The pick is the listing with the most in it, not just the biggest percentage.'],
-  ['Clean and safe', 'Language confirmed on the listing, a seller with 99%+ positive feedback (50+), postage shown, and nothing in the title saying DIY, custom, graded, damaged, played or a set of cards.'],
+  ['Fresh', 'A deal this good usually sells within the hour, so a listing over 6 hours old can’t be the top pick, and a pick that hasn’t sold after 6 hours is dropped. Newer listings and cards that sell often rank higher.'],
+  ['Honest resale maths', '“Profit if you resold it” is only shown when it’s at least A$30 and a 20% return after eBay’s ~13.5% fees and A$10.50 tracked postage. Otherwise we say how far under recent sales it is, for your collection.'],
+  ['Clean and safe', 'Language confirmed on the listing, a seller with 99%+ positive feedback and 100+ ratings (99.5% for sellers in Japan), postage shown, and nothing in the title saying DIY, custom, graded, damaged, played, whitening or a set of cards.'],
 ];
 
 export default function Pick() {
@@ -25,9 +26,9 @@ export default function Pick() {
       <TopPickCard />
       <Panel style={{ marginTop: 16, gap: 14 }}>
         <T w="semi" size={15}>How we pick</T>
-        <T mute size={13.5}>Every 2 hours we look through new eBay listings that post to Australia. One listing becomes the pick only if it passes all of these:</T>
+        <T mute size={13.5}>Every 30 minutes we look through new eBay listings that post to Australia. One listing becomes the pick only if it passes all of these:</T>
         {RULES.map(([h, b]) => <View key={h} style={{ gap: 2 }}><T w="semi" size={14}>{h}</T><T mute size={13}>{b}</T></View>)}
-        <T mute size={13}>If nothing passes, we use a slightly looser set (still 25%+ under, strong sellers, price not falling fast) and say “Best right now”. The pick stays until it sells or something clearly better turns up, and we look at the listing again right before showing it.</T>
+        <T mute size={13}>If nothing passes, we use a slightly looser set and say “Best right now”: it can be valued on TCGplayer market or other Japanese listings when there aren’t enough sales, and then it never claims a resale profit. A pick stays until it sells, something clearly better turns up or 6 hours pass, and we look at the listing again right before showing it.</T>
       </Panel>
       <Button ghost icon="pricetag-outline" style={{ marginTop: 14 }} onPress={() => router.navigate({ pathname: '/market', params: { tab: 'restocks', part: 'deals' } })}>All eBay good-value listings</Button>
       <T mute size={11.5} style={{ marginTop: 14 }}>Prices include postage, and GST from overseas. A pick is a price check, not financial advice: always look at the photos.</T>

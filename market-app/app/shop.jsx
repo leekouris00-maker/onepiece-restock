@@ -12,7 +12,7 @@ import { supabase, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { useWide } from '../src/layout';
 import { Button, CardArt, Chip, Panel, Sheet, T } from '../src/ui';
-import { SHOP, PRICES_SET, SWAP_WAIT_DAYS, audOf, nextBonus, niceDay, shopTerms, swapOpens, usePoints, withPro } from '../src/points';
+import { SHOP, PRICES_SET, SWAP_WAIT_DAYS, audOf, nextBonus, niceDay, shopRulesLive, shopTerms, swapOpens, usePoints, withPro } from '../src/points';
 import { earnRates, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
 import { toast } from '../src/toast';
 
@@ -32,10 +32,12 @@ export default function Shop() {
   const [owner, setOwner] = useState(false);
   useEffect(() => { if (d.session && supabase) supabase.rpc('am_owner').then(r => setOwner(!!r.data?.owner), () => {}); }, [d.session]);
   const opens = owner ? null : swapOpens(d.session);
-  const proLocked = plan.live && !plan.member && !plan.owner;            // Pro rewards are for members once Pro is on
+  const rules = shopRulesLive(pts);                                    // new shop rules from 11 Jan 2027 (30 days' notice)
+  const proLocked = rules && plan.live && !plan.member && !plan.owner;   // then Pro rewards are for members
   const have = id => pts.unlocks && pts.unlocks.has(id);
   const cols = wide ? 3 : 2, gap = 10, w = Math.floor((Math.min(width, 760) - 36 - gap * (cols - 1)) / cols);
   const choose = x => { setOpt(x.kind === 'physical' && !x.withOrder ? 'post' : x.kind === 'physical' && x.withOrder ? 'order' : null); setPick(x); };
+  const postOk = x => x.postAlone || !rules, feeOf = x => (rules ? x.postFee || 0 : 0);
 
   const redeem = async x => {
     if (busy) return;
@@ -116,6 +118,15 @@ export default function Shop() {
         <Button icon="gift-outline" onPress={() => router.navigate('/rewards')}>{pts.mode === 'signedout' ? 'Sign in to earn points' : 'Earn points'}</Button>
       </Panel>
 
+      {/* the 30 days' notice for the new shop rules */}
+      {!rules ? <View style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: c.gold + '66', backgroundColor: c.panel }}>
+        <Ionicons name="megaphone-outline" size={18} color={c.gold} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <T w="semi" size={14}>Shop changes on 11 Jan 2027</T>
+          <T mute size={12.5}>Store discounts, packs and singles become Pro rewards. Discounts will need a minimum order (A$40 for A$5 off), and items posted on their own will pay A$8.50 tracked postage. Until then the current rules apply, so swap now if you’d like to. Points prices moved to 750 = A$1 on 12 Dec, with every balance multiplied by 7.5.</T>
+        </View>
+      </View> : null}
+
       {/* unlock now */}
       <View style={{ gap: 2, marginTop: 4 }}>
         <T w="bold" size={18}>Unlock now</T>
@@ -126,7 +137,7 @@ export default function Shop() {
       {/* pro rewards */}
       <View style={{ gap: 2, marginTop: 4 }}>
         <T w="bold" size={18}>Pro rewards</T>
-        <T mute size={12.5}>{proLocked ? 'Store discounts, packs and singles are for Pro members. Have a look: Pro opens them.' : 'Store discounts, packs and singles.'}</T>
+        <T mute size={12.5}>{proLocked ? 'Store discounts, packs and singles are for Pro members. Have a look: Pro opens them.' : rules ? 'Store discounts, packs and singles.' : 'Store discounts, packs and singles. Pro members only from 11 Jan 2027.'}</T>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{proItems.map(x => <Tile key={x.id} x={x} />)}</View>
       <T mute size={12}>{`Fixed prices: ${(pts.ppa || 750).toLocaleString()} points = A$1 of value (set ${PRICES_SET}). Price changes get 30 days’ notice.`}</T>
@@ -165,12 +176,12 @@ export default function Shop() {
         {p ? <View style={{ gap: 12 }}>
           <T size={15}>{p.kind === 'digital' ? `Costs ${p.cost.toLocaleString()} points. You have ${pts.pts.toLocaleString()}.`
             : `Costs ${p.cost.toLocaleString()} points (about A$${p.aud.toFixed(2)} of value). You have ${pts.pts.toLocaleString()}.`}</T>
-          <T mute size={13.5}>{p.id === 'pass7' ? 'Every Pro feature for 7 days from the moment you swap. Once per account, and not while you already have Pro.' : shopTerms(p, opt)}</T>
+          <T mute size={13.5}>{p.id === 'pass7' ? 'Every Pro feature for 7 days from the moment you swap. Once per account, and not while you already have Pro.' : shopTerms(p, opt, rules)}</T>
           {p.kind === 'physical' && !pLock ? <View style={{ gap: 6 }}>
             <T size={12.5} mute>How it gets to you</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {p.withOrder ? <Chip on={opt === 'order'} onPress={() => setOpt('order')}>{p.orderOver ? `With an order over A$${p.orderOver}` : 'With a store order'}</Chip> : null}
-              {p.postAlone ? <Chip on={opt === 'post'} onPress={() => setOpt('post')}>{p.postFee ? `Posted alone · ${money(p.postFee)}` : 'Posted alone · free'}</Chip> : null}
+              {p.withOrder ? <Chip on={opt === 'order'} onPress={() => setOpt('order')}>{p.orderOver && rules ? `With an order over A$${p.orderOver}` : 'With a store order'}</Chip> : null}
+              {postOk(p) ? <Chip on={opt === 'post'} onPress={() => setOpt('post')}>{feeOf(p) ? `Posted alone · ${money(feeOf(p))}` : 'Posted alone · free'}</Chip> : null}
             </View>
           </View> : null}
           {p.kind !== 'digital' && pts.mode === 'server' ? <T mute size={13}>{`We’ll email ${d.session?.user?.email || 'you'} within 2 days to confirm${p.kind === 'credit' ? ' your discount' : ' where to send it'}. You can undo the swap until it’s used or sent.`}</T> : null}

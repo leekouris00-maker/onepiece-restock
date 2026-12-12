@@ -78,7 +78,7 @@ NUM_RE = re.compile(r"(?<![a-z0-9])(?:(op|eb|st|prb)\s?-?\s?(\d{2})|(p))\s?[-_ ]
                     r"(?<![a-z0-9])(op|eb|st|prb)(\d{2})(\d{3})(?!\d)", re.I)
 FOREIGN = re.compile(r"\b(japanese|japan|jp|jpn|jap|chinese|chi|china|korean|kor|korea|simplified|asia|asian|"
                      r"cn|thai|french|italian|german|spanish)\b|[぀-ヿ一-鿿가-힯]")
-GRADED = re.compile(r"\b(psa|bgs|cgc|beckett|graded|slab|slabbed|ace grading|tag grading|ags|pca|"
+GRADED = re.compile(r"\b(psa|bgs|cgc|tgs|ars|beckett|graded|slab|slabbed|ace grading|tag grading|ags|pca|"
                     r"gem mint|gem mt|grade)\b")
 LOTS = re.compile(r"\b(lot|lots|bundle|bulk|playset|play set|set of|x\s?[2-9]|[2-9]\s?x|choose|pick|you pick|"
                   r"select|selection|binder|collection|complete set|master set|singles from|various|random|"

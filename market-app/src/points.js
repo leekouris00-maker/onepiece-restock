@@ -60,8 +60,14 @@ export const SHOP = [
   { id: 'single50', kind: 'physical', pro: true, label: 'Any single up to A$50', sub: 'With any store order, or posted for A$8.50', icon: 'albums-outline', cost: 37500, aud: 50, withOrder: true, postAlone: true, postFee: 8.5 },
   { id: 'box', kind: 'physical', pro: true, label: 'OP-18 booster box', sub: 'Sealed, posted free', k: 't:712901', cost: 210000, aud: 280, withOrder: true, postAlone: true, postFee: 0 },
 ];
+// The terms promise 30 days' notice on what the shop costs, so the new rules (Pro-only, minimum orders, postage on
+// items posted alone) start on SHOP_RULES_FROM. Before that a swap follows the old rules. The database decides (pts.rules).
+export const SHOP_RULES_FROM = '2027-01-11';
+export const shopRulesLive = pts => (pts && typeof pts.rules === 'boolean' ? pts.rules : dayKey() >= SHOP_RULES_FROM);
 // what a physical swap or store discount comes with, in words (same as the database's "terms")
-export function shopTerms(x, opt) {
+export function shopTerms(x, opt, rules = true) {
+  if (!rules && x.kind === 'credit') return `A$${x.aud} off anything in the store. From 11 Jan 2027: on orders of A$${x.minOrder} or more, Pro members only.`;
+  if (!rules && x.kind === 'physical') return opt === 'post' ? 'Posted on its own, postage free (until 11 Jan 2027)' : 'Comes with your next store order';
   if (x.kind === 'credit') return `A$${x.aud} off a store order of A$${x.minOrder} or more (before postage). One points discount per order.`;
   if (x.kind !== 'physical') return x.sub;
   if (opt === 'post') return x.postFee ? `Posted on its own · A$${x.postFee.toFixed(2)} postage to pay` : 'Posted on its own, postage free';
@@ -274,7 +280,7 @@ export function usePoints() {
       claimSet: async (x, pct) => { await call('claim_set', { code: x.code, size: x.size, pct }); return true; },
       // 12 Dec 2026 (null/empty until supabase/2026-12-12-points-economy.sql has been run)
       ppa: s.ppa || POINTS_PER_AUD, unlocks: new Set(s.unlocks || []), poster: s.poster || null, month: s.month || null,
-      earnedBounty: s.earned_bounty != null ? s.earned_bounty : null,
+      earnedBounty: s.earned_bounty != null ? s.earned_bounty : null, rules: typeof s.rules === 'boolean' ? s.rules : undefined,
       setPoster: async (item, frame) => {
         const r = await supabase.rpc('set_poster', { item: item || null, frame: frame || null });
         if (r.error) throw new Error(nice(r.error));
