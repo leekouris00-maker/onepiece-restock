@@ -331,6 +331,13 @@ class SoldChecks(unittest.TestCase):
                       ("Boa Hancock ST17-004 SR Japanese", 21.0, 120, False)])                # too old
         self.assertEqual(sorted(p for _, p in next(iter(c.values()))["sales"]), [20.0, 22.0])
 
+    def test_sales_far_below_the_card_are_left_out(self):
+        # Japanese OP05-119 parallel: other copies ask A$150+, "sales" at US$7-13 are reprints/proxies
+        x = ja("l", title="Monkey D. Luffy OP05-119 SEC Parallel Japanese", num="OP05-119", total=180.0, ref=300.0, p25=200.0)
+        c = check(x, [("Luffy OP05-119 SEC Parallel Japanese", usd, d, False)
+                      for usd, d in ((7.86, 1), (12.0, 3), (13.0, 6), (152.5, 8), (6.93, 9), (160.0, 10), (149.0, 12))])
+        self.assertEqual(sorted(p for _, p in next(iter(c.values()))["sales"]), [149.0, 152.5, 160.0])
+
     def test_check_values_the_pick(self):
         x = en(total=95.0)
         c = check(x, [("One Piece Shanks OP09-004 SP", usd, d, False) for usd, d in ((100, 1), (98, 3), (105, 6), (101, 9), (99, 20))])
@@ -343,7 +350,7 @@ class SoldChecks(unittest.TestCase):
 
     def test_spread_out_sales_mean_mixed_versions(self):
         x = en(total=95.0)
-        c = check(x, [("One Piece Shanks OP09-004 SP", usd, 2, False) for usd in (40, 45, 100, 200, 220, 230, 240)])
+        c = check(x, [("One Piece Shanks OP09-004 SP", usd, 2, False) for usd in (68, 70, 72, 100, 220, 230, 240, 250)])
         self.assertIn("spread out", tp.assess(x, 2, tp.catalog_rows(CAT), None, 1.5, NOW, None, None, c)[1])
 
     def test_top_pick_must_beat_most_recent_sales(self):
@@ -397,12 +404,12 @@ class LiveChecksInTheJob(unittest.TestCase):
         asked = []
 
         def call(path, key, **p):
-            asked.append(p)
+            asked.append(dict(p, path=path))
             return {"items": [{"title": "One Piece Shanks OP09-004 SP", "price": 100, "last_sold": DAY}] * 5}
         out = {"items": items}
         got, n = ev.sold_checks("k", out, CAT, None, {}, NOW, log=lambda *_: None, call=call)
         self.assertEqual(n, 1)                                    # all six are the same card + version: one search
-        self.assertEqual(asked[0]["graded"], "false")
+        self.assertEqual((asked[0]["graded"], asked[0]["path"], asked[0]["size"]), ("false", "sold", 200))
         self.assertNotIn("lang", asked[0])
         p = tp.choose(items, CAT, None, None, NOW, checks=got["checks"])
         self.assertEqual((p["tier"], p["sold_n"]), (1, 5))

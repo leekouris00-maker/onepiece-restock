@@ -343,7 +343,7 @@ def _price(v):
         return None
 
 
-def sold_stats(sales, x, q, now):
+def sold_stats(sales, x, q, now, fx=1.5):
     """A live sold check from CompsAPI's raw sales: only raw copies of the same number, language, version and
     printing as the listing. {"q", "at", "sales": [[date, US$], ...] newest first, "raw": sales looked at}."""
     num = str(x.get("num") or "").upper()
@@ -362,6 +362,16 @@ def sold_stats(sales, x, q, now):
         if not usd or not day or _days_ago(day, now) > LOOSE_SOLD_DAYS:
             continue
         keep.append([day, round(usd, 2)])
+    # Sales far below what this card goes for are other printings or proxies whose titles don't say so (Japanese
+    # OP05-119 parallel "sold" at US$7-13 next to one at US$152). The floor is a quarter of the lower of the
+    # TCGplayer market / the cheaper Japanese asking prices; then odd ones beyond 3x / a third of the median go.
+    anchor = min(v for v in (float(x.get("ref_p25") or 0) if ja else 0, float(x.get("ref") or 0)) if v) \
+        if (x.get("ref") or x.get("ref_p25")) else 0
+    if anchor:
+        keep = [s for s in keep if s[1] * fx >= anchor / 4]
+    if len(keep) >= 5:
+        mid = statistics.median(p for _, p in keep)
+        keep = [s for s in keep if mid / 3 <= s[1] <= mid * 3]
     keep.sort(key=lambda s: s[0], reverse=True)
     return {"q": q, "at": int(now), "sales": keep[:30], "raw": len(sales or [])}
 

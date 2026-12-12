@@ -386,16 +386,17 @@ def sold_checks(key, out, cat, comps, old, now, log=print, call=None):
                 break
             names = names if names is not None else jp_names()
             q = tp.check_query(x, names)
-            params = {"q": q[:300], "days": 90, "exclude": "junk", "best_offer": 1, "graded": "false"}
+            # /v1/sold returns every sale (up to SOLD_SIZE); /v1/comps gave only the 10 newest
+            params = {"q": q[:300], "days": 90, "best_offer": 1, "graded": "false"}
             if x.get("lang") == "ja":
                 params["lang"] = "ja"
-            resp = call("comps", key, **params)
+            resp = call("sold", key, **params, size=ec.SOLD_SIZE)
             used[1] += 1
             calls += 1
             if not resp.get("ok", True):
                 log(f"sold check '{q}': {resp.get('error')}")
                 continue
-            c = tp.sold_stats(resp.get("items") or [], x, q, now)
+            c = tp.sold_stats(resp.get("items") or [], x, q, now, float((cat.get("meta") or {}).get("fx") or 1.5))
             checks[tp.check_key(x)] = c
             log(f"sold check '{q}': {len(c['sales'])} matching of {c['raw']} sales")
     return {"checks": checks, "used": used}, calls
