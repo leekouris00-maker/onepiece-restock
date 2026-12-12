@@ -22,6 +22,18 @@ The single best deal on eBay right now, chosen from the eBay good value listings
   - Score = % under × log10(sales in the window + 1) × freshness: well-sold chase cards beat thin promos.
   - Sellers 99%+ with 100+ feedback (99.5%+ for sellers in Japan) for the top pick.
 
+12 Dec 2026 (Lee: "many errors showing cards that are generally not valued, or even higher than what it's worth"):
+  - Every pick, "Best right now" included, is valued on eBay SOLD prices of the exact printing. Asking prices
+    (other Japanese listings) and TCGplayer only ever pull the value DOWN (the value is the lower of sales and
+    them), never prop it up. No sales, no pick.
+  - The best few candidates get a live eBay sold check each run (ebay_value.py, CompsAPI; top_pick_checks.json),
+    filtered to the same number, language, version and printing (magazine, storage box, 7-Eleven, event pack,
+    Jump, Film, tournament prizes, PRB…), raw only. Sales spread over 3x (p75/p25) mean mixed versions: out.
+  - A listing valued as a chase version its title doesn't mention (e.g. valued as the Silver SP when the title
+    just says SP) is out, not only the other way round.
+  - Used / worn / pre-order / magazine-bundle listings are out. "Best right now" needs 100+ seller feedback and
+    is limited to 12 hours. A pick that stops passing is dropped straight away.
+
 Plus the earlier checks: the card is worth real money (A$60+ for a top pick), its price isn't falling fast,
 language confirmed by the listing, delivered price (postage and GST included), and a number shared by very
 different versions needs eBay sales of the matched one.
@@ -29,13 +41,17 @@ different versions needs eBay sales of the matched one.
     python top_pick.py            (prints the pick from the current ebay_value.json; writes nothing)
 """
 import json
+import calendar
 import math
 import os
 import re
+import statistics
 import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import deal_finder as df  # noqa: E402  (version words: alt art, SP, manga...)
 
 SELL_FEE = 13.5                     # eBay AU final value fee + payment (%), for "resale after fees"
 SELL_FIXED = 0.30                   # eBay's per-order fee (A$)
@@ -43,9 +59,13 @@ OUT_POST = 10.50                    # tracked postage within Australia when you 
 RESALE_MIN, RESALE_ROI = 30.0, 20.0  # the "profit if you resold it" line only from A$30 and 20% return
 STICKY = 1.20                       # a new pick must score 20% more than the current one to replace it
 PICK_HOURS = 6                      # a listing older than this can't be the top pick (and an unsold pick is dropped)
-LOOSE_HOURS = 24                    # "Best right now" can be a little older
-SOLD_DAYS = 45                      # eBay sold prices older than this aren't used
-MIN_SOLD = 5                        # sales needed for a sold-price value
+LOOSE_HOURS = 12                    # "Best right now" can be a little older (was 24: a real deal doesn't sit for a day)
+SOLD_DAYS = 45                      # eBay sold prices older than this aren't used (top pick)
+MIN_SOLD = 5                        # sales needed for a sold-price value (top pick)
+LOOSE_SOLD_DAYS, LOOSE_MIN_SOLD = 90, 3   # "Best right now": 3+ sales in 90 days
+CHECK_DAYS = 3                      # a live sold check is reused for 3 days
+SPREAD = 3.0                        # recent sales whose upper quartile is over 3x the lower one are mixed versions
+CHECKS_FILE = "top_pick_checks.json"
 MIN_ACTIVE_JA = 3                   # other Japanese listings needed as a current-floor check
 # 8 Dec 2026 (a "Boa Hancock OP01-078 SP" listing matched the A$1,658 OP04 SP printing; the number also covers A$1–A$60
 # versions, and nothing but TCGplayer backed the price): when the matched version is worth VERSION_GAP× or more another
@@ -56,18 +76,22 @@ CONFIRM_OVER = 500.0
 TIERS = {
     # strict: the top pick
     1: dict(name="Top pick", min_value=60.0, min_pct=25.0, max_pct=55.0, min_gain=0.0, need_sold=True, max_hours=PICK_HOURS,
+            sold_days=SOLD_DAYS, min_sold=MIN_SOLD, under_p25=True,
             seller_pct=99.0, seller_n=100, seller_pct_jp=99.5, langs=("ebay",), ja_min_n=MIN_ACTIVE_JA, ja_min_pct=25.0, ja_tight=0.65, ja_p25=1.0,
             drop_30=-15.0, drop_7=-8.0, tcg_under=1.0),
     # still good value, when nothing passes the strict set
-    2: dict(name="Best right now", min_value=40.0, min_pct=25.0, max_pct=55.0, min_gain=0.0, need_sold=False, max_hours=LOOSE_HOURS,
-            seller_pct=98.5, seller_n=50, seller_pct_jp=99.0, langs=("ebay", "title", "seller"), ja_min_n=4, ja_min_pct=30.0, ja_tight=0.5, ja_p25=1.0,
+    2: dict(name="Best right now", min_value=50.0, min_pct=25.0, max_pct=55.0, min_gain=0.0, need_sold=True, max_hours=LOOSE_HOURS,
+            sold_days=LOOSE_SOLD_DAYS, min_sold=LOOSE_MIN_SOLD, under_p25=False,
+            seller_pct=98.5, seller_n=100, seller_pct_jp=99.0, langs=("ebay", "title", "seller"), ja_min_n=4, ja_min_pct=30.0, ja_tight=0.5, ja_p25=1.0,
             drop_30=-25.0, drop_7=-12.0, tcg_under=1.0),
 }
 # Anything in the title that means it isn't one clean, raw, real card in good condition
 RED_FLAGS = re.compile(
     r"\b(diy|custom|proxy|replica|reprint|fan ?made|fan art|orica|unofficial|not real|"
     r"psa|bgs|cgc|beckett|graded|slab|slabbed|gem mint|"
-    r"damage|damaged|dmg|crease|creased|bent|scratch|scratched|dent|dented|whitening|played|heavily played|lp|mp|hp|poor|"
+    r"damage|damaged|dmg|crease|creased|bent|scratch|scratched|scratches|dent|dented|whitening|played|heavily played|lp|mp|hp|poor|"
+    r"used|wear|worn|scuff|scuffed|scuffs|stain|stained|dirty|"
+    r"pre ?order|presale|pre sale|"
     r"extended art|display|display case|frame|framed|acrylic|ars|"
     r"lot|bundle|playset|set of|deck parts|piece set|card set|\d ?pcs|x ?[2-9]|[2-9] ?x|"
     r"pick|choose|read desc\w*|see desc\w*|as is|no card|empty|sticker|metal|gold plated)\b")
@@ -75,6 +99,30 @@ GRADE_NUM = re.compile(r"\b(psa|bgs|cgc|tag|tgs|ace|ars)\s?\d|\b9\.5\b|\bgem 10\
 # chase versions: a listing for a standard parallel / alt art that says one of these is a different (pricier) card
 CHASE = re.compile(r"\b(manga|comic|wanted|sp|special|gold|silver|anniversary|serial|numbered|winner|flagship|championship|treasure)\b")
 REPRINT = re.compile(r"\b(prb ?-? ?0?[1-9]|the best)\b")
+BUNDLE = re.compile(r"\b(magazine|book|guidebook|v ?jump|weekly jump|sho?u?nen jump|saikyou? jump)\b")
+CARD_ONLY = re.compile(r"\b(card only|only card|only the card|no magazine|no book|without (the )?(magazine|book))\b")
+# Printings that share a card number but are different cards (and prices). Compared on both sides: the listing,
+# the other listings it's measured against, and every sale it's valued on must all be the same printing.
+PRINTINGS = [
+    ("festa", r"jump festa|festa"),
+    ("jump", r"(?:weekly |v ?|sho?u?nen |saikyou? )?jump"),
+    ("magazine", r"magazine"),
+    ("storage_box", r"storage box"),
+    ("seven_eleven", r"7 ?eleven|seven ?eleven|7 ?11"),
+    ("pcc", r"premium card collection|pcc"),
+    ("event", r"event pack|promotion pack|promo pack|matching battle|standard battle|store battle|event"),
+    ("tournament", r"tournament|regional|flagship|championship|cs ?20\d\d|treasure cup"),
+    ("judge", r"judge"),
+    ("mini_case", r"mini case(?: set)?|ryuda"),
+    ("gift", r"gift (?:collection|box|set)"),
+    ("illustration", r"illustration box|illust box"),
+    ("film", r"film red|film edition|movie|theater|theatre"),
+    ("tin", r"tin|dash pack|double pack"),
+    ("reprint", r"prb ?0?[1-9]|the best"),
+]
+_PRINT_RES = [(t, re.compile(r"(?<![a-z0-9])(?:" + p + r")(?![a-z0-9])")) for t, p in PRINTINGS]
+JA_HINT = re.compile(r"\b(japanese|japan|jpn|jp|jap)\b|[\u3040-\u30ff]")
+EN_HINT = re.compile(r"\b(english|eng)\b")
 
 
 def plain(s):
@@ -85,15 +133,49 @@ def red_flag(title):
     """The first word in the title that rules a listing out, or None."""
     t = plain(title)
     m = RED_FLAGS.search(t) or GRADE_NUM.search(t)
-    return m.group(0).strip() if m else None
+    if m:
+        return m.group(0).strip()
+    b = BUNDLE.search(t)
+    if b and not CARD_ONLY.search(t):
+        return b.group(0).strip() + " (comes with it)"
+    return None
+
+
+def printing_tags(title, num=""):
+    """The printing words in a title (magazine, storage box, 7-Eleven, event pack...), as a frozenset."""
+    t = df._plain(title)
+    found = set()
+    for tag, rx in _PRINT_RES:
+        if rx.search(t):
+            found.add(tag)
+            t = rx.sub(" ", t)
+    if str(num or "").upper().startswith("PRB"):
+        found.discard("reprint")                    # the number itself is the PRB printing
+    return frozenset(found)
+
+
+def version_of(title, num=""):
+    """Everything in a title that makes it a different card with the same number: version words + printing words."""
+    return frozenset(df.tags_of(title)) | printing_tags(title, num)
+
+
+def _chase_words(s):
+    out = set(CHASE.findall(plain(s)))
+    if "special" in out:
+        out.discard("special")
+        out.add("sp")
+    return out
 
 
 def chase_flag(title, ref_name):
-    """A chase word in the title that the matched version's name doesn't have (so it's a different version), or None."""
-    have = set(CHASE.findall(plain(ref_name)))
-    for w in CHASE.findall(plain(title)):
-        if w not in have and not (w == "special" and "sp" in have):
-            return w
+    """A chase word in the title that the matched version's name doesn't have, or one in the version's name that
+    the title doesn't have (valued as a pricier version than the listing says, e.g. "(SP) (Silver)" for a plain SP).
+    Returns the word, or None."""
+    have, said = _chase_words(ref_name), _chase_words(title)
+    for w in sorted(said - have):
+        return w
+    for w in sorted(have - said):
+        return w
     return None
 
 
@@ -110,16 +192,21 @@ def reprint_flag(title, ref_name, num=""):
     return None
 
 
-def ja_key(x):
-    """ebay_comps key for a Japanese listing's exact version: j:NUM (regular) or j:NUM_p1 (parallel / alt art)."""
-    tags = x.get("vtags")
-    if tags is None:
+def ja_key(x, comps=None):
+    """ebay_comps key for a Japanese listing's exact version: j:NUM (regular) or j:NUM_p1 (parallel / alt art).
+    None for anything else, and for a parallel when the number has a second parallel (j:NUM_p2: can't tell which)."""
+    if x.get("title"):
+        tags = set(version_of(x.get("title"), x.get("num")))
+    elif x.get("vtags") is not None:
+        tags = set(x.get("vtags"))
+    else:
         return None
-    tags = set(tags)
     num = str(x.get("num") or "").upper()
     if not tags:
         return "j:" + num
     if tags == {"aa"}:
+        if "j:" + num + "_p2" in ((comps or {}).get("items") or {}):
+            return None
         return "j:" + num + "_p1"
     return None
 
@@ -205,8 +292,108 @@ def not_selling(key, comps, supply):
     return bool(c) and ((c.get("count") or 0) == 0 or c.get("none"))
 
 
-def assess(x, tier, rows, comps, fx, now, versions=None, supply=None):
-    """(score, facts) if listing x passes this tier's checks, else (None, the reason it doesn't)."""
+def _quartiles(vals):
+    vals = sorted(vals)
+    if len(vals) < 2:
+        return vals[0], vals[0]
+    q = statistics.quantiles(vals, n=4)
+    return q[0], q[2]
+
+
+def _days_ago(date, now):
+    try:
+        return (now - calendar.timegm(time.strptime(str(date)[:10], "%Y-%m-%d"))) / 86400
+    except ValueError:
+        return 10 ** 6
+
+
+def check_key(x):
+    """Key of a listing's live sold check: the exact card (English: TCGplayer id; Japanese: number) + its version."""
+    v = ",".join(sorted(version_of(x.get("title"), x.get("num"))))
+    if x.get("lang") == "ja":
+        return "ja|" + str(x.get("num") or "").upper() + "|" + v
+    return "en|" + str(x.get("card") or x.get("num") or "") + "|" + v
+
+
+VERSION_WORDS = {"aa": "alt art", "saa": "super alt art", "red_saa": "red super alt art", "sp": "SP", "full_art": "full art",
+                 "box_topper": "box topper", "pirate_foil": "pirate foil", "prerelease": "pre-release", "seven_eleven": "7-Eleven",
+                 "storage_box": "storage box", "pcc": "premium card collection", "mini_case": "mini case", "event": "promotion pack",
+                 "tournament": "", "reprint": "PRB", "film": "film", "festa": "jump festa", "illustration": "illustration box"}
+
+
+def check_query(x, jp_names=None):
+    """CompsAPI search words for a listing's exact card: 'one piece OP05-119 Monkey D Luffy japanese alt art'."""
+    num = str(x.get("num") or "").upper()
+    if x.get("lang") == "ja":
+        name = (jp_names or {}).get(num) or ""
+    else:
+        name = re.split(r"\(| - ", str(x.get("ref_name") or ""))[0]
+    words = [VERSION_WORDS.get(t, t.replace("_", " ")) for t in sorted(version_of(x.get("title"), num))]
+    q = f"one piece {num} {name} " + ("japanese " if x.get("lang") == "ja" else "") + " ".join(w for w in words if w)
+    return re.sub(r"\s+", " ", re.sub(r"[\[\]()!.]", " ", q)).strip()
+
+
+def _price(v):
+    if isinstance(v, dict):
+        v = v.get("value")
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def sold_stats(sales, x, q, now):
+    """A live sold check from CompsAPI's raw sales: only raw copies of the same number, language, version and
+    printing as the listing. {"q", "at", "sales": [[date, US$], ...] newest first, "raw": sales looked at}."""
+    num = str(x.get("num") or "").upper()
+    want = version_of(x.get("title"), num)
+    ja = x.get("lang") == "ja"
+    keep = []
+    for it in sales or []:
+        t = str(it.get("title") or "")
+        card = it.get("card") or {}
+        if card.get("graded") or red_flag(t) or num not in df.card_numbers(t) or version_of(t, num) != want:
+            continue
+        raw = t.lower()
+        if (ja and EN_HINT.search(plain(raw))) or (not ja and JA_HINT.search(raw)):
+            continue
+        usd, day = _price(it.get("price")), str(it.get("last_sold") or it.get("sold") or "")[:10]
+        if not usd or not day or _days_ago(day, now) > LOOSE_SOLD_DAYS:
+            continue
+        keep.append([day, round(usd, 2)])
+    keep.sort(key=lambda s: s[0], reverse=True)
+    return {"q": q, "at": int(now), "sales": keep[:30], "raw": len(sales or [])}
+
+
+def sold_for(x, tier, comps, checks, fx, now):
+    """Recent eBay sales of this exact card, for this tier's window: dict(median, n, p25, p75, src) in A$, or None.
+    A live check (same printing, raw only) wins over the daily sweep in ebay_comps.json."""
+    t = TIERS[tier]
+    c = (checks or {}).get(check_key(x))
+    if c and now - (c.get("at") or 0) < CHECK_DAYS * 86400:
+        prices = [p for d, p in c.get("sales") or [] if _days_ago(d, now) <= t["sold_days"]]
+        if len(prices) < t["min_sold"]:
+            return None
+        lo, hi = _quartiles(prices)
+        return dict(median=round(statistics.median(prices) * fx, 2), n=len(prices), p25=round(lo * fx, 2),
+                    p75=round(hi * fx, 2), src="check")
+    if x.get("lang") == "ja":
+        key = ja_key(x, comps)
+    else:
+        key = x.get("card") if not printing_tags(x.get("title"), x.get("num")) else None
+    item = ((comps or {}).get("items") or {}).get(key or "")
+    if not item or (item.get("count") or 0) < t["min_sold"] or not item.get("median"):
+        return None
+    if _days_ago(item.get("newest") or item.get("at"), now) > t["sold_days"]:
+        return None
+    p25, p75 = item.get("p25"), item.get("p75")
+    return dict(median=round(float(item["median"]) * fx, 2), n=int(item["count"]), src="sweep",
+                p25=round(float(p25) * fx, 2) if p25 else None, p75=round(float(p75) * fx, 2) if p75 else None)
+
+
+def assess(x, tier, rows, comps, fx, now, versions=None, supply=None, checks=None, presold=False):
+    """(score, facts) if listing x passes this tier's checks, else (None, the reason it doesn't).
+    presold=True: every check except the eBay sales (used to choose which listings get a live sold check)."""
     t = TIERS[tier]
     ja = x.get("lang") == "ja"
     flag = red_flag(x.get("title"))
@@ -242,11 +429,8 @@ def assess(x, tier, rows, comps, fx, now, versions=None, supply=None):
         if total > p25 * t["ja_p25"]:
             return None, "not under the cheaper Japanese copies"
         facts.update(ref_n=x.get("ref_n"), p25=p25)
-        sold = sold_price(comps, ja_key(x), fx, now)
-        # asking prices, not sales: without sales, count it as worth the cheaper quarter of copies, at most 85% of the median
-        worth = sold[0] if sold else min(ref * 0.85, p25)
-        base_kind = "sold" if sold else "ja_listings"
-        min_pct = t["min_pct"] if sold else t["ja_min_pct"]
+        ceiling = min(ref * 0.85, p25)          # asking prices only ever cap the value: the cheaper quarter, at most 85% of the median
+        ceiling_kind = "ja_listings"
     else:
         row = rows.get(x.get("card") or "")
         if not row:
@@ -255,7 +439,7 @@ def assess(x, tier, rows, comps, fx, now, versions=None, supply=None):
             return None, "card name doesn't match the number"
         cf = chase_flag(x.get("title"), x.get("ref_name"))
         if cf:
-            return None, f"'{cf}' in the title: a different version from {x.get('ref_name')}"
+            return None, f"'{cf}' differs between the title and {x.get('ref_name')}: a different version"
         rf = reprint_flag(x.get("title"), x.get("ref_name"), x.get("num"))
         if rf:
             return None, rf
@@ -267,48 +451,81 @@ def assess(x, tier, rows, comps, fx, now, versions=None, supply=None):
         if (d30 is not None and d30 < t["drop_30"]) or (d7 is not None and d7 < t["drop_7"]):
             return None, "price falling"
         facts.update(change_30=d30, change_7=d7)
-        sold = sold_price(comps, x.get("card"), fx, now)
-        others = [m for k, m in (versions or {}).get(str(x.get("num") or "").upper(), []) if k != x.get("card") and m > 0]
-        if not sold and others and market >= VERSION_GAP * min(others):
-            return None, "several versions share this number and no eBay sales confirm this one"
-        if sold and total > ref * t["tcg_under"]:
-            return None, "not under TCGplayer market"           # sold says cheap, the current market doesn't agree
-        worth = sold[0] if sold else ref
-        base_kind = "sold" if sold else "tcgplayer"
-        min_pct = t["min_pct"]
-    if not_selling(x.get("card") or ja_key(x), comps, supply):
+        if total > ref * t["tcg_under"]:
+            return None, "not under TCGplayer market"
+        ceiling, ceiling_kind = ref, "tcgplayer"
+    if not_selling(x.get("card") or ja_key(x, comps), comps, supply):
         return None, "lots listed but nothing selling"
-    if t["need_sold"] and not sold:
-        return None, "needs 5+ eBay sales of this exact card to value it"
-    if sold:
-        facts.update(sold=sold[0], sold_n=sold[1])
+    if presold:
+        worth = ceiling
+        pct = round((worth - total) / worth * 100, 1) if worth else 0
+        if worth < t["min_value"] or not t["min_pct"] <= pct < t["max_pct"]:
+            return None, "not a candidate"
+        return pct, dict(facts, worth=worth, pct_under=pct)
+    sold = sold_for(x, tier, comps, checks, fx, now)
+    if not sold:
+        c = (checks or {}).get(check_key(x))
+        if c and not c.get("sales") and ja and (x.get("ref_n") or 0) >= DEAD_LISTINGS:
+            return None, "lots listed but nothing selling"
+        return None, f"needs {t['min_sold']}+ eBay sales of this exact card in {t['sold_days']} days to value it"
+    if sold.get("p25") and sold.get("p75") and sold["p75"] > SPREAD * sold["p25"]:
+        return None, "recent sales too spread out (mixed versions)"
+    # the value is recent sales, capped by TCGplayer / the cheaper Japanese listings: never more than either says
+    worth, worth_from = (sold["median"], "sold") if sold["median"] <= ceiling else (ceiling, ceiling_kind)
+    facts.update(sold=sold["median"], sold_n=sold["n"], sold_p25=sold.get("p25"), sold_src=sold["src"])
     if worth < t["min_value"]:
         return None, "card not worth enough"
     pct = round((worth - total) / worth * 100, 1) if worth else 0
     if pct >= t["max_pct"]:
         return None, "too cheap to trust"
-    if pct < min_pct:
-        return None, "not far enough under" + (" recent eBay sales" if sold else "")
+    if pct < t["min_pct"]:
+        return None, "not far enough under recent eBay sales" if worth_from == "sold" else \
+            "not far enough under " + ("TCGplayer market" if worth_from == "tcgplayer" else "the cheaper Japanese copies")
+    if t["under_p25"] and sold.get("p25") and total > sold["p25"]:
+        return None, "not under the cheaper recent sales"
     net, roi = resale(worth, total)
-    if net < t["min_gain"] and sold:
-        pass                                                 # still a saving for a collector: the pick just won't claim a profit
-    liquidity = math.log10((sold[1] if sold else 1) + 1)
+    liquidity = math.log10(sold["n"] + 1)
     score = round(pct * liquidity * fresh, 2)
-    facts.update(gain=net, roi=roi, worth=round(worth, 2), under=round(worth - total, 2), pct_under=pct, base=base_kind,
-                 resale=bool(sold) and net >= RESALE_MIN and roi >= RESALE_ROI, fresh=fresh)
+    facts.update(gain=net, roi=roi, worth=round(worth, 2), under=round(worth - total, 2), pct_under=pct, base="sold",
+                 worth_from=worth_from, resale=net >= RESALE_MIN and roi >= RESALE_ROI, fresh=fresh)
     return score, facts
+
+
+def needs_check(items, cat, comps, checks, now, supply=None):
+    """Listings worth a live sold check, best first: they pass every other "Best right now" check and have no
+    fresh check yet."""
+    fx = float((cat.get("meta") or {}).get("fx") or 1.5)
+    rows, versions = catalog_rows(cat), versions_by_number(cat)
+    out, seen = [], set()
+    for x in items or []:
+        if x.get("gone"):
+            continue
+        k = check_key(x)
+        c = (checks or {}).get(k)
+        if k in seen or (c and now - (c.get("at") or 0) < CHECK_DAYS * 86400):
+            continue
+        score, _ = assess(x, 2, rows, comps, fx, now, versions, supply, checks, presold=True)
+        if score is not None:
+            seen.add(k)
+            out.append((score * freshness(age_hours(x, now)), x))
+    out.sort(key=lambda r: -r[0])
+    return [x for _, x in out]
 
 
 def why(x, facts, tier):
     """Plain-English reasons it's the pick, shown as a checklist in the app."""
     ja = x.get("lang") == "ja"
-    base = facts.get("base")
-    if base == "sold":
-        out = [f"{round(facts['pct_under'])}% under recent eBay sales of this exact card (median A${facts['sold']:,.0f} from {facts['sold_n']} sales)"]
-    elif ja:
-        out = [f"{round(facts['pct_under'])}% under the cheaper Japanese copies on eBay ({facts['ref_n']} listed, no recent sales to check against)"]
+    sold = f"median A${facts['sold']:,.0f} from {facts['sold_n']} sales" if facts.get("sold") else None
+    wf = facts.get("worth_from") or ("sold" if facts.get("base") == "sold" else facts.get("base"))
+    pct = round(facts["pct_under"])
+    if wf == "sold":
+        out = [f"{pct}% under recent eBay sales of this exact card ({sold})"]
+    elif wf == "tcgplayer":
+        out = [f"{pct}% under TCGplayer market (A${facts['worth']:,.0f}), which is below recent eBay sales ({sold})"]
     else:
-        out = [f"{round(facts['pct_under'])}% under TCGplayer market (no recent eBay sales to check against)"]
+        out = [f"{pct}% under the cheaper Japanese copies on eBay (A${facts['worth']:,.0f}), which is below recent sales ({sold})"]
+    if facts.get("sold_p25") and float(x.get("total") or 0) <= facts["sold_p25"]:
+        out.append(f"Cheaper than 3 in 4 recent sales (A${facts['sold_p25']:,.0f} and up)")
     if ja and facts.get("p25"):
         out.append(f"Cheaper than 3 in 4 of the other Japanese listings (A${facts['p25']:,.0f} and up)")
     if not ja:
@@ -319,7 +536,7 @@ def why(x, facts, tier):
     if facts.get("resale"):
         out.append(f"About A${facts['gain']:,.0f} profit if you resold it ({facts['roi']:.0f}% return), after eBay fees and A${OUT_POST:.2f} postage")
     else:
-        out.append(f"A${facts['under']:,.0f} below " + ("recent sales" if base == "sold" else "what it's worth") + " for your collection")
+        out.append(f"A${facts['under']:,.0f} below " + ("recent sales" if wf == "sold" else "what it's worth") + " for your collection")
     h = facts.get("hours")
     if h is not None:
         out.append("Listed in the last hour" if h < 1 else f"Listed about {round(h)} hours ago")
@@ -330,7 +547,7 @@ def why(x, facts, tier):
     return out
 
 
-def ranked(items, cat, comps, now, supply=None):
+def ranked(items, cat, comps, now, supply=None, checks=None):
     """Every listing that passes, best first: [(tier, score, listing, facts)]."""
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
     rows, versions = catalog_rows(cat), versions_by_number(cat)
@@ -339,7 +556,7 @@ def ranked(items, cat, comps, now, supply=None):
         if x.get("gone"):
             continue
         for tier in (1, 2):
-            score, facts = assess(x, tier, rows, comps, fx, now, versions, supply)
+            score, facts = assess(x, tier, rows, comps, fx, now, versions, supply, checks)
             if score is not None:
                 out.append((tier, score, x, facts))
                 break
@@ -354,32 +571,37 @@ def make(tier, score, x, facts, now, since=None):
     p.update(tier=tier, label=TIERS[tier]["name"], score=score, gain=facts["gain"], worth=facts["worth"],
              change_30=facts.get("change_30"), sold=facts.get("sold"), sold_n=facts.get("sold_n"),
              resale=facts.get("resale"), roi=facts.get("roi"), under=facts.get("under"), pct=facts.get("pct_under"),
-             base=facts.get("base"), listed=x.get("listed") or x.get("found"),
+             base=facts.get("base"), worth_from=facts.get("worth_from"), listed=x.get("listed") or x.get("found"),
              why=why(x, facts, tier), picked=since or int(now), checked=int(now))
     return p
 
 
-def choose(items, cat, comps, prev, now, supply=None):
+def load_checks(here=HERE):
+    try:
+        return json.load(open(os.path.join(here, CHECKS_FILE), encoding="utf-8")).get("checks") or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def choose(items, cat, comps, prev, now, supply=None, checks=None):
     """The pick (a dict) or None. prev is the last pick (from ebay_value.json), kept while it still deserves it.
-    supply: supply_history.json (listing counts, from card_signals.py --supply), for the "nothing selling" check."""
+    supply: supply_history.json (listing counts, from card_signals.py --supply), for the "nothing selling" check.
+    checks: live sold checks (top_pick_checks.json). A pick that stops passing is dropped: no stand-ins."""
     if supply is None:
         try:
             supply = json.load(open(os.path.join(HERE, "supply_history.json"), encoding="utf-8"))
         except (OSError, ValueError):
             supply = {}
-    best = ranked(items, cat, comps, now, supply)
+    best = ranked(items, cat, comps, now, supply, checks)
+    if not best:
+        return None
     live = {x["id"]: x for x in items or [] if not x.get("gone")}
     if prev and prev.get("id") in live and now - (prev.get("picked") or 0) < PICK_HOURS * 3600:
         mine = next((r for r in best if r[2]["id"] == prev["id"]), None)
         # still passes, same tier as the best, and the best isn't clearly (20%+) better: keep it
         if mine and mine[0] == best[0][0] and mine[1] * STICKY >= best[0][1]:
             return make(*mine, now, since=prev.get("picked"))
-    if best:
-        return make(*best[0], now)
-    # nothing passes: the last pick stands in while its listing is still up, but never past PICK_HOURS (a genuine deal sells fast)
-    if prev and prev.get("id") in live and now - (prev.get("picked") or 0) < PICK_HOURS * 3600:
-        return dict(prev, checked=int(now), stale=True)
-    return None
+    return make(*best[0], now)
 
 
 def load_comps(here=HERE):
@@ -402,12 +624,16 @@ def main():
     def load(name, default):
         p = os.path.join(HERE, name)
         return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else default
-    data, cat, comps = load("ebay_value.json", {}), load("market_catalog.json", {}), load_comps(HERE)
+    data, cat, comps, checks = load("ebay_value.json", {}), load("market_catalog.json", {}), load_comps(HERE), load_checks(HERE)
     now = time.time()
-    for tier, score, x, facts in ranked(data.get("items"), cat, comps, now)[:8]:
-        print(f"tier {tier} score {score:7.1f}  {x['lang']} {x['num']} A${x['total']:.2f} vs A${facts['worth']:.2f} ({facts['base']}) "
+    for tier, score, x, facts in ranked(data.get("items"), cat, comps, now, None, checks)[:8]:
+        print(f"tier {tier} score {score:7.1f}  {x['lang']} {x['num']} A${x['total']:.2f} vs A${facts['worth']:.2f} ({facts['worth_from']}) "
               f"({facts['pct_under']:.0f}% under, resale A${facts['gain']:.0f})  {x['title'][:60]}")
-    p = choose(data.get("items"), cat, comps, data.get("pick"), now)
+    todo = needs_check(data.get("items"), cat, comps, checks, now)
+    print(f"\n{len(todo)} listing(s) waiting for a live sold check:")
+    for x in todo[:8]:
+        print(f"  {x['lang']} {x['num']} A${x['total']:.2f}  q='{check_query(x)}'  {x['title'][:60]}")
+    p = choose(data.get("items"), cat, comps, data.get("pick"), now, None, checks)
     print("\nPICK:", json.dumps(p, indent=1, ensure_ascii=False) if p else None)
     return 0
 

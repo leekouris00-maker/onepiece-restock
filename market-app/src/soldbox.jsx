@@ -1,5 +1,6 @@
 // "Last sold on eBay" on a collection item (5 Dec 2026), in the Home value style: the latest eBay sale as the big
 // number, how it sits against the 90-day median, a thin line of the sales, then median | sales and the last few sales.
+// 12 Dec 2026: "Sold in 90 days" (was "Sales"), and a note when the eBay lookup is more than 2 days old.
 // Uses the same eBay sold prices as the card's value (ebay_comps.py): the grade's own lookup for a slab
 // ('<card>|PSA 10'), Japanese-only listings for a Japanese copy that's tracked that way, else the card's.
 import React, { useState } from 'react';
@@ -55,10 +56,12 @@ export function EbaySoldBox({ card, cond, lang }) {
         <View style={{ flexDirection: 'row', marginTop: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line }}>
           <View style={{ flex: 1, paddingVertical: 11 }}><T size={12} mute>90-day median</T><T w="medium" size={15} style={{ marginTop: 3 }}>{d.money(cp.median)}</T></View>
           <View style={{ flex: 1, paddingVertical: 11, paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: c.line }}>
-            <T size={12} mute>Sales</T>
+            <T size={12} mute>Sold in 90 days</T>
             <T w="medium" size={15} style={{ marginTop: 3, color: cp.count >= 10 ? c.up : cp.count >= 3 ? c.ink : '#f2c94c' }}>{`${cp.count} · ${cp.count >= 10 ? 'solid' : cp.count >= 3 ? 'fair' : 'few'}`}</T>
           </View>
         </View>
+        {cp.at && Date.now() - Date.parse(cp.at) > 2 * 864e5 ? <T size={12} mute style={{ marginTop: 8 }}>
+          {`eBay last checked ${ago(cp.at)}, so newer sales aren't in yet. Cards you own are re-checked every few days.`}</T> : null}
         {sales.slice(1, 5).map((x, i) => (
           <Pressable key={i} onPress={() => x.url && openBuy(x.url, card.k)} accessibilityRole="link"
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, borderBottomWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}>

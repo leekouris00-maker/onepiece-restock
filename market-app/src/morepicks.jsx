@@ -32,6 +32,40 @@ function loadAll(force) {
   if (supabase) supabase.rpc('card_interest').then(r => { interest = r.error ? { watched: [], wanted: [], missing: true } : r.data; tell(); }, () => {});
   loadJSON('card_demand.json', true).then(([j]) => { demand = j || { items: {}, dead: [] }; tell(); }).catch(() => {});
 }
+// How easily a card sells (12 Dec 2026): eBay sales over 7 / 30 / 90 days. From card_demand.json
+// ([sales in 30 days, listings, sales in 7 days, sales in 90 days], card_signals.py), else worked out the same way
+// from the card's own eBay sold lookup (ebay_comps.json) when the app already has it. null = no eBay data yet.
+export const SELLS = { fast: ['Sells fast', 'up'], steady: ['Sells steadily', 'ink'], slow: ['Sells slowly', 'warn'], none: ['Not selling', 'down'] };
+const gradeOf = n30 => (n30 >= 15 ? 'fast' : n30 >= 5 ? 'steady' : n30 >= 1 ? 'slow' : 'none');
+export function soldOf(d, dm, k) {
+  const v = dm && dm.items && dm.items[k];
+  if (v && v[0] != null) return { n7: v[2] ?? null, n30: v[0], n90: v[3] ?? null, listed: v[1] ?? null, grade: gradeOf(v[0]) };
+  const c = d && d.comps && d.comps[k];
+  if (!c || c.none || c.count == null) return null;
+  const now = Date.now(), days = (c.sales || []).map(x => (now - Date.parse(String(x.sold) + 'T12:00:00')) / 864e5).filter(x => !isNaN(x));
+  const within = n => (days.length ? Math.round((c.count * days.filter(x => x <= n).length) / days.length) : 0);
+  const n30 = within(30);
+  return { n7: within(7), n30, n90: c.count, listed: null, grade: gradeOf(n30) };
+}
+// "Sold on eBay: 4 in 7 days · 23 in 30 days" (the 90-day count when nothing sold this month)
+export function soldText(s) {
+  if (!s) return null;
+  const parts = [s.n7 != null ? `${s.n7} in 7 days` : null, `${s.n30} in 30 days`, s.n30 === 0 && s.n90 ? `${s.n90} in 90 days` : null].filter(Boolean);
+  return `Sold on eBay: ${parts.join(' · ')}${s.listed ? ` · ${s.listed} listed now` : ''}`;
+}
+// one line: the sold counts, then a coloured "Sells fast / steadily / slowly / Not selling" tag
+export function SoldLine({ s, style }) {
+  const c = useTheme();
+  if (!s) return <T mute size={12} style={style}>No eBay sales data for this card yet</T>;
+  const [label, tone] = SELLS[s.grade], col = tone === 'up' ? c.up : tone === 'down' ? c.down : tone === 'warn' ? c.gold : c.ink;
+  return (
+    <View style={[{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }, style]}>
+      <T mute size={12}>{soldText(s)}</T>
+      <View style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: 999, borderWidth: 1, borderColor: col + '77' }}><T w="semi" size={11} style={{ color: col }}>{label}</T></View>
+    </View>
+  );
+}
+
 export function useInterest() {
   const [s, setS] = useState({ interest, demand });
   useEffect(() => { subs.add(setS); loadAll(); return () => subs.delete(setS); }, []);
@@ -54,7 +88,7 @@ export function MorePicks({ style }) {
   const hot = useMemo(() => hotMovers(d, days, dead)[0] || null, [d.cat, days, dead]);
   const firstCard = list => (list || []).map(r => ({ r, x: d.card(r.card) })).find(z => z.x && !dead.has(z.x.k)) || null;
   const watched = firstCard(it && it.watched), wanted = firstCard(it && it.wanted);
-  const sales = k => { const v = dm && dm.items && dm.items[k]; return v && v[0] != null ? `${v[0]} eBay ${v[0] === 1 ? 'sale' : 'sales'} in 30 days` : null; };
+  const sales = k => soldText(soldOf(d, dm, k));
   if (!d.cat) return null;
   const Row = ({ icon, kicker, x, stat, sub, onPress }) => (
     <Pressable onPress={locked ? () => { track('pick_locked'); goPro('pick'); } : onPress} accessibilityRole="button"

@@ -9,7 +9,7 @@
 Everything is matched on the exact card (number, language, version; raw cards only) and written per set,
 like price_history/, so a card page loads one small file. Modules (all optional; a missing input = no module):
 
-  liq    30-day sales velocity from eBay sold prices (ebay_comps.json, ebay_sold/*.json):
+  liq    7/30/90-day sales counts (12 Dec 2026: 7 added) and 30-day sales velocity from eBay sold prices (ebay_comps.json, ebay_sold/*.json):
          High 15+, Moderate 5-14, Low 1-4, Illiquid 0 (then the 90-day count).
   supply daily count of matching eBay Buy It Now listings that post to Australia (supply_history.json, from
          --supply): 7-day change ("Supply drying up" at -25% or more from 8+ listings), the cheapest delivered
@@ -88,22 +88,25 @@ def liquidity(c, today):
     sales = [s for s in c.get("sales") or [] if s.get("sold") and (s.get("grade") in (None, "Raw"))]
     total = int(c.get("count") or 0)
     if not total and not sales:
-        return {"n30": 0, "n90": 0, "grade": "illiquid"}
+        return {"n7": 0, "n30": 0, "n90": 0, "grade": "illiquid"}
     days = [day_of(s["sold"]) for s in sales]
     days = [d for d in days if d]
     if days and len(days) >= total:
+        n7 = sum(1 for d in days if today - d <= 7)
         n30 = sum(1 for d in days if today - d <= 30)
         n90 = sum(1 for d in days if today - d <= 90)
     elif days:
+        share7 = sum(1 for d in days if today - d <= 7) / len(days)
         share30 = sum(1 for d in days if today - d <= 30) / len(days)
         share90 = sum(1 for d in days if today - d <= 90) / len(days)
-        n30, n90 = round(total * share30), round(total * share90)
+        n7, n30, n90 = round(total * share7), round(total * share30), round(total * share90)
     else:
         newest = day_of(c.get("newest"))
+        n7 = total if newest and today - newest <= 7 else 0
         n30 = total if newest and today - newest <= 30 else 0
         n90 = total if newest and today - newest <= 90 else 0
     grade = "high" if n30 >= 15 else "moderate" if n30 >= 5 else "low" if n30 >= 1 else "illiquid"
-    return {"n30": n30, "n90": n90, "grade": grade}
+    return {"n7": n7, "n30": n30, "n90": n90, "grade": grade}
 
 
 def trimmed_median(vals, cut=0.10):
@@ -329,16 +332,18 @@ DEAD_LISTINGS = 10          # "lots listed, nothing selling": this many matching
 
 
 def demand(files):
-    """{key: [sales in 30 days or None, listings today or None]} for every card with either, plus the keys that are
-    listed a lot but not selling (the app and top_pick.py skip those). One small file for the whole catalog."""
+    """{key: [sales in 30 days or None, listings today or None, sales in 7 days, sales in 90 days]} for every card with
+    either, plus the keys that are listed a lot but not selling (the app and top_pick.py skip those). One small file for
+    the whole catalog. 12 Dec 2026: the 7- and 90-day counts were added on the end, so older readers still work."""
     out, dead = {}, []
     for items in files.values():
         for k, e in items.items():
-            n30 = (e.get("liq") or {}).get("n30")
+            lq = e.get("liq") or {}
+            n30 = lq.get("n30")
             n = (e.get("supply") or {}).get("n")
             if n30 is None and n is None:
                 continue
-            out[k] = [n30, n]
+            out[k] = [n30, n, lq.get("n7"), lq.get("n90")]
             if n is not None and n >= DEAD_LISTINGS and n30 == 0:
                 dead.append(k)
     return {"items": out, "dead": sorted(dead)}

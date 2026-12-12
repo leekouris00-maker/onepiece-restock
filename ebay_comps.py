@@ -37,6 +37,11 @@ REFRESH_DAYS = 3          # tracked and owned cards (9 Dec 2026: was 7; the Star
 OWNED_MIN = 3.3           # US$ (about A$5): owned cards worth less aren't looked up (bulk: TCGplayer's daily price is enough)
 JP_BULK = 2.0             # US$ (about A$3): Japanese cards whose English guide is under this aren't swept
 RESERVE = 5
+# 12 Dec 2026: the COMPS_PER_RUN variable was never set, so every run used the free plan's 3 lookups and the sweep
+# never ran (49 of 5,000 used this month). "auto" (the default) spreads what's left over the rest of the month, keeping
+# PICK_RESERVE a day for the top pick's live sold checks (ebay_value.py), up to AUTO_DAILY_MAX a run.
+PICK_RESERVE = 30
+AUTO_DAILY_MAX = 160
 JP_VALUABLE = 13          # US$ (about A$20): Japanese cards whose English guide price is this or more
 JP_VALUABLE_DAYS = 28      # 9 Dec 2026: was 18; with the English sweep both run on a 4-week cycle
 JP_CHEAP_DAYS = 90
@@ -62,6 +67,9 @@ def call(path, key, **params):
 
 def remaining(usage):
     """Searches left this month, from /v1/usage (field names guessed defensively)."""
+    q, u = usage.get("monthly_quota"), usage.get("monthly_used")      # what /v1/usage actually returns (Dec 2026)
+    if isinstance(q, (int, float)) and isinstance(u, (int, float)):
+        return int(q - u)
     for k in ("requests_remaining", "remaining", "requests_left"):
         if isinstance(usage.get(k), (int, float)):
             return int(usage[k])
@@ -346,6 +354,16 @@ def auto_watch(owned, catalog, skip, jpc=None):
     return sorted(out, key=lambda w: -w["value"])[:AUTO_MAX]
 
 
+def auto_budget(left, now):
+    """Lookups for today's run: what's left this month (less PICK_RESERVE a day) over the days left, capped at
+    AUTO_DAILY_MAX. Free plan or unknown quota: 3."""
+    if left is None or left <= 150:
+        return 3
+    nxt = (now.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+    days = max(1, (nxt.date() - now.date()).days)
+    return max(0, min(AUTO_DAILY_MAX, (left - RESERVE - PICK_RESERVE * days) // days))
+
+
 def when(t):
     """ISO time from the app or this file -> aware datetime (bad values sort as long ago)."""
     try:
@@ -357,7 +375,7 @@ def when(t):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--max", type=int, default=3)
+    ap.add_argument("--max", default="auto", help="lookups this run, or 'auto' (share of what's left this month)")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     key = os.environ.get("COMPSAPI_KEY", "").strip()
@@ -417,8 +435,9 @@ def main():
     usage = call("usage", key)
     left = remaining(usage)
     out["usage"] = {k: v for k, v in usage.items() if k not in ("ok",)} if usage.get("ok", True) else {"error": usage.get("error")}
-    budget = a.max if left is None else max(0, min(a.max, left - RESERVE))
     paid = left is not None and left > 150      # more than the free plan's 100 a month: paid plans allow 120 a minute
+    budget = auto_budget(left, now) if str(a.max).strip().lower() in ("", "auto") else int(a.max)
+    budget = budget if left is None else max(0, min(budget, left - RESERVE))
     if not paid:                                # free plan: only tracked and owned cards (the sweep needs a paid plan)
         due = [w for w in due if not w.get("sweep")]
     print(f"searches left this month: {left if left is not None else 'unknown'}; using up to {budget}")

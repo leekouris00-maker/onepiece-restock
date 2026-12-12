@@ -1,4 +1,4 @@
-// Our top pick (6 Dec 2026), for Pro: the single best eBay deal right now. Chosen every 2 hours by top_pick.py
+// Our top pick (6 Dec 2026), for Pro: the single best eBay deal right now. Chosen every 30 minutes by top_pick.py
 // (inside ebay_value.py) and saved as "pick" in ebay_value.json. A listing only becomes the pick if it's well under
 // what the card is worth, not suspiciously cheap, under eBay sold prices where we have them, from a strong seller,
 // language confirmed, nothing in the title saying fake/graded/damaged, and the card's price is holding up.
@@ -70,7 +70,7 @@ export function TopPickCard({ style, more }) {
   if (!p) return (
     <Panel style={style}>{head}
       <T w="semi" size={15}>Nothing good enough right now</T>
-      <T mute size={13.5}>We only pick a listing that passes every check, so sometimes there isn’t one. New eBay listings are checked every 2 hours.</T>
+      <T mute size={13.5}>We only pick a listing that passes every check, so sometimes there isn’t one. New eBay listings are checked every 30 minutes.</T>
     </Panel>
   );
   const ja = p.lang === 'ja';
@@ -83,7 +83,7 @@ export function TopPickCard({ style, more }) {
         <View style={{ flex: 1, gap: 3 }}>
           <T w="bold" size={20} style={{ color: c.up }}>{`${Math.round(p.pct)}% under`}</T>
           <T size={14}>{`${ja ? 'A Japanese' : 'An English'} card worth about ${whole(p.worth)}, listed on eBay for ${whole(p.total)} delivered.`}</T>
-          <T mute size={12.5}>{`${p.resale ? `About ${whole(p.gain)} profit if resold, after fees and postage` : `${whole(p.under ?? p.worth - p.total)} below ${p.base === 'sold' ? 'recent sales' : 'what it’s worth'}`} · picked ${since(p.picked)}`}</T>
+          <T mute size={12.5}>{`${p.resale ? `About ${whole(p.gain)} profit if resold, after fees and postage` : `${whole(p.under ?? p.worth - p.total)} below ${p.base === 'sold' && (p.worth_from || 'sold') === 'sold' ? 'recent sales' : 'what it’s worth'}`} · picked ${since(p.picked)}`}</T>
         </View>
       </View>
       <Button onPress={() => { track('pick_locked'); goPro('pick'); }}>See today’s pick with Pro</Button>
