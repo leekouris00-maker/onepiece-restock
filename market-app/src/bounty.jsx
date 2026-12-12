@@ -12,7 +12,7 @@ import { toast } from './toast';
 import { haptic } from './haptic';
 import { CHECKIN, QUESTS, QUEST_ALL, QUEST_PTS, SET_STEPS, SHOP, audOf, berries, earnAt, proPays, rankOf, setProgress, stepsReady, usePoints, weekEnds, withPro } from './points';
 import { proCheckout, usePlan } from './earn';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 // the next thing in the shop you're working towards (or one you can already have). With the account's points object:
 // skips digital rewards already unlocked, and Pro-only rewards for free accounts while Pro is on.
@@ -121,7 +121,8 @@ export function ProVault({ pts, compact }) {
   const m = pts.month;
   if (pts.mode !== 'server' || !pts.rate || !pts.rate.live || pts.rate.pct >= pts.rate.pro || !m) return null;
   const x = Math.max(0, m.missed || 0);
-  const go = () => { const u = proCheckout(plan.link, d.session); if (u) Linking.openURL(u); else router.push('/pro'); };
+  // web: straight to Stripe checkout; in the iPhone app, the Pro page (Apple in-app purchase: no outside payment links there)
+  const go = () => { const u = Platform.OS === 'web' ? proCheckout(plan.link, d.session) : null; if (u) Linking.openURL(u); else router.push('/pro'); };
   return (
     <Pressable onPress={go} accessibilityRole="button" accessibilityLabel={`Pro Vault: ${x} points left on the table this month. Unlock my vault`}
       style={({ pressed, hovered }) => ({ padding: compact ? 12 : 14, gap: 8, borderRadius: 12, borderWidth: 1, borderColor: c.gold + '66', backgroundColor: pressed || hovered ? c.raise : c.panel })}>
