@@ -144,7 +144,7 @@ class ValuePhotos(unittest.TestCase):
 
     def test_missing_official_picture_is_unsure_not_other(self):
         del self.pics["102"]                                  # TCGplayer has no picture of the alt art yet
-        x = self.listing("g", "Monkey D. Luffy EB02-061 Alt Art", "EB02-061", 49.6, "t:102", 111.84, shows="103")
+        x = self.listing("g", "Monkey D. Luffy EB02-061 Alt Art", "EB02-061", 80.0, "t:102", 111.84, shows="103")   # 28% under
         out, saved, *_ = self.pass_([x])
         self.assertEqual(out["items"][0]["pcheck"]["v"], "unsure")
 
