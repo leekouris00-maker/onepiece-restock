@@ -3,7 +3,7 @@ import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react
 import { router, useLocalSearchParams } from 'expo-router';
 import { pickPhoto } from '../../src/photo';
 import { openZoom } from '../../src/zoom';
-import { clean, cols, median, today, useData } from '../../src/data';
+import { clean, cols, jpSoldOk, jpWords, median, today, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { Button, CardArt, Chip, Choice, Confidence, Empty, Field, Section, Sparkline, Stat, T, ago as agoDay } from '../../src/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -40,8 +40,10 @@ export default function CardScreen() {
   const wide = width >= 1000;
   const card = d.card(k);
   const [msg, setMsg] = useState('');
-  const w = d.watchOf(k), cp = useSold(card, d.comps[k]);
-  const [q, setQ] = useState(w?.q || (card ? jpQuery(card) || `one piece ${card.num} ${clean(card.n).replace(/[\[\]()!]/g, ' ')}`.replace(/\s+/g, ' ').trim() : ''));
+  const w = d.watchOf(k), sold = useSold(card, d.comps[k]);
+  // a Japanese special version's sales from before 13 Dec 2026 mixed in other versions: not shown until looked up again
+  const cp = sold && card && card.jp && card.en && jpWords(d.card(card.en)?.n) && (sold.v || 0) < 3 ? null : sold;
+  const [q, setQ] = useState(w?.q || (card ? jpQuery(card, card.en ? d.card(card.en) : null) || `one piece ${card.num} ${clean(card.n).replace(/[\[\]()!]/g, ' ')}`.replace(/\s+/g, ' ').trim() : ''));
   const [lang, setLang] = useState(w ? w.lang || '' : card?.lang === 'JP' ? 'ja' : '');
   const [graded, setGraded] = useState(w ? (w.graded == null ? 'any' : String(w.graded)) : 'false');
   const [ebayOpen, setEbayOpen] = useState(false), [saleOpen, setSaleOpen] = useState(false);
@@ -372,29 +374,35 @@ function Tools({ card, ref_: ref, fav, run }) {
   );
 }
 
-// eBay search for a Japanese card: number, English name, "japanese", and "parallel" for parallels
-function jpQuery(card) {
+// eBay search for a Japanese card: number, English name, "japanese", and its version words (manga, sp gold, super,
+// parallel) from the matching English printing; "parallel" for a parallel with no English match
+function jpQuery(card, enOf) {
   if (!card.jp) return '';
   const name = clean(card.n).replace(/[\[\]()!]/g, ' ');
-  return `one piece ${card.num} ${name} japanese${/parallel/i.test(card.ver || '') ? ' parallel' : ''}`.replace(/\s+/g, ' ').trim();
+  const words = jpWords(enOf && enOf.n) || (/parallel/i.test(card.ver || '') ? 'parallel' : '');
+  return `one piece ${card.num} ${name} japanese${words ? ' ' + words : ''}`.replace(/\s+/g, ' ').trim();
 }
 
-// Japanese card prices: eBay sold (Japanese listings only) when looked up, else the English price as a guide
+// Japanese card prices: eBay sold (Japanese listings of this exact version) when looked up; the English price is a
+// guide for the plain card only (special versions sell for a fraction of the English price in Japanese)
 function JpPrices({ card, enOf, cp }) {
   const d = useData(), c = useTheme();
-  const has = cp && !cp.none && cp.median != null;
+  const special = !!jpWords(enOf && enOf.n) || /^parallel/i.test(card.ver || '');
+  const has = jpSoldOk(cp, enOf && enOf.n);
   const why = card.eg === 2 ? 'matched by price order, so it may be the other version' : card.eg === 1 ? 'the matching English version' : 'the same card in English';
   return (
     <View style={{ marginTop: 18, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 10 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <Stat label="eBay sold, Japanese" value={has ? d.money(cp.median) : '–'} />
-        <Stat label="English price (guide)" value={enOf && enOf.m != null ? d.money(enOf.m) : '–'} />
+        <Stat label={special ? 'English version (not used)' : 'English price (guide)'} value={enOf && enOf.m != null ? d.money(enOf.m) : '–'} />
       </View>
       <T mute size={12.5}>{has
-        ? `Median of ${cp.count} Japanese sales in the last 90 days${cp.count < 3 ? ' (under 3 sales, so the English price is used for value)' : ''}.`
-        : 'No Japanese eBay sold price yet. Tap “Get eBay sold prices” below and it’s looked up in the morning.'}</T>
+        ? `Median of ${cp.count} Japanese sales of this exact version in the last 90 days${cp.count < 3 ? (special ? ' (under 3 sales, so no price is set yet)' : ' (under 3 sales, so the English price is used for value)') : ''}.`
+        : special ? 'No Japanese sales of this exact version yet. It’s looked up again over the next few days.'
+          : 'No Japanese eBay sold price yet. Tap “Get eBay sold prices” below and it’s looked up in the morning.'}</T>
       {enOf ? <T mute size={12.5} onPress={() => router.push({ pathname: '/card/[k]', params: { k: enOf.k } })}>
-        {`English guide: ${clean(enOf.n)} (${why}). Japanese copies often sell for less. `}<T size={12.5} style={{ color: c.link }}>Open it</T></T>
+        {special ? `English version: ${clean(enOf.n)} (${why}). Japanese copies of special versions usually sell for far less, so its price isn’t used. `
+          : `English guide: ${clean(enOf.n)} (${why}). Japanese copies often sell for less. `}<T size={12.5} style={{ color: c.link }}>Open it</T></T>
         : <T mute size={12.5}>No English version to use as a guide.</T>}
       <T mute size={11.5}>Picture and card list from Bandai’s official Japanese card list.</T>
     </View>
