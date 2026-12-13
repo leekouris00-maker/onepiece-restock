@@ -583,6 +583,112 @@ def verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log=pri
     return "ok", notes, calls
 
 
+# ---------------------------------------------------------------- photo check of every listing (13 Dec 2026)
+# Lee: "these listings don't accurately check whether the listing is an alt art or a parallel alt art". Titles say
+# anything ("Secret Rare Alternate Art", "SP Special Holo"); the photo can't. Every listing's main photo is compared
+# with the official picture of each version of its number (pick_photo.py, as for Our top pick):
+#   English: another version clearly matches better -> valued again as that version (kept only if it's still a
+#            deal), or dropped when that version has no price. Matches -> "✓ photo matches", no clear match -> warning.
+#   Japanese: dropped when the photo is clearly another version (a plain card listed as a parallel, or the reverse).
+PHOTO_PER_RUN = 60           # listings photo-checked per run (each: 1 photo + the official pictures, reused in the run)
+PHOTO_SECONDS = 240          # and at most this long per run
+
+
+def ja_verdict(x, scores, target):
+    """Japanese listing: (verdict, best key). With a known version (tp.ja_key) it's the usual judge; otherwise the photo
+    must show the kind of card the title says: the plain card (and reprints) vs a parallel (_p: alt art, SP, manga...)."""
+    import pick_photo
+    if target:
+        return pick_photo.judge(scores, target)
+    if not scores:
+        return "unsure", None
+    best = max(scores, key=lambda k: scores[k])
+    if tp.printing_tags(x.get("title"), x.get("num")):          # magazine / event / box promos: any official art of it
+        return ("match" if scores[best] >= pick_photo.MATCH else "unsure"), best
+    plain = max([v for k, v in scores.items() if "_p" not in k] or [0])
+    fancy = max([v for k, v in scores.items() if "_p" in k] or [0])
+    mine, other = (fancy, plain) if df.tags_of(x.get("title")) else (plain, fancy)
+    if other >= pick_photo.MATCH and other >= pick_photo.CLEAR * max(mine, 1):
+        return "other", best
+    if mine >= pick_photo.MATCH:
+        return "match", best
+    return "unsure", (best if scores[best] >= pick_photo.MATCH else None)
+
+
+def photo_one(x, cat, jpc, comps, refs, log=print, fetch=None):
+    """{"img", "v", "best", "name", "s"} for listing x (its main photo)."""
+    import pick_photo
+    target = tp.ja_key(x, comps) if x.get("lang") == "ja" else x.get("card")
+    r = pick_photo.check(x, cat, jpc, None, target if x.get("lang") == "ja" else None, fetch=fetch, log=log, refs=refs)
+    scores = r.get("scores") or {}
+    if x.get("lang") == "ja":
+        v, best = ja_verdict(x, scores, target if target in scores else None)
+    elif not scores or target not in scores:
+        v, best = "unsure", None          # the valued version's picture didn't load: can't say it's another
+    else:
+        v, best = pick_photo.judge(scores, target)
+    versions, _ = pick_photo.version_images(cat, jpc, x)
+    return {"img": x.get("image"), "v": v, "best": best, "name": (versions.get(best) or (None, None))[1],
+            "target": (versions.get(target) or (None, None))[1], "s": scores.get(best) if best else None,
+            "why": r.get("why")}
+
+
+def apply_photo(x, pc, idx):
+    """The listing as the photo says it is (English: valued again when it's another version), or None to drop it."""
+    x.pop("pcheck", None)
+    if not pc or pc.get("img") != x.get("image"):
+        return x
+    if pc["v"] == "other":
+        if x.get("lang") == "ja":
+            return None
+        hit = next(((tags, m, k, name) for tags, m, k, name in idx.get(x.get("num"), []) if k == pc.get("best")), None)
+        if not hit:
+            return None
+        tags, m, k, name = hit
+        pct = (m - x["total"]) / m * 100 if m else 0
+        if m < EN["min_value"] or pct < EN["min_pct"] or m - x["total"] < EN["min_save"] or x["total"] < m * EN["floor_pct"] / 100:
+            return None
+        x.update(card=k, ref=m, ref_name=name, pct=round(pct, 1), profit=round(m * (1 - EN["sell_fee"] / 100) - x["total"], 2),
+                 warn=pct >= 100 - EN["warn_pct"], vtags=sorted(tags))
+        x["pcheck"] = {"v": "match", "name": name, "relabel": True}
+        return x
+    x["pcheck"] = {"v": pc["v"], "name": pc.get("target") or pc.get("name")}
+    return x
+
+
+def photo_pass(out, cat, jpc, comps, old_checks, now, log=print, fetch=None, budget=PHOTO_PER_RUN, seconds=PHOTO_SECONDS):
+    """Photo-check new listings (English first, newest first), then apply every saved result. Returns
+    (saved results {listing id: result}, how many checked this run, how many dropped)."""
+    idx = catalog_index(cat)
+    ids = {x["id"] for x in out["items"]}
+    saved = {k: v for k, v in (old_checks or {}).items() if k in ids}
+    todo = [x for x in out["items"] if x.get("image") and (saved.get(x["id"]) or {}).get("img") != x.get("image")]
+    todo.sort(key=lambda x: (x.get("lang") != "en", -(x.get("found") or 0)))
+    refs, done, t0 = {}, 0, time.time()
+    for x in todo:
+        if done >= budget or time.time() - t0 > seconds:
+            break
+        try:
+            saved[x["id"]] = dict(photo_one(x, cat, jpc, comps, refs, log=log, fetch=fetch), at=int(now))
+        except Exception as e:  # noqa: BLE001
+            log(f"  photo {x['num']}: {type(e).__name__}: {e}")
+            continue
+        done += 1
+        pc = saved[x["id"]]
+        if pc["v"] != "match":
+            log(f"  photo {x['lang']} {x['num']} A${x['total']:.2f}: {pc['v']} (valued as {pc.get('target')}, looks like {pc.get('name')}, {pc.get('s')})")
+    items, dropped = [], 0
+    for x in out["items"]:
+        y = apply_photo(x, saved.get(x["id"]), idx)
+        if y is None:
+            dropped += 1
+        else:
+            items.append(y)
+    out["items"] = items
+    out["photo_checks"] = True
+    return saved, done, dropped
+
+
 def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, reviews=None, jpc=None, cache=None):
     """(pick, pending, eBay calls). pick: the best listing that passes every check and, when approval is set up,
     that Lee approved. pending: the best one that passes and he hasn't reviewed (None without approval)."""
@@ -690,6 +796,9 @@ def main():
         jpc = ec.jp_cards(json.load(open(os.path.join(HERE, "jp_catalog.json"), encoding="utf-8")), cat)
     except (OSError, ValueError):
         jpc = {}
+    out["pchecks"], pdone, pdropped = photo_pass(out, cat, jpc, comps, old.get("pchecks"), time.time())
+    print(f"photo check: {pdone} listing(s) checked this run, {pdropped} shown as another version and left out, "
+          f"{sum(1 for x in out['items'] if not x.get('pcheck'))} still to check")
     cache = {k: v for k, v in (old_checks.get("verified") or {}).items() if time.time() - v.get("at", 0) < 86400}
     out["pick"], out["pending"], more = pick_now(cid, secret, out, cat, comps, old.get("pick"), time.time(), checks=checked["checks"],
                                                  reviews=reviews, jpc=jpc, cache=cache)
