@@ -170,46 +170,175 @@ function fromCard(C, a, d) {
 // Devil Fruits: round the edge
 // =====================================================================================================================
 
-// one tongue of flame, added to the current path
-function tonguePath(g, x, y, h, w, ph, T) {
-  const fl = 0.78 + 0.2 * Math.sin(T * 8.3 + ph) + 0.1 * Math.sin(T * 21 + ph * 3);
-  const hh = h * fl, sway = Math.sin(T * 3.1 + ph) * w * 0.5 + Math.sin(T * 7.7 + ph * 2) * w * 0.18;
-  g.moveTo(x - w / 2, y);
-  g.bezierCurveTo(x - w * 0.6, y - hh * 0.45, x + sway * 0.4 - w * 0.18, y - hh * 0.72, x + sway, y - hh);
-  g.bezierCurveTo(x + sway * 0.4 + w * 0.25, y - hh * 0.62, x + w * 0.6, y - hh * 0.4, x + w / 2, y);
-  g.closePath();
+// ---------- particle kit (Flame and Light, 13 Dec 2026) ----------
+// A repeatable 0..1 from two whole numbers: a particle's look for one trip of its life.
+const hash = (a, b) => fract(Math.sin(a * 127.1 + b * 311.7) * 43758.5453);
+// a soft round sprite with a smooth, near-Gaussian falloff (no hard rim, so many of them blend into one body)
+function soft(rgb, size = 64) {
+  const key = `soft|${rgb}|${size}`;
+  let c = sprites.get(key);
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), h = size / 2, gr = g.createRadialGradient(h, h, 0, h, h, h);
+  [[0, 1], [0.16, 0.84], [0.34, 0.52], [0.54, 0.24], [0.74, 0.07], [1, 0]].forEach(([o, a]) => gr.addColorStop(o, `rgba(${rgb},${a})`));
+  g.fillStyle = gr; g.fillRect(0, 0, size, size);
+  sprites.set(key, c);
+  return c;
 }
+// a spark with a motion streak: hot head on the right, cooling tail to the left
+function streak() {
+  let c = sprites.get('streak');
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = 96; c.height = 24;
+  const g = c.getContext('2d');
+  const tail = g.createLinearGradient(0, 0, 84, 0);
+  tail.addColorStop(0, 'rgba(255,90,20,0)'); tail.addColorStop(0.7, 'rgba(255,150,50,0.55)'); tail.addColorStop(1, 'rgba(255,235,180,1)');
+  g.fillStyle = tail; g.beginPath(); g.moveTo(0, 12); g.quadraticCurveTo(60, 8, 84, 8.5); g.arc(84, 12, 3.5, -Math.PI / 2, Math.PI / 2); g.quadraticCurveTo(60, 16, 0, 12); g.fill();
+  const head = g.createRadialGradient(84, 12, 0, 84, 12, 12);
+  head.addColorStop(0, 'rgba(255,255,240,1)'); head.addColorStop(0.3, 'rgba(255,200,110,0.7)'); head.addColorStop(1, 'rgba(255,120,30,0)');
+  g.fillStyle = head; g.fillRect(60, 0, 36, 24);
+  sprites.set('streak', c);
+  return c;
+}
+// a lens sparkle: bright core, long thin horizontal and vertical rays, short diagonals
+function flareSprite() {
+  let c = sprites.get('flare');
+  if (c) return c;
+  const S = 192, h = S / 2;
+  c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d');
+  const ray = (ang, len, wd, a) => {
+    const cs = Math.cos(ang), sn = Math.sin(ang), gr = g.createRadialGradient(h, h, 0, h, h, len);
+    gr.addColorStop(0, `rgba(255,252,236,${a})`); gr.addColorStop(0.25, `rgba(255,228,160,${a * 0.55})`); gr.addColorStop(1, 'rgba(255,210,120,0)');
+    g.fillStyle = gr; g.beginPath();
+    g.moveTo(h + cs * len, h + sn * len); g.lineTo(h - sn * wd, h + cs * wd); g.lineTo(h - cs * len, h - sn * len); g.lineTo(h + sn * wd, h - cs * wd); g.closePath(); g.fill();
+  };
+  g.globalCompositeOperation = 'lighter';
+  ray(0, h, 2.6, 1); ray(Math.PI / 2, h * 0.78, 2.4, 0.95); ray(Math.PI / 4, h * 0.36, 1.6, 0.6); ray(-Math.PI / 4, h * 0.36, 1.6, 0.6);
+  const halo = g.createRadialGradient(h, h, 0, h, h, h * 0.42);
+  [[0, 'rgba(255,255,250,1)'], [0.12, 'rgba(255,246,210,0.95)'], [0.3, 'rgba(255,214,120,0.38)'], [0.6, 'rgba(255,190,90,0.1)'], [1, 'rgba(255,180,80,0)']].forEach(([o, col]) => halo.addColorStop(o, col));
+  g.fillStyle = halo; g.fillRect(0, 0, S, S);
+  sprites.set('flare', c);
+  return c;
+}
+// an out-of-focus disc of light: faint inside, a little brighter at the rim
+function bokeh() {
+  let c = sprites.get('bokeh');
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  [[0, 'rgba(255,226,150,0.35)'], [0.7, 'rgba(255,226,150,0.45)'], [0.86, 'rgba(255,236,180,0.7)'], [0.94, 'rgba(255,226,150,0.25)'], [1, 'rgba(255,226,150,0)']].forEach(([o, col]) => gr.addColorStop(o, col));
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  sprites.set('bokeh', c);
+  return c;
+}
+
+// ---------- Flame ----------
+// Fire made of a few hundred soft particles. Each is born white-gold at the edge, rises, slows, shrinks and cools through
+// orange to deep red; neighbours sway together, so they gather into tongues. Added on top of each other, the dense
+// parts burn to white. Under it the edge is scorched dark (so the fire glows), the paper's own edge smoulders, and
+// sparks with motion streaks lift off and curl away.
+const FIRE_RAMP = ['255,250,232', '255,230,150', '255,192,80', '255,146,36', '248,100,18', '214,58,10', '150,30,6', '80,14,4'];
 function flame(g, t, G) {
-  const { W, H } = G, T = t / 1000;
-  const set = memo(`flame|${W}|${H}`, () => {
-    const r = rng('flame'), out = [];
-    for (let x = -14; x < W + 14; x += 28) out.push([x + r() * 10, H + 10, 95 + r() * 95, 30 + r() * 18, r() * TAU]);
-    for (let y = H + 10; y > -30; y -= 50) {
-      const k = 0.5 + 0.5 * (y / H);
-      out.push([6 + r() * 16, y, (70 + r() * 55) * k, 28 + r() * 12, r() * TAU]);
-      out.push([W - 6 - r() * 16, y, (70 + r() * 55) * k, 28 + r() * 12, r() * TAU]);
+  const { W, H, M } = G, T = t / 1000;
+  const set = memo(`fire|${W}|${H}`, () => {
+    const r = rng('fire2'), out = [];
+    const add = (bx, by, h, r0, k, dx) => out.push([bx, by, h, r0, k, dx, 0.6 + r() * 0.5, r(), r() * TAU]);
+    const nb = Math.round(W / 4);                     // along the bottom: the main body
+    for (let i = 0; i < nb; i++) add(-24 + r() * (W + 48), H + 4 - r() * 16, 170 + r() * 210, 32 + r() * 28, 1, 0);
+    const ns = Math.round(H / 7.5);                     // up both sides, smaller towards the top
+    for (const side of [0, 1]) for (let i = 0; i < ns; i++) {
+      const y = r() * (H + 30), k = 0.3 + 0.7 * Math.pow(Math.min(1, y / H), 1.5);
+      add(side ? W - 2 - r() * 22 : 2 + r() * 22, y, (90 + r() * 110) * (0.5 + 0.5 * k), (28 + r() * 22) * (0.55 + 0.45 * k), k, side ? -1 : 1);
     }
-    for (let x = 30; x < W - 20; x += 62) out.push([x + r() * 20, 34, 30 + r() * 16, 22, r() * TAU]);
+    const nt = Math.round(W / 15);                      // a low flicker along the top
+    for (let i = 0; i < nt; i++) add(r() * W, 12 + r() * 14, 30 + r() * 30, 13 + r() * 8, 0.35, 0);
     return out;
   });
-  // heat: the edge glows, hottest at the bottom
-  const heat = g.createLinearGradient(0, H, 0, 0);
-  heat.addColorStop(0, `rgba(255,90,10,${0.78 + 0.08 * Math.sin(T * 6.1)})`); heat.addColorStop(1, 'rgba(200,40,10,0.5)');
-  g.fillStyle = heat; g.fillRect(0, 0, W, H);
+  const embers = memo(`emb|${W}|${H}`, () => {
+    const r = rng('emb2'), out = [];
+    for (let i = 0; i < 64; i++) {
+      const side = r(), bottom = side < 0.6;
+      out.push([bottom ? r() * W : (side < 0.8 ? 10 : W - 10), bottom ? H - 6 : H * (0.35 + r() * 0.65), 170 + r() * 220, 1.5 + r() * 2.2, r(), r() * TAU, 1.2 + r() * 1.6, bottom ? 0 : (side < 0.8 ? 1 : -1)]);
+    }
+    return out;
+  });
+  const flick = 0.86 + 0.09 * Math.sin(T * 7.3) + 0.05 * Math.sin(T * 17.9 + 1.3);
+
+  // scorch: the edge darkened to soot, deepest at the bottom, so the fire has something to glow against
+  const soot = g.createLinearGradient(0, H, 0, 0);
+  soot.addColorStop(0, 'rgba(16,4,2,0.92)'); soot.addColorStop(0.3, 'rgba(26,8,3,0.62)'); soot.addColorStop(0.75, 'rgba(34,12,5,0.4)'); soot.addColorStop(1, 'rgba(40,14,6,0.3)');
+  g.fillStyle = soot; g.fillRect(0, 0, W, H);
+
   g.globalCompositeOperation = 'lighter';
-  for (const [col, hk, wk, a] of [['190,25,5', 1, 1, 0.7], ['255,105,15', 0.78, 0.72, 0.75], ['255,195,60', 0.52, 0.48, 0.85], ['255,250,215', 0.28, 0.26, 0.95]]) {
-    g.fillStyle = `rgba(${col},${a})`;
-    g.beginPath();
-    for (const [x, y, h, w, ph] of set) tonguePath(g, x, y, h * hk, w * wk, ph, T);
-    g.fill();
+  // heat rising off the bottom
+  const heat = g.createLinearGradient(0, H, 0, H - 260);
+  heat.addColorStop(0, `rgba(255,110,24,${0.6 * flick})`); heat.addColorStop(0.35, `rgba(230,60,10,${0.28 * flick})`); heat.addColorStop(1, 'rgba(160,30,6,0)');
+  g.fillStyle = heat; g.fillRect(0, H - 260, W, 260);
+
+  // the paper's edge smoulders: a ragged ember line, breathing, with hot spots that travel round
+  const rim = baked(g, G, 'fireRim', m => {
+    const rr = rng('fireRim'), x0 = M + 2, y0 = M + 8, x1 = W - M - 2, y1 = H - M - 4;
+    const pts = [];
+    const side = (ax, ay, bx, by) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 5); for (let i = 0; i < n; i++) pts.push([ax + (bx - ax) * i / n, ay + (by - ay) * i / n, ay === by]); };
+    side(x0, y0, x1, y0); side(x1, y0, x1, y1); side(x1, y1, x0, y1); side(x0, y1, x0, y0);
+    const ph = [rr() * TAU, rr() * TAU, rr() * TAU];
+    m.lineCap = 'round'; m.lineJoin = 'round';
+    for (const [lw, blur, a0] of [[5, 14, 0.35], [1.6, 3, 0.95]]) {
+      m.shadowColor = 'rgba(255,80,8,1)'; m.shadowBlur = blur * G.sc; m.lineWidth = lw;
+      for (let i = 0; i < pts.length; i++) {
+        const [x, y, hz] = pts[i], [x2, y2] = pts[(i + 1) % pts.length];
+        // brightness wanders smoothly along the edge: long glowing runs, some nearly out
+        const b = Math.max(0, 0.55 + 0.3 * Math.sin(i * 0.05 + ph[0]) + 0.25 * Math.sin(i * 0.13 + ph[1]) + 0.15 * Math.sin(i * 0.37 + ph[2]));
+        const j = Math.sin(i * 0.9 + ph[2]) * 1.4;
+        m.strokeStyle = `rgba(255,${110 + Math.round(Math.min(1, b) * 120)},${30 + Math.round(Math.min(1, b) * 70)},${Math.min(1, a0 * b)})`;
+        m.beginPath(); m.moveTo(x + (hz ? 0 : j), y + (hz ? j : 0)); m.lineTo(x2 + (hz ? 0 : j), y2 + (hz ? j : 0)); m.stroke();
+      }
+    }
+  });
+  stamp(g, rim, 0.22 + 0.2 * flick, 'lighter');
+  const q = fract(T / 5.5);
+  sweep(g, G, rim, 0, 0, W, H, q * 1.4 - 0.2, 0.12, 1);
+  sweep(g, G, rim, W, 0, 0, H, fract(q + 0.5) * 1.4 - 0.2, 0.1, 0.8);
+
+  // the fire, drawn at a third of the size and scaled up smoothly: the particles melt into one flowing body
+  const cw = g.canvas.width, chh = g.canvas.height, F = scratch(`fire|${cw}x${chh}`, Math.ceil(cw / 3), Math.ceil(chh / 3)), fg = F.getContext('2d');
+  fg.setTransform(1, 0, 0, 1, 0, 0); fg.globalAlpha = 1; fg.globalCompositeOperation = 'source-over'; fg.clearRect(0, 0, F.width, F.height);
+  fg.setTransform(G.sc / 3, 0, 0, G.sc / 3, 0, 0); fg.globalCompositeOperation = 'lighter';
+  const spr = FIRE_RAMP.map(c => soft(c, 32));
+  for (let i = 0; i < set.length; i++) {
+    const [bx, by, h, r0, k, dx, d, s, ph] = set[i], u = T / d + s, a = fract(u), n = Math.floor(u);
+    const y = by - h * (a + 0.4 * a * a) / 1.4;
+    const wob = Math.sin(T * 2.4 + bx * 0.017 + y * 0.011) * 12 + Math.sin(T * 5.9 + ph + y * 0.028) * 5;
+    const x = bx + (hash(i, n) - 0.5) * 14 + wob * Math.min(1, a * 1.8) + dx * a * 34;
+    const fin = a < 0.1 ? a / 0.1 : 1, rad = r0 * (1 - a * 0.7) * (0.75 + 0.25 * fin);
+    const ci = Math.min(7, Math.floor(a * a * 6 + a * 3.2 + (1 - k) * 1.4));
+    fg.globalAlpha = Math.min(1, Math.pow(1 - a, 1.1) * fin * 0.56 * flick * (0.65 + 0.35 * k));
+    fg.drawImage(spr[ci], x - rad * 0.7, y - rad * 1.25, rad * 1.4, rad * 2.5);
   }
-  // sparks thrown up off the flames
-  const r = rng('sparks'), spr = glow('255,150,40');
-  for (let i = 0; i < 48; i++) {
-    const base = set[Math.floor(r() * set.length)], life = fract(T * (0.35 + r() * 0.4) + r());
-    const x = base[0] + Math.sin(T * 2 + i) * 14 + (r() - 0.5) * 30, y = base[1] - 20 - life * (160 + r() * 160);
-    dot(g, spr, x, y, 3 + r() * 4, (1 - life) * 0.95);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(F, 0, 0, F.width * 3, F.height * 3); g.restore();
+  // white-hot base where the flames are born
+  const core = g.createLinearGradient(0, H, 0, H - 46);
+  core.addColorStop(0, `rgba(255,236,170,${0.55 * flick})`); core.addColorStop(1, 'rgba(255,170,60,0)');
+  g.globalAlpha = 1; g.fillStyle = core; g.fillRect(0, H - 46, W, 46);
+
+  // sparks: lift off, curl, flicker, cool and go out
+  const sk = streak();
+  for (let i = 0; i < embers.length; i++) {
+    const [bx, by, h, sz, s, ph, d, dir] = embers[i], u = T / d + s, a = fract(u), n = Math.floor(u);
+    const pos = aa => {
+      const y = by - h * aa - (dir ? 30 * aa : 0);
+      return [bx + (hash(i, n) - 0.5) * 60 + dir * 70 * aa + Math.sin(T * 1.4 + ph + aa * 5) * 26 * aa, y];
+    };
+    const [x, y] = pos(a), [px, py] = pos(Math.max(0, a - 0.03)), ang = Math.atan2(y - py, x - px);
+    const tw = 0.6 + 0.4 * Math.pow(Math.sin(T * 21 + i * 1.7), 2), al = (a < 0.06 ? a / 0.06 : 1) * Math.pow(1 - a, 1.4) * tw;
+    if (al < 0.02) continue;
+    const L = (9 + 10 * (1 - a)) * sz / 2.5;
+    g.save(); g.translate(x, y); g.rotate(ang); g.globalAlpha = Math.min(1, al);
+    g.drawImage(sk, -L * 0.88, -sz * 1.6, L, sz * 3.2); g.restore();
   }
+  g.globalAlpha = 1;
 }
 
 // frost crystals: a branch that splits into smaller branches
@@ -441,39 +570,92 @@ function quake(g, t, G) {
   g.fill();
 }
 
-function light(g, t, G) {
-  const { W, H, M } = G, T = t / 1000;
+// ---------- Light ----------
+// Gilded light, kept clean: a fine gold line inlaid in the frame that two comets of light race round (opposite ways,
+// with long fading tails), soft beams fanning slowly out of the top corners, lens sparkles that flare and fade, and
+// motes of light drifting in the margin. No flat wash, so the paper stays paper.
+function rayFan() {
+  let c = sprites.get('rayfan');
+  if (c) return c;
+  const S = 512;
+  c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), r = rng('rayfan');
   g.globalCompositeOperation = 'lighter';
-  g.fillStyle = `rgba(255,205,90,${0.42 + 0.08 * Math.sin(T * 3)})`; g.fillRect(0, 0, W, H);
-  // beams sweeping out of each corner
-  [[0, 0, 0], [W, 0, Math.PI / 2], [W, H, Math.PI], [0, H, Math.PI * 1.5]].forEach(([cx, cy, a0], i) => {
-    for (const k of [0, 1]) {
-      const a = a0 + (0.5 + 0.5 * Math.sin(T * (0.7 + k * 0.4) + i * 1.9 + k * 2)) * Math.PI / 2, L = 900;
-      const gr = g.createLinearGradient(cx, cy, cx + Math.cos(a) * L, cy + Math.sin(a) * L);
-      gr.addColorStop(0, 'rgba(255,248,210,0.22)'); gr.addColorStop(0.45, 'rgba(255,225,140,0.08)'); gr.addColorStop(1, 'rgba(255,225,140,0)');
-      g.fillStyle = gr;
-      for (const wd of [0.018, 0.04, 0.07]) {   // three widths stacked: a soft-edged beam
-        g.beginPath(); g.moveTo(cx, cy);
-        g.lineTo(cx + Math.cos(a - wd) * L, cy + Math.sin(a - wd) * L); g.lineTo(cx + Math.cos(a + wd) * L, cy + Math.sin(a + wd) * L); g.closePath(); g.fill();
-      }
-    }
-  });
-  // light racing round the edge, with a tail
-  const ph = glow('255,220,110');
-  for (let i = 0; i < 36; i++) {
-    const sp = (i % 3 + 1) * 0.03 * (i % 2 ? 1 : -1);
-    for (let k = 0; k < 5; k++) { const [x, y, nx, ny] = perim(G, i / 36 + T * sp - k * 0.004 * Math.sign(sp), M * 0.5); const o = Math.sin(i * 3.1) * 14; dot(g, ph, x + nx * o, y + ny * o, 9 - k * 1.4, 1 - k * 0.18); }
+  for (let i = 0; i < 16; i++) {
+    const a = 0.05 + r() * 1.47, w = 0.006 + Math.pow(r(), 2) * 0.05, al = 0.18 + r() * 0.42, L = S * (0.65 + r() * 0.35);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, L);
+    gr.addColorStop(0, `rgba(255,246,214,${al})`); gr.addColorStop(0.35, `rgba(255,222,140,${al * 0.5})`); gr.addColorStop(1, 'rgba(255,210,120,0)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * L, Math.sin(a - w) * L); g.lineTo(Math.cos(a + w) * L, Math.sin(a + w) * L); g.closePath(); g.fill();
   }
-  // glints that flare and fade
-  g.fillStyle = '#fffbe8'; g.beginPath();
-  const r = rng('glints');
-  for (let i = 0; i < 18; i++) { const [x, y, nx, ny] = perim(G, r(), M * 0.5), d = r() * 60, s = Math.pow(Math.max(0, Math.sin(T * 1.6 + i * 2.1)), 5) * 30; if (s > 1) starPath(g, x + nx * d, y + ny * d, s); }
-  g.fill();
+  sprites.set('rayfan', c);
+  return c;
+}
+function light(g, t, G) {
+  const { W, H, M } = G, T = t / 1000, ins = M * 0.5;
+  g.globalCompositeOperation = 'lighter';
+  const breathe = 0.5 + 0.5 * Math.sin(T * 1.6);
+
+  // a warm glow held tight to the frame, and the gold line inlaid in it
+  const inlay = baked(g, G, 'lightInlay', m => {
+    m.shadowColor = 'rgba(255,196,96,1)';
+    m.shadowBlur = 50 * G.sc; m.lineWidth = M * 0.8; m.strokeStyle = 'rgba(255,206,120,0.3)'; m.strokeRect(ins, ins, W - 2 * ins, H - 2 * ins);
+    m.shadowBlur = 10 * G.sc; m.lineWidth = 3; m.strokeStyle = 'rgba(255,232,170,0.85)'; m.strokeRect(ins, ins, W - 2 * ins, H - 2 * ins);
+    m.shadowBlur = 0; m.lineWidth = 1.2; m.strokeStyle = 'rgba(255,252,236,0.9)'; m.strokeRect(ins, ins, W - 2 * ins, H - 2 * ins);
+  });
+  stamp(g, inlay, 0.7 + 0.3 * breathe, 'lighter');
+  sweep(g, G, inlay, 0, 0, W, H, fract(T / 3.8) * 1.5 - 0.25, 0.09, 1);
+  sweep(g, G, inlay, 0, 0, W, H, fract(T / 3.8) * 1.5 - 0.25, 0.04, 1);   // a sheen gliding along the gold
+
+  // beams fanning slowly out of the top corners (and fainter from the bottom ones)
+  const fan = rayFan(), L = Math.max(W, H) * 0.62;
+  [[0, 0, 0, 1], [W, 0, Math.PI / 2, 1], [W, H, Math.PI, 0.55], [0, H, Math.PI * 1.5, 0.55]].forEach(([cx, cy, a0, k], i) => {
+    g.save(); g.translate(cx, cy); g.rotate(a0 + Math.sin(T * 0.45 + i * 1.7) * 0.16);
+    g.globalAlpha = Math.min(1, k * (0.85 + 0.15 * Math.sin(T * 0.9 + i * 2.3))); g.drawImage(fan, 0, 0, L, L); g.restore();
+  });
+  g.globalAlpha = 1;
+
+  // drifting motes and a few soft out-of-focus discs
+  const motes = memo(`motes|${W}|${H}`, () => { const r = rng('motes'); return Array.from({ length: 70 }, () => [r(), r(), r(), r() * TAU, r()]); });
+  const dotS = soft('255,214,120'), hotS = soft('255,252,240', 32), bk = bokeh();
+  for (let i = 0; i < motes.length; i++) {
+    const [u, d, s, ph, z] = motes[i];
+    const [x, y, nx, ny] = perim(G, u + T * (0.004 + s * 0.006) * (i % 2 ? 1 : -1), ins);
+    const off = 8 + d * 95 + Math.sin(T * 0.8 + ph) * 12, tw = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(T * (1.5 + s * 2.5) + ph), 3);
+    if (z > 0.8) dot(g, bk, x + nx * off, y + ny * off, 12 + s * 18, 0.5 * tw * (1 - d * 0.4));
+    else { dot(g, dotS, x + nx * off, y + ny * off, 5 + s * 7, 0.55 * tw * (1 - d * 0.5)); dot(g, hotS, x + nx * off, y + ny * off, 1.6 + s * 1.6, tw); }
+  }
+
+  // two comets racing round the gold line, opposite ways
+  const head = flareSprite(), tail = soft('255,206,110', 32), hot = soft('255,250,232', 32), bloom = soft('255,220,140');
+  for (const [u0, dir] of [[0.08, 1], [0.58, -1]]) {
+    const u = u0 + dir * T / 5.2;
+    for (let k = 60; k >= 0; k--) {
+      const f = k / 60, [x, y] = perim(G, u - dir * f * 0.15, ins);
+      dot(g, tail, x, y, 18 * Math.pow(1 - f, 1.3) + 2, 0.5 * Math.pow(1 - f, 1.5));
+      if (k < 20) dot(g, hot, x, y, 5 * (1 - k / 20) + 1.2, 0.95 * (1 - k / 20));
+    }
+    const [x, y] = perim(G, u, ins), s = 96 + 10 * Math.sin(T * 9 + u0 * 10);
+    dot(g, bloom, x, y, 46, 0.75);
+    g.globalAlpha = 1; g.drawImage(head, x - s, y - s, s * 2, s * 2);
+  }
+
+  // sparkles: flare up, turn a little, fade
+  const fl = flareSprite(), gl = memo(`glints|${W}|${H}`, () => {
+    const r = rng('glints2');
+    return Array.from({ length: 20 }, () => { const [x, y, nx, ny] = perim(G, r(), ins), d = Math.pow(r(), 1.6) * 80; return [x + nx * d, y + ny * d, 2.2 + r() * 2.2, r(), 34 + r() * 40, r() * TAU]; });
+  });
+  for (const [x, y, P, s, sz, ph] of gl) {
+    const l = fract(T / P + s);
+    if (l > 0.32) continue;
+    const e = Math.pow(Math.sin(Math.PI * l / 0.32), 2), R = sz * (0.45 + 0.55 * e);
+    g.save(); g.translate(x, y); g.rotate(ph + l * 0.9); g.globalAlpha = e; g.drawImage(fl, -R, -R, R * 2, R * 2); g.restore();
+  }
+  g.globalAlpha = 1;
 }
 
 // the edge effects: how far in each reaches (top, bottom, left, right) and how it's laid on
 export const FRUIT_FX = {
-  flame: { depth: [100, 165, 125, 125], blend: 'source-over', draw: flame },
+  flame: { depth: [100, 190, 130, 130], blend: 'source-over', draw: flame },
   ice: { depth: [110, 120, 125, 125], blend: 'source-over', draw: ice },
   thunder: { depth: [105, 115, 120, 120], blend: 'lighter', draw: thunder, still: 2600 + 150 },
   magma: { depth: [100, 125, 120, 120], blend: 'source-over', draw: magma },
