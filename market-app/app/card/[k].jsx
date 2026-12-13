@@ -40,7 +40,9 @@ export default function CardScreen() {
   const wide = width >= 1000;
   const card = d.card(k);
   const [msg, setMsg] = useState('');
-  const w = d.watchOf(k), cp = useSold(card, d.comps[k]);
+  const w = d.watchOf(k), sold = useSold(card, d.comps[k]);
+  // a Japanese special version's sales from before 13 Dec 2026 mixed in other versions: not shown until looked up again
+  const cp = sold && card && card.jp && card.en && jpWords(d.card(card.en)?.n) && (sold.v || 0) < 3 ? null : sold;
   const [q, setQ] = useState(w?.q || (card ? jpQuery(card, card.en ? d.card(card.en) : null) || `one piece ${card.num} ${clean(card.n).replace(/[\[\]()!]/g, ' ')}`.replace(/\s+/g, ' ').trim() : ''));
   const [lang, setLang] = useState(w ? w.lang || '' : card?.lang === 'JP' ? 'ja' : '');
   const [graded, setGraded] = useState(w ? (w.graded == null ? 'any' : String(w.graded)) : 'false');
