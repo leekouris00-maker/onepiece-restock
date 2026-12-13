@@ -5,6 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, clean } from './data';
 import { useTheme } from './theme';
 import { CardArt, T } from './ui';
+import { srcShort } from './find';
 
 // memo: long result lists don't redraw every row on each letter typed (each row still follows data changes)
 export const CardRow = React.memo(function CardRow({ card, showSet, onOpen, active }) {
@@ -19,7 +20,7 @@ export const CardRow = React.memo(function CardRow({ card, showSet, onOpen, acti
       <View style={{ flex: 1, gap: 2 }}>
         <T size={15} w="medium" numberOfLines={1}>{clean(card.n)}</T>
         <T size={12.5} mute numberOfLines={1}>
-          {[card.num, card.r, card.jp ? (card.ver ? 'JP ' + card.ver : 'JP') : null, showSet ? (card.mine ? card.setName : d.cat?.byId[card.g]?.code) : null].filter(Boolean).join(' · ')}
+          {[card.num, card.r, card.jp ? (card.src ? 'JP ' + srcShort(card.src) : card.ver ? 'JP ' + card.ver : 'JP') : null, showSet ? (card.mine ? card.setName : d.cat?.byId[card.g]?.code) : null].filter(Boolean).join(' · ')}
           {own ? <T size={12.5} w="medium" style={{ color: c.ink }}>{'  ·  You own ' + own}</T> : null}
         </T>
       </View>
