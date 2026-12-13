@@ -546,7 +546,10 @@ class CompsBudget(unittest.TestCase):
         import datetime as dt
         import ebay_comps as ec
         self.assertEqual(ec.remaining({"monthly_quota": 5000, "monthly_used": 49}), 4951)
-        self.assertEqual(ec.auto_budget(4951, dt.datetime(2026, 12, 12, tzinfo=dt.timezone.utc)), ec.AUTO_DAILY_MAX)
+        # 13 Dec 2026: the cap went 160 -> 250, so the month's quota spread over the days left decides it here
+        self.assertEqual(ec.auto_budget(4951, dt.datetime(2026, 12, 12, tzinfo=dt.timezone.utc)),
+                         min(ec.AUTO_DAILY_MAX, (4951 - 5 - ec.PICK_RESERVE * 20) // 20))
+        self.assertEqual(ec.auto_budget(100000, dt.datetime(2026, 12, 12, tzinfo=dt.timezone.utc)), ec.AUTO_DAILY_MAX)
         self.assertEqual(ec.auto_budget(1000, dt.datetime(2026, 12, 22, tzinfo=dt.timezone.utc)), (1000 - 5 - ec.PICK_RESERVE * 10) // 10)
         self.assertEqual(ec.auto_budget(None, dt.datetime(2026, 12, 12, tzinfo=dt.timezone.utc)), 3)
 
