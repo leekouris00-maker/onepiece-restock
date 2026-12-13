@@ -16,6 +16,11 @@ eBay sold prices (comps) for the cards Lee tracks on the OneMate app, from Comps
   on a paid plan (more than 150 searches left); set the repo variable COMPS_PER_RUN to use it.
 - 9 Dec 2026: bulk left out (owned cards under OWNED_MIN, Japanese sweep under JP_BULK; tracked and graded always
   count); tracked and owned cards refresh every REFRESH_DAYS (3).
+- 13 Dec 2026: Japanese versions. A Japanese card matched to an English printing is searched and checked with that
+  printing's version words (manga, SP gold/silver, super alt art...), so the Manga Shanks no longer takes the plain
+  parallel's sales. Those entries are marked "v": JP_VERSION_CHECK; older Japanese parallel entries are looked up again
+  (the app ignores them). Valuable Japanese cards go before the English sweep (tier JP_TIER): English cards already have
+  TCGplayer's price, Japanese ones have nothing else.
 - 8 Dec 2026 (Starter plan, 5,000 a month, COMPS_PER_RUN 160): owned cards up to AUTO_MAX (600, most valuable first),
   and an English sweep: every English card and sealed product worth EN_SWEEP_MIN (US$20) or more, every EN_SWEEP_DAYS,
   so most cards people look at show a "Last sold". Sweeps keep SWEEP_SALES sales each.
@@ -43,10 +48,12 @@ RESERVE = 5
 # never ran (49 of 5,000 used this month). "auto" (the default) spreads what's left over the rest of the month, keeping
 # PICK_RESERVE a day for the top pick's live sold checks (ebay_value.py), up to AUTO_DAILY_MAX a run.
 PICK_RESERVE = 60
-AUTO_DAILY_MAX = 160
+AUTO_DAILY_MAX = 250        # 13 Dec 2026: was 160, which left ~600 of the month unused
 JP_VALUABLE = 13          # US$ (about A$20): Japanese cards whose English guide price is this or more
 JP_VALUABLE_DAYS = 28      # 9 Dec 2026: was 18; with the English sweep both run on a 4-week cycle
 JP_CHEAP_DAYS = 90
+JP_TIER = 1.5             # valuable Japanese sweep cards: after owned cards, before the English sweep (tier 2)
+JP_VERSION_CHECK = 3      # entries["v"] for Japanese lookups made with the English printing's version words
 SWEEP_SALES = 5           # sales kept for sweep lookups (keeps ebay_comps.json small enough for phones)
 WATCH, OUT = "ebay_comps_watch.json", "ebay_comps.json"
 SOLD_DIR = "ebay_sold"      # sweep cards' sales, one small file per set (the app loads a card's set when its page opens)
@@ -163,31 +170,48 @@ def supabase_owned():
 
 
 def jp_cards(jp, catalog):
-    """Japanese cards -> {"j:<id>": (number, English name, version, guide price US$ or None)}."""
-    en = {str(c[0]): c[6] for c in (catalog.get("cards") or [])}
+    """Japanese cards -> {"j:<id>": (number, English name, version, guide price US$ or None, matched English printing's
+    catalogue name or "")}."""
+    en = {str(c[0]): (c[6], c[3]) for c in (catalog.get("cards") or [])}
     out = {}
     for r in jp.get("cards") or []:
         cid, _g, num, name, _r, _jn, enid, _eg, ver = (list(r) + [None] * 9)[:9]
-        out["j:" + str(cid)] = (num or "", name or "", ver or "", en.get(str(enid)) if enid else None)
+        m, ename = en.get(str(enid), (None, "")) if enid else (None, "")
+        out["j:" + str(cid)] = (num or "", name or "", ver or "", m, ename or "")
     return out
 
 
-def jp_query(num, name, ver):
-    q = re.sub(r"[\[\]()!]", " ", f"one piece {num} {name} japanese" + (" parallel" if str(ver).startswith("Parallel") else ""))
+def jp_words(ename):
+    """Search words for a Japanese card's version, from its English printing's name: 'manga', 'sp gold', 'super', or
+    'parallel'. "" when the English printing is the plain card (or there is none)."""
+    tags = _norm_tags(_tp().df.tags_of(_vers(ename))) if ename else frozenset()
+    low = _vers(ename).lower()           # the brackets only ("Silvers Rayleigh (SP)" isn't a silver SP)
+    if "manga" in tags:
+        return "manga"
+    if "sp" in tags:
+        return "sp" + (" gold" if "gold" in low else " silver" if "silver" in low else "")
+    if "saa" in tags:
+        return "super"
+    return "parallel" if "aa" in tags else ""
+
+
+def jp_query(num, name, ver, ename=""):
+    words = jp_words(ename) or ("parallel" if str(ver).startswith("Parallel") else "")
+    q = re.sub(r"[\[\]()!]", " ", f"one piece {num} {name} japanese" + (f" {words}" if words else ""))
     return re.sub(r"\s+", " ", q).strip()
 
 
 def jp_sweep(jpc, skip):
     """Every Japanese card nobody owns or tracks, valuable ones refreshed more often. Lowest priority."""
     out = []
-    for k, (num, name, ver, m) in jpc.items():
+    for k, (num, name, ver, m, ename) in jpc.items():
         if k in skip or not num:
             continue
         rich = (m or 0) >= JP_VALUABLE or (m is None and ver)      # parallels with no English guide: likely worth a look
         if not rich and (m or 0) < JP_BULK:                         # bulk (or no guide and no special version): skip
             continue
-        out.append({"id": k, "q": jp_query(num, name, ver), "lang": "ja", "graded": False, "auto": True, "sweep": True,
-                    "refresh": JP_VALUABLE_DAYS if rich else JP_CHEAP_DAYS, "tier": 2 if rich else 3, "value": m or 0})
+        out.append({"id": k, "q": jp_query(num, name, ver, ename), "lang": "ja", "graded": False, "auto": True, "sweep": True,
+                    "refresh": JP_VALUABLE_DAYS if rich else JP_CHEAP_DAYS, "tier": JP_TIER if rich else 3, "value": m or 0})
     return out
 
 
@@ -223,8 +247,8 @@ def graded_watch(owned, catalog, skip, jpc=None):
         if k.startswith("j:"):
             if k not in jpc:
                 continue
-            num, name, ver, m = jpc[k]
-            q, lang = f"{jp_query(num, name, ver)} {g}", "ja"
+            num, name, ver, m, ename = jpc[k]
+            q, lang = f"{jp_query(num, name, ver, ename)} {g}", "ja"
         else:
             c = cards.get(k)
             if not c or c[5] == "sealed":
@@ -306,12 +330,16 @@ def targets(catalog, jpc):
         e = {"num": num, "tags": tags, "ref": name, "lang": "en", "market": m}
         out["t:" + str(pid)] = e
         by_num.setdefault(("en", num), []).append(e)
-    for k, (num, name, ver, m) in (jpc or {}).items():
+    for k, (num, name, ver, m, ename) in (jpc or {}).items():
         if not num:
             continue
         num = str(num).upper()
-        e = {"num": num, "tags": _norm_tags(df.tags_of(ver or "")), "ref": f"{name} ({ver})" if ver else name,
-             "lang": "ja", "market": None, "jp_ver": ver or ""}
+        if ename and jp_words(ename):        # matched to an English printing with version words: check sales by those
+            e = {"num": num, "tags": _norm_tags(df.tags_of(_vers(ename))), "ref": ename, "lang": "ja", "market": None,
+                 "jp_ver": ver or "", "jv": JP_VERSION_CHECK}
+        else:
+            e = {"num": num, "tags": _norm_tags(df.tags_of(ver or "")), "ref": f"{name} ({ver})" if ver else name,
+                 "lang": "ja", "market": None, "jp_ver": ver or ""}
         out[k] = e
         by_num.setdefault(("ja", num), []).append(e)
     for e in out.values():
@@ -498,11 +526,11 @@ def auto_watch(owned, catalog, skip, jpc=None):
     for k in sorted({o.get("card") for o in owned if str(o.get("card") or "").startswith("j:")}):
         if k in skip or k not in jpc:
             continue
-        num, name, ver, m = jpc[k]
+        num, name, ver, m, ename = jpc[k]
         if m is not None and m < OWNED_MIN and not ver:    # a Japanese common/uncommon: bulk (parallels always count)
             continue
         q = sum(int(o.get("qty") or 1) for o in owned if o.get("card") == k)
-        out.append({"id": k, "q": jp_query(num, name, ver), "lang": "ja", "graded": False, "auto": True,
+        out.append({"id": k, "q": jp_query(num, name, ver, ename), "lang": "ja", "graded": False, "auto": True,
                     "value": max(m or 0, 5) * q})   # no English guide: still worth a search
     for o in owned:
         c = cards.get(o.get("card"))
@@ -586,7 +614,8 @@ def main():
         e = items.get(w["id"]) or {}
         at = e.get("at")
         q_changed = e.get("q") != w["q"]
-        if not at or q_changed or (target_of(w["id"], tg) and (e.get("v") or 0) < VERSION_CHECK):
+        t = target_of(w["id"], tg)
+        if not at or q_changed or (t and (e.get("v") or 0) < t.get("jv", VERSION_CHECK)):
             return 10 ** 6
         if w.get("asked") and when(w["asked"]) > when(at):   # "Refresh" pressed in the app since the last lookup
             return 10 ** 6
@@ -643,6 +672,8 @@ def main():
         if w.get("grade") and not t:
             items[w["id"]] = only_grade(items[w["id"]], w["grade"])
         r = items[w["id"]]
+        if t and t.get("jv"):
+            r["v"] = t["jv"]
         if w.get("sweep"):
             r["sales"] = [{k: v for k, v in x.items() if k != "title"} for x in r["sales"][:SWEEP_SALES]]
             r["sweep"] = True

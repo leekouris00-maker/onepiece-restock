@@ -19,6 +19,19 @@ export const checkedComps = items => {
   return out;
 };
 export const RAW_BASE = RAW;
+// A Japanese card's version words for eBay, from its English printing's name (same as ebay_comps.py jp_words):
+// 'manga', 'sp gold' / 'sp silver' / 'sp', 'super', 'parallel', or '' for the plain card.
+export const jpWords = enName => {
+  const v = (String(enName || '').match(/\(([^)]*)\)/g) || []).join(' ').toLowerCase();
+  if (/manga/.test(v)) return 'manga';
+  if (/\(sp\)/.test(v)) return 'sp' + (/gold/.test(v) ? ' gold' : /silver/.test(v) ? ' silver' : '');
+  if (/super[ -]?(alternate|alt)[ -]?art|super parallel/.test(v)) return 'super';
+  if (/alternate art|alt art|parallel/.test(v)) return 'parallel';
+  return '';
+};
+// eBay sold entry usable for a Japanese card? A special version (manga, SP, super alt art, alt art) only counts once it
+// was looked up with its version words (v 3, 13 Dec 2026): older lookups mixed in the plain parallel's sales.
+export const jpSoldOk = (e, enName) => !!(e && !e.none && e.median != null && (!jpWords(enName) || (e.v || 0) >= 3));
 export const supabase = SB_URL && SB_KEY
   ? createClient(SB_URL, SB_KEY, { auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } })
   : null;
@@ -248,7 +261,9 @@ export function DataProvider({ children }) {
   const setCur = v => { setCurState(v); AsyncStorage.setItem('cur', v).catch(() => {}); };
 
   // Japanese cards join the catalogue as 'j:<Bandai id>' (OP18-119_p1). Their price: Japanese eBay sold
-  // median once looked up (3+ sales), else the matched English card's TCGplayer price as a guide (ms 'en').
+  // median of that exact version once looked up (3+ sales), else for the plain card the matched English card's
+  // TCGplayer price as a guide (ms 'en'). A special version (parallel, manga, SP...) gets no price until it has its
+  // own Japanese sales: the English price is far off for those (13 Dec 2026).
   // They stay out of cat.list and cat.sets (movers, promos, deck prices… are English); cat.jpList,
   // cat.jpSets and cat.inSet(id) reach them.
   const jpBase = useMemo(() => {
@@ -263,7 +278,8 @@ export function DataProvider({ children }) {
     if (!jpBase) return { ...base, jpList: [], jpSets: [], jpMeta: null, inSet: id => base.list.filter(x => x.g === id) };
     const jpList = jpBase.list.map(x => {
       const e = comps[x.k], en = x.en ? base.byKey[x.en] : null;
-      if (e && !e.none && e.median != null && e.count >= 3) return { ...x, m: e.median, ms: 'ebay' };
+      if (jpSoldOk(e, en && en.n) && e.count >= 3) return { ...x, m: e.median, ms: 'ebay' };
+      if (jpWords(en && en.n) || /^parallel/i.test(x.ver || '')) return { ...x, m: null, ms: null };
       return { ...x, m: en && en.m != null ? en.m : null, ms: en && en.m != null ? 'en' : null };
     });
     const byKey = { ...base.byKey }, byId = { ...base.byId }, bySet = new Map();

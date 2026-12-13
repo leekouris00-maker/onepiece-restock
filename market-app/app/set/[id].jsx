@@ -60,7 +60,7 @@ export default function SetScreen() {
               <Chip on={!!master} onPress={() => setMaster(!master)}>Count every version</Chip>
             </View>
           </View> : null}
-          {jp ? <T mute size={12.5}>{set.jname ? set.jname + ' · ' : ''}Bandai’s Japanese card list. Prices are Japanese eBay sold medians once a card has been looked up; until then the English price is shown as a guide (EN guide).</T> : null}
+          {jp ? <T mute size={12.5}>{set.jname ? set.jname + ' · ' : ''}Bandai’s Japanese card list. Prices are Japanese eBay sold medians of each exact version once looked up. Until then plain cards show the English price as a guide (EN guide); parallels, manga and SP cards show no price, because the English price is far off for them.</T> : null}
           {!mine && !jp && d.cat ? <BoxEV setId={id} compact /> : null}
           <ChipRow style={{ paddingVertical: 4 }}>
             {!mine && !jp && [['card', 'Cards'], ['don', 'DON!!'], ['sealed', 'Sealed']].map(([v, l]) => <Chip key={v} on={!ebay && !missingOnly && type === v} onPress={() => { setEbay(false); setMissingOnly(false); setType(v); }}>{l}</Chip>)}
