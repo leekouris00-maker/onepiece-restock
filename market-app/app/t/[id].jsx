@@ -15,6 +15,7 @@ import { versionTag } from '../../src/find';
 import { usePref } from '../../src/prefs';
 import { useTradeList } from '../../src/tradelist';
 import { toast } from '../../src/toast';
+import { ListPoster } from '../../src/posterview';
 import { haptic } from '../../src/haptic';
 
 const SORTS = [['price', 'Price'], ['num', 'Number'], ['name', 'Name']];
@@ -87,6 +88,12 @@ export default function TradeList() {
         <Stack.Screen options={{ title: '' }} />
         {err ? <View style={{ gap: 14 }}><Empty>{err}</Empty><Button ghost icon="compass-outline" onPress={() => router.replace('/')}>Open OneMate</Button></View>
           : !list ? <View style={{ gap: 12 }}><Skel w={200} h={30} /><Skel w={140} h={14} /></View> : <>
+          {/* 14 Dec 2026: their wanted poster, with every look they've unlocked and put on */}
+          {list.poster ? <View style={{ marginBottom: 14 }}>
+            <ListPoster poster={list.poster} name={list.name} items={all} width={inner > 600 ? 300 : 260} />
+            {mine ? <Pressable onPress={() => router.push('/poster')} hitSlop={8} style={{ alignSelf: 'center', marginTop: 8 }} accessibilityRole="link">
+              <T w="semi" size={13} style={{ color: c.accent }}>Change your poster’s looks ›</T></Pressable> : null}
+          </View> : null}
           <T mute size={13}>{mine ? 'Your trade list, as others see it' : 'Trade list on OneMate'}</T>
           <T head size={28}>{list.name}</T>
           {placeText(where) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}><Ionicons name="location-outline" size={14} color={c.mute} /><T mute size={13.5}>{placeText(where)}</T></View> : null}

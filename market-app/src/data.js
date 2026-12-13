@@ -51,6 +51,13 @@ export function track(what) {
   lastTrack[what] = now;
   supabase.auth.getSession().then(({ data }) => { if (data && data.session) supabase.rpc('track', { what }).then(() => {}, () => {}); }).catch(() => {});
 }
+// cards added from the scanner, for the scan milestones (14 Dec 2026, supabase/2026-12-14-rank-rewards.sql). Quiet if not set up.
+export function logScanned(n) {
+  if (!supabase || !(n > 0)) return;
+  const parts = [];
+  for (let left = Math.min(120, Math.round(n)); left > 0; left -= 60) parts.push(Math.min(60, left));   // the database takes 60 a call
+  supabase.auth.getSession().then(({ data }) => { if (data && data.session) parts.forEach(k => supabase.rpc('log_scanned', { n: k }).then(() => {}, () => {})); }).catch(() => {});
+}
 export function useTrack(what) { useEffect(() => { track(what); }, []); }
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);

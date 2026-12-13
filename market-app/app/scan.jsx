@@ -7,7 +7,7 @@ import { Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions }
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { clean, newId, today, track, useData } from '../src/data';
+import { clean, logScanned, newId, today, track, useData } from '../src/data';
 import { F, useTheme } from '../src/theme';
 import { CardArt, Choice, Field, T, RoundAction } from '../src/ui';
 import { decide, findCodes, getReader, grab, nameIndex } from '../src/ocr';
@@ -481,7 +481,7 @@ function Results({ found, onAgain, onType, onPick, onStack, stack }) {
         <View style={{ flexDirection: cols === 1 ? 'row' : 'row', flexWrap: 'wrap', gap: 12, rowGap: 18 }}>
           {list.map(x => {
             const own = ownCount(x.k), set = x.mine ? x.setName : d.cat?.byId[x.g]?.code, sold = d.comps[x.k]?.sales?.[0];
-            const add = () => { setPref('didScan', true); track('scan_add'); return stack ? onStack(x) : router.push({ pathname: '/item/[id]', params: { id: 'new', card: x.k } }); };
+            const add = () => { setPref('didScan', true); track('scan_add'); if (!stack) logScanned(1); return stack ? onStack(x) : router.push({ pathname: '/item/[id]', params: { id: 'new', card: x.k } }); };
             return (
               <View key={x.k} style={cols === 1 ? { flexDirection: 'row', gap: 14, flex: 1 } : { width: tileW, gap: 6 }}>
                 <Pressable onPress={add} accessibilityRole="button" accessibilityLabel={`${stack ? 'Add to stack' : 'Add'}: ${clean(x.n)}, ${versionTag(d.cat, x)}`}
@@ -568,7 +568,7 @@ function Review({ tray, setTray, onDone }) {
       await d.saveMany(out);
       setPref('lastAdd', { group: g, cond, lang });
       setPref('didScan', true);
-      track('scan_add');
+      track('scan_add'); logScanned(n);
       haptic('success');
       toast(`Added ${n} ${n === 1 ? 'card' : 'cards'} to ${g}`, { action: { label: 'Undo', onPress: async () => { try { await d.removeMany(made); await d.saveMany(was); toast('Taken back out'); } catch (e) { toast(e.message || String(e)); } } } });
       setTray([]); onDone();

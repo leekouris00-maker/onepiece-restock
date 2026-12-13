@@ -9,6 +9,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, ownImage, tcgImage, useData } from './data';
 import { DEFAULTS, FRAMES, RANK_FRAME, loadCardPicture, loadPosterFonts, makeFx, paintPoster, paintSwatch } from './posterart';
 import { RANKS, berries, rankOf, unlockFor } from './points';
+import { T } from './ui';
 import { usePref } from './prefs';
 import THUMBS from './lookthumbs';
 
@@ -59,8 +60,44 @@ export function usePoster(pts, tryOn) {
   const stats = `${d.aud(value)} collection · ${count.toLocaleString()} ${count === 1 ? 'card' : 'cards'}${done ? ` · ${done} ${done === 1 ? 'set' : 'sets'} complete` : ''}`;
   const data = { hasCard: !!top, preview: !!tryOn, name: shown, bounty: berries(b), rank: rank.label, stats, cardName: topName, cardValue: topValue, ...use,
     date: new Date().toLocaleDateString('en-AU', { month: 'short', year: 'numeric' }).toUpperCase() };
-  const urls = top ? [ownImage(top.card, true), top.card.startsWith('t:') ? `https://wsrv.nl/?url=${encodeURIComponent(`tcgplayer-cdn.tcgplayer.com/product/${top.card.slice(2)}_400w.jpg`)}&w=600` : null, tcgImage(top.card, 400)] : [];
+  const urls = top ? cardUrls(top.card) : [];
   return { data, urls, looks, frames, rank, top, chosen, ranked, topName, shown, bounty: b };
+}
+
+// where the poster's card picture can come from, best first
+export const cardUrls = k => (k ? [ownImage(k, true), k.startsWith('t:') ? `https://wsrv.nl/?url=${encodeURIComponent(`tcgplayer-cdn.tcgplayer.com/product/${k.slice(2)}_400w.jpg`)}&w=600` : null, tcgImage(k, 400)] : []);
+
+// Someone's wanted poster on their trade list (14 Dec 2026, supabase/2026-12-14-rank-rewards.sql): their bounty, rank,
+// chosen card and every look they've unlocked and put on (frames, Haki, Devil Fruits…), the same as on their poster page.
+// poster = get_trade_list's poster; items = the list's cards [{ r, card, each }]. Web draws the real poster; the
+// iPhone app shows a short rank line for now.
+export function ListPoster({ poster, name, items, width = 280 }) {
+  const d = useData();
+  const P = useMemo(() => {
+    if (!poster) return null;
+    const b = Number(poster.bounty) || 0;
+    const fake = { unlocks: new Set(poster.unlocks || []), poster: { frame: poster.frame || null, style: poster.style || {} } };
+    const { looks, rank } = posterLooks(fake, b);
+    const best = [...(items || [])].filter(x => x.card && /^[tj]:/.test(x.card.k) && !x.card.k.startsWith('t:x-')).sort((a, b2) => (b2.each || 0) - (a.each || 0))[0];
+    const k = (poster.card && poster.card.card) || (best && best.card.k) || null;
+    const card = k ? d.card(k) : null;
+    const usd = card ? d.refPrice(card).usd : null;
+    const count = (items || []).reduce((n, x) => n + (Number(x.r.qty) || 1), 0);
+    const data = { hasCard: !!k, preview: false, name: (name || 'Collector').slice(0, 22), bounty: berries(b), rank: rank.label,
+      stats: `${count.toLocaleString()} ${count === 1 ? 'card' : 'cards'} up for trade`,
+      cardName: k ? clean((card && (card.n || card.name)) || (poster.card && poster.card.name) || '') : '', cardValue: usd != null ? d.aud(usd * d.fx) : '',
+      ...looks, date: new Date().toLocaleDateString('en-AU', { month: 'short', year: 'numeric' }).toUpperCase() };
+    return { data, urls: cardUrls(k), rank, b };
+  }, [poster, name, items, d.cat]);
+  if (!P) return null;
+  const label = `Wanted poster: ${P.data.name}, ${berries(P.b)}, ${P.rank.label}`;
+  if (Platform.OS !== 'web') return (
+    <View accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
+      <Ionicons name={P.rank.icon} size={16} color="#c9a45c" />
+      <T w="semi" size={13.5} style={{ color: '#c9a45c' }}>{`${P.rank.label} · ${berries(P.b, true)}`}</T>
+    </View>
+  );
+  return <View style={{ width: '100%', maxWidth: width, alignSelf: 'center' }}><PosterCanvas data={P.data} urls={P.urls} label={label} /></View>;
 }
 
 // the poster on screen (web): one canvas, redrawn when anything on it changes, with the moving parts over it

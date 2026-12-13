@@ -10,7 +10,7 @@ import { useTheme } from './theme';
 import { Button, FitT, Panel, T } from './ui';
 import { toast } from './toast';
 import { haptic } from './haptic';
-import { CHECKIN, QUESTS, QUEST_ALL, QUEST_PTS, SET_STEPS, SET_STEPS_OLD, SHOP, niceDay, partsReady, shopShows, audOf, berries, earnAt, proPays, rankOf, setProgress, stepsFor, stepsReady, usePoints, weekEnds, withPro } from './points';
+import { CHECKIN, QUESTS, QUEST_ALL, QUEST_PTS, RANK_REWARDS, SET_STEPS, SET_STEPS_OLD, SHOP, isPass, niceDay, partsReady, ranksReady, shopShows, audOf, berries, earnAt, proPays, rankOf, setProgress, stepsFor, stepsReady, usePoints, weekEnds, withPro } from './points';
 import { proCheckout, usePlan } from './earn';
 import { Linking, Platform } from 'react-native';
 
@@ -19,7 +19,8 @@ import { Linking, Platform } from 'react-native';
 export function nextReward(pts, acct) {
   const pro = !acct || !acct.rate || !acct.rate.live || acct.rate.pct >= acct.rate.pro;
   const had = (acct && acct.unlocks) || new Set();
-  const list = SHOP.filter(x => !(x.once && had.has(x.id)) && (pro || !x.pro) && shopShows(x, acct)).sort((a, b) => a.cost - b.cost);
+  const member = !!(acct && acct.rate && acct.rate.live && acct.rate.pct >= acct.rate.pro);   // Pro members can't swap for Pro
+  const list = SHOP.filter(x => !(x.once && had.has(x.id)) && (pro || !x.pro) && shopShows(x, acct) && !(member && isPass(x))).sort((a, b) => a.cost - b.cost);
   const next = list.find(x => x.cost > pts);
   const can = list.filter(x => x.cost <= pts).pop() || null;
   return { next, can, toGo: next ? next.cost - pts : 0, frac: next ? pts / next.cost : 1 };
@@ -219,6 +220,46 @@ export function WeeklyBounties({ pts, busy, run }) {
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {qs.map(q => <View key={q.id} style={{ flex: 1 }}><Bar frac={q.claimed ? 1 : 0} h={5} /></View>)}
       </View>
+    </Panel>
+  );
+}
+
+// Rank-up rewards (14 Dec 2026, supabase/2026-12-14-rank-rewards.sql): spendable points once per rank, the same on every
+// plan. Counted on the bounty earned by activity, so set bounty can't reach them. Shown once rank_v 1 is in the database.
+export function RankRewards({ pts, busy, run }) {
+  const c = useTheme();
+  if (!(pts.rankV >= 1) || pts.act == null) return null;
+  const act = pts.act, ready = ranksReady(pts);
+  const next = RANK_REWARDS.find(r => act < r.at) || null, prev = [...RANK_REWARDS].reverse().find(r => act >= r.at);
+  const claim = r => run(async () => { if (await pts.claimRank(r.id)) { haptic('success'); toast(`+${r.reward.toLocaleString()} points: you reached ${r.label}`); } });
+  const claimAll = () => run(async () => { let n = 0; for (const r of ready) { try { if (await pts.claimRank(r.id)) n += r.reward; } catch {} } toast(n ? `+${n.toLocaleString()} points from rank-ups` : 'Nothing new to claim yet'); });
+  return (
+    <Panel title="Rank-up rewards" right={<T mute size={12.5}>{`${RANK_REWARDS.filter(r => pts.ranks.has(r.id)).length} of ${RANK_REWARDS.length}`}</T>}>
+      <T mute size={12.5}>Points to spend, once for each rank, on every plan. They count the bounty you earn from activity: check-ins, streaks, milestones and weekly bounties. Set bounty doesn’t count here.</T>
+      <View style={{ gap: 6 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <T size={13} w="semi">{`Activity bounty ${berries(act, true)}`}</T>
+          <T mute size={12.5}>{next ? `${berries(next.at - act, true)} to ${next.label}` : 'Every rank reached'}</T>
+        </View>
+        <Bar frac={next ? (act - (prev ? prev.at : 0)) / (next.at - (prev ? prev.at : 0)) : 1} h={6} />
+      </View>
+      {RANK_REWARDS.map(r => {
+        const got = pts.ranks.has(r.id), can = !got && act >= r.at;
+        return (
+          <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
+            <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: got || can ? c.accentDim : c.soft, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name={got ? 'checkmark' : r.icon} size={18} color={got || can ? c.accent : c.mute} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <T w="semi" size={14} style={got ? { color: c.mute } : null}>{r.label}</T>
+              <T mute size={12}>{got ? 'Claimed' : can ? 'Reached: claim your points' : `At ${berries(r.at, true)} from activity`}</T>
+            </View>
+            {can ? <Claim label={`Claim +${r.reward.toLocaleString()}`} disabled={busy} onPress={() => claim(r)} />
+              : <T w="semi" size={13.5} mute>+{r.reward.toLocaleString()}</T>}
+          </View>
+        );
+      })}
+      {ready.length > 1 ? <Button ghost disabled={busy} onPress={claimAll}>{`Claim all (+${ready.reduce((n, r) => n + r.reward, 0).toLocaleString()})`}</Button> : null}
     </Panel>
   );
 }
