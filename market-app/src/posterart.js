@@ -868,7 +868,7 @@ export function paintPoster(cv, d) {
     if (d.fx === 'aura') auraStill(g, W, H, M, rng(`aura|${d.name}`));
   } else if (d.fx === 'aura') auraStill(g, W, H, M, rng(`aura|${d.name}`), 0.35);   // a quiet base the moving aura crackles over
   // Devil Fruits round the edge, Haki round the card (src/posterfx.js); on screen they move, so only the shared picture draws them here
-  const geo = { P: [ix, iy, iw, ih], C: picRect };
+  const geo = { P: [ix, iy, iw, ih], C: picRect, dark: !!L.dark, fruit: !!FRUIT_FX[d.fx] };
   if (d.still !== false) {
     if (FRUIT_FX[d.fx]) drawFruit(g, d.fx, posterGeo(1, geo), STILL_T);
     if (HAKI_FX[d.haki]) drawHaki(g, d.haki, posterGeo(1, geo), STILL_T);

@@ -9,7 +9,7 @@
 //
 // Every effect is drawn from the time alone, so the picture you share is one moment of it (STILL_T) and the screen
 // plays it. Each is drawn on a scratch layer, cut to its area with a soft mask, then laid on the poster.
-import { bolt, rng, roundRect } from './posterkit';
+import { boltPath, rng, roundRect, strokeBolt } from './posterkit';
 
 export const STILL_T = 1850;            // the moment the shared picture shows
 const TAU = Math.PI * 2;
@@ -17,12 +17,13 @@ const fract = v => v - Math.floor(v);
 const hasDoc = () => typeof document !== 'undefined';
 
 // ---------- poster geometry ----------
-// G: { W, H, M (frame band), sc (canvas pixels per unit), P [x,y,w,h] portrait window, C [x,y,w,h,rr] card, holes }
+// G: { W, H, M (frame band), sc (canvas pixels per unit), P [x,y,w,h] portrait window, C [x,y,w,h,rr] card, holes,
+//      dark (the paper is black), fruit (a Devil Fruit is worn too, so Haki keeps off the frame) }
 const PW_ = 1080, PH_ = 1560;
 const HOLES = [[PW_ / 2 - 300, 80, 600, 42], [PW_ / 2 - 112, 1466, 224, 32], [PW_ / 2 - 34, 26, 68, 80]];   // the header line, onemate.au and the pin
 const DEFAULT_P = [140, 400, 800, 556];
 export function posterGeo(sc, geo) {
-  return { W: PW_, H: PH_, M: 34, sc, P: (geo && geo.P) || DEFAULT_P, C: (geo && geo.C) || null, holes: HOLES };
+  return { W: PW_, H: PH_, M: 34, sc, P: (geo && geo.P) || DEFAULT_P, C: (geo && geo.C) || null, holes: HOLES, dark: !!(geo && geo.dark), fruit: !!(geo && geo.fruit) };
 }
 // where the card is (or would be, when the poster has no card yet)
 function cardOf(G) {
@@ -82,24 +83,35 @@ function layer(g, G, mask, blend, draw) {
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = blend; g.drawImage(L, 0, 0); g.restore();
 }
 
-// strongest at the very edge, gone by `dep` units in (top, bottom, left, right), with gaps over the poster's writing
-function edgeMask(g, G, dep) {
+// strongest at the very edge, gone by `dep` units in (top, bottom, left, right), with gaps over the poster's writing.
+// Worked out per pixel (once per size): how far in each point is, as a share of that side's depth, blended with a soft
+// minimum so the corners round off instead of doubling up into a square box; each fruit's inner edge wanders a little
+// (its own seed), so the effect eats into the paper rather than sitting in a neat frame.
+function edgeMask(g, G, dep, id = '') {
   const w = g.canvas.width, h = g.canvas.height;
-  return cached(`e|${w}|${h}|${G.W}|${G.H}|${G.M}|${dep}|${G.holes ? G.holes.join(';') : ''}`, w, h, m => {
-    m.setTransform(G.sc, 0, 0, G.sc, 0, 0);
-    const { W, H, M } = G;
-    m.globalCompositeOperation = 'lighter';
-    const side = (x, y, ww, hh, x1, y1, x2, y2, D) => {
-      const gr = m.createLinearGradient(x1, y1, x2, y2), a = Math.min(0.9, M / D);
-      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(a, 'rgba(255,255,255,1)');
-      for (let k = 1; k <= 6; k++) gr.addColorStop(Math.min(1, a + (1 - a) * k / 6), `rgba(255,255,255,${Math.pow(1 - k / 6, 1.6).toFixed(3)})`);
-      m.fillStyle = gr; m.fillRect(x, y, ww, hh);
-    };
-    const [t, b, l, r] = dep;
-    side(0, 0, W, t, 0, 0, 0, t, t);
-    side(0, H - b, W, b, 0, H, 0, H - b, b);
-    side(0, 0, l, H, 0, 0, l, 0, l);
-    side(W - r, 0, r, H, W, 0, W - r, 0, r);
+  return cached(`e|${w}|${h}|${G.W}|${G.H}|${G.M}|${dep}|${id}|${G.holes ? G.holes.join(';') : ''}`, w, h, m => {
+    const { W, H, M, sc } = G, r = rng(`edge|${id}`), ph = [0, 1, 2, 3, 4, 5].map(() => r() * TAU);
+    const wob = s => 1 + 0.14 * (0.55 * Math.sin(s * 0.011 + ph[0]) + 0.3 * Math.sin(s * 0.029 + ph[1]) + 0.15 * Math.sin(s * 0.071 + ph[2]));
+    const [dt, db, dl, dr] = dep, K = 7;
+    // depth along each edge, per pixel column/row (cheap to look up)
+    const topD = new Float32Array(w), botD = new Float32Array(w), lefD = new Float32Array(h), rigD = new Float32Array(h);
+    for (let x = 0; x < w; x++) { const u = x / sc; topD[x] = dt * wob(u) - M; botD[x] = db * wob(u + 977) - M; }
+    for (let y = 0; y < h; y++) { const v = y / sc; lefD[y] = dl * wob(v + 431) - M; rigD[y] = dr * wob(v + 1553) - M; }
+    const img = m.createImageData(w, h), px = img.data;
+    for (let y = 0; y < h; y++) {
+      const uy = y / sc, nt0 = uy - M, nb0 = H - uy - M;
+      for (let x = 0; x < w; x++) {
+        const ux = x / sc;
+        const a = Math.max(0, nt0) / topD[x], b = Math.max(0, nb0) / botD[x], c = Math.max(0, ux - M) / lefD[y], d = Math.max(0, W - ux - M) / rigD[y];
+        if (a > 1.6 && b > 1.6 && c > 1.6 && d > 1.6) continue;
+        const n = -Math.log(Math.exp(-K * a) + Math.exp(-K * b) + Math.exp(-K * c) + Math.exp(-K * d)) / K;
+        if (n >= 1) continue;
+        const v = n <= 0 ? 1 : Math.pow(1 - n, 1.6), i = (y * w + x) * 4;
+        px[i] = px[i + 1] = px[i + 2] = 255; px[i + 3] = Math.round(v * 255);
+      }
+    }
+    m.putImageData(img, 0, 0);
+    m.setTransform(sc, 0, 0, sc, 0, 0);
     m.globalCompositeOperation = 'destination-out';
     // soft oval gaps over the writing
     for (const [x, y, ww, hh] of G.holes || []) {
@@ -267,13 +279,13 @@ function flame(g, t, G) {
 
   // scorch: the edge darkened to soot, deepest at the bottom, so the fire has something to glow against
   const soot = g.createLinearGradient(0, H, 0, 0);
-  soot.addColorStop(0, 'rgba(16,4,2,0.92)'); soot.addColorStop(0.3, 'rgba(26,8,3,0.62)'); soot.addColorStop(0.75, 'rgba(34,12,5,0.4)'); soot.addColorStop(1, 'rgba(40,14,6,0.3)');
+  soot.addColorStop(0, 'rgba(16,4,2,0.92)'); soot.addColorStop(0.3, 'rgba(26,8,3,0.62)'); soot.addColorStop(0.75, 'rgba(30,10,4,0.55)'); soot.addColorStop(1, 'rgba(36,12,5,0.45)');
   g.fillStyle = soot; g.fillRect(0, 0, W, H);
 
   g.globalCompositeOperation = 'lighter';
   // heat rising off the bottom
   const heat = g.createLinearGradient(0, H, 0, H - 260);
-  heat.addColorStop(0, `rgba(255,110,24,${0.6 * flick})`); heat.addColorStop(0.35, `rgba(230,60,10,${0.28 * flick})`); heat.addColorStop(1, 'rgba(160,30,6,0)');
+  heat.addColorStop(0, `rgba(255,110,24,${0.85 * flick})`); heat.addColorStop(0.35, `rgba(230,60,10,${0.42 * flick})`); heat.addColorStop(1, 'rgba(160,30,6,0)');
   g.fillStyle = heat; g.fillRect(0, H - 260, W, 260);
 
   // the paper's edge smoulders: a ragged ember line, breathing, with hot spots that travel round
@@ -296,7 +308,7 @@ function flame(g, t, G) {
       }
     }
   });
-  stamp(g, rim, 0.22 + 0.2 * flick, 'lighter');
+  stamp(g, rim, 0.38 + 0.3 * flick, 'lighter');
   const q = fract(T / 5.5);
   sweep(g, G, rim, 0, 0, W, H, q * 1.4 - 0.2, 0.12, 1);
   sweep(g, G, rim, W, 0, 0, H, fract(q + 0.5) * 1.4 - 0.2, 0.1, 0.8);
@@ -313,14 +325,14 @@ function flame(g, t, G) {
     const x = bx + (hash(i, n) - 0.5) * 14 + wob * Math.min(1, a * 1.8) + dx * a * 34;
     const fin = a < 0.1 ? a / 0.1 : 1, rad = r0 * (1 - a * 0.7) * (0.75 + 0.25 * fin);
     const ci = Math.min(7, Math.floor(a * a * 6 + a * 3.2 + (1 - k) * 1.4));
-    fg.globalAlpha = Math.min(1, Math.pow(1 - a, 1.1) * fin * 0.56 * flick * (0.65 + 0.35 * k));
+    fg.globalAlpha = Math.min(1, Math.pow(1 - a, 1.1) * fin * 0.9 * flick * (0.65 + 0.35 * k));
     fg.drawImage(spr[ci], x - rad * 0.7, y - rad * 1.25, rad * 1.4, rad * 2.5);
   }
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.drawImage(F, 0, 0, F.width * 3, F.height * 3); g.restore();
   // white-hot base where the flames are born
   const core = g.createLinearGradient(0, H, 0, H - 46);
-  core.addColorStop(0, `rgba(255,236,170,${0.55 * flick})`); core.addColorStop(1, 'rgba(255,170,60,0)');
+  core.addColorStop(0, `rgba(255,236,170,${0.8 * flick})`); core.addColorStop(1, 'rgba(255,170,60,0)');
   g.globalAlpha = 1; g.fillStyle = core; g.fillRect(0, H - 46, W, 46);
 
   // sparks: lift off, curl, flicker, cool and go out
@@ -332,7 +344,7 @@ function flame(g, t, G) {
       return [bx + (hash(i, n) - 0.5) * 60 + dir * 70 * aa + Math.sin(T * 1.4 + ph + aa * 5) * 26 * aa, y];
     };
     const [x, y] = pos(a), [px, py] = pos(Math.max(0, a - 0.03)), ang = Math.atan2(y - py, x - px);
-    const tw = 0.6 + 0.4 * Math.pow(Math.sin(T * 21 + i * 1.7), 2), al = (a < 0.06 ? a / 0.06 : 1) * Math.pow(1 - a, 1.4) * tw;
+    const tw = 0.6 + 0.4 * Math.pow(Math.sin(T * 21 + i * 1.7), 2), al = (a < 0.06 ? a / 0.06 : 1) * Math.pow(1 - a, 1.1) * tw * 1.3;
     if (al < 0.02) continue;
     const L = (9 + 10 * (1 - a)) * sz / 2.5;
     g.save(); g.translate(x, y); g.rotate(ang); g.globalAlpha = Math.min(1, al);
@@ -403,7 +415,7 @@ function ice(g, t, G) {
 function thunder(g, t, G) {
   const { W, H, M } = G, T = t / 1000, tick = Math.floor(t / 70);
   g.globalCompositeOperation = 'lighter';
-  g.fillStyle = `rgba(255,190,50,${0.3 + 0.08 * Math.sin(T * 11)})`; g.fillRect(0, 0, W, H);
+  g.fillStyle = `rgba(255,190,50,${(0.3 + 0.08 * Math.sin(T * 11)) * (G.dark ? 1 : 0.55)})`; g.fillRect(0, 0, W, H);
   // arcs crawling round the edge, each with a fork that jumps inwards
   const arcs = [], forks = [], N = 10;
   for (let i = 0; i < N; i++) {
@@ -434,12 +446,11 @@ function thunder(g, t, G) {
   const per = 2600, n = Math.floor(t / per), age = t - n * per;
   if (age < 420) {
     const a = age < 60 ? 1 : age < 120 ? 0.35 : age < 200 ? 0.9 : 1 - (age - 200) / 220;
-    g.fillStyle = `rgba(255,235,150,${0.3 * a})`; g.fillRect(0, 0, W, H);
+    g.fillStyle = `rgba(255,235,150,${0.3 * a * (G.dark ? 1 : 0.6)})`; g.fillRect(0, 0, W, H);
     const c = n % 4, from = [[M * 0.5, M * 0.5], [W - M * 0.5, M * 0.5], [W - M * 0.5, H - M * 0.5], [M * 0.5, H - M * 0.5]][c];
     const to = [[W * 0.55, M * 0.5], [W - M * 0.5, H * 0.45], [W * 0.45, H - M * 0.5], [M * 0.5, H * 0.55]][c];
-    for (const [w, col] of [[20, `rgba(255,170,30,${0.4 * a})`], [7, `rgba(255,230,120,${a})`], [2.4, `rgba(255,255,255,${a})`]]) {
-      g.strokeStyle = col; g.lineWidth = w; bolt(g, from[0], from[1], to[0], to[1], rng(`big${n}`), 40, 3);
-    }
+    const b = boltPath(from[0], from[1], to[0], to[1], rng(`big${n}`), 40, 3);
+    for (const [w, col] of [[20, `rgba(255,170,30,${0.4 * a})`], [7, `rgba(255,230,120,${a})`], [2.4, `rgba(255,255,255,${a})`]]) { g.strokeStyle = col; g.lineWidth = w; strokeBolt(g, b); }
   }
 }
 
@@ -493,8 +504,9 @@ function magma(g, t, G) {
 
 function dark(g, t, G) {
   const { W, H, M } = G, T = t / 1000;
-  g.fillStyle = 'rgba(8,2,16,0.8)'; g.fillRect(0, 0, W, H);
-  const smoke = glow('10,3,20', false), vio = glow('80,24,130', false);
+  const lit = G.dark ? 1.7 : 1;   // on black paper the dark needs more violet to show its shape
+  g.fillStyle = G.dark ? 'rgba(20,6,38,0.78)' : 'rgba(8,2,16,0.8)'; g.fillRect(0, 0, W, H);
+  const smoke = glow(G.dark ? '26,8,48' : '10,3,20', false), vio = glow(G.dark ? '120,40,200' : '80,24,130', false);
   // a whirlpool of dark in every corner
   [[0, 0, 1], [W, 0, -1], [W, H, 1], [0, H, -1]].forEach(([cx, cy, dir], c) => {
     for (let k = 0; k < 16; k++) {
@@ -509,15 +521,22 @@ function dark(g, t, G) {
   }
   // a violet rim where the dark meets the light
   g.globalCompositeOperation = 'lighter';
-  const rim = 0.45 + 0.2 * Math.sin(T * 2.4);
-  g.strokeStyle = `rgba(150,70,230,${0.18 * rim})`; g.lineWidth = 16; g.strokeRect(M * 0.9, M * 0.9, W - M * 1.8, H - M * 1.8);
-  g.strokeStyle = `rgba(190,120,255,${0.6 * rim})`; g.lineWidth = 2.5; g.strokeRect(M * 0.9, M * 0.9, W - M * 1.8, H - M * 1.8);
+  // the rim wanders in and out with the smoke instead of running straight
+  const rim = (0.45 + 0.2 * Math.sin(T * 2.4)) * lit, edge = new Path2D(), N = Math.round(2 * (W + H) / 10);
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, [x, y, nx, ny] = perim(G, u, M * 0.9);
+    const d = 14 * Math.sin(u * TAU * 7 + T * 0.9) + 9 * Math.sin(u * TAU * 17 - T * 1.4) + 6 * Math.sin(u * TAU * 41 + T * 2.1) + 10;
+    i ? edge.lineTo(x + nx * d, y + ny * d) : edge.moveTo(x + nx * d, y + ny * d);
+  }
+  edge.closePath(); g.lineJoin = 'round';
+  g.strokeStyle = `rgba(150,70,230,${0.18 * rim})`; g.lineWidth = 16; g.stroke(edge);
+  g.strokeStyle = `rgba(190,120,255,${Math.min(1, 0.6 * rim)})`; g.lineWidth = 2.5; g.stroke(edge);
   // light being pulled into the dark
   const speck = glow('200,160,255'), r = rng('pull');
   for (let i = 0; i < 40; i++) {
     const c = i % 4, cx = c === 1 || c === 2 ? W : 0, cy = c >= 2 ? H : 0, dir = c % 2 ? -1 : 1;
     const life = fract(T * (0.25 + r() * 0.2) + r()), ph = r() * TAU, rad = 320 * (1 - life), a = ph + life * 6 * dir;
-    dot(g, speck, cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, 2.5 + 3 * (1 - life), life < 0.12 ? life / 0.12 : 1 - life * 0.7);
+    dot(g, speck, cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, (2.5 + 3 * (1 - life)) * (G.dark ? 1.3 : 1), life < 0.12 ? life / 0.12 : 1 - life * 0.7);
   }
 }
 
@@ -543,15 +562,19 @@ function quake(g, t, G) {
     return { p, centres };
   });
   const shake = Math.sin(age * 70) * 8 * Math.exp(-age * 6);
-  g.translate(shake, shake * 0.6);
   // the air turns pale where it's cracked, brighter at each hit
   g.fillStyle = `rgba(215,230,250,${0.32 + 0.3 * hit})`; g.fillRect(-20, -20, W + 40, H + 40);
-  // cracks: a dark split with light inside
-  g.lineJoin = 'round'; g.lineCap = 'round';
-  g.strokeStyle = 'rgba(18,24,34,0.85)'; g.lineWidth = 4.5; g.stroke(cr.p);
-  g.strokeStyle = `rgba(255,255,255,${0.8 + 0.2 * hit})`; g.lineWidth = 1.8; g.stroke(cr.p);
+  // cracks: a dark split with light inside (drawn once), and their blue glow (drawn once), laid on with the shake
+  const split = baked(g, G, 'quake-split', m => {
+    m.lineJoin = 'round'; m.lineCap = 'round';
+    m.strokeStyle = 'rgba(18,24,34,0.85)'; m.lineWidth = 4.5; m.stroke(cr.p);
+    m.strokeStyle = '#ffffff'; m.lineWidth = 1.8; m.stroke(cr.p);
+  });
+  const blue = baked(g, G, 'quake-glow', m => { m.lineJoin = 'round'; m.lineCap = 'round'; m.strokeStyle = 'rgb(150,215,255)'; m.lineWidth = 11; m.stroke(cr.p); });
+  const put = (cv, al, op) => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = al; g.globalCompositeOperation = op; g.drawImage(cv, shake * G.sc, shake * 0.6 * G.sc); g.restore(); };
+  put(split, 1, 'source-over'); put(blue, 0.15 + 0.55 * hit, 'lighter');
+  g.translate(shake, shake * 0.6);
   g.globalCompositeOperation = 'lighter';
-  g.strokeStyle = `rgba(150,215,255,${0.15 + 0.55 * hit})`; g.lineWidth = 11; g.stroke(cr.p);
   // the shock goes out from where it struck
   const [cx, cy] = cr.centres[n % 4];
   for (const lag of [0, 0.13, 0.26]) {
@@ -570,6 +593,28 @@ function quake(g, t, G) {
   g.fill();
 }
 
+function observeRings(g, T, C, k) {
+  const [cx, cy, cw, ch] = C, mx = cx + cw / 2, my = cy + ch / 2, R0 = Math.hypot(cw, ch) / 2 + 40;
+  g.lineWidth = 1.6;
+  for (let i = 0; i < 6; i++) {
+    const a = fract(T / 3.4 + i / 6), R = R0 + a * 280, al = Math.pow(1 - a, 1.2) * Math.min(1, a * 8) * k;
+    g.strokeStyle = i % 2 ? `rgba(255,214,120,${0.75 * al})` : `rgba(140,240,255,${0.85 * al})`;
+    g.beginPath(); g.arc(mx, my, R, 0, TAU); g.stroke();
+  }
+  // a fine radar sweep, outside the black coating
+  const sw = T * 1.4;
+  for (let j = 0; j < 10; j++) {
+    const a = sw - j * 0.045;
+    g.strokeStyle = `rgba(160,240,255,${(0.3 - j * 0.028) * k})`; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(mx + Math.cos(a) * R0, my + Math.sin(a) * R0); g.lineTo(mx + Math.cos(a) * 640, my + Math.sin(a) * 640); g.stroke();
+  }
+  const mote = glow('170,240,255'), gold = glow('255,214,120');
+  for (let i = 0; i < 18; i++) {
+    const a = i * 0.97 + T * 0.55 * (i % 2 ? 1 : -1), rad = Math.max(cw, ch) * 0.5 + 70 + (i % 5) * 22;
+    dot(g, i % 3 ? mote : gold, mx + Math.cos(a) * rad * 0.95, my + Math.sin(a) * rad * 0.78, 3 + (i % 3), 0.85 * k);
+  }
+}
+
 // ---------- Light ----------
 // Gilded light, kept clean: a fine gold line inlaid in the frame that two comets of light race round (opposite ways,
 // with long fading tails), soft beams fanning slowly out of the top corners, lens sparkles that flare and fade, and
@@ -582,7 +627,7 @@ function rayFan() {
   const g = c.getContext('2d'), r = rng('rayfan');
   g.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 16; i++) {
-    const a = 0.05 + r() * 1.47, w = 0.006 + Math.pow(r(), 2) * 0.05, al = 0.18 + r() * 0.42, L = S * (0.65 + r() * 0.35);
+    const a = 0.05 + r() * 1.47, w = 0.006 + Math.pow(r(), 2) * 0.05, al = Math.min(1, (0.18 + r() * 0.42) * 1.6), L = S * (0.65 + r() * 0.35);
     const gr = g.createRadialGradient(0, 0, 0, 0, 0, L);
     gr.addColorStop(0, `rgba(255,246,214,${al})`); gr.addColorStop(0.35, `rgba(255,222,140,${al * 0.5})`); gr.addColorStop(1, 'rgba(255,210,120,0)');
     g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * L, Math.sin(a - w) * L); g.lineTo(Math.cos(a + w) * L, Math.sin(a + w) * L); g.closePath(); g.fill();
@@ -598,11 +643,14 @@ function light(g, t, G) {
   // a warm glow held tight to the frame, and the gold line inlaid in it
   const inlay = baked(g, G, 'lightInlay', m => {
     m.shadowColor = 'rgba(255,196,96,1)';
-    m.shadowBlur = 50 * G.sc; m.lineWidth = M * 0.8; m.strokeStyle = 'rgba(255,206,120,0.3)'; m.strokeRect(ins, ins, W - 2 * ins, H - 2 * ins);
-    m.shadowBlur = 10 * G.sc; m.lineWidth = 3; m.strokeStyle = 'rgba(255,232,170,0.85)'; m.strokeRect(ins, ins, W - 2 * ins, H - 2 * ins);
+    m.globalCompositeOperation = 'lighter';   // each laid on twice: a richer glow, drawn once
+    for (let k = 0; k < 2; k++) {
+      m.shadowBlur = 50 * G.sc; m.lineWidth = M * 0.8; m.strokeStyle = 'rgba(255,206,120,0.5)'; m.strokeRect(ins, ins, W - 2 * ins, H - 2 * ins);
+      m.shadowBlur = 10 * G.sc; m.lineWidth = 3.2; m.strokeStyle = 'rgba(255,232,170,0.8)'; m.strokeRect(ins, ins, W - 2 * ins, H - 2 * ins);
+    }
     m.shadowBlur = 0; m.lineWidth = 1.2; m.strokeStyle = 'rgba(255,252,236,0.9)'; m.strokeRect(ins, ins, W - 2 * ins, H - 2 * ins);
   });
-  stamp(g, inlay, 0.7 + 0.3 * breathe, 'lighter');
+  stamp(g, inlay, 0.78 + 0.22 * breathe, 'lighter');
   sweep(g, G, inlay, 0, 0, W, H, fract(T / 3.8) * 1.5 - 0.25, 0.09, 1);
   sweep(g, G, inlay, 0, 0, W, H, fract(T / 3.8) * 1.5 - 0.25, 0.04, 1);   // a sheen gliding along the gold
 
@@ -621,8 +669,8 @@ function light(g, t, G) {
     const [u, d, s, ph, z] = motes[i];
     const [x, y, nx, ny] = perim(G, u + T * (0.004 + s * 0.006) * (i % 2 ? 1 : -1), ins);
     const off = 8 + d * 95 + Math.sin(T * 0.8 + ph) * 12, tw = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(T * (1.5 + s * 2.5) + ph), 3);
-    if (z > 0.8) dot(g, bk, x + nx * off, y + ny * off, 12 + s * 18, 0.5 * tw * (1 - d * 0.4));
-    else { dot(g, dotS, x + nx * off, y + ny * off, 5 + s * 7, 0.55 * tw * (1 - d * 0.5)); dot(g, hotS, x + nx * off, y + ny * off, 1.6 + s * 1.6, tw); }
+    if (z > 0.8) dot(g, bk, x + nx * off, y + ny * off, 12 + s * 18, 0.8 * tw * (1 - d * 0.4));
+    else { dot(g, dotS, x + nx * off, y + ny * off, 5 + s * 7, 0.9 * tw * (1 - d * 0.5)); dot(g, hotS, x + nx * off, y + ny * off, 1.8 + s * 1.8, tw); }
   }
 
   // two comets racing round the gold line, opposite ways
@@ -631,11 +679,11 @@ function light(g, t, G) {
     const u = u0 + dir * T / 5.2;
     for (let k = 60; k >= 0; k--) {
       const f = k / 60, [x, y] = perim(G, u - dir * f * 0.15, ins);
-      dot(g, tail, x, y, 18 * Math.pow(1 - f, 1.3) + 2, 0.5 * Math.pow(1 - f, 1.5));
+      dot(g, tail, x, y, 18 * Math.pow(1 - f, 1.3) + 2, 0.8 * Math.pow(1 - f, 1.5));
       if (k < 20) dot(g, hot, x, y, 5 * (1 - k / 20) + 1.2, 0.95 * (1 - k / 20));
     }
     const [x, y] = perim(G, u, ins), s = 96 + 10 * Math.sin(T * 9 + u0 * 10);
-    dot(g, bloom, x, y, 46, 0.75);
+    dot(g, bloom, x, y, 58, 1); dot(g, bloom, x, y, 30, 0.8);
     g.globalAlpha = 1; g.drawImage(head, x - s, y - s, s * 2, s * 2);
   }
 
@@ -656,27 +704,36 @@ function light(g, t, G) {
 // the edge effects: how far in each reaches (top, bottom, left, right) and how it's laid on
 export const FRUIT_FX = {
   flame: { depth: [100, 190, 130, 130], blend: 'source-over', draw: flame },
-  ice: { depth: [110, 120, 125, 125], blend: 'source-over', draw: ice },
-  thunder: { depth: [105, 115, 120, 120], blend: 'lighter', draw: thunder, still: 2600 + 150 },
-  magma: { depth: [100, 125, 120, 120], blend: 'source-over', draw: magma },
+  ice: { depth: [110, 120, 125, 125], blend: 'source-over', draw: ice, still: 1700 },          // the glint mid-sweep
+  thunder: { depth: [105, 115, 120, 120], blend: 'lighter', draw: thunder, still: 2600 + 150, under: 'rgba(22,22,64,0.32)' },
+  magma: { depth: [100, 125, 120, 120], blend: 'source-over', draw: magma, still: 3850 },     // lava through the middle, cracks at full glow
   dark: { depth: [120, 130, 130, 130], blend: 'source-over', draw: dark },
   quake: { depth: [125, 135, 140, 140], blend: 'source-over', draw: quake, still: 2400 + 170 },
-  light: { depth: [105, 115, 120, 120], blend: 'lighter', draw: light },
+  light: { depth: [105, 115, 120, 120], blend: 'lighter', draw: light, under: 'rgba(70,40,6,0.2)' },
 };
 export function drawFruit(g, id, G, t) {
   const f = FRUIT_FX[id];
   if (!f || !hasDoc()) return;
   const tt = t === STILL_T && f.still != null ? f.still : t;   // some show best at a particular moment
-  layer(g, G, edgeMask(g, G, f.depth), f.blend, lg => f.draw(lg, tt, G));
+  const mask = edgeMask(g, G, f.depth, id);
+  // added light washes out on pale paper: lay a faint darker glow underneath first, so beams and bolts keep their shape
+  if (f.under && !G.dark) {
+    const w = g.canvas.width, h = g.canvas.height;
+    const u = cached(`u|${id}|${w}|${h}|${f.depth}|${G.holes ? G.holes.join(';') : ''}`, w, h, m => { m.drawImage(mask, 0, 0); m.globalCompositeOperation = 'source-in'; m.fillStyle = f.under; m.fillRect(0, 0, w, h); });
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(u, 0, 0); g.restore();
+  }
+  layer(g, G, mask, f.blend, lg => f.draw(lg, tt, G));
 }
 
 // =====================================================================================================================
 // Haki: round the card
 // =====================================================================================================================
 
-function observe(g, t, G, k = 1) {
+// o.rings: just thin radar rings, a fine sweep and motes (used in All Three Haki, so it doesn't cloud the black coating)
+function observe(g, t, G, k = 1, o = {}) {
   const C = cardOf(G), [cx, cy, cw, ch, rr] = C, mx = cx + cw / 2, my = cy + ch / 2, T = t / 1000, [px, py, pw, ph] = G.P;
   g.globalCompositeOperation = 'lighter';
+  if (o.rings) { observeRings(g, T, C, k); return; }
   const gl = g.createRadialGradient(mx, my, Math.min(cw, ch) * 0.4, mx, my, Math.max(pw, ph) * 0.62);
   gl.addColorStop(0, `rgba(40,190,230,${(0.42 + 0.1 * Math.sin(T * 2)) * k})`); gl.addColorStop(1, 'rgba(40,190,230,0)');
   g.fillStyle = gl; g.fillRect(px, py, pw, ph);
@@ -710,10 +767,11 @@ function observe(g, t, G, k = 1) {
   }
 }
 
-function armament(g, t, G, k = 1) {
+// o.tight: a close coating hugging the card (All Three Haki)
+function armament(g, t, G, k = 1, o = {}) {
   const C = cardOf(G), [cx, cy, cw, ch, rr] = C, mx = cx + cw / 2, my = cy + ch / 2, T = t / 1000;
   // the black spreads out from the card, its edge rippling like something alive
-  const halo = new Path2D(), N = 220, reach = 120 * k;
+  const halo = new Path2D(), N = 220, reach = o.tight ? 52 : 120 * k;
   for (let i = 0; i <= N; i++) {
     const u = i / N, a = u * TAU;
     const d = reach * (0.5 + 0.16 * Math.sin(u * TAU * 5 + T * 2.4) + 0.1 * Math.sin(u * TAU * 11 - T * 3.3) + 0.34 * Math.pow(Math.abs(Math.sin(u * TAU * 9 + T * 1.7 + Math.sin(u * 40) * 0.6)), 6));
@@ -724,17 +782,19 @@ function armament(g, t, G, k = 1) {
   g.fillStyle = 'rgba(6,5,10,0.96)'; g.fill(halo);
   // hardened like polished metal: a faint cool sheen near the card, darkest at the rippling edge
   const met = g.createRadialGradient(mx, my, Math.min(cw, ch) * 0.5, mx, my, Math.max(cw, ch) * 0.5 + reach);
-  met.addColorStop(0, 'rgba(70,60,95,0.55)'); met.addColorStop(1, 'rgba(0,0,0,0)');
+  met.addColorStop(0, 'rgba(98,86,140,0.62)'); met.addColorStop(1, 'rgba(0,0,0,0)');
   g.save(); g.clip(halo); g.fillStyle = met; g.fillRect(mx - cw, my - ch, cw * 2, ch * 2); g.restore();
   // gloss: violet sheen and a hard white highlight that slides round it
   const a = T * 0.9, R = Math.max(cw, ch);
   g.save(); g.clip(halo);
   const sh = g.createLinearGradient(mx - Math.cos(a) * R, my - Math.sin(a) * R, mx + Math.cos(a) * R, my + Math.sin(a) * R);
-  sh.addColorStop(0, 'rgba(110,40,170,0)'); sh.addColorStop(0.44, 'rgba(120,50,190,0)'); sh.addColorStop(0.48, 'rgba(150,80,230,0.28)'); sh.addColorStop(0.5, 'rgba(255,255,255,0.7)');
-  sh.addColorStop(0.52, 'rgba(150,80,230,0.28)'); sh.addColorStop(0.56, 'rgba(120,50,190,0)'); sh.addColorStop(1, 'rgba(110,40,170,0)');
+  sh.addColorStop(0, 'rgba(110,40,170,0)'); sh.addColorStop(0.44, 'rgba(120,50,190,0)'); sh.addColorStop(0.48, 'rgba(160,90,240,0.36)'); sh.addColorStop(0.5, 'rgba(255,255,255,0.85)');
+  sh.addColorStop(0.52, 'rgba(160,90,240,0.36)'); sh.addColorStop(0.56, 'rgba(120,50,190,0)'); sh.addColorStop(1, 'rgba(110,40,170,0)');
   g.globalCompositeOperation = 'lighter'; g.fillStyle = sh; g.fillRect(mx - R, my - R, R * 2, R * 2);
   g.restore();
-  g.strokeStyle = 'rgba(175,95,255,0.75)'; g.lineWidth = 3; g.stroke(halo);
+  // a violet rim so the black's shape reads against the dark window
+  g.strokeStyle = 'rgba(150,70,240,0.28)'; g.lineWidth = 12; g.stroke(halo);
+  g.strokeStyle = 'rgba(190,120,255,0.92)'; g.lineWidth = 3; g.stroke(halo);
   // the card's own edge hardens to polished black, with light running round it
   g.globalCompositeOperation = 'source-over';
   roundRect(g, cx - 3, cy - 3, cw + 6, ch + 6, rr + 2);
@@ -746,60 +806,71 @@ function armament(g, t, G, k = 1) {
   // little black sparks flick off it
   g.globalCompositeOperation = 'source-over';
   const tick = Math.floor(t / 110);
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < (o.tight ? 0 : 5); i++) {
     const r = rng(`ar${i}|${tick}`), ang = r() * TAU, [x1, y1] = fromCard(C, ang, reach * 0.6), [x2, y2] = fromCard(C, ang + (r() - 0.5) * 0.2, reach + 30 + r() * 50);
-    for (const [w, col] of [[6, 'rgba(160,80,255,0.4)'], [2.2, '#050308']]) { g.strokeStyle = col; g.lineWidth = w; bolt(g, x1, y1, x2, y2, rng(`ar${i}|${tick}`), 14, 0); }
+    const b = boltPath(x1, y1, x2, y2, rng(`ar${i}|${tick}`), 14, 0);
+    for (const [w, col] of [[6, 'rgba(160,80,255,0.4)'], [2.2, '#050308']]) { g.strokeStyle = col; g.lineWidth = w; strokeBolt(g, b); }
   }
 }
 
-function conqueror(g, t, G, k = 1) {
+// o.inner: start the bolts and the red this far out from the card (All Three Haki keeps the black coating clear)
+function conqueror(g, t, G, k = 1, o = {}) {
   const C = cardOf(G), [cx, cy, cw, ch] = C, mx = cx + cw / 2, my = cy + ch / 2, T = t / 1000, [px, py, pw, ph] = G.P;
   const per = 3200, age = t % per, burst = age < 650 ? 1 - age / 650 : 0;
   // the air round the card turns heavy and red
-  const pr = g.createRadialGradient(mx, my, Math.min(cw, ch) * 0.35, mx, my, Math.max(pw, ph) * 0.65);
+  const pr = g.createRadialGradient(mx, my, Math.min(cw, ch) * 0.35 + (o.inner || 0), mx, my, Math.max(pw, ph) * 0.65);
   pr.addColorStop(0, `rgba(150,0,18,${(0.55 + 0.12 * Math.sin(T * 3) + 0.3 * burst) * k})`); pr.addColorStop(1, 'rgba(40,0,6,0)');
   g.fillStyle = pr; g.fillRect(px, py, pw, ph);
   // black lightning out of the card
   const tick = Math.floor(t / 85), n = Math.round((7 + 10 * burst) * k);
   g.lineJoin = 'round'; g.lineCap = 'round';
   for (let i = 0; i < n; i++) {
-    const seed = `cq${i}|${tick}`, r = rng(seed), a = r() * TAU, [x1, y1] = fromCard(C, a, 2);
+    const seed = `cq${i}|${tick}`, r = rng(seed), a = r() * TAU, [x1, y1] = fromCard(C, a, 2 + (o.inner || 0));
     const len = 170 + r() * 220 + burst * 160;
     let x2 = x1 + Math.cos(a + (r() - 0.5) * 0.6) * len, y2 = y1 + Math.sin(a + (r() - 0.5) * 0.6) * len;
     x2 = Math.max(px + 6, Math.min(px + pw - 6, x2)); y2 = Math.max(py + 6, Math.min(py + ph - 6, y2));
-    for (const [w, col] of [[24, 'rgba(255,10,40,0.3)'], [11, 'rgba(255,40,60,0.95)'], [5.5, '#040001']]) {
-      g.strokeStyle = col; g.lineWidth = w; bolt(g, x1, y1, x2, y2, rng(seed + 'b'), 44, 2);
-    }
+    const b = boltPath(x1, y1, x2, y2, rng(seed + 'b'), 44, 2);
+    for (const [w, col] of [[24, 'rgba(255,10,40,0.3)'], [11, 'rgba(255,40,60,0.95)'], [5.5, '#040001']]) { g.strokeStyle = col; g.lineWidth = w; strokeBolt(g, b); }
   }
 }
 
-// the frame flashes red when Conqueror's Haki bursts out (outside the paper only)
+// the frame flashes red when Conqueror's Haki bursts out (outside the paper only). Each bolt runs a short way along the
+// frame from where it starts. With a Devil Fruit worn too, the frame isn't flooded red (the fruit keeps its colours):
+// just the bolts and a thin red line.
 function conquerorBand(g, t, G) {
   const age = t % 3200, burst = age < 650 ? 1 - age / 650 : 0;
   if (burst <= 0) return;
   const { W, H, M } = G;
   g.save(); g.setTransform(G.sc, 0, 0, G.sc, 0, 0); bandClip(g, G);
-  g.fillStyle = `rgba(120,0,16,${0.75 * burst})`; g.fillRect(0, 0, W, H);
+  if (!G.fruit) { g.fillStyle = `rgba(120,0,16,${0.75 * burst})`; g.fillRect(0, 0, W, H); }
+  else {
+    g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(255,40,60,${0.55 * burst})`; g.lineWidth = 2.5;
+    g.strokeRect(M * 0.5, M * 0.5, W - M, H - M); g.globalCompositeOperation = 'source-over';
+  }
   const tick = Math.floor(t / 85);
+  g.lineJoin = 'round'; g.lineCap = 'round';
   for (let i = 0; i < 8; i++) {
-    const r = rng(`cqb${i}|${tick}`), [x, y] = perim(G, r(), M * 0.5);
-    const [ex, ey] = perim(G, (i + r()) / 8 + 0.05, M * 0.5);
-    for (const [w, col] of [[10, `rgba(255,30,50,${0.5 * burst})`], [3, `rgba(10,0,2,${burst})`]]) { g.strokeStyle = col; g.lineWidth = w; bolt(g, x, y, ex, ey, rng(`cqb${i}|${tick}b`), 18, 1); }
+    const r = rng(`cqb${i}|${tick}`), u = (i + r()) / 8, [x, y] = perim(G, u, M * 0.5);
+    const [ex, ey] = perim(G, u + 0.04 + r() * 0.06, M * 0.5);
+    const b = boltPath(x, y, ex, ey, rng(`cqb${i}|${tick}b`), 18, 1);
+    for (const [w, col] of [[10, `rgba(255,30,50,${0.5 * burst})`], [3, `rgba(10,0,2,${burst})`]]) { g.strokeStyle = col; g.lineWidth = w; strokeBolt(g, b); }
   }
   g.restore();
 }
 
 export const HAKI_FX = {
   observe: { parts: [['observe', 1]] },
-  armament: { parts: [['armament', 1]] },
+  armament: { parts: [['armament', 1]], still: 21780 },   // gloss across the card, highlight at its top right
   conqueror: { parts: [['conqueror', 1]], band: true, still: 3200 + 380 },
-  all: { parts: [['armament', 0.8], ['conqueror', 0.55], ['observe', 0.75]], band: true, still: 3200 + 380 },
+  // each in its own ring: Conqueror's red and lightning out in the window, a tight black coating on the card, and
+  // Observation's thin rings and motes over both
+  all: { parts: [['conqueror', 0.8, { inner: 60 }], ['armament', 1, { tight: true }], ['observe', 0.85, { rings: true }]], band: true, still: 3200 + 380 },
 };
 const HAKI_DRAW = { observe: [observe, 'lighter'], armament: [armament, 'source-over'], conqueror: [conqueror, 'source-over'] };
 export function drawHaki(g, id, G, t) {
   const h = HAKI_FX[id];
   if (!h || !hasDoc()) return;
   const mask = hakiMask(g, G), tt = t === STILL_T && h.still != null ? h.still : t;
-  for (const [part, k] of h.parts) { const [fn, blend] = HAKI_DRAW[part]; layer(g, G, mask, blend, lg => fn(lg, tt, G, k)); }
+  for (const [part, k, o] of h.parts) { const [fn, blend] = HAKI_DRAW[part]; layer(g, G, mask, blend, lg => fn(lg, tt, G, k, o)); }
   if (h.band) conquerorBand(g, tt, G);
 }
