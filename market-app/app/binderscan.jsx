@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { clean, newId, today, track, useData, useTrack } from '../src/data';
+import { clean, logScanned, newId, today, track, useData, useTrack } from '../src/data';
 import { useTheme, F } from '../src/theme';
 import { Button, CardArt, Choice, Empty, Field, Panel, Sheet, T } from '../src/ui';
 import { Screen } from '../src/screen';
@@ -124,7 +124,7 @@ export default function BinderScan() {
         if (add.length) await bs.update(binder.id, cur => ({ slots: [...(cur.slots || []), ...add] }));
       }
       setPref('lastAdd', { group: g, cond, lang });
-      track('scan_add');
+      track('scan_add'); logScanned(all.length);
       haptic('success');
       const n = all.length;
       toast(`Added ${n} ${n === 1 ? 'card' : 'cards'} to ${binder ? binder.name : g}`, { action: { label: 'Undo', onPress: async () => {

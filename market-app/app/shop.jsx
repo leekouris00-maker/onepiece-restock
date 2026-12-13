@@ -14,7 +14,7 @@ import { supabase, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { useWide } from '../src/layout';
 import { Button, CardArt, Chip, Panel, Sheet, T } from '../src/ui';
-import { SHOP, PRICES_SET, SWAP_WAIT_DAYS, TIERS, audOf, nextBonus, niceDay, shopRulesLive, shopShows, shopTerms, swapOpens, tierOf, tierThings, usePoints, withPro } from '../src/points';
+import { SHOP, PRICES_SET, isPass, SWAP_WAIT_DAYS, TIERS, audOf, nextBonus, niceDay, shopRulesLive, shopShows, shopTerms, swapOpens, tierOf, tierThings, usePoints, withPro } from '../src/points';
 import { slotLooks } from '../src/posterart';
 import { PosterCanvas, Swatch, ownsLook, usePoster } from '../src/posterview';
 import { earnRates, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
@@ -59,9 +59,9 @@ export default function Shop() {
       if (x.slot) setJustGot(x.id); else setPick(null);
       const bt = bonus ? TIERS.find(t => t.bonus.id === bonus) : null;
       if (bt) toast(`${bt.label} complete! Bonus unlocked: ${bt.bonus.label}`, { action: { label: 'See poster', onPress: () => router.push('/poster') } });
-      else if (x.kind === 'digital') toast(x.id === 'pass7' ? 'Pro is on for 7 days. Enjoy it.' : `Unlocked: ${x.label}`, x.slot ? { action: { label: 'See poster', onPress: () => router.push('/poster') } } : undefined);
+      else if (x.kind === 'digital') toast(isPass(x) ? `Pro is on for ${x.id === 'pass30' ? 30 : 7} days. Enjoy it.` : `Unlocked: ${x.label}`, x.slot ? { action: { label: 'See poster', onPress: () => router.push('/poster') } } : undefined);
       else toast(`Swapped ${x.cost.toLocaleString()} points for ${x.label}`, { action: { label: 'Undo', onPress: () => pts.cancel(id).catch(e => toast(e.message || String(e))) } });
-      if (x.id === 'pass7') plan.reload();
+      if (isPass(x)) plan.reload();
     } catch (e) { toast(e.message || String(e)); } finally { setBusy(false); }
   };
   // put a look on the poster straight from the shop
@@ -297,7 +297,9 @@ export default function Shop() {
           </> : <>
           <T size={15}>{p.kind === 'digital' ? `Costs ${p.cost.toLocaleString()} points. You have ${pts.pts.toLocaleString()}.`
             : `Costs ${p.cost.toLocaleString()} points (about A$${p.aud.toFixed(2)} of value). You have ${pts.pts.toLocaleString()}.`}</T>
-          <T mute size={13.5}>{p.id === 'pass7' ? 'Every Pro feature for 7 days from the moment you swap. Once per account, and not while you already have Pro.' : shopTerms(p, opt, rules)}</T>
+          <T mute size={13.5}>{p.id === 'pass7' ? 'Every Pro feature for 7 days from the moment you swap. Once per account, and not while you already have Pro.'
+            : p.id === 'pass30' ? 'Every Pro feature for 30 days from the moment you swap. Not while you already have Pro (a trial counts); swap again once it has run out. It doesn’t renew by itself and never charges you.'
+            : shopTerms(p, opt, rules)}</T>
           {p.kind === 'physical' && !pLock ? <View style={{ gap: 6 }}>
             <T size={12.5} mute>How it gets to you</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -309,6 +311,7 @@ export default function Shop() {
           {pts.mode === 'device' ? <T mute size={13}>Preview: swapping takes the points off on this device only. Nothing is sent.</T> : null}
           {!can ? <Button ghost onPress={() => { setPick(null); router.push({ pathname: '/account', params: { back: '1' } }); }}>Sign in to swap</Button>
             : pGot ? <Button ghost disabled icon="checkmark-circle">Unlocked</Button>
+            : isPass(p) && plan.live && plan.member ? <Button ghost disabled icon="checkmark-circle">You have Pro right now</Button>
             : pLock ? <>
                 <T size={13.5}>{`${p.kind === 'digital' ? `${tierThings(tierOf(p.tier))} are for Pro members, and stay yours for good even if Pro ends.` : 'This one is for Pro members.'} Pro also earns ${timesMore(earnRates(s))} the points on every check-in, streak and bounty.`}</T>
                 <Button icon="sparkles" onPress={() => { setPick(null); router.push('/pro'); }}>See Pro</Button>

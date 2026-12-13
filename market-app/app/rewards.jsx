@@ -15,8 +15,8 @@ import { usePref } from '../src/prefs';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 import { affected, eventsNow, cardsFor, myNums, newsWithin, niceDate, useGame } from '../src/game';
-import { CHECKIN, MILESTONES, MILESTONE_TOTAL, MONTH_BONUS, POINTS_PER_AUD, QUEST_ALL, RANKS, audOf, berries, QUEST_PTS, WEEK_BONUS, dayKey, nextBonus, usePoints, withPro } from '../src/points';
-import { BountyCard, ProDelta, ProVault, ReleaseBounty, ReminderRow, SetBounties, WeeklyBounties, eventReady } from '../src/bounty';
+import { CHECKIN, MILESTONES, MILESTONE_TOTAL, MONTH_BONUS, POINTS_PER_AUD, QUEST_ALL, RANKS, RANK_REWARDS, audOf, berries, QUEST_PTS, WEEK_BONUS, dayKey, msShows, nextBonus, ranksReady, usePoints, withPro } from '../src/points';
+import { BountyCard, ProDelta, ProVault, RankRewards, ReleaseBounty, ReminderRow, SetBounties, WeeklyBounties, eventReady } from '../src/bounty';
 import { earnRates, timesMore, usePlan, useSettings } from '../src/earn';
 import { earnAt } from '../src/points';
 
@@ -98,8 +98,9 @@ export default function Rewards() {
     .sort((a, b) => Math.abs(d.move(b.x)) - Math.abs(d.move(a.x))).slice(0, 3), [d.favs, d.cat]);
   const market = useMemo(() => (d.cat ? d.cat.list.filter(x => x.t === 'card' && x.m >= 5 && d.move(x) != null && Math.abs(d.move(x)) <= 75).sort((a, b) => d.move(b) - d.move(a)).slice(0, 5) : []), [d.cat]);
 
-  const state = { items: live.length, scanned: !!scanned, imported: !!imported, alert: (d.favs || []).some(f => f.below != null || f.above != null) };
-  const claimable = MILESTONES.filter(m => !pts.ms[m.id] && m.done(state));
+  const state = { items: live.length, scanned: !!scanned, imported: !!imported, alert: (d.favs || []).some(f => f.below != null || f.above != null), scanCount: pts.scanned || 0 };
+  const MS = MILESTONES.filter(m => msShows(m, pts));
+  const claimable = MS.filter(m => !pts.ms[m.id] && m.done(state));
 
   const run = async fn => { if (busy) return; setBusy(true); try { await fn(); } catch (e) { toast(e.message || String(e)); } finally { setBusy(false); } };
   const checkIn = () => run(async () => {
@@ -136,7 +137,7 @@ export default function Rewards() {
       <BountyCard pts={pts} />
       {pts.mode === 'server' && pts.bounty == null ? <T size={12.5} style={{ color: c.mute }}>Bounties, weekly bounties and set rewards switch on once the database update (supabase/2026-11-27-bounty.sql) has been run.</T> : null}
 
-      <Tabs tab={tab} setTab={setTab} dots={{ today: !pts.checkedIn, bounties: claimable.length > 0 || eventReady(pts) }} />
+      <Tabs tab={tab} setTab={setTab} dots={{ today: !pts.checkedIn, bounties: claimable.length > 0 || eventReady(pts) || ranksReady(pts).length > 0 }} />
 
       {tab === 'today' ? <>
       {/* daily check-in */}
@@ -214,13 +215,14 @@ export default function Rewards() {
 
       {tab === 'bounties' ? <>
       <WeeklyBounties pts={pts} busy={busy} run={run} />
+      <RankRewards pts={pts} busy={busy} run={run} />
       <ReleaseBounty pts={pts} busy={busy} run={run} />
       <SetBounties pts={pts} busy={busy} run={run} />
 
       {/* milestones */}
-      <Panel title="Milestones" right={<T mute size={12.5}>{`${MILESTONES.filter(m => pts.ms[m.id]).length} of ${MILESTONES.length} done`}</T>}>
-        {MILESTONES.every(m => pts.ms[m.id]) ? <T mute size={13.5}>All done. Nice work.</T> : null}
-        {MILESTONES.filter(m => !pts.ms[m.id]).map(m => {
+      <Panel title="Milestones" right={<T mute size={12.5}>{`${MS.filter(m => pts.ms[m.id]).length} of ${MS.length} done`}</T>}>
+        {MS.every(m => pts.ms[m.id]) ? <T mute size={13.5}>All done. Nice work.</T> : null}
+        {MS.filter(m => !pts.ms[m.id]).map(m => {
           const got = !!pts.ms[m.id], ready = !got && m.done(state);
           return (
             <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
@@ -229,7 +231,7 @@ export default function Rewards() {
               </View>
               <View style={{ flex: 1 }}>
                 <T w="semi" size={14} style={got ? { color: c.mute } : null}>{m.label}</T>
-                <T mute size={12}>{got ? 'Done' : m.sub}{got ? null : <ProDelta pts={pts} base={m.pts} size={12} />}</T>
+                <T mute size={12}>{got ? 'Done' : m.of && !ready ? `${Math.min(m.of, state.scanCount)} of ${m.of} scanned · up to 120 a day` : m.sub}{got ? null : <ProDelta pts={pts} base={m.pts} size={12} />}</T>
               </View>
               {got ? <T w="semi" size={13.5} mute>+{e(m.pts)}</T>
                 : ready ? <Pressable disabled={busy} onPress={() => claim(m)} accessibilityRole="button" accessibilityLabel={`Claim ${e(m.pts)} points`}
@@ -272,7 +274,7 @@ export default function Rewards() {
       {showHow ? <Panel>
         <T size={13.5} mute>{`Check in once a day for +${CHECKIN}. Every 7th day in a row adds +${WEEK_BONUS}, and day 30 adds +${MONTH_BONUS}. One missed day a month doesn’t break your streak. Milestones pay once each. Weekly bounties: three tasks a week, +${QUEST_PTS} each and +${QUEST_ALL} for all three.`}</T>
         <T size={13.5} mute>{pts.rate.live ? `Those are the full amounts. Pro members earn ${rates.pro}% of them and free accounts ${rates.free}% (rounded, never less than 1 point). Points you already have never change.` : `Those are the amounts for everyone right now. Once Pro membership starts, Pro members will earn ${rates.pro}% of them and free accounts ${rates.free}%, with notice first.`}</T>
-        <T size={13.5} mute>{'Your bounty is every point you’ve ever earned plus set-completion bounty, shown in berries (1 point = ฿1,000,000). Spending points never lowers it, and it counts the full amounts whatever your plan. Ranks: ' + RANKS.map((r, i) => (i ? `${r.label} (${berries(r.at, true)})` : r.label)).join(', ') + '. Set completion adds bounty only, not points.'}</T>
+        <T size={13.5} mute>{'Your bounty is every point you’ve ever earned plus set-completion bounty, shown in berries (1 point = ฿1,000,000). Spending points never lowers it, and it counts the full amounts whatever your plan. Ranks: ' + RANKS.map((r, i) => (i ? `${r.label} (${berries(r.at, true)})` : r.label)).join(', ') + '. Set completion adds bounty only, not points.' + (pts.rankV >= 1 ? ` Reaching a rank pays points once (${RANK_REWARDS.map(r => `${r.label} +${r.reward.toLocaleString()}`).join(', ')}), the same on every plan. Those count only the bounty you earn from activity, and they don’t add to your bounty.` : '')}</T>
         <T size={13.5} mute>Points are fixed: nothing is left to chance. Points themselves can’t be bought, have no cash value, and can’t be sold or moved to another account. One account per person; points from extra accounts or automation are removed. Unlocks are open straight away; store discounts, packs and singles open once your account is 30 days old and are for Pro members (you earn from day one). Changes to how points work get at least 30 days’ notice, with a chance to use your points first. On 12 Dec 2026 the shop moved to 750 points = A$1 and every balance held then was multiplied by 7.5, so nobody lost shop value. Points expire after 12 months without signing in. To run Rewards, the app records your check-ins, points and swaps, plus a daily count of a few things you do in the app (see the privacy policy).</T>
       </Panel> : null}
 

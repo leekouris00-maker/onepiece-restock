@@ -38,8 +38,14 @@ export const MILESTONES = [
   { id: 'scan', label: 'Scan a card with the camera', sub: 'Scan one and add it', pts: 50, icon: 'scan-outline', go: '/scan', done: s => s.scanned },
   { id: 'alert', label: 'Set a price alert', sub: 'On any card you watch', pts: 25, icon: 'notifications-outline', go: '/watchlist', done: s => s.alert },
   { id: 'import', label: 'Import your collection', sub: 'From Collectr or a spreadsheet', pts: 100, icon: 'cloud-upload-outline', go: '/import', done: s => s.imported },
+  // 14 Dec 2026 (supabase/2026-12-14-rank-rewards.sql, rank_v 1): cards added from the scanner. Up to 120 a day count.
+  { id: 'scan100', label: 'Scan 100 cards', sub: 'Scanned and added, up to 120 a day', pts: 150, icon: 'scan-outline', go: '/scan', done: s => s.scanCount >= 100, of: 100, rankV: 1 },
+  { id: 'scan250', label: 'Scan 250 cards', sub: 'Scanned and added, up to 120 a day', pts: 300, icon: 'scan-circle-outline', go: '/scan', done: s => s.scanCount >= 250, of: 250, rankV: 1 },
+  { id: 'scan500', label: 'Scan 500 cards', sub: 'Scanned and added, up to 120 a day', pts: 600, icon: 'scan-circle', go: '/scan', done: s => s.scanCount >= 500, of: 500, rankV: 1 },
 ];
-export const MILESTONE_TOTAL = MILESTONES.reduce((s, m) => s + m.pts, 0);
+// milestones this account can see (the scan ones wait for their database update)
+export const msShows = (m, pts) => !m.rankV || (!!pts && (pts.rankV || 0) >= m.rankV);
+export const MILESTONE_TOTAL = MILESTONES.filter(m => !m.rankV).reduce((s, m) => s + m.pts, 0);
 
 // The shop (12 Dec 2026). The database has the same list (shop_items) and charges from it.
 //   digital  anyone, straight away (no 30-day wait), once per account. They cost nothing to give.
@@ -84,6 +90,8 @@ export const SHOP = [
   // handy unlocks
   { id: 'alerts5', kind: 'digital', label: '+5 price alerts', sub: 'Five more price alerts, for good', icon: 'notifications-outline', cost: 250, once: true },
   { id: 'pass7', kind: 'digital', label: '7 days of Pro', sub: 'Every Pro feature for a week. Once per account', icon: 'sparkles-outline', cost: 300, once: true },
+  // 14 Dec 2026 (rank_v 1): a month of Pro, again whenever Pro has run out (never while you have it)
+  { id: 'pass30', kind: 'digital', label: '30 days of Pro', sub: 'Every Pro feature for 30 days. Again once it runs out', icon: 'sparkles', cost: 3750, rankV: 1 },
   // store rewards
   { id: 'c5', kind: 'credit', pro: true, label: 'A$5 off a store order', sub: 'On orders of A$40 or more', icon: 'pricetag-outline', cost: 3750, aud: 5, minOrder: 40 },
   { id: 'c10', kind: 'credit', pro: true, label: 'A$10 off a store order', sub: 'On orders of A$80 or more', icon: 'pricetag-outline', cost: 7500, aud: 10, minOrder: 80 },
@@ -96,7 +104,9 @@ export const SHOP = [
 ];
 // what this account can see in the shop (new looks wait for their database update: looks true = 12d, 2 = 12e)
 const lookLevel = v => (v === true ? 1 : Number(v) || 0);
-export const shopShows = (x, pts) => !x.looks || (!!pts && (pts.lookLv || (pts.looks ? 1 : 0)) >= lookLevel(x.looks));
+export const shopShows = (x, pts) => (!x.looks || (!!pts && (pts.lookLv || (pts.looks ? 1 : 0)) >= lookLevel(x.looks)))
+  && (!x.rankV || (!!pts && (pts.rankV || 0) >= x.rankV));
+export const isPass = x => !!x && (x.id === 'pass7' || x.id === 'pass30');
 // The three tiers of poster looks. Own every look in a tier and its bonus unlocks free (it can't be bought).
 export const TIERS = [
   { id: 'east', n: 'I', label: 'East Blue', color: '#c08a4e', blurb: 'Where every crew starts. First looks for your poster.',
@@ -162,12 +172,17 @@ export const niceDay = t => t.toLocaleDateString('en-AU', { day: 'numeric', mont
 export const BERRIES = 1000000;
 export const RANKS = [
   { id: 'rookie', label: 'Rookie', at: 0, icon: 'boat-outline' },
-  { id: 'supernova', label: 'Supernova', at: 500, icon: 'flash-outline' },
-  { id: 'worstgen', label: 'Worst Generation', at: 1000, icon: 'skull-outline' },   // 12 Dec 2026: fills the gap before Warlord
-  { id: 'warlord', label: 'Warlord', at: 2000, icon: 'shield-half-outline' },
-  { id: 'emperor', label: 'Emperor', at: 5000, icon: 'diamond-outline' },
-  { id: 'king', label: 'Pirate King', at: 10000, icon: 'trophy-outline' },
+  { id: 'supernova', label: 'Supernova', at: 500, icon: 'flash-outline', reward: 100 },
+  { id: 'worstgen', label: 'Worst Generation', at: 1000, icon: 'skull-outline', reward: 250 },   // 12 Dec 2026: fills the gap before Warlord
+  { id: 'warlord', label: 'Warlord', at: 2000, icon: 'shield-half-outline', reward: 500 },
+  { id: 'emperor', label: 'Emperor', at: 5000, icon: 'diamond-outline', reward: 1000 },
+  { id: 'king', label: 'Pirate King', at: 10000, icon: 'trophy-outline', reward: 2500 },
 ];
+// Rank-up rewards (14 Dec 2026, supabase/2026-12-14-rank-rewards.sql): spendable points, once per rank, the same for
+// every plan. They count only the bounty earned by activity (check-ins, streaks, milestones, weekly bounties), so set
+// bounty can't buy them. They add no bounty themselves.
+export const RANK_REWARDS = RANKS.filter(r => r.reward);
+export const ranksReady = pts => (pts && pts.rankV >= 1 && pts.act != null ? RANK_REWARDS.filter(r => pts.act >= r.at && !pts.ranks.has(r.id)) : []);
 export function rankOf(b) {
   let i = 0;
   while (i + 1 < RANKS.length && b >= RANKS[i + 1].at) i++;
@@ -278,6 +293,7 @@ const nice = e => {
   const m = (e && (e.message || String(e))) || 'Something went wrong';
   if (/Not done yet/.test(m)) return 'Not done yet on your account. Do it once more, then claim.';
   if (/Not enough points/.test(m)) return 'Not enough points for that yet.';
+  if (/Rank not reached/.test(m)) return 'Not there yet: rank-up rewards count the bounty you earn from activity, not set bounty.';
   if (/Not there yet/.test(m)) return 'Your account doesn’t have enough of that set yet. Check the card numbers on your items.';
   return m;
 };
@@ -382,6 +398,9 @@ export function usePoints() {
         if (r.error) throw new Error(nice(r.error));
         publish({ data: { ...cache.data, poster: r.data } }); return r.data;
       },
+      // 14 Dec 2026 (supabase/2026-12-14-rank-rewards.sql): rank-up rewards, activity bounty, cards scanned
+      rankV: Number(s.rank_v) || 0, act: s.act != null ? s.act : null, scanned: Number(s.scanned) || 0, ranks: new Set(s.ranks || []),
+      claimRank: async id => { const r = await call('claim_rank', { rid: id }); return !!r.claimed; },
       setRemind: async on => { const r = await supabase.rpc('set_streak_reminder', { onoff: on }); if (r.error) throw new Error(nice(r.error)); publish({ data: { ...cache.data, remind: on } }); },
     };
   }
@@ -396,5 +415,6 @@ export function usePoints() {
     setV: 1, parts: new Set(), events: [],
     ppa: POINTS_PER_AUD, unlocks: new Set(), poster: null, month: null, earnedBounty: null, setPoster: async () => null,
     looks: false, lookLv: 0, setPosterLook: async () => null,
+    rankV: 0, act: null, scanned: 0, ranks: new Set(), claimRank: async () => false,
   };
 }

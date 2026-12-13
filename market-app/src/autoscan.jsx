@@ -5,7 +5,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { clean, newId, today, track, useData } from './data';
+import { clean, logScanned, newId, today, track, useData } from './data';
 import { useTheme } from './theme';
 import { CardArt, Choice, Field, T } from './ui';
 import { versionTag } from './find';
@@ -50,7 +50,7 @@ export function useAutoScan() {
     }
     const e = { at: Date.now(), k: x.k, id: row.id, made: !old, before: old ? { ...old } : null, slot, binder: b ? b.id : null };
     setLog(l => [...(l || []), e]);
-    track('scan_add'); setPref('didScan', true);
+    track('scan_add'); logScanned(1); setPref('didScan', true);
     return e;
   }, [dest, d.owned, d.saveOwned, bs.binders, bs.update]);
 
