@@ -1,0 +1,35 @@
+# TEST ONLY (branch yuyutei-test): saves Yuyu-tei's OP18 pages so the price parser can be written
+# against the real HTML. Runs only on pushes to this branch. Not on master, not scheduled.
+name: Yuyu-tei test fetch
+
+on:
+  push:
+    branches: [yuyutei-test]
+    paths: [".github/workflows/yuyutei-test.yml", "yuyutei_prices.py"]
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Save pages
+        run: |
+          mkdir -p yuyutei_raw
+          UA="Mozilla/5.0 (OneMate price check; hello@onemate.au)"
+          for p in top/opc sell/opc/s/op18 buy/opc/s/op18; do
+            f="yuyutei_raw/$(echo $p | tr / _).html"
+            code=$(curl -sL -A "$UA" -o "$f" -w "%{http_code}" "https://yuyu-tei.jp/$p" || echo fail)
+            echo "$p $code $(wc -c < $f)" | tee -a yuyutei_raw/status.txt
+            sleep 3
+          done
+      - name: Save to branch
+        run: |
+          git config user.name "market-data"
+          git config user.email "restock-bot@users.noreply.github.com"
+          git add yuyutei_raw
+          git commit -m "Yuyu-tei test pages" || exit 0
+          git push
