@@ -601,6 +601,10 @@ export function DataProvider({ children }) {
   const getIndex = () => { const z = lazy.current; if (!z.index) z.index = cat ? buildIndex([...custom, ...cat.list, ...cat.jpList], cat) : []; return z.index; };
   // the Japanese regular print of an English card (for "Add Japanese copy")
   const jpOf = c => (c && !c.jp && !c.mine ? (getJpByNum().get(String(c.num || '').toUpperCase()) || []).find(x => x.en === c.k && x.eg === 0) || null : null);
+  // the Japanese print of this exact English version (regular, alternate art, super alt art...): the surest match
+  // first (same card, then the only parallel, then parallels matched by price order), a reprint last
+  const jpMatch = c => (c && !c.jp && !c.mine ? (getJpByNum().get(String(c.num || '').toUpperCase()) || []).filter(x => x.en === c.k)
+    .sort((a, b) => a.eg - b.eg || (a.ver === 'Reprint' ? 1 : 0) - (b.ver === 'Reprint' ? 1 : 0))[0] || null : null);
   const fx = cat?.meta?.fx || 1.5;
   const watchBy = useMemo(() => new Map(watch.map(w => [w.card, w])), [watch]);
   const salesBy = useMemo(() => {
@@ -730,6 +734,7 @@ export function DataProvider({ children }) {
   Object.defineProperty(value, 'byNum', { get: getByNum, enumerable: true });
   Object.defineProperty(value, 'jpByNum', { get: getJpByNum, enumerable: true });
   value.jpOf = jpOf;
+  value.jpMatch = jpMatch;
   Object.defineProperty(value, 'index', { get: getIndex, enumerable: true });
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

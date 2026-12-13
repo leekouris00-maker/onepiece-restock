@@ -5,7 +5,7 @@ import { pickPhoto } from '../../src/photo';
 import { openZoom } from '../../src/zoom';
 import { clean, cols, jpSoldOk, jpWords, median, today, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
-import { Button, CardArt, Chip, Choice, Confidence, Empty, Field, Section, Sparkline, Stat, T, ago as agoDay } from '../../src/ui';
+import { Button, CardArt, Chip, Choice, Confidence, Empty, Field, FitT, Section, Sparkline, Stat, T, ago as agoDay } from '../../src/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ChipRow, Heading, TileRail } from '../../src/screen';
 import { useTiles } from '../../src/layout';
@@ -69,6 +69,7 @@ export default function CardScreen() {
     .sort((a, b) => (a.jp ? 1 : 0) - (b.jp ? 1 : 0) || (b.m ?? -1) - (a.m ?? -1));
   const enOf = card.jp && card.en ? d.card(card.en) : null;      // the English card this Japanese one is priced from
   const jpTwin = d.jpOf(card);                                    // the Japanese regular print of this English card
+  const jpSame = d.jpMatch(card);                                 // the Japanese print of this exact version (alt arts too)
   const ref = d.refPrice(card), fav = d.favs.find(f => f.card === card.k);
   const star = () => run(async () => {
     if (fav) { const f = fav; await d.unFav(card.k); toast('Removed from watchlist', { action: { label: 'Undo', onPress: () => d.setFav(card.k, f).catch(e => toast(e.message)) } }); }
@@ -155,6 +156,7 @@ export default function CardScreen() {
         {!card.mine && !card.jp && !card.x && <Stat label="TCGplayer market" value={d.money(card.m)} />}
         {!card.mine && !card.jp && !card.x && <Stat label="Lowest listing" value={d.money(card.l)} />}
         {!card.mine && !card.jp && !card.x && <Stat label="7-day change" value={mv == null ? '–' : `${mv > 0 ? '▲' : mv < 0 ? '▼' : ''}${Math.abs(mv).toFixed(1)}%`} tone={mv > 0.05 ? c.up : mv < -0.05 ? c.down : null} />}
+        {!card.mine && !card.jp && !card.x && jpSame ? <JpStat jp={jpSame} /> : null}
         {card.x ? <Stat label="eBay sold median" value={d.money(card.m)} /> : null}
         {card.x ? <Stat label="Sales (90 days)" value={card.n90 != null ? String(card.n90) : '–'} /> : null}
         {raw.length || card.mine ? <Stat label="Your logged sales, raw median" value={raw.length ? d.money(median(raw)) : '–'} /> : null}
@@ -173,7 +175,7 @@ export default function CardScreen() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 12 }}>
         {!card.mine && !card.jp && <T style={{ color: c.link }} onPress={() => openBuy(`https://www.tcgplayer.com/product/${card.k.slice(2)}`)}>Open on TCGplayer</T>}
         {enOf ? <T style={{ color: c.link }} onPress={() => router.push({ pathname: '/card/[k]', params: { k: enOf.k } })}>English version</T> : null}
-        {jpTwin ? <T style={{ color: c.link }} onPress={() => router.push({ pathname: '/card/[k]', params: { k: jpTwin.k } })}>Japanese version</T> : null}
+        {jpSame ? <T style={{ color: c.link }} onPress={() => router.push({ pathname: '/card/[k]', params: { k: jpSame.k } })}>Japanese version</T> : null}
         <T style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>eBay AU sold</T>
         <T style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>eBay US sold</T>
       </View>
@@ -415,6 +417,25 @@ function JpPrices({ card, enOf, cp }) {
         : <T mute size={12.5}>No English version to use as a guide.</T>}
       <T mute size={11.5}>{cm ? 'Prices from Cardmarket’s daily price guide. ' : ''}Picture and card list from Bandai’s official Japanese card list.</T>
     </View>
+  );
+}
+
+// On an English card: the same version's Japanese price beside the English ones; tapping it opens the Japanese card
+// (13 Dec 2026). Only a real Japanese price is shown (Cardmarket, or eBay sales of Japanese copies), never the
+// English price that a Japanese card borrows as a guide.
+function JpStat({ jp }) {
+  const d = useData(), c = useTheme();
+  const priced = jp.m != null && (jp.ms === 'cm' || jp.ms === 'ebay');
+  const src = jp.ms === 'cm' ? 'Cardmarket' : jp.ms === 'ebay' ? 'eBay sold' : 'No price yet';
+  const open = () => router.push({ pathname: '/card/[k]', params: { k: jp.k } });
+  return (
+    <Pressable onPress={open} accessibilityRole="link"
+      accessibilityLabel={`Japanese price: ${priced ? d.money(jp.m) + ', from ' + src : 'none yet'}. Opens the Japanese card`}
+      style={({ pressed }) => ({ flexGrow: 1, flexBasis: 100, borderRadius: 8, padding: 12, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.raise : 'transparent' })}>
+      <T size={12} mute>Japanese price</T>
+      <FitT w="medium" size={20} style={{ marginTop: 3, color: c.link }}>{priced ? d.money(jp.m) : '–'}</FitT>
+      <T size={11.5} mute numberOfLines={1}>{src} · <T size={11.5} style={{ color: c.link }}>Open the Japanese card ›</T></T>
+    </Pressable>
   );
 }
 
