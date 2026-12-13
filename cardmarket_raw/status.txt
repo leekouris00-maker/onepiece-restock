@@ -1,0 +1,128 @@
+game 1 singles 200 20883787 {"version":1,"createdAt":"2026-12-11T13:23:21+0100","products":[{"idProduct":1,"name":"Altar's Light","idCategory":1,"ca
+total 47496
+-rw-r--r-- 1 runner runner 26759872 Dec 13 05:20 price_guide_1.json
+-rw-r--r-- 1 runner runner   980710 Dec 13 05:20 products_nonsingles_1.json
+-rw-r--r-- 1 runner runner 20883787 Dec 13 05:20 products_singles_1.json
+-rw-r--r-- 1 runner runner      149 Dec 13 05:20 status.txt
+game 2 singles 200 1244139 {"version":1,"createdAt":"2026-12-11T13:23:31+0100","products":[{"idProduct":100000,"name":"\"\"He Who Has No Life\"\"",
+game 3 singles 200 14947362 {"version":1,"createdAt":"2026-12-11T13:23:25+0100","products":[{"idProduct":101788,"name":"\"\"A\"\" Cell Breeding Devi
+game 4 singles 403 111 <?xml version="1.0" encoding="UTF-8"?><Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>
+game 5 singles 200 398544 {"version":1,"createdAt":"2026-12-11T13:23:32+0100","products":[{"idProduct":242851,"name":"12 Man Brunch of Doom","idCa
+game 6 singles 200 13997517 {"version":1,"createdAt":"2026-12-11T13:23:23+0100","products":[{"idProduct":273532,"name":"Weedle [Multiply]","idCatego
+total 77808
+-rw-r--r-- 1 runner runner 26759872 Dec 13 05:20 price_guide_1.json
+-rw-r--r-- 1 runner runner 16046822 Dec 13 05:20 price_guide_6.json
+-rw-r--r-- 1 runner runner   980710 Dec 13 05:20 products_nonsingles_1.json
+-rw-r--r-- 1 runner runner   989510 Dec 13 05:20 products_nonsingles_6.json
+-rw-r--r-- 1 runner runner 20883787 Dec 13 05:20 products_singles_1.json
+-rw-r--r-- 1 runner runner 13997517 Dec 13 05:20 products_singles_6.json
+-rw-r--r-- 1 runner runner     1165 Dec 13 05:20 status.txt
+game 7 singles 200 1552822 {"version":1,"createdAt":"2026-12-11T13:23:30+0100","products":[{"idProduct":303399,"name":"Siegfried, the Knight Comman
+game 8 singles 200 5881278 {"version":1,"createdAt":"2026-12-11T13:23:29+0100","products":[{"idProduct":302852,"name":"King of Knights, Alfred [G F
+total 89604
+-rw-r--r-- 1 runner runner 26759872 Dec 13 05:20 price_guide_1.json
+-rw-r--r-- 1 runner runner 16046822 Dec 13 05:20 price_guide_6.json
+-rw-r--r-- 1 runner runner  5992640 Dec 13 05:20 price_guide_8.json
+-rw-r--r-- 1 runner runner   980710 Dec 13 05:20 products_nonsingles_1.json
+-rw-r--r-- 1 runner runner   989510 Dec 13 05:20 products_nonsingles_6.json
+-rw-r--r-- 1 runner runner   197713 Dec 13 05:20 products_nonsingles_8.json
+-rw-r--r-- 1 runner runner 20883787 Dec 13 05:20 products_singles_1.json
+-rw-r--r-- 1 runner runner 13997517 Dec 13 05:20 products_singles_6.json
+-rw-r--r-- 1 runner runner  5881278 Dec 13 05:20 products_singles_8.json
+-rw-r--r-- 1 runner runner     1967 Dec 13 05:20 status.txt
+game 9 singles 200 969370 {"version":1,"createdAt":"2026-12-11T13:23:29+0100","products":[{"idProduct":302218,"name":"Auron (1-001)","idCategory":
+game 10 singles 200 5251785 {"version":1,"createdAt":"2026-12-11T13:23:30+0100","products":[{"idProduct":316353,"name":"Mayoi Hachikuji","idCategory
+total 100364
+-rw-r--r-- 1 runner runner 26759872 Dec 13 05:20 price_guide_1.json
+-rw-r--r-- 1 runner runner  5558224 Dec 13 05:20 price_guide_10.json
+-rw-r--r-- 1 runner runner 16046822 Dec 13 05:20 price_guide_6.json
+-rw-r--r-- 1 runner runner  5992640 Dec 13 05:20 price_guide_8.json
+-rw-r--r-- 1 runner runner   980710 Dec 13 05:20 products_nonsingles_1.json
+-rw-r--r-- 1 runner runner   204032 Dec 13 05:20 products_nonsingles_10.json
+-rw-r--r-- 1 runner runner   989510 Dec 13 05:20 products_nonsingles_6.json
+-rw-r--r-- 1 runner runner   197713 Dec 13 05:20 products_nonsingles_8.json
+-rw-r--r-- 1 runner runner 20883787 Dec 13 05:20 products_singles_1.json
+-rw-r--r-- 1 runner runner  5251785 Dec 13 05:20 products_singles_10.json
+-rw-r--r-- 1 runner runner 13997517 Dec 13 05:20 products_singles_6.json
+-rw-r--r-- 1 runner runner  5881278 Dec 13 05:20 products_singles_8.json
+-rw-r--r-- 1 runner runner     2986 Dec 13 05:20 status.txt
+game 11 singles 200 122836 {"version":1,"createdAt":"2026-12-11T13:23:31+0100","products":[{"idProduct":314532,"name":"Sunscale Dragon","idCategory
+game 12 singles 200 416722 {"version":1,"createdAt":"2026-12-11T13:23:32+0100","products":[{"idProduct":317006,"name":"Rainbow Dash *Flier Extraord
+total 101212
+-rw-r--r-- 1 runner runner 26759872 Dec 13 05:20 price_guide_1.json
+-rw-r--r-- 1 runner runner  5558224 Dec 13 05:20 price_guide_10.json
+-rw-r--r-- 1 runner runner   425661 Dec 13 05:20 price_guide_12.json
+-rw-r--r-- 1 runner runner 16046822 Dec 13 05:20 price_guide_6.json
+-rw-r--r-- 1 runner runner  5992640 Dec 13 05:20 price_guide_8.json
+-rw-r--r-- 1 runner runner   980710 Dec 13 05:20 products_nonsingles_1.json
+-rw-r--r-- 1 runner runner   204032 Dec 13 05:20 products_nonsingles_10.json
+-rw-r--r-- 1 runner runner    20413 Dec 13 05:20 products_nonsingles_12.json
+-rw-r--r-- 1 runner runner   989510 Dec 13 05:20 products_nonsingles_6.json
+-rw-r--r-- 1 runner runner   197713 Dec 13 05:20 products_nonsingles_8.json
+-rw-r--r-- 1 runner runner 20883787 Dec 13 05:20 products_singles_1.json
+-rw-r--r-- 1 runner runner  5251785 Dec 13 05:20 products_singles_10.json
+-rw-r--r-- 1 runner runner   416722 Dec 13 05:20 products_singles_12.json
+-rw-r--r-- 1 runner runner 13997517 Dec 13 05:20 products_singles_6.json
+-rw-r--r-- 1 runner runner  5881278 Dec 13 05:20 products_singles_8.json
+-rw-r--r-- 1 runner runner     4226 Dec 13 05:20 status.txt
+game 13 singles 200 2664929 {"version":1,"createdAt":"2026-12-11T13:23:27+0100","products":[{"idProduct":316480,"name":"Divine Aide Vados","idCatego
+game 14 singles 403 111 <?xml version="1.0" encoding="UTF-8"?><Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>
+game 15 singles 200 315310 {"version":1,"createdAt":"2026-12-11T13:23:31+0100","products":[{"idProduct":357280,"name":"Lightsaber Pull","idCategory
+game 16 singles 200 3404501 {"version":1,"createdAt":"2026-12-11T13:23:28+0100","products":[{"idProduct":600001,"name":"Ira, Crimson Haze","idCatego
+game 17 singles 200 1739204 {"version":1,"createdAt":"2026-12-11T13:23:27+0100","products":[{"idProduct":620001,"name":"Yokomon (BT1-001)","idCatego
+total 105072
+-rw-r--r-- 1 runner runner 26759872 Dec 13 05:20 price_guide_1.json
+-rw-r--r-- 1 runner runner  5558224 Dec 13 05:20 price_guide_10.json
+-rw-r--r-- 1 runner runner   425661 Dec 13 05:20 price_guide_12.json
+-rw-r--r-- 1 runner runner  2122897 Dec 13 05:20 price_guide_17.json
+-rw-r--r-- 1 runner runner 16046822 Dec 13 05:20 price_guide_6.json
+-rw-r--r-- 1 runner runner  5992640 Dec 13 05:20 price_guide_8.json
+-rw-r--r-- 1 runner runner   980710 Dec 13 05:20 products_nonsingles_1.json
+-rw-r--r-- 1 runner runner   204032 Dec 13 05:20 products_nonsingles_10.json
+-rw-r--r-- 1 runner runner    20413 Dec 13 05:20 products_nonsingles_12.json
+-rw-r--r-- 1 runner runner    82045 Dec 13 05:20 products_nonsingles_17.json
+-rw-r--r-- 1 runner runner   989510 Dec 13 05:20 products_nonsingles_6.json
+-rw-r--r-- 1 runner runner   197713 Dec 13 05:20 products_nonsingles_8.json
+-rw-r--r-- 1 runner runner 20883787 Dec 13 05:20 products_singles_1.json
+-rw-r--r-- 1 runner runner  5251785 Dec 13 05:20 products_singles_10.json
+-rw-r--r-- 1 runner runner   416722 Dec 13 05:20 products_singles_12.json
+-rw-r--r-- 1 runner runner  1739204 Dec 13 05:20 products_singles_17.json
+-rw-r--r-- 1 runner runner 13997517 Dec 13 05:20 products_singles_6.json
+-rw-r--r-- 1 runner runner  5881278 Dec 13 05:20 products_singles_8.json
+-rw-r--r-- 1 runner runner     6120 Dec 13 05:20 status.txt
+game 18 singles 200 2375321 {"version":1,"createdAt":"2026-12-11T13:23:24+0100","products":[{"idProduct":690368,"name":"Roronoa Zoro (OP01-001)","id
+total 110408
+-rw-r--r-- 1 runner runner 26759872 Dec 13 05:20 price_guide_1.json
+-rw-r--r-- 1 runner runner  5558224 Dec 13 05:20 price_guide_10.json
+-rw-r--r-- 1 runner runner   425661 Dec 13 05:20 price_guide_12.json
+-rw-r--r-- 1 runner runner  2122897 Dec 13 05:20 price_guide_17.json
+-rw-r--r-- 1 runner runner  2917180 Dec 13 05:20 price_guide_18.json
+-rw-r--r-- 1 runner runner 16046822 Dec 13 05:20 price_guide_6.json
+-rw-r--r-- 1 runner runner  5992640 Dec 13 05:20 price_guide_8.json
+-rw-r--r-- 1 runner runner   980710 Dec 13 05:20 products_nonsingles_1.json
+-rw-r--r-- 1 runner runner   204032 Dec 13 05:20 products_nonsingles_10.json
+-rw-r--r-- 1 runner runner    20413 Dec 13 05:20 products_nonsingles_12.json
+-rw-r--r-- 1 runner runner    82045 Dec 13 05:20 products_nonsingles_17.json
+-rw-r--r-- 1 runner runner   165511 Dec 13 05:20 products_nonsingles_18.json
+-rw-r--r-- 1 runner runner   989510 Dec 13 05:20 products_nonsingles_6.json
+-rw-r--r-- 1 runner runner   197713 Dec 13 05:20 products_nonsingles_8.json
+-rw-r--r-- 1 runner runner 20883787 Dec 13 05:20 products_singles_1.json
+-rw-r--r-- 1 runner runner  5251785 Dec 13 05:20 products_singles_10.json
+-rw-r--r-- 1 runner runner   416722 Dec 13 05:20 products_singles_12.json
+-rw-r--r-- 1 runner runner  1739204 Dec 13 05:20 products_singles_17.json
+-rw-r--r-- 1 runner runner  2375321 Dec 13 05:20 products_singles_18.json
+-rw-r--r-- 1 runner runner 13997517 Dec 13 05:20 products_singles_6.json
+-rw-r--r-- 1 runner runner  5881278 Dec 13 05:20 products_singles_8.json
+-rw-r--r-- 1 runner runner     7653 Dec 13 05:20 status.txt
+game 19 singles 200 662383 {"version":1,"createdAt":"2026-12-11T13:23:26+0100","products":[{"idProduct":726997,"name":"Mickey Mouse - Brave Little 
+game 20 singles 200 335374 {"version":1,"createdAt":"2026-12-11T13:23:31+0100","products":[{"idProduct":728537,"name":"Supernova Dragon Siegwurm No
+game 21 singles 200 1817079 {"version":1,"createdAt":"2026-12-11T13:23:28+0100","products":[{"idProduct":754505,"name":"Director Krennic, Aspiring t
+game 22 singles 200 339052 {"version":1,"createdAt":"2026-12-11T13:23:26+0100","products":[{"idProduct":845712,"name":"Blazing Scorcher","idCategor
+game 23 singles 200 102261 {"version":1,"createdAt":"2026-12-11T13:23:26+0100","products":[{"idProduct":904772,"name":"Rebecca - Having a Moment","
+game 24 singles 200 391678 {"version":1,"createdAt":"2026-12-11T13:23:27+0100","products":[{"idProduct":905529,"name":"Gundam (GD01-001)","idCatego
+game 25 singles 200 309975 {"version":1,"createdAt":"2026-12-11T13:23:28+0100","products":[{"idProduct":910362,"name":"Abundance","idCategory":1667
+game 26 singles 403 111 <?xml version="1.0" encoding="UTF-8"?><Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>
+game 27 singles 403 111 <?xml version="1.0" encoding="UTF-8"?><Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>
+game 28 singles 403 111 <?xml version="1.0" encoding="UTF-8"?><Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>
+game 29 singles 403 111 <?xml version="1.0" encoding="UTF-8"?><Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>
+game 30 singles 403 111 <?xml version="1.0" encoding="UTF-8"?><Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>
