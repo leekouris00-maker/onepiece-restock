@@ -190,6 +190,7 @@ export const gated = Screen => { const G = props => <DataGate><Screen {...props}
 export function DataProvider({ children }) {
   const [base0, setCat] = useState(null);            // English cards (TCGplayer)
   const [jpRaw, setJpRaw] = useState(null);            // Japanese cards (jp_catalog.json), priced below
+  const [jpCm, setJpCm] = useState(null);              // Japanese prices from Cardmarket (jp_cardmarket.json)
   const [comps, setComps] = useState({});
   const [catError, setCatError] = useState(null);
   const [cur, setCurState] = useState('AUD');
@@ -232,6 +233,7 @@ export function DataProvider({ children }) {
     if (isNew('market_catalog.json', ct)) applyCat(c);
     if (j && j.cards && isNew('jp_catalog.json', jt)) setJpRaw(j);
     if (isNew('ebay_comps.json', et)) setComps(checkedComps((e && e.items) || {}));
+    loadJSON('jp_cardmarket.json', fresh).then(([m, , mt]) => { if (m && m.items && isNew('jp_cardmarket.json', mt)) setJpCm(m); }).catch(() => {});
     // own picture copies: not needed to show prices, so loaded after and never an error
     loadJSON('card_images.json', fresh).then(([im]) => setOwnImages(im)).catch(() => {});
   }, [applyCat]);
@@ -243,6 +245,7 @@ export function DataProvider({ children }) {
         const j = JSON.parse(t);
         if (name === 'market_catalog.json') { shown.current[name] = t; applyCat(j); }
         else if (name === 'jp_catalog.json') { shown.current[name] = t; setJpRaw(j); }
+        else if (name === 'jp_cardmarket.json') { shown.current[name] = t; setJpCm(j); }
         else if (name === 'ebay_comps.json') { shown.current[name] = t; setComps(checkedComps(j.items || {})); }
         else if (name === 'card_images.json') { setOwnImages(j); return; }
         else return;
@@ -260,10 +263,11 @@ export function DataProvider({ children }) {
   useEffect(() => { loadCatalog(false); AsyncStorage.getItem('cur').then(v => v && setCurState(v)).catch(() => {}); }, [loadCatalog]);
   const setCur = v => { setCurState(v); AsyncStorage.setItem('cur', v).catch(() => {}); };
 
-  // Japanese cards join the catalogue as 'j:<Bandai id>' (OP18-119_p1). Their price: Japanese eBay sold
-  // median of that exact version once looked up (3+ sales), else for the plain card the matched English card's
-  // TCGplayer price as a guide (ms 'en'). A special version (parallel, manga, SP...) gets no price until it has its
-  // own Japanese sales: the English price is far off for those (13 Dec 2026).
+  // Japanese cards join the catalogue as 'j:<Bandai id>' (OP18-119_p1). Their price (13 Dec 2026), first found:
+  // 1. Cardmarket's 30-day average (else trend) for Japanese copies of that version (jp_cardmarket.json, EUR, ms 'cm');
+  // 2. Japanese eBay sold median of that exact version (3+ sales, ms 'ebay');
+  // 3. plain cards only: the matched English card's TCGplayer price as a guide (ms 'en'). A special version (parallel,
+  //    manga, SP...) gets no price otherwise: the English price is far off for those.
   // They stay out of cat.list and cat.sets (movers, promos, deck prices… are English); cat.jpList,
   // cat.jpSets and cat.inSet(id) reach them.
   const jpBase = useMemo(() => {
@@ -275,9 +279,13 @@ export function DataProvider({ children }) {
   const cat = useMemo(() => {
     if (!base0) return null;
     const base = pricedExtras(base0, comps);
+    const cmItems = jpCm && jpCm.items, cmRate = Number(jpCm?.meta?.eur_usd) || 1.08;
     if (!jpBase) return { ...base, jpList: [], jpSets: [], jpMeta: null, inSet: id => base.list.filter(x => x.g === id) };
     const jpList = jpBase.list.map(x => {
       const e = comps[x.k], en = x.en ? base.byKey[x.en] : null;
+      const r = cmItems && cmItems[x.k], eur = r ? (r[0] ?? r[1]) : null;
+      const cm = r ? { avg30: r[0], trend: r[1], low: r[2], avg7: r[3], id: r[4], eur } : null;
+      if (eur != null) return { ...x, m: eur * cmRate, ms: 'cm', cm };
       if (jpSoldOk(e, en && en.n) && e.count >= 3) return { ...x, m: e.median, ms: 'ebay' };
       if (jpWords(en && en.n) || /^parallel/i.test(x.ver || '')) return { ...x, m: null, ms: null };
       return { ...x, m: en && en.m != null ? en.m : null, ms: en && en.m != null ? 'en' : null };
@@ -287,7 +295,7 @@ export function DataProvider({ children }) {
     for (const st of jpBase.sets) byId[st.id] = st;
     return { ...base, byKey, byId, jpList, jpSets: jpBase.sets, jpMeta: jpBase.meta,
       inSet: id => (String(id).startsWith('jp') ? bySet.get(id) || [] : base.list.filter(x => x.g === id)) };
-  }, [base0, jpBase, comps]);
+  }, [base0, jpBase, comps, jpCm]);
 
   // account
   useEffect(() => {
@@ -631,6 +639,7 @@ export function DataProvider({ children }) {
     if (c.x) return c.m != null ? { a: c.m * fx, src: 'eBay sold median' } : { a: null, src: 'no eBay sales yet' };
     if (c.jp) {
       const raw = salesOf(c.k).filter(s => (s.grade || 'Raw') === 'Raw').map(s => toUsd(s.price, s.cur));
+      if (c.ms === 'cm') return { a: c.m * fx, src: 'Cardmarket 30-day average, Japanese' };
       if (c.ms === 'ebay') return { a: c.m * fx, src: 'eBay median, Japanese' };
       if (raw.length) return { a: median(raw) * fx, src: 'your logged sales' };
       if (c.m != null) return { a: c.m * fx, src: 'English price (TCGplayer) as a guide, no Japanese price yet' };
@@ -641,6 +650,7 @@ export function DataProvider({ children }) {
     const cp = compOf(c.k); if (cp && jp === jpSearch) return { a: cp.median * fx, src: jp ? 'eBay median, Japanese' : 'eBay median' };
     const raw = salesOf(c.k).filter(s => (s.grade || 'Raw') === 'Raw').map(s => toUsd(s.price, s.cur));
     if (raw.length) return { a: median(raw) * fx, src: 'your logged sales' };
+    if (jp) { const tw = jpOf(c); if (tw && tw.ms === 'cm') return { a: tw.m * fx, src: 'Cardmarket 30-day average, Japanese' }; }
     if (c.m != null) return { a: c.m * fx, src: jp ? 'TCGplayer English price, no Japanese price yet' : 'TCGplayer' };
     return { a: null, src: 'no price yet' };
   };
@@ -682,7 +692,8 @@ export function DataProvider({ children }) {
   const refPrice = c => {
     if (!c) return { usd: null, src: '', n: null };
     const e = comps[c.k];
-    if (c.jp) return c.ms === 'ebay' ? { usd: c.m, src: 'eBay sold median, Japanese', n: e.count }
+    if (c.jp) return c.ms === 'cm' ? { usd: c.m, src: 'Cardmarket, Japanese', n: null }
+      : c.ms === 'ebay' ? { usd: c.m, src: 'eBay sold median, Japanese', n: e.count }
       : c.m != null ? { usd: c.m, src: 'English price as a guide', n: null } : { usd: null, src: '', n: null };
     // an eBay median 4× away from TCGplayer is nearly always a search catching another version: don't trust it
     const off = e && e.median != null && c.m != null && c.m >= 3 && (e.median < c.m / 4 || e.median > c.m * 4);
