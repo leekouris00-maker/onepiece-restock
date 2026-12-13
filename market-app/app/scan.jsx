@@ -3,7 +3,7 @@
 // With Pro switched on (30 Nov 2026, like Collectr): free accounts get a number of scans a month (src/scans.js)
 // and Stack (bulk scanning) is Pro. Typing a number is always free.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,7 +20,7 @@ import { BINDER_SCAN_LIVE } from '../src/soon';
 import { ProTag, goPro } from '../src/buy';
 import { resetsText, spendScan, useScans } from '../src/scans';
 import { AddedBar, DestPicker, Finish, baseVersion, useAutoScan } from '../src/autoscan';
-import { AppCamera, appCamera, canRead, forget, pickPicture, readRegion, readSnap, useCameraPermissions } from '../src/camera';
+import { AppCamera, appCamera, canRead, forget, pickPicture, readRegion, readSnap, saveToPhotos, useCameraPermissions } from '../src/camera';
 import { HScroll } from '../src/hscroll';
 
 const CARD = 63 / 88;
@@ -60,7 +60,15 @@ export default function Scan() {
   const cool = useRef(0);                                  // a short pause after each card goes in, to swap cards
   const lastAdd = useRef({ code: '', t: 0 });
   const paused = useRef(false);
-  paused.current = !!found || typing || busyPhoto || review || !!limit || out || pickDest || finish;
+  // Photo mode (14 Dec 2026): the camera takes pictures that go into the camera roll; card reading stops meanwhile
+  const [photoMode, setPhotoMode] = useState(false);
+  const [shots, setShots] = useState(0);                   // photos saved this visit
+  const [thumb, setThumb] = useState(null);                // a small copy of the last one
+  const [snapping, setSnapping] = useState(false);
+  const [blink, setBlink] = useState(false);               // white flash when the picture is taken
+  const [pending, setPending] = useState(null);            // website: a photo waiting for a fresh tap on Save
+  const camBusy = useRef(false), sharing = useRef(false), thumbRef = useRef(null);
+  paused.current = !!found || typing || busyPhoto || review || !!limit || out || pickDest || finish || photoMode;
   const spending = useRef(false), lastSpent = useRef({ code: '', t: 0 });
   const uid = d.session?.user?.id || null;
   const limitedRef = useRef(limited); limitedRef.current = limited;
@@ -233,7 +241,8 @@ export default function Scan() {
       if (!alive) return;
       if (paused.current || spending.current || Date.now() < cool.current || !appCam.current) { lastRead = Date.now(); setTimeout(tick, 250); return; }
       try {
-        const p = await appCam.current.snap();
+        camBusy.current = true;
+        const p = await appCam.current.snap().finally(() => { camBusy.current = false; });
         if (!p) { setTimeout(tick, 250); return; }
         if (!alive) { forget(p); return; }
         const { W: cw, H: ch, fx: x, fy: y, fw: w, fh: h } = frame.current;
@@ -304,6 +313,64 @@ export default function Scan() {
     } finally { setBusyPhoto(false); }
   };
 
+  // ── Photo mode ──
+  const touch = Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  const savedShot = t => {
+    setShots(n => n + 1);
+    if (appCamera && thumbRef.current && thumbRef.current !== t) forget({ uri: thumbRef.current });
+    thumbRef.current = t; setThumb(t);
+    haptic('success'); track('scan_photo');
+  };
+  useEffect(() => () => { if (appCamera && thumbRef.current) forget({ uri: thumbRef.current }); }, []);
+  useEffect(() => { if (!blink) return undefined; const t = setTimeout(() => setBlink(false), 140); return () => clearTimeout(t); }, [blink]);
+
+  // Website: a phone opens the share sheet (Save Image puts it in Photos); a computer downloads the file.
+  // The share sheet needs the tap that asked for it, so the picture is made without waiting on anything.
+  const offerShot = shot => {
+    const files = [shot.file];
+    if (touch && navigator.canShare && navigator.canShare({ files })) {
+      if (sharing.current) return;
+      sharing.current = true;
+      navigator.share({ files })
+        .then(() => { setPending(null); savedShot(shot.thumb); })
+        .catch(e => { if (e && e.name === 'AbortError') setPending(null); else setPending(shot); })
+        .finally(() => { sharing.current = false; });
+    } else {
+      const a = document.createElement('a'), url = URL.createObjectURL(shot.file);
+      a.href = url; a.download = shot.file.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      setPending(null); savedShot(shot.thumb);
+    }
+  };
+
+  const takeShot = async () => {
+    if (snapping || cam !== 'on') return;
+    setBlink(true);
+    if (!appCamera) {
+      const v = video.current;
+      if (!v || !v.videoWidth) { toast('The camera isn’t ready yet'); return; }
+      try { offerShot(grabShot(v)); } catch (e) { toast(e.message || String(e)); }
+      return;
+    }
+    setSnapping(true);
+    try {
+      for (let i = 0; camBusy.current && i < 40; i++) await new Promise(r => setTimeout(r, 50));   // let a reader picture finish
+      const p = await appCam.current?.photo();
+      if (!p) return;
+      const r = await saveToPhotos(p);
+      if (r.ok) savedShot(r.thumb);
+      else { haptic('warn'); toast('Saving photos is off for OneMate. Turn it on in Settings › OneMate › Photos.'); }
+    } catch (e) { toast(e.message || String(e)); } finally { setSnapping(false); }
+  };
+  const toggleTorch = async () => {
+    if (appCamera) { setTorch(!torch); return; }
+    try { await stream.current.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: !torch }] }); setTorch(!torch); } catch {}
+  };
+  // the button row: up to six buttons share the width on a small phone
+  const binderBtn = Platform.OS === 'web' && (BINDER_SCAN_LIVE || plan.owner);
+  const bw = Math.min(68, Math.floor((Math.min(W, 420) - 32 - 4 * (3 + (binderBtn ? 1 : 0) + (torch != null ? 1 : 0))) / (4 + (binderBtn ? 1 : 0) + (torch != null ? 1 : 0))));
+  const photoOn = on => { haptic(); setSeen(''); setPhotoMode(on); if (!on) { setPending(null); cool.current = Date.now() + 800; } };
+
   const lookUp = () => {
     const raw = typed.trim().toUpperCase().replace(/\s+/g, '');
     const code = findCodes(raw, byNum)[0] || findCodes(raw)[0] || raw;
@@ -311,7 +378,13 @@ export default function Scan() {
     if (byNum.has(code)) show(code); else setFound({ code, list: [] });
   };
 
-  const status = !d.cat ? 'Loading prices…'
+  const status = photoMode ? (cam === 'starting' ? 'Starting the camera…'
+      : cam === 'blocked' ? (appCamera ? 'Camera access is off. Turn it on in Settings › OneMate › Camera.' : 'Camera access is off. Allow it for this site to take photos.')
+      : cam === 'none' ? 'No camera here.'
+      : appCamera ? 'Photo mode: tap the round button. Each picture is saved to your camera roll.'
+      : touch ? 'Photo mode: tap the round button, then Save Image to put the picture in your Photos.'
+      : 'Photo mode: tap the round button to save a picture of what the camera sees.')
+    : !d.cat ? 'Loading prices…'
     : out ? `No free scans left this month (back on ${resetsText(scans.resets)}). Type the number below, or go Pro for unlimited scanning.`
     : readErr ? readErr
     : !reader ? `Getting the card reader ready${load ? ` · ${Math.round(load * 100)}%` : ''}${load < 0.99 ? ' (first time only)' : ''}`
@@ -332,17 +405,16 @@ export default function Scan() {
       {Platform.OS === 'web' ? <video ref={video} playsInline muted autoPlay
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', background: '#000' }} /> : null}
 
-      {/* dim everything except the card outline */}
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, height: fy, backgroundColor: 'rgba(0,0,0,0.55)' }} />
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: fy + fh, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' }} />
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: fy, width: fx, height: fh, backgroundColor: 'rgba(0,0,0,0.55)' }} />
-      <View pointerEvents="none" style={{ position: 'absolute', left: fx + fw, top: fy, right: 0, height: fh, backgroundColor: 'rgba(0,0,0,0.55)' }} />
-      <View pointerEvents="none" style={{ position: 'absolute', left: fx, top: fy, width: fw, height: fh, borderRadius: fw * 0.05, borderWidth: 2, borderColor: seen ? c.accent : 'rgba(242,245,240,0.85)' }}>
-        {direct && auto.count ? <View style={{ position: 'absolute', left: -12, top: -12, minWidth: 30, height: 30, paddingHorizontal: 8, borderRadius: 15, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+      {/* dim everything except the card outline (lighter in photo mode: the whole picture is saved) */}
+      {[{ left: 0, top: 0, right: 0, height: fy }, { left: 0, top: fy + fh, right: 0, bottom: 0 }, { left: 0, top: fy, width: fx, height: fh }, { left: fx + fw, top: fy, right: 0, height: fh }]
+        .map((s, i) => <View key={i} pointerEvents="none" style={{ position: 'absolute', ...s, backgroundColor: photoMode ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.55)' }} />)}
+      <View pointerEvents="none" style={{ position: 'absolute', left: fx, top: fy, width: fw, height: fh, borderRadius: fw * 0.05, borderWidth: photoMode ? 1.5 : 2, borderColor: seen && !photoMode ? c.accent : photoMode ? 'rgba(242,245,240,0.6)' : 'rgba(242,245,240,0.85)' }}>
+        {direct && auto.count && !photoMode ? <View style={{ position: 'absolute', left: -12, top: -12, minWidth: 30, height: 30, paddingHorizontal: 8, borderRadius: 15, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
           <T w="bold" size={14} style={{ color: c.onAccent }}>{auto.count}</T></View> : null}
         {/* where the number is */}
-        <View style={{ position: 'absolute', right: '3%', bottom: '2%', width: '52%', height: '10%', borderRadius: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.accent, opacity: 0.9 }} />
+        {photoMode ? null : <View style={{ position: 'absolute', right: '3%', bottom: '2%', width: '52%', height: '10%', borderRadius: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.accent, opacity: 0.9 }} />}
       </View>
+      {blink ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: '#fff', opacity: 0.55 }} /> : null}
 
       {/* top bar */}
       <View style={{ position: 'absolute', top: ins.top + 10, left: 14, right: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -350,14 +422,19 @@ export default function Scan() {
           style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(26,32,28,0.92)' }}>
           <Ionicons name="close" size={24} color={c.ink} />
         </Pressable>
-        {direct ? <Pressable onPress={() => setPickDest(true)} accessibilityRole="button" accessibilityLabel={`Adding to ${auto.label}. Change where cards go`}
+        {photoMode ? <T w="bold" size={16}>Photo mode</T>
+          : direct ? <Pressable onPress={() => setPickDest(true)} accessibilityRole="button" accessibilityLabel={`Adding to ${auto.label}. Change where cards go`}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, paddingHorizontal: 6 }}>
             <T w="bold" size={15} numberOfLines={1} style={{ flexShrink: 1 }}>Adding to {auto.label}</T><Ionicons name="chevron-down" size={16} color={c.ink} />
           </Pressable>
           : <T w="bold" size={16}>{stack ? 'Scan a stack' : 'Scan a card'}</T>}
-        <View style={{ width: 44 }} />
+        {photoMode && torch != null ? <Pressable onPress={() => toggleTorch()} accessibilityRole="button" accessibilityLabel={torch ? 'Turn the light off' : 'Turn the light on'} hitSlop={8}
+            style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: torch ? c.ink : 'rgba(26,32,28,0.92)' }}>
+            <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={20} color={torch ? c.bg : c.ink} />
+          </Pressable>
+          : <View style={{ width: 44 }} />}
       </View>
-      {limited && scans && !scans.unlimited ? <View style={{ position: 'absolute', top: ins.top + 62, left: 0, right: 0, alignItems: 'center' }}>
+      {limited && scans && !scans.unlimited && !photoMode ? <View style={{ position: 'absolute', top: ins.top + 62, left: 0, right: 0, alignItems: 'center' }}>
         <Pressable onPress={() => goPro('scans')} accessibilityRole="button" accessibilityLabel={`${scans.left} of ${scans.limit} free scans left this month. Pro has unlimited scanning`}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 30, borderRadius: 12, backgroundColor: 'rgba(26,32,28,0.92)' }}>
           <T w="semi" size={12.5} style={{ color: scans.left <= 5 ? c.accent : c.ink }}>{scans.left} of {scans.limit} free scans left</T>
@@ -376,6 +453,19 @@ export default function Scan() {
         <View style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: 'rgba(10,13,11,0.82)', maxWidth: 420 }}>
           <T size={13.5} w="semi" style={{ textAlign: 'center', color: readErr || cam === 'blocked' ? c.down : c.ink }}>{status}</T>
         </View>
+        {photoMode ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', maxWidth: 360, paddingHorizontal: 6 }}>
+          {/* last picture + how many this visit */}
+          <View style={{ width: 80, alignItems: 'center' }}>
+            {thumb ? <View accessible accessibilityLabel={`${shots} ${shots === 1 ? 'photo' : 'photos'} ${appCamera ? 'saved to your camera roll' : touch ? 'taken' : 'saved to Downloads'}`}>
+              <Image source={{ uri: thumb }} style={{ width: 52, height: 52, borderRadius: 10, borderWidth: 2, borderColor: '#fff', backgroundColor: c.panel }} />
+              <View style={{ position: 'absolute', right: -8, top: -8, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 11, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+                <T w="bold" size={12} style={{ color: c.onAccent }}>{shots}</T></View>
+            </View> : null}
+          </View>
+          <Shutter onPress={takeShot} busy={snapping || cam !== 'on'} />
+          <RoundAction overCamera size={56} width={80} icon="scan-outline" label="Scan cards" a11y="Leave photo mode and scan cards again" onPress={() => photoOn(false)} />
+        </View> : null}
+        {photoMode ? null : <>
         {history.length ? <HScroll contentContainerStyle={{ gap: 8 }} style={{ maxWidth: '100%', flexGrow: 0 }}>
           {history.map(h => <Pressable key={h} onPress={() => show(picks.current[h] || h, [], picks.current[h] && picks.current[h].length > 1 ? h : null)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 12, justifyContent: 'center', backgroundColor: 'rgba(26,32,28,0.92)' }}>
             <T size={12.5} w="semi">{h}</T></Pressable>)}
@@ -383,18 +473,19 @@ export default function Scan() {
         {direct ? (auto.count ? <AddedBar auto={auto} onOpen={() => setFinish(true)} /> : null)
           : tray && tray.length ? <TrayBar tray={tray} onOpen={() => setReview(true)} /> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4, width: '100%', maxWidth: 420 }}>
-          <RoundAction overCamera size={56} width={68} icon="image-outline" label="Photo" onPress={() => (appCamera ? onAppPhoto() : fileIn.current && fileIn.current.click())} />
-          <RoundAction overCamera size={56} width={68} icon="keypad-outline" label="Type it" a11y="Type the card number" onPress={() => setTyping(true)} />
-          <RoundAction overCamera size={56} width={68} icon="layers-outline" label={stack ? 'Stack on' : 'Stack'} on={stack} locked={limited}
+          <RoundAction overCamera size={56} width={bw} icon="image-outline" label="Library" a11y="Read a card from a photo you already have" onPress={() => (appCamera ? onAppPhoto() : fileIn.current && fileIn.current.click())} />
+          <RoundAction overCamera size={56} width={bw} icon="keypad-outline" label="Type it" a11y="Type the card number" onPress={() => setTyping(true)} />
+          <RoundAction overCamera size={56} width={bw} icon="layers-outline" label={stack ? 'Stack on' : 'Stack'} on={stack} locked={limited}
             a11y={limited ? 'Stack mode, a Pro feature: scan many cards in a row' : stack ? 'Stack mode is on. Tap to turn it off' : 'Stack mode: scan many cards in a row'}
             onPress={() => { if (limited) { goPro('stack'); return; } haptic(); if (stack) setStack(false); else { setStack(true); if (d.session) setPickDest(true); } }} />
-          {Platform.OS === 'web' && (BINDER_SCAN_LIVE || plan.owner) ? <RoundAction overCamera size={56} width={68} icon="grid-outline" label="Binder" locked={limited}
+          {binderBtn ? <RoundAction overCamera size={56} width={bw} icon="grid-outline" label="Binder" locked={limited}
             a11y={limited ? 'Binder page, a Pro feature: one photo adds every card on a page' : 'Scan a whole binder page from one photo'}
             onPress={() => { if (limited) { goPro('binderscan'); return; } haptic(); router.push('/binderscan'); }} /> : null}
-          {torch != null ? <RoundAction overCamera size={56} width={68} icon={torch ? 'flashlight' : 'flashlight-outline'} label={torch ? 'Light on' : 'Light'} on={torch}
-            a11y={torch ? 'Turn the light off' : 'Turn the light on'}
-            onPress={async () => { if (appCamera) { setTorch(!torch); return; } try { await stream.current.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: !torch }] }); setTorch(!torch); } catch {} }} /> : null}
+          <RoundAction overCamera size={56} width={bw} icon="camera-outline" label="Photo" a11y="Photo mode: take pictures that save to your camera roll" onPress={() => photoOn(true)} />
+          {torch != null ? <RoundAction overCamera size={56} width={bw} icon={torch ? 'flashlight' : 'flashlight-outline'} label={torch ? 'Light on' : 'Light'} on={torch}
+            a11y={torch ? 'Turn the light off' : 'Turn the light on'} onPress={() => toggleTorch()} /> : null}
         </View>
+        </>}
       </View>
       {Platform.OS === 'web' ? <input ref={fileIn} type="file" accept="image/*" onChange={onPhoto} style={{ display: 'none' }} /> : null}
 
@@ -436,11 +527,50 @@ export default function Scan() {
         <Finish auto={auto} byNum={byNum} onDone={() => setFinish(false)} onMore={() => setFinish(false)} />
       </Sheet> : null}
 
+      {pending ? <Sheet onClose={() => setPending(null)} ins={ins}>
+        <T w="bold" size={17}>Save this photo?</T>
+        <Image source={{ uri: pending.thumb }} style={{ width: 160, height: 160, borderRadius: 12, alignSelf: 'center', backgroundColor: c.soft }} resizeMode="contain" />
+        <T mute size={13}>Tap Save to Photos, then Save Image.</T>
+        <Pressable onPress={() => offerShot(pending)} accessibilityRole="button"
+          style={{ flexDirection: 'row', gap: 8, height: 48, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="download-outline" size={18} color={c.onAccent} /><T w="bold" size={15} style={{ color: c.onAccent }}>Save to Photos</T>
+        </Pressable>
+        <Pressable onPress={() => setPending(null)} accessibilityRole="button" style={{ height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <T w="semi" size={14} mute>Don’t save</T>
+        </Pressable>
+      </Sheet> : null}
+
       {review ? <Sheet onClose={() => setReview(false)} ins={ins} tall>
         <Review tray={tray || []} setTray={setTray} onDone={() => { setReview(false); }} />
       </Sheet> : null}
     </View>
   );
+}
+
+// Photo mode's round white button
+function Shutter({ onPress, busy }) {
+  return (
+    <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel="Take a photo" accessibilityState={{ disabled: !!busy }}
+      style={{ width: 78, height: 78, borderRadius: 39, borderWidth: 4, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.5 : 1 }}>
+      {({ pressed }) => <View style={{ width: pressed ? 56 : 62, height: pressed ? 56 : 62, borderRadius: 31, backgroundColor: pressed ? 'rgba(255,255,255,0.8)' : '#fff' }} />}
+    </Pressable>
+  );
+}
+
+// Website photo mode: the camera's whole picture right now as a JPEG file, plus a small copy for the thumbnail.
+// Done without waiting (toDataURL, not toBlob) so the phone still counts the share sheet as coming from the tap.
+function grabShot(v) {
+  const cv = document.createElement('canvas');
+  cv.width = v.videoWidth; cv.height = v.videoHeight;
+  cv.getContext('2d').drawImage(v, 0, 0);
+  const url = cv.toDataURL('image/jpeg', 0.92), bin = atob(url.slice(url.indexOf(',') + 1)), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const t = document.createElement('canvas');
+  t.width = 160; t.height = Math.max(1, Math.round(160 * cv.height / cv.width));
+  t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height);
+  const p = n => String(n).padStart(2, '0'), now = new Date();
+  const name = `OneMate ${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())} ${p(now.getHours())}.${p(now.getMinutes())}.${p(now.getSeconds())}.jpg`;
+  return { file: new File([bytes], name, { type: 'image/jpeg' }), thumb: t.toDataURL('image/jpeg', 0.8) };
 }
 
 function Sheet({ children, onClose, ins, tall }) {

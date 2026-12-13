@@ -9,6 +9,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { File } from 'expo-file-system';
 import { extractTextFromImage, isSupported } from 'expo-text-extractor';
+import { Asset as LibraryAsset, requestPermissionsAsync as askToSavePhotos } from 'expo-media-library';
 
 export const appCamera = true;
 export const canRead = !!isSupported;
@@ -17,11 +18,14 @@ export { useCameraPermissions };
 const drop = uri => { try { const f = new File(uri); if (f.exists) f.delete(); } catch {} };
 export const forget = photo => photo && drop(photo.uri);
 
-// Full-screen camera ("cover", like the website's video). ref.snap() → { uri, width, height } or null
+// Full-screen camera ("cover", like the website's video).
+// ref.snap() → a quick, silent picture for the reader; ref.photo() → a full-quality picture with the shutter sound
+// (photo mode). Both give { uri, width, height } or null.
 export const AppCamera = forwardRef(function AppCamera({ torch, onReady }, ref) {
   const cam = useRef(null);
   useImperativeHandle(ref, () => ({
     snap: async () => (cam.current ? cam.current.takePictureAsync({ quality: 0.6, shutterSound: false }) : null),
+    photo: async () => (cam.current ? cam.current.takePictureAsync({ quality: 0.92, shutterSound: true, exif: false }) : null),
   }), []);
   return <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="back" enableTorch={!!torch} animateShutter={false} onCameraReady={onReady} />;
 });
@@ -40,6 +44,18 @@ export async function readRegion(photo, x, y, w, h, outW = 1400) {
 // The whole picture, or the card outline in it, then done with the file
 export async function readSnap(photo, region) {
   try { return region ? await readRegion(photo, ...region) : (await extractTextFromImage(photo.uri)).join('\n'); } finally { drop(photo.uri); }
+}
+
+// Photo mode: put a picture in the camera roll (asks once for "add photos only", not the whole library),
+// keep a small copy for the thumbnail and delete the full-size file. → { ok: true, thumb } or { denied: true }
+export async function saveToPhotos(photo) {
+  try {
+    const p = await askToSavePhotos(true, ['photo']);
+    if (!p.granted) return { denied: true };
+    await LibraryAsset.create(photo.uri);
+    const t = await manipulateAsync(photo.uri, [{ resize: { width: 160 } }], { compress: 0.8, format: SaveFormat.JPEG }).catch(() => null);
+    return { ok: true, thumb: t ? t.uri : null };
+  } finally { drop(photo.uri); }
 }
 
 // Photo button: pick a picture from the library → { uri, width, height } or null

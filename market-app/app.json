@@ -18,7 +18,8 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "The scanner reads the number on your cards to show their prices and add them to your collection.",
-        "NSPhotoLibraryUsageDescription": "Choose photos of your cards to scan them or show them in your collection."
+        "NSPhotoLibraryUsageDescription": "Choose photos of your cards to scan them or show them in your collection.",
+        "NSPhotoLibraryAddUsageDescription": "Save the pictures you take in the scanner's photo mode to your camera roll."
       }
     },
     "android": {
@@ -67,6 +68,15 @@
         {
           "icon": "./assets/notification-icon.png",
           "color": "#0c0c0d"
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Choose photos of your cards to scan them or show them in your collection.",
+          "savePhotosPermission": "Save the pictures you take in the scanner's photo mode to your camera roll.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": ["photo"]
         }
       ],
       "expo-image",
