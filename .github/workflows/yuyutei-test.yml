@@ -1,11 +1,11 @@
-# TEST ONLY (branch yuyutei-test): saves Yuyu-tei's OP18 pages so the price parser can be written
-# against the real HTML. Runs only on pushes to this branch. Not on master, not scheduled.
-name: Yuyu-tei test fetch
+# TEST ONLY (branch yuyutei-test, never on master): saves Cardmarket's public One Piece price guide and product
+# catalog (the downloads Cardmarket offers every user) so they can be matched to OneMate's Japanese cards.
+name: Price source test fetch
 
 on:
   push:
     branches: [yuyutei-test]
-    paths: [".github/workflows/yuyutei-test.yml", "yuyutei_prices.py"]
+    paths: [".github/workflows/yuyutei-test.yml"]
 
 permissions:
   contents: write
@@ -16,20 +16,27 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - name: Save pages
+      - name: Find One Piece and save its files
         run: |
-          mkdir -p yuyutei_raw
-          UA="Mozilla/5.0 (OneMate price check; hello@onemate.au)"
-          for p in top/opc sell/opc/s/op18 buy/opc/s/op18; do
-            f="yuyutei_raw/$(echo $p | tr / _).html"
-            code=$(curl -sL -A "$UA" -o "$f" -w "%{http_code}" "https://yuyu-tei.jp/$p" || echo fail)
-            echo "$p $code $(wc -c < $f)" | tee -a yuyutei_raw/status.txt
-            sleep 3
+          mkdir -p cardmarket_raw
+          base=https://downloads.s3.cardmarket.com/productCatalog
+          for id in $(seq 1 30); do
+            code=$(curl -s -o /tmp/p.json -w "%{http_code}" "$base/productList/products_singles_$id.json")
+            size=$(wc -c < /tmp/p.json)
+            echo "game $id singles $code $size $(head -c 120 /tmp/p.json | tr -d '\n')" >> cardmarket_raw/status.txt
+            if [ "$code" = 200 ] && grep -q -i "luffy" /tmp/p.json; then
+              cp /tmp/p.json cardmarket_raw/products_singles_$id.json
+              curl -s -o cardmarket_raw/price_guide_$id.json "$base/priceGuide/price_guide_$id.json"
+              curl -s -o cardmarket_raw/products_nonsingles_$id.json "$base/productList/products_nonsingles_$id.json"
+              ls -l cardmarket_raw >> cardmarket_raw/status.txt
+            fi
+            sleep 1
           done
+          gzip -9 cardmarket_raw/*_*.json || true
       - name: Save to branch
         run: |
           git config user.name "market-data"
           git config user.email "restock-bot@users.noreply.github.com"
-          git add yuyutei_raw
-          git commit -m "Yuyu-tei test pages" || exit 0
+          git add cardmarket_raw
+          git commit -m "Cardmarket test files" || exit 0
           git push
