@@ -39,6 +39,14 @@ jobs:
       - name: Build jp_catalog.json (Japanese cards from Bandai's card list)
         run: python jp_catalog.py market_catalog.json jp_catalog.json
 
+      # OneMate set bounties check claims against these (supabase/2026-12-13-set-bounties.sql). Never fails the job.
+      - name: Send set facts to OneMate (sizes, Leaders, Secret Rares, release dates)
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python set_info.py market_catalog.json --push
+
       - name: Save
         run: |
           git config user.name "market-data"

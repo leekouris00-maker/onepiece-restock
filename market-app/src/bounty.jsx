@@ -10,7 +10,7 @@ import { useTheme } from './theme';
 import { Button, FitT, Panel, T } from './ui';
 import { toast } from './toast';
 import { haptic } from './haptic';
-import { CHECKIN, QUESTS, QUEST_ALL, QUEST_PTS, SET_STEPS, SHOP, shopShows, audOf, berries, earnAt, proPays, rankOf, setProgress, stepsReady, usePoints, weekEnds, withPro } from './points';
+import { CHECKIN, QUESTS, QUEST_ALL, QUEST_PTS, SET_STEPS, SET_STEPS_OLD, SHOP, niceDay, partsReady, shopShows, audOf, berries, earnAt, proPays, rankOf, setProgress, stepsFor, stepsReady, usePoints, weekEnds, withPro } from './points';
 import { proCheckout, usePlan } from './earn';
 import { Linking, Platform } from 'react-native';
 
@@ -223,26 +223,41 @@ export function WeeklyBounties({ pts, busy, run }) {
   );
 }
 
-// set completion: bounty only, at 25 / 50 / 75 / 100% of a set's card numbers
+// set completion: bounty only. Steps of a set's card numbers, and (set_v 2) every Leader / every Secret Rare.
+const stepText = steps => steps.map(([p, a]) => `${p === 100 ? 'all' : p + '%'} ${berries(a, true)}`).join(' · ');
 export function SetBounties({ pts, busy, run }) {
   const d = useData(), c = useTheme();
   const [all, setAll] = useState(false);
+  const v = pts.setV || 1;
   const list = useMemo(() => setProgress(d).filter(x => x.have > 0).sort((a, b) => b.pct - a.pct || b.have - a.have), [d.cat, d.owned]);
   if (pts.bounty == null) return null;
-  const ready = list.flatMap(x => stepsReady(x, pts.sets).map(([p, amt]) => ({ x, p, amt })));
+  const partsOn = v >= 2;
+  const readyOf = x => [
+    ...stepsReady(x, pts.sets, v).map(([p, amt]) => ({ x, p, amt, label: `${p}%` })),
+    ...(partsOn ? partsReady(x, pts.parts).map(pt => ({ x, part: pt.id, amt: pt.amt, label: pt.label })) : []),
+  ];
+  const ready = list.flatMap(readyOf);
+  const total = ready.reduce((s, r) => s + r.amt, 0);
   const claimAll = () => run(async () => {
     let got = 0;
-    for (const r of ready) { try { await pts.claimSet(r.x, r.p); got += r.amt; } catch (e) { toast(e.message); break; } }
+    for (const r of ready) {
+      try { if (r.part) await pts.claimPart(r.x, r.part); else await pts.claimSet(r.x, r.p); got += r.amt; }
+      catch (e) { toast(e.message); break; }
+    }
     if (got) { haptic('success'); toast(`+${berries(got, true)} bounty from your sets`); }
   });
   const shown = all ? list : list.slice(0, 4);
   return (
     <Panel title="Complete sets" right={<T mute size={12.5}>Bounty only</T>}>
-      <T mute size={12.5}>{`Own 25%, 50%, 75% and all of a set’s card numbers to raise your bounty (${SET_STEPS.map(([p, a]) => `${p}%: ${berries(a, true)}`).join(' · ')}).`}</T>
+      {partsOn
+        ? <T mute size={12.5}>{`Own more of a set’s card numbers: ${stepText(SET_STEPS)}. Every Leader ฿50M, every Secret Rare ฿100M. Starter decks: ${stepText(SET_STEPS_OLD)}.`}</T>
+        : <T mute size={12.5}>{`Own 25%, 50%, 75% and all of a set’s card numbers to raise your bounty (${stepText(SET_STEPS_OLD)}).`}</T>}
       {!list.length ? <T mute size={13.5}>Add cards with their card numbers (like OP05-119) and your sets show up here.</T> : null}
       {shown.map(x => {
-        const next = SET_STEPS.find(([p]) => !pts.sets.has(`set:${x.code}:${p}`));
-        const r = stepsReady(x, pts.sets);
+        const steps = stepsFor(x, v);
+        const next = steps.find(([p]) => !pts.sets.has(`set:${x.code}:${p}`));
+        const r = readyOf(x);
+        const parts = partsOn ? x.parts.filter(pt => !pts.parts.has(`part:${x.code}:${pt.id}`)) : [];
         return (
           <Pressable key={x.code} onPress={() => router.push({ pathname: '/set/[id]', params: { id: x.set } })} accessibilityRole="button" accessibilityLabel={`${x.code}: ${x.have} of ${x.size}`}
             style={{ gap: 6, paddingVertical: 4 }}>
@@ -252,14 +267,53 @@ export function SetBounties({ pts, busy, run }) {
             </View>
             <Bar frac={x.pct} h={6} />
             <T size={12} style={{ color: r.length ? c.accent : c.mute }}>
-              {r.length ? `${r.map(([p]) => `${p}%`).join(', ')} reached: claim ${berries(r.reduce((s, [, a]) => s + a, 0), true)}`
-                : next ? `${Math.ceil((x.size * next[0]) / 100) - x.have} more for ${next[0]}% (${berries(next[1], true)})` : 'Complete'}
+              {r.length ? `${r.map(z => z.label).join(', ')}: claim ${berries(r.reduce((s, z) => s + z.amt, 0), true)}`
+                : next ? `${Math.ceil((x.size * next[0]) / 100) - x.have} more for ${next[0] === 100 ? 'all of it' : next[0] + '%'} (${berries(next[1], true)})` : 'Complete'}
             </T>
+            {parts.length && !r.some(z => z.part) ? (
+              <T mute size={11.5}>{parts.map(pt => `${pt.id === 'lead' ? 'Leaders' : 'Secret Rares'} ${pt.have} of ${pt.need} (${berries(pt.amt, true)})`).join(' · ')}</T>
+            ) : null}
           </Pressable>
         );
       })}
       {list.length > 4 ? <Button ghost onPress={() => setAll(a => !a)}>{all ? 'Show fewer' : `Show all ${list.length} sets`}</Button> : null}
-      {ready.length ? <Button disabled={busy} icon="trophy-outline" onPress={claimAll}>{`Claim ${berries(ready.reduce((s, r) => s + r.amt, 0), true)} bounty`}</Button> : null}
+      {ready.length ? <Button disabled={busy} icon="trophy-outline" onPress={claimAll}>{`Claim ${berries(total, true)} bounty`}</Button> : null}
+    </Panel>
+  );
+}
+
+// release week (set_v 2): 10 different cards from a new booster or extra set, added in its first 14 days
+const dayOf = s => niceDay(new Date(s + 'T12:00:00'));
+export const eventReady = pts => (pts.events || []).some(e => e.open && !e.claimed && e.have >= e.need);
+export function ReleaseBounty({ pts, busy, run }) {
+  const c = useTheme();
+  const evs = pts.events || [];
+  if (pts.bounty == null || !evs.length) return null;
+  return (
+    <Panel title="Release week" right={<T mute size={12.5}>Bounty only</T>}>
+      {evs.map(e => {
+        const can = e.open && !e.claimed && e.have >= e.need;
+        const claim = () => run(async () => {
+          try { await pts.claimEvent(e.code); haptic('success'); toast(`+${berries(e.amt, true)} bounty: ${e.code} release week`); }
+          catch (err) { toast(err.message); }
+        });
+        return (
+          <View key={e.code} style={{ gap: 6, paddingVertical: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Ionicons name={e.open ? 'flag-outline' : 'time-outline'} size={16} color={e.open ? c.accent : c.mute} />
+              <T w="semi" size={14} style={{ flex: 1 }} numberOfLines={1}>{`${e.code} · ${e.name}`}</T>
+              <T mute size={12.5}>{e.open ? `${Math.min(e.have, e.need)} of ${e.need}` : `Starts ${dayOf(e.starts)}`}</T>
+            </View>
+            {e.open ? <Bar frac={e.claimed ? 1 : Math.min(1, e.have / e.need)} h={6} /> : null}
+            <T size={12} style={{ color: can ? c.accent : c.mute }}>
+              {e.claimed ? `Claimed ${berries(e.amt, true)}`
+                : e.open ? (can ? `Done: claim ${berries(e.amt, true)}` : `Add ${e.need} different ${e.code} cards by ${dayOf(e.ends)} for ${berries(e.amt, true)}`)
+                : `Add ${e.need} different cards from it in its first 2 weeks for ${berries(e.amt, true)}`}
+            </T>
+            {can ? <Button disabled={busy} icon="trophy-outline" onPress={claim}>{`Claim ${berries(e.amt, true)} bounty`}</Button> : null}
+          </View>
+        );
+      })}
     </Panel>
   );
 }
