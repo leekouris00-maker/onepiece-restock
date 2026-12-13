@@ -53,6 +53,9 @@ function ValueRow({ x }) {
         <T mute size={12}>{x.ref_kind === 'tcgplayer' ? `TCGplayer ${aud(x.ref)}${x.profit > 0 ? ` · resale ~${aud(x.profit)} after fees` : ''}` : x.ref_kind === 'sold' ? `Recent eBay sales: median ${aud(x.ref)}${x.sold_n ? ` (${x.sold_n})` : ''}` : `Other Japanese listings: median ${aud(x.ref)} (${x.ref_n})`}</T>
         <T mute size={11.5}>{[x.post_guess ? 'postage not shown (A$8 added)' : x.gst ? 'incl. GST' : 'delivered', `from ${x.where}`, x.offers ? 'offers' : null].filter(Boolean).join(' · ')}</T>
         <T size={11.5} style={{ color: x.lang_by === 'guess' ? '#f2c94c' : c.mute }}>{langLine}</T>
+        {x.pcheck ? <T size={11.5} style={{ color: x.pcheck.v === 'match' ? c.mute : '#f2c94c' }}>{x.pcheck.v === 'match'
+          ? `✓ Photo matches the official ${x.pcheck.name || 'picture'}${x.pcheck.relabel ? ' (valued as that, not as the title says)' : ''}`
+          : `⚠ Photo not matched to the official ${x.pcheck.name || 'picture'}: check it's that version`}</T> : null}
         {x.warn ? <T size={11.5} style={{ color: '#f2c94c' }}>Very cheap for this card: check it's the right version and real</T> : null}
       </View>
     </Pressable>
@@ -64,7 +67,9 @@ export function ValueView() {
   const { data, failed } = useValue();
   const [lang, setLang] = usePref('valueLang', 'en');
   const [sort, setSort] = usePref('valueSort', 'new');
-  const items = data ? data.items || [] : null;
+  // 13 Dec 2026: every listing's photo is compared with the official picture of each version (ebay_value.py photo_pass);
+  // listings wait off the list until theirs has been checked, so a plain card titled "alt art" never shows as a deal
+  const items = data ? (data.items || []).filter(x => !data.photo_checks || x.pcheck) : null;
   const n = { en: 0, ja: 0 };
   (items || []).forEach(x => { n[x.lang] = (n[x.lang] || 0) + 1; });
   const shown = useMemo(() => (items || []).filter(x => x.lang === lang).sort((a, b) => (sort === 'pct' ? b.pct - a.pct : b.found - a.found)), [items, lang, sort]);
@@ -90,6 +95,7 @@ export function ValueView() {
       <T mute size={11.5}>{lang === 'ja'
         ? 'Japanese cards are compared with other Japanese copies listed on eBay (median of 4 or more), never with English prices. '
         : 'English cards are compared with TCGplayer’s market price for the same version. '}
+        Each listing’s photo is compared with the official picture of every version of the card, so a plain card titled “alt art” is left out. 
         Prices include postage (and GST from overseas). Buy It Now listings that post to Australia, sellers with 97%+ feedback. Always check the photos.
         {data && data.updated ? ` Checked ${since(data.updated)}.` : ''}</T>
       {lang !== 'ja' ? <TcgCredit style={{ marginTop: 0 }} size={11.5} /> : null}

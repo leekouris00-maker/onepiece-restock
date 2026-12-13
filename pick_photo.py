@@ -103,8 +103,9 @@ def judge(scores, target):
     return "unsure", best if scores[best] >= MATCH else None
 
 
-def check(x, cat, jpc, full=None, ja_key=None, fetch=None, log=print):
-    """{"verdict", "scores", "best", "best_name"} for listing x. Never raises (any failure is "unsure")."""
+def check(x, cat, jpc, full=None, ja_key=None, fetch=None, log=print, refs=None):
+    """{"verdict", "scores", "best", "best_name"} for listing x. Never raises (any failure is "unsure").
+    refs: a dict kept between calls so each official picture is downloaded once per run."""
     try:
         import cv2
         import numpy as np
@@ -125,12 +126,15 @@ def check(x, cat, jpc, full=None, ja_key=None, fetch=None, log=print):
     if not photos:
         return {"verdict": "unsure", "why": "listing photos didn't load"}
     scores = {}
+    refs = refs if refs is not None else {}
     for k, (url, _name) in versions.items():
-        try:
-            ref = _decode(fetch(url), cv2, np, size=700)
-        except Exception as e:  # noqa: BLE001
-            log(f"  picture {k}: {type(e).__name__}")
-            continue
+        if url not in refs:
+            try:
+                refs[url] = _decode(fetch(url), cv2, np, size=700)
+            except Exception as e:  # noqa: BLE001
+                log(f"  picture {k}: {type(e).__name__}")
+                refs[url] = None
+        ref = refs[url]
         if ref is not None:
             scores[k] = max(inliers(ref, p, cv2, np) for p in photos)
     verdict, best = judge(scores, target)
