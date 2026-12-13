@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { useTrack } from '../src/data';
 import { Button, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
-import { PendingPick, TopPickCard, usePick } from '../src/toppick';
+import { ReviewPicks, TopPickCard, usePick } from '../src/toppick';
 import { MorePicks } from '../src/morepicks';
 import { TcgCredit } from '../src/credit';
 
@@ -18,27 +18,41 @@ const RULES = [
   ['Actually selling', 'A card with lots of listings on eBay and no recent sales isn’t a deal, however cheap the listing.'],
   ['Fresh', 'A deal this good usually sells within the hour, so a listing over 6 hours old can’t be the “Top pick” (3 days for “Best right now”, and we check it’s still for sale at that price first). Newer listings and cards that sell often rank higher.'],
   ['Honest resale maths', '“Profit if you resold it” is only shown when it’s at least A$30 and a 20% return after eBay’s ~13.5% fees and A$10.50 tracked postage. Otherwise we say how far under recent sales it is, for your collection.'],
-  ['Looked at by a person', 'Before a listing goes live we check it’s still for sale at that price, compare its photos with the official picture of that exact version, compare it with the next-cheapest copy from an established seller (a listing far below every other copy is usually a fake or the wrong card), and check the seller isn’t behind this card’s cheap sales. Then the OneMate team looks at it and approves it by hand.'],
+  ['Looked at by a person', 'Before a listing goes live we check it’s still for sale at that price, compare its photos with the official picture of that exact version, compare it with the next-cheapest copy from an established seller (a listing far below every other copy is usually a fake or the wrong card), and check the seller isn’t behind this card’s cheap sales. Then the OneMate team looks at it and posts it by hand.'],
   ['Clean and safe', 'Language confirmed on the listing, a seller with 99%+ positive feedback from 100+ ratings (99.5% for sellers in Japan; 98.5% for “Best right now”), postage shown, and nothing in the title saying DIY, custom, graded, used, worn, damaged, played, pre-order, comes with a magazine, or a set of cards.'],
+];
+
+// Our suggested pick (14 Dec 2026, suggest_pick.py): shown when there's no deal pick
+const SUGGEST_RULES = [
+  ['Sells steadily', '5 or more sales of that exact card (number, version and printing, raw copies only) on eBay in the last 30 days, so it’s easy to sell on later. Recent sales median A$40 or more.'],
+  ['Down from its high, no longer falling', 'In the bottom half of its 1-year price range but up off its low, no more than 3% down over the last week or 10% over the last month, and out for at least 2 months (new cards usually fall after release).'],
+  ['Buyable now at a fair price', 'A clean copy on eBay right now at or under what the card sells for, delivered to Australia (GST included): English, raw, postage shown, a seller with 99%+ from 100+ ratings, nothing in the title saying graded, damaged, played or proxy, not suspiciously cheap, still for sale, and its photo compared with the official picture.'],
+  ['Extra points', 'Cards rank higher when fewer copies are listed than a week ago, or when they’re played in more top decks.'],
+  ['Posted by a person', 'The OneMate team looks at each one and posts it by hand. It shows for up to a week, while it still passes.'],
 ];
 
 export default function Pick() {
   useTrack('pick');
-  const { pick, reload } = usePick();
+  const { pick, suggest, reload } = usePick();
   return (
     <Screen max={720} onRefresh={reload}>
-      <PendingPick style={{ marginBottom: 16 }} />
+      <ReviewPicks style={{ marginBottom: 16 }} />
       <TopPickCard />
       <MorePicks style={{ marginTop: 16 }} />
       <Panel style={{ marginTop: 16, gap: 14 }}>
         <T w="semi" size={15}>How we pick</T>
         <T mute size={13.5}>Every 30 minutes we look through new eBay listings that post to Australia. One listing becomes the pick only if it passes all of these:</T>
         {RULES.map(([h, b]) => <View key={h} style={{ gap: 2 }}><T w="semi" size={14}>{h}</T><T mute size={13}>{b}</T></View>)}
-        <T mute size={13}>If nothing passes, we use a slightly looser set and say “Best right now”, still valued on real sales. If nothing passes that either, there’s no pick until something does. A pick stays until it sells, stops passing, something clearly better turns up or 6 hours pass, and we look at the listing again right before showing it.</T>
+        <T mute size={13}>If nothing passes, we use a slightly looser set and say “Best right now”, still valued on real sales. If nothing passes that either, Pro sees our suggested pick (below) when we’ve posted one. A pick stays until it sells, stops passing, something clearly better turns up or 6 hours pass, and we look at the listing again right before showing it.</T>
+      </Panel>
+      <Panel style={{ marginTop: 16, gap: 14 }}>
+        <T w="semi" size={15}>Our suggested pick</T>
+        <T mute size={13.5}>When no listing passes every deal check, Pro sees a card instead: one we think is good value for its price right now. It isn’t a bargain listing, and it isn’t a promise the price will rise. Every reason on it is one of these checks:</T>
+        {SUGGEST_RULES.map(([h, b]) => <View key={h} style={{ gap: 2 }}><T w="semi" size={14}>{h}</T><T mute size={13}>{b}</T></View>)}
       </Panel>
       <Button ghost icon="pricetag-outline" style={{ marginTop: 14 }} onPress={() => router.navigate({ pathname: '/market', params: { tab: 'restocks', part: 'deals' } })}>All eBay good-value listings</Button>
       <T mute size={11.5} style={{ marginTop: 14 }}>Prices include postage, and GST from overseas. A pick is a price check, not financial advice: always look at the photos.</T>
-      {pick && pick.lang !== 'ja' ? <TcgCredit style={{ marginTop: 8 }} size={11.5} /> : null}
+      {(pick && pick.lang !== 'ja') || (!pick && suggest) ? <TcgCredit style={{ marginTop: 8 }} size={11.5} /> : null}
     </Screen>
   );
 }

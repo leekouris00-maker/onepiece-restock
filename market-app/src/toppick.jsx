@@ -49,7 +49,11 @@ export function usePick(quick) {
     document.addEventListener('visibilitychange', back);
     return () => document.removeEventListener('visibilitychange', back);
   }, [quick]);
-  return { ready: !!data, pick: data ? data.pick || null : null, pending: data ? data.pending || null : null,
+  // 14 Dec 2026: queue = deal picks waiting for the owner (older files only had one, "pending"); suggest = the posted
+  // suggested pick (suggest_pick.py); suggestQueue = suggestions waiting for the owner
+  const queue = data ? data.queue || (data.pending ? [data.pending] : []) : [];
+  return { ready: !!data, pick: data ? data.pick || null : null, pending: data ? data.pending || null : null, queue,
+    suggest: data ? data.suggest || null : null, suggestQueue: data ? data.suggest_queue || [] : [],
     approval: !!(data && data.approval), updated: data ? data.updated : null, reload: () => load(true) };
 }
 
@@ -85,7 +89,7 @@ function Stat({ label, value, sub, good }) {
 export function TopPickCard({ style, more }) {
   const d = useData(), c = useTheme(), plan = usePlan(d.session);
   const locked = lockedFor(plan);
-  const { ready, pick: p, updated } = usePick(!locked && plan.member);   // fresh copy only once we know it's Pro
+  const { ready, pick: p, suggest, updated } = usePick(!locked && plan.member);   // fresh copy only once we know it's Pro
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Ionicons name="trophy" size={15} color={c.gold || c.accent} />
@@ -94,6 +98,7 @@ export function TopPickCard({ style, more }) {
     </View>
   );
   if (!ready) return <Panel style={style}>{head}<Skel h={120} /></Panel>;
+  if (!p && suggest) return <SuggestedPickCard s={suggest} locked={locked} style={style} more={more} />;
   if (!p) return (
     <Panel style={style}>{head}
       <T w="semi" size={15}>Nothing good enough right now</T>
@@ -158,73 +163,169 @@ export function TopPickCard({ style, more }) {
   );
 }
 
-// Owner only (12 Dec 2026): every pick waits for the owner's approval. ebay_value.py puts the best listing that
-// passed every check (photo, seller, next-cheapest copy, sold prices) and isn't reviewed yet in "pending", and sends
-// the owner a notification. Approve -> it becomes the live pick; Reject -> never picked again, and that seller is out.
-// review_pick() (supabase/2026-12-12c-pick-reviews.sql) also starts the eBay job, so it shows in a minute or two.
-export function PendingPick({ style }) {
-  const d = useData(), c = useTheme(), plan = usePlan(d.session);
-  const { pending: q, approval, pick, reload } = usePick();
-  const [busy, setBusy] = useState(null);
-  const [done, setDone] = useState({});
-  if (!plan.owner || !approval) return null;
-  if (!q) return (
-    <Panel style={style}>
-      <T size={12} w="semi" mute style={{ letterSpacing: 0.4 }}>WAITING FOR YOUR APPROVAL</T>
-      <T mute size={13.5}>{pick ? 'Nothing new to review. The live pick is one you approved.' : 'Nothing to review right now. When a listing passes every check you’ll get a notification.'}</T>
+// Our suggested pick (14 Dec 2026, suggest_pick.py): when there's no deal pick, Pro sees a card the owner posted: one that
+// sells steadily, is down from its high and no longer falling, and has a clean copy on eBay at or under what it sells
+// for. Every reason shown is a rule the job checked, not an opinion.
+export function SuggestedPickCard({ s, locked, style, more }) {
+  const c = useTheme();
+  const head = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Ionicons name="star" size={15} color={c.gold || c.accent} />
+      <T size={12} w="semi" mute style={{ letterSpacing: 0.4, flex: 1 }}>OUR SUGGESTED PICK</T>
+      <ProTag />
+    </View>
+  );
+  const post = s.price != null ? s.total - s.price : 0;
+  if (locked) return (
+    <Panel style={style}>{head}
+      <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+        <View style={{ width: 64, height: 89, borderRadius: 7, backgroundColor: c.raise, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="lock-closed" size={22} color={c.mute} />
+        </View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <T w="bold" size={18}>{`A card that sells ${s.n30} times a month`}</T>
+          <T size={14}>{`Sells for about ${whole(s.worth)}. A clean copy is on eBay now for ${whole(s.total)} delivered.`}</T>
+          <T mute size={12.5}>{`Down from its high and no longer falling · posted ${since(s.picked)}`}</T>
+        </View>
+      </View>
+      <Button onPress={() => { track('suggest_locked'); goPro('pick'); }}>See our suggested pick with Pro</Button>
     </Panel>
   );
-  const decided = done[q.id];
-  const review = async decision => {
-    if (!supabase || busy) return;
-    setBusy(decision);
-    const { error } = await supabase.rpc('review_pick', { p_id: q.id, p_decision: decision, p_seller: q.seller_id || null,
-      p_card: q.card || q.num, p_title: q.title, p_total: q.total });
-    setBusy(null);
-    if (error) { toast(error.message || 'Couldn’t save that'); return; }
-    track('pick_' + decision);
-    setDone(m => ({ ...m, [q.id]: decision }));
-    toast(decision === 'approved' ? 'Approved: it goes live in a minute or two' : 'Rejected: that listing and seller won’t be picked');
-    setTimeout(() => reload(), 90000);
-  };
   return (
-    <Panel style={[{ borderColor: c.gold || c.accent, borderWidth: 1 }, style]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Ionicons name="shield-checkmark" size={15} color={c.gold || c.accent} />
-        <T size={12} w="semi" mute style={{ letterSpacing: 0.4, flex: 1 }}>{`WAITING FOR YOUR APPROVAL${q.tier === 2 ? ' · BEST RIGHT NOW' : ' · TOP PICK'}`}</T>
-      </View>
+    <Panel style={style}>{head}
       <View style={{ flexDirection: 'row', gap: 14 }}>
-        <Pressable onPress={() => openBuy(q.url, 'review:' + (q.card || q.num))} accessibilityLabel="Open the listing on eBay">
+        <Pressable onPress={() => router.push({ pathname: '/card/[k]', params: { k: s.card } })} accessibilityLabel="Card prices">
           <View style={{ width: 96, height: 134, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise }}>
-            {q.image ? <Image source={{ uri: q.image.replace('s-l225', 's-l500') }} style={{ width: 96, height: 134 }} contentFit="cover" /> : null}
+            {s.image ? <Image source={{ uri: s.image }} style={{ width: 96, height: 134 }} contentFit="cover" /> : null}
           </View>
         </Pressable>
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-          <T mono size={12} mute>{`${q.lang === 'ja' ? 'JP' : 'EN'} · ${q.num}${q.seller_id ? ` · seller ${q.seller_id}` : ''}`}</T>
-          <T w="semi" size={14.5} numberOfLines={3}>{q.title}</T>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-            <T w="bold" size={20}>{aud(q.total)}</T>
-            <T w="semi" size={14} style={{ color: c.up }}>{`${Math.round(q.pct)}% under`}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, borderWidth: 1, borderColor: c.edge }}><T size={10.5} w="semi">EN</T></View>
+            <T mono size={12} mute>{s.num}</T>
           </View>
-          <T mute size={12.5}>{`Recent eBay sales: median ${aud(q.sold)} (${q.sold_n})${q.price != null && q.total - q.price > 0.5 ? ` · card ${aud(q.price)} + postage/GST` : ''}`}</T>
+          <T w="semi" size={15} numberOfLines={2}>{s.name}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+            <T w="bold" size={22}>{aud(s.total)}</T>
+            <T mute size={13}>cheapest clean copy</T>
+          </View>
+          {s.price != null ? <T mute size={12.5}>{post > 0.5 ? `Card ${aud(s.price)} + ${aud(post)} postage${s.gst ? '/GST' : ''}, delivered to you` : 'Free postage to Australia'}</T> : null}
         </View>
       </View>
-      <Why lines={q.why || []} />
-      <Button ghost icon="open-outline" onPress={() => openBuy(q.url, 'review:' + (q.card || q.num))}>Check the photos on eBay</Button>
-      {decided ? <T w="semi" size={14} style={{ color: decided === 'approved' ? c.up : c.down }}>{decided === 'approved' ? 'Approved. It goes live in a minute or two.' : 'Rejected. The next listing that passes will come to you.'}</T> : (
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button icon="checkmark" style={{ flex: 1 }} disabled={!!busy} onPress={() => review('approved')}>{busy === 'approved' ? 'Saving…' : 'Approve'}</Button>
-          <Button danger icon="close" style={{ flex: 1 }} disabled={!!busy} onPress={() => review('rejected')}>{busy === 'rejected' ? 'Saving…' : 'Reject and ban seller'}</Button>
-        </View>
-      )}
-      <T mute size={11.5}>{`Found ${since(q.checked)}. Only you see this. Rejecting also stops this seller’s listings being picked.`}</T>
+      <View style={{ flexDirection: 'row', borderRadius: 10, backgroundColor: c.raise, paddingVertical: 10 }}>
+        <Stat label="Sells for" value={whole(s.worth)} sub="recent sales median" />
+        <Stat label="Sales" value={`${s.n30}`} sub="in the last 30 days" />
+        <Stat label="This copy" value={s.under > 0.5 ? `${whole(s.under)} under` : 'At market'} sub="vs recent sales" good={s.under > 0.5} />
+      </View>
+      <Why lines={s.why || []} />
+      <Button icon="open-outline" onPress={() => { track('suggest_open'); openBuy(s.url, 'suggest:' + s.card); }}>{`Open on eBay · ${aud(s.total)}`}</Button>
+      <T mute size={11.5}>{[`Posted ${since(s.picked)}`, `listing checked ${since(s.checked)}`, s.where ? `from ${s.where}` : null].filter(Boolean).join(' · ')}. Our pick and our reasons, not financial advice: prices can go down as well as up.</T>
+      {more ? <Pressable onPress={() => router.push('/pick')} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
+        <T size={13} w="medium" style={{ color: c.accent }}>How we pick</T><Ionicons name="chevron-forward" size={14} color={c.accent} />
+      </Pressable> : null}
     </Panel>
   );
 }
 
+// Owner only (12 Dec 2026; a list with Post / Skip since 14 Dec 2026): every pick waits for the owner. ebay_value.py
+// puts up to 3 deal picks that passed every check (photo, seller, next-cheapest copy, sold prices) in "queue", and
+// suggest_pick.py up to 3 suggested picks in "suggest_queue", and sends the owner a notification. Post -> it goes
+// live for Pro; Skip -> never shown again (a skipped suggestion can come back after 30 days); Ban seller -> skipped
+// and that seller's listings are out. review_pick() (supabase/2026-12-12c-pick-reviews.sql) also starts the eBay
+// job, so a decision shows in a minute or two.
+function ReviewItem({ q, done, busy, onReview }) {
+  const c = useTheme();
+  const sug = q.kind === 'suggest';
+  const decided = done[q.id];
+  const img = sug ? q.listing_image || q.image : q.image;
+  return (
+    <View style={{ gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.edge }}>
+      <T size={11.5} w="semi" mute style={{ letterSpacing: 0.4 }}>{sug ? 'SUGGESTED PICK' : q.tier === 2 ? 'DEAL · BEST RIGHT NOW' : 'DEAL · TOP PICK'}</T>
+      <View style={{ flexDirection: 'row', gap: 14 }}>
+        <Pressable onPress={() => openBuy(q.url, 'review:' + (q.card || q.num))} accessibilityLabel="Open the listing on eBay">
+          <View style={{ width: 80, height: 112, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise }}>
+            {img ? <Image source={{ uri: img.replace('s-l225', 's-l500') }} style={{ width: 80, height: 112 }} contentFit="cover" /> : null}
+          </View>
+        </Pressable>
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <T mono size={12} mute>{`${q.lang === 'ja' ? 'JP' : 'EN'} · ${q.num}${q.seller_id ? ` · seller ${q.seller_id}` : ''}`}</T>
+          <T w="semi" size={14} numberOfLines={3}>{sug ? `${q.name} · ${q.title}` : q.title}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+            <T w="bold" size={19}>{aud(q.total)}</T>
+            <T w="semi" size={13.5} style={{ color: c.up }}>{sug ? `sells for ${whole(q.worth)}` : `${Math.round(q.pct)}% under`}</T>
+          </View>
+          {sug ? <T mute size={12.5}>{`${q.n30} sales in 30 days${q.next ? ` · next clean copy ${whole(q.next)}` : ''}`}</T>
+            : <T mute size={12.5}>{`Recent eBay sales: median ${aud(q.sold)} (${q.sold_n})${q.price != null && q.total - q.price > 0.5 ? ' · card ' + aud(q.price) + ' + postage/GST' : ''}`}</T>}
+        </View>
+      </View>
+      <Why lines={q.why || []} />
+      <Button ghost icon="open-outline" onPress={() => openBuy(q.url, 'review:' + (q.card || q.num))}>Check the photos on eBay</Button>
+      {decided ? <T w="semi" size={14} style={{ color: decided === 'approved' ? c.up : c.down }}>
+        {decided === 'approved' ? 'Posted. Pro members see it in a minute or two.' : decided === 'banned' ? 'Skipped, and that seller is out.' : 'Skipped.'}</T> : (
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button icon="send" style={{ flex: 1 }} disabled={!!busy} onPress={() => onReview(q, 'approved')}>{busy === q.id + 'approved' ? 'Posting…' : 'Post'}</Button>
+            <Button ghost icon="close" style={{ flex: 1 }} disabled={!!busy} onPress={() => onReview(q, 'skip')}>{busy === q.id + 'skip' ? 'Saving…' : 'Skip'}</Button>
+          </View>
+          {!sug && q.seller_id ? <Pressable onPress={() => onReview(q, 'banned')} disabled={!!busy} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
+            <T size={12.5} w="medium" style={{ color: c.down }}>{busy === q.id + 'banned' ? 'Saving…' : 'Skip and ban this seller'}</T>
+          </Pressable> : null}
+        </View>
+      )}
+      <T mute size={11.5}>{`Found ${since(q.checked)}.`}</T>
+    </View>
+  );
+}
+
+export function ReviewPicks({ style }) {
+  const d = useData(), c = useTheme(), plan = usePlan(d.session);
+  const { queue, suggestQueue, approval, pick, suggest, reload } = usePick();
+  const [busy, setBusy] = useState(null);
+  const [done, setDone] = useState({});
+  if (!plan.owner || !approval) return null;
+  const all = [...queue, ...suggestQueue];
+  const head = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Ionicons name="shield-checkmark" size={15} color={c.gold || c.accent} />
+      <T size={12} w="semi" mute style={{ letterSpacing: 0.4, flex: 1 }}>{`PICKS TO REVIEW${all.length ? ` · ${all.length}` : ''}`}</T>
+    </View>
+  );
+  if (!all.length) return (
+    <Panel style={style}>{head}
+      <T mute size={13.5}>{pick || suggest ? 'Nothing new to review. What Pro sees now is what you posted.' : 'Nothing to review right now. When a pick passes every check you’ll get a notification.'}</T>
+    </Panel>
+  );
+  const review = async (q, how) => {
+    if (!supabase || busy) return;
+    setBusy(q.id + how);
+    // Skip = rejected with no seller recorded (nobody banned); Ban = rejected with the seller
+    const { error } = await supabase.rpc('review_pick', { p_id: q.id, p_decision: how === 'approved' ? 'approved' : 'rejected',
+      p_seller: how === 'banned' ? q.seller_id || null : null, p_card: q.card || q.num, p_title: q.title, p_total: q.total });
+    setBusy(null);
+    if (error) { toast(error.message || 'Couldn’t save that'); return; }
+    track('pick_' + how + (q.kind === 'suggest' ? '_suggest' : ''));
+    setDone(m => ({ ...m, [q.id]: how }));
+    toast(how === 'approved' ? 'Posted: Pro members see it in a minute or two' : how === 'banned' ? 'Skipped, and that seller is out' : 'Skipped');
+    setTimeout(() => reload(), 90000);
+  };
+  return (
+    <Panel style={[{ borderColor: c.gold || c.accent, borderWidth: 1 }, style]}>{head}
+      <T mute size={12.5}>Only you see this. Check each one, then Post it for Pro members or Skip it. A deal you post shows while it passes every check; a suggestion shows for up to a week.</T>
+      {all.map(q => <ReviewItem key={q.id} q={q} done={done} busy={busy} onReview={review} />)}
+    </Panel>
+  );
+}
+
+// kept for anything still importing the old name
+export const PendingPick = ReviewPicks;
+
 // small tile for Home's Today row (src/today.jsx draws the tile; this gives it the words)
 export function pickTile(p, locked) {
   if (!p) return null;
+  if (p.kind === 'suggest') return {
+    title: locked ? `A card that sells ${p.n30} times a month` : p.name,
+    sub: locked ? `Sells for ~${whole(p.worth)} · join Pro to see it` : `${aud(p.total)} · sells for ${whole(p.worth)}`,
+  };
   return {
     title: locked ? `${Math.round(p.pct)}% under · ${p.lang === 'ja' ? 'Japanese' : 'English'} card` : p.title,
     sub: locked ? `Worth ~${whole(p.worth)} · join Pro to see it` : `${aud(p.total)} · ${Math.round(p.pct)}% under`,

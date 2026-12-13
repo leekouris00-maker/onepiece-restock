@@ -298,9 +298,38 @@ class CheckedBeforeShown(unittest.TestCase):
         pick, pending, _ = self.run_pick([dict(a), dict(b)], dict(none, approved={"b"}))
         self.assertEqual((pick["id"], pending["id"]), ("b", "a"))   # b is live; a (better) waits
         pick, pending, _ = self.run_pick([dict(a), dict(b)], dict(none, approved={"a"}))
-        self.assertEqual((pick["id"], pending), ("a", None))
+        self.assertEqual((pick["id"], pending["id"]), ("a", "b"))   # 14 Dec 2026: b still comes to Lee to post or skip
         ban = dict(none, rejected={"x"}, banned={"shop1"}, approved={"a", "b"})
         self.assertEqual(self.run_pick([dict(a), dict(b)], ban)[:2], (None, None))   # their seller was banned
+
+    def test_review_queue(self):
+        """14 Dec 2026: every passing listing Lee hasn't reviewed waits (best first, up to 3); Skip bans nobody."""
+        items = [en(i, total=t) for i, t in (("a", 80.0), ("b", 85.0), ("c", 90.0), ("d", 95.0))]
+        none = {"approved": set(), "rejected": set(), "banned": set()}
+        self.items = items
+        out, q = {"items": [dict(x) for x in items]}, []
+        pick, pending, _ = ev.pick_now("id", "s", out, CAT, SOLD, None, NOW, log=lambda *_: None, reviews=none, cache={}, queue=q)
+        self.assertIsNone(pick)
+        self.assertEqual([x["id"] for x in q], ["a", "b", "c"])
+        self.assertEqual(pending["id"], "a")
+        skip = dict(none, rejected={"a"})                          # skipped: no seller recorded, so no ban
+        out, q = {"items": [dict(x) for x in items]}, []
+        ev.pick_now("id", "s", out, CAT, SOLD, None, NOW, log=lambda *_: None, reviews=skip, cache={}, queue=q)
+        self.assertEqual([x["id"] for x in q], ["b", "c", "d"])
+
+    def test_no_approval_step_still_picks_the_best(self):
+        q = []
+        self.items = [en("a", total=80.0), en("b", total=95.0)]
+        pick, pending, _ = ev.pick_now("id", "s", {"items": self.items}, CAT, SOLD, None, NOW, log=lambda *_: None, cache={}, queue=q)
+        self.assertEqual((pick["id"], pending, q), ("a", None, []))
+
+    def test_review_message(self):
+        one = ev.review_message([dict(num="OP09-004", pct=40, title="Shanks", total=90.0)])
+        self.assertIn("Top pick to review: OP09-004", one["title"])
+        two = ev.review_message([dict(num="OP09-004", pct=40, title="Shanks", total=90.0),
+                                 dict(kind="suggest", num="OP01-120", name="Shanks (Manga)", total=100.0, worth=120.0)])
+        self.assertEqual(two["title"], "2 picks to review")
+        self.assertIn("OP01-120 suggested", two["body"])
 
     def test_feed_drops_proxies_and_wrong_names(self):
         self.assertTrue(ev.junk("Bandai One Piece DIY Enel OP05-100 SP"))

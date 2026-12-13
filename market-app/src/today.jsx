@@ -91,19 +91,24 @@ export function TodayStrip({ style }) {
   const mover = useMover();
   const restock = useLatestRestock();
   const { list: deals } = useDeals();
-  const { pick, pending, approval } = usePick();
+  const { pick: dealPick, suggest, queue, suggestQueue, approval } = usePick();
+  const pick = dealPick || suggest;                   // 14 Dec 2026: the suggested pick shows when there's no deal
+  const waiting = [...queue, ...suggestQueue], pending = waiting[0];
   const plan = usePlan(d.session), locked = lockedFor(plan);
   const newDeals = (deals || []).filter(x => Date.now() - new Date(x.found_at).getTime() < 3 * 864e5);
 
   const tiles = [];
-  // Owner only (13 Dec 2026): a listing waiting for approval comes first, so it's seen before it goes stale
+  // Owner only (13 Dec 2026; several since 14 Dec): picks waiting for review come first, so they're seen before they go stale
   if (plan.owner && approval && pending) {
+    const sug = pending.kind === 'suggest', more = waiting.length - 1;
+    const img = sug ? pending.listing_image || pending.image : pending.image;
     tiles.push(
-      <Tile key="approve" icon="shield-checkmark-outline" kicker="Top pick to approve" title={pending.title} strong wide={wide}
-        a11y={`Top pick waiting for your approval: ${pending.title}`}
-        art={pending.image ? <Image source={{ uri: pending.image }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
+      <Tile key="approve" icon="shield-checkmark-outline" kicker={waiting.length > 1 ? `${waiting.length} picks to review` : sug ? 'Suggested pick to review' : 'Top pick to review'}
+        title={sug ? pending.name : pending.title} strong wide={wide}
+        a11y={`${waiting.length} ${waiting.length === 1 ? 'pick' : 'picks'} waiting for you to post or skip: ${sug ? pending.name : pending.title}`}
+        art={img ? <Image source={{ uri: img }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
         onPress={() => router.push('/pick')}>
-        <T size={12.5} numberOfLines={1} style={{ color: c.accent }}>{`A$${Number(pending.total).toFixed(2)} · ${Math.round(pending.pct)}% under · Tap to approve or reject`}</T>
+        <T size={12.5} numberOfLines={1} style={{ color: c.accent }}>{`A$${Number(pending.total).toFixed(2)} · ${sug ? `sells for A$${Math.round(pending.worth)}` : `${Math.round(pending.pct)}% under`}${more ? ` · +${more} more` : ''} · Tap to post or skip`}</T>
       </Tile>
     );
   }
@@ -145,8 +150,8 @@ export function TodayStrip({ style }) {
   const pt = pickTile(pick, locked);
   if (pt) {
     tiles.push(
-      <Tile key="pick" icon="trophy-outline" kicker={`Our top pick · checked ${sinceSec(pick.checked || pick.picked)}`} title={pt.title} strong wide={wide}
-        a11y={`Our top pick: ${pt.title}, ${pt.sub}`}
+      <Tile key="pick" icon={pick.kind === 'suggest' ? 'star-outline' : 'trophy-outline'} kicker={`${pick.kind === 'suggest' ? 'Our suggested pick' : 'Our top pick'} · checked ${sinceSec(pick.checked || pick.picked)}`} title={pt.title} strong wide={wide}
+        a11y={`${pick.kind === 'suggest' ? 'Our suggested pick' : 'Our top pick'}: ${pt.title}, ${pt.sub}`}
         art={locked ? <ProTag /> : pick.image ? <Image source={{ uri: pick.image }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
         onPress={() => router.push('/pick')}>
         <T size={12.5} numberOfLines={1} style={{ color: c.up }}>{pt.sub}</T>
