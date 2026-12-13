@@ -23,13 +23,17 @@ If the dataset can't be downloaded or looks wrong, the old jp_catalog.json is ke
 Layout:
   {"meta": {...}, "sets": [{id, code, name, jname, kind}] (newest first),
    "cards": [[bandai id, set id, number, English name, rarity, Japanese name, English product id,
-              match (0 = same card, 1 = the one English version, 2 = guessed from price order), version]]}
+              match (0 = same card, 1 = the one English version, 2 = guessed from price order), version,
+              (promos only:) where it came from in English, Bandai's Japanese wording]]}
+Where each promo came from: promo_sources.py (Bandai's 入手情報 line, saved in jp_promo_sources.json).
 """
 import datetime as dt
 import json
 import re
 import sys
 import urllib.request
+
+import promo_sources
 
 BASE = "https://raw.githubusercontent.com/buhbbl/punk-records/main/japanese/"
 UA = "onemate-jp-catalog/1.0 (github.com/leekouris00-maker/onepiece-restock)"
@@ -123,7 +127,7 @@ def regular_of(num, code, by_num):
     return sorted(regs, key=lambda e: e["date"] or "9999")[0]
 
 
-def build(cards, packs, catalog):
+def build(cards, packs, catalog, sources=None):
     by_code, by_num = en_index(catalog)
     sets, pack_code = [], {}
     for pid, p in sorted(packs.items(), reverse=True):        # newest first (Bandai's ids count up)
@@ -175,8 +179,12 @@ def build(cards, packs, catalog):
             ver = "Promo" if pid == "550901" else "Limited product" if pid == "550801" else "Parallel" + (f" {i}" if n > 1 else "")
             link, g = guess.get(cid, (None, 0))
             g = 2 if g == 2 else 1
-        rows.append([cid, "jp" + pid, num, ename or jn, RARITY.get(c.get("rarity"), c.get("rarity") or ""), jn,
-                     link["id"] if link else "", g if link else 0, ver])
+        row = [cid, "jp" + pid, num, ename or jn, RARITY.get(c.get("rarity"), c.get("rarity") or ""), jn,
+               link["id"] if link else "", g if link else 0, ver]
+        got = (sources or {}).get(cid)
+        if got:                               # where it came from (promos and limited products): English, Japanese
+            row += [promo_sources.label(got), " / ".join(got)]
+        rows.append(row)
     rows.sort(key=lambda r: (r[1], r[2], r[0]))
     return sets, rows
 
@@ -193,18 +201,28 @@ def main(cat_path="market_catalog.json", out="jp_catalog.json"):
         print(f"::warning::Japanese card list looks wrong ({len(cards) if isinstance(cards, dict) else '?'} cards); kept the old file")
         return 0
     catalog = json.load(open(cat_path, encoding="utf-8-sig"))
-    sets, rows = build(cards, packs, catalog)
+    sources, notes = promo_sources.refresh()
+    for n in notes:
+        print(f"::warning::{n}")
+    sets, rows = build(cards, packs, catalog, sources)
     linked = sum(1 for r in rows if r[6])
+    with_src = sum(1 for r in rows if len(r) > 9)
+    left = promo_sources.untranslated(sources)
+    if left:
+        print(f"::notice::{len(left)} promo source wording(s) still partly Japanese (add them to EXACT in promo_sources.py): "
+              + " | ".join(left[:20]))
     meta = {"source": "Bandai official Japanese card list (via punk-records)", "img": IMG,
             "list_date": dt.datetime.fromtimestamp(made, dt.timezone.utc).date().isoformat() if isinstance(made, (int, float)) else "",
-            "updated": dt.date.today().isoformat(), "cards": len(rows), "sets": len(sets), "with_english": linked}
+            "updated": dt.date.today().isoformat(), "cards": len(rows), "sets": len(sets), "with_english": linked,
+            "with_source": with_src}
     with open(out, "w", encoding="utf-8") as f:
         f.write('{"meta": ' + json.dumps(meta, ensure_ascii=False) + ",\n")
         f.write(' "sets": ' + json.dumps(sets, ensure_ascii=False, separators=(",", ":")) + ",\n")
         f.write(' "cards": [\n')
         f.write(",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rows))
         f.write("\n]}\n")
-    print(f"jp_catalog.json: {len(rows):,} Japanese cards in {len(sets)} sets, {linked:,} matched to an English card")
+    print(f"jp_catalog.json: {len(rows):,} Japanese cards in {len(sets)} sets, {linked:,} matched to an English card, "
+          f"{with_src:,} promos with where they came from")
     return 0
 
 

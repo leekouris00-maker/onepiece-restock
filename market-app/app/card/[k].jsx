@@ -110,7 +110,12 @@ export default function CardScreen() {
           <T mute size={13}>{[card.num, set, card.r, card.lang].filter(Boolean).join(' · ')}</T>
           <T serif size={tSize} style={{ lineHeight: Math.round(tSize * 1.16) }} accessibilityRole="header">{breakable(title)}</T>
           {card.jp && card.jn && card.jn !== title ? <T mute size={14}>{card.jn}</T> : null}
-          <T size={13} w="semi" style={{ color: c.accent }}>{versionTag(d.cat, card)}</T>
+          <T size={13} w="semi" style={{ color: c.accent }}>{versionTag(d.cat, card, true)}</T>
+          {card.jp && card.src ? <Pressable onPress={() => router.navigate({ pathname: '/market', params: { tab: 'promos', q: card.src.split(' · ')[0] } })}
+            accessibilityRole="link" accessibilityLabel={`From ${card.src}. See every promo from it`} style={{ alignSelf: 'flex-start', gap: 1 }}>
+            <T size={13}><T mute size={13}>From: </T>{card.src} <T size={13} style={{ color: c.accent }}>›</T></T>
+            {card.srcJa ? <T mute size={11.5}>{card.srcJa}</T> : null}
+          </Pressable> : null}
           {banInfo(game, card.num) ? <Pressable onPress={() => router.push('/meta')} style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(255,91,91,0.12)' }}>
             <T size={12.5} w="semi" style={{ color: c.down }}>{banText(banInfo(game, card.num))} ›</T>
           </Pressable> : null}

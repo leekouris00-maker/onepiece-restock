@@ -68,7 +68,7 @@ function LangSwitch({ value, onChange }) {
 
 function Market() {
   const d = useData(), c = useTheme(), wide = useTiles().wide;
-  const { tab: tabParam, card: cardParam, part: partParam } = useLocalSearchParams();
+  const { tab: tabParam, card: cardParam, part: partParam, q: promoQ } = useLocalSearchParams();
   const [tab, setTabState] = useState(TABS.some(([v]) => v === tabParam) ? tabParam : 'prices');
   React.useEffect(() => { if (TABS.some(([v]) => v === tabParam)) setTabState(tabParam); }, [tabParam]);
   const setTab = v => { setTabState(v); router.setParams({ tab: v }); };
@@ -124,7 +124,7 @@ function Market() {
     <Screen onRefresh={() => (tab === 'prices' ? Promise.all([d.loadCatalog(true), loadEbayShop(true)]) : d.loadCatalog(true))}>
       <Title sub={tab === 'prices' ? `TCGplayer prices of ${d.cat.meta.updated} · US$1 = A$${d.cat.meta.fx}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' ? (RESTOCKS_LIVE ? 'Live retail restocks across Australia' : 'Live retail restocks across Australia: coming soon') : 'eBay listings under what the card is worth') : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
       <Tabs tab={tab} setTab={setTab} />
-      {tab === 'promos' ? <PromosView /> : tab === 'decks' ? <DecksView cardFilter={cardParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
+      {tab === 'promos' ? <PromosView q0={promoQ} key={promoQ || 'promos'} /> : tab === 'decks' ? <DecksView cardFilter={cardParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 10, backgroundColor: c.soft, paddingHorizontal: 14, marginTop: 10 }}>
         <Ionicons name="search" size={19} color={c.mute} />

@@ -253,7 +253,8 @@ export function DataProvider({ children }) {
   // cat.jpSets and cat.inSet(id) reach them.
   const jpBase = useMemo(() => {
     if (!base0 || !jpRaw) return null;
-    const list = jpRaw.cards.map(([id, g, num, n, r, jn, en, eg, ver]) => ({ k: 'j:' + id, g, num, n, r, jn, en: en ? 't:' + en : null, eg: eg || 0, ver: ver || '', t: 'card', l: null, h: [], jp: true, lang: 'JP' }));
+    // src / srcJa: where a promo came from ("BASE SHOP Limited Card Collection Vol. 1"), from Bandai's card list (promo_sources.py)
+    const list = jpRaw.cards.map(([id, g, num, n, r, jn, en, eg, ver, src, srcJa]) => ({ k: 'j:' + id, g, num, n, r, jn, en: en ? 't:' + en : null, eg: eg || 0, ver: ver || '', src: src || '', srcJa: srcJa || '', t: 'card', l: null, h: [], jp: true, lang: 'JP' }));
     return { meta: jpRaw.meta, sets: jpRaw.sets.map(x => ({ ...x, jp: true })), list };
   }, [base0, jpRaw]);
   const cat = useMemo(() => {

@@ -38,8 +38,17 @@ function lev1(a, b) {                       // differ by at most one edit
   return e + (la - i) + (lb - j) <= 1;
 }
 
+// Where a promo came from, short enough for a row or a chip:
+// "V Jump Oct special issue (bonus card) (on sale 21 Aug 2024)" -> "V Jump Oct issue (Aug 2024)"
+export function srcShort(src) {
+  return String(src || '').split(' · ')[0]
+    .replace(/ special issue/g, ' issue').replace(/ \((?:book )?bonus card\)/g, '')
+    .replace(/ \(on sale \d+ (\w+) (\d{4})\)$/, ' ($1 $2)')
+    .replace(/ -(.*)-$/, ' $1').trim();
+}
+
 // One label that tells versions of the same card number apart: "Release Event", "Alternate Art", "P-105 · Store Tournament"
-export function versionTag(cat, x) {
+export function versionTag(cat, x, noSrc = false) {
   if (!x) return '';
   if (x.mine) return x.setName || 'Your card';
   const set = cat?.byId[x.g], parts = [];
@@ -47,7 +56,8 @@ export function versionTag(cat, x) {
     // a parallel of an older card printed in a later set (an SP in EB05…): say which set
     const pre = String(x.num || '').split('-')[0], code = set?.code || '';
     parts.push('Japanese');
-    if (x.ver) parts.push(x.ver);
+    if (x.src && !noSrc) parts.push(srcShort(x.src));
+    else if (x.ver) parts.push(x.ver);
     else if (set?.kind === 'promo') parts.push('Promo');
     if (code && /^[A-Z]/.test(code) && code.replace('-', '') !== pre.replace('-', '') && !['P', 'LTD'].includes(code)) parts.push(code);
     return parts.join(' · ');
@@ -68,7 +78,8 @@ export function buildIndex(list, cat) {
     let extra = '';
     for (const [re, w] of VERSION_WORDS) if (re.test(name)) extra += ' ' + w;
     const num = String(x.num || '').toLowerCase();
-    if (x.jp) extra += ' japanese jp ' + (x.ver ? 'parallel alt aa ' + x.ver.toLowerCase() : '') + ' ' + (x.jn || '') + ' ' + (set?.jname || '');
+    if (x.jp) extra += ' japanese jp ' + (x.ver ? 'parallel alt aa ' + x.ver.toLowerCase() : '') + ' ' + (x.jn || '') + ' ' + (set?.jname || '')
+      + (x.src ? ' ' + x.src.toLowerCase() + ' ' + x.srcJa.toLowerCase() : '');
     const hay = [name.toLowerCase(), num, num.replace('-', ''), (x.r || '').toLowerCase(), set ? `${set.code} ${set.name}`.toLowerCase() : (x.setName || '').toLowerCase(),
       set ? KIND_WORDS[set.kind] || '' : x.mine ? 'mine my card ' + (x.lang || '').toLowerCase() + (x.lang === 'JP' ? ' japanese jp' : '') : '', extra].join(' ');
     const words = [...new Set(hay.split(/[^a-z0-9-]+/).filter(Boolean))];

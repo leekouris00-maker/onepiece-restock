@@ -49,22 +49,36 @@ function EventRow({ e, d, c, own, soon, last }) {
   );
 }
 
-export function PromosView() {
+// Quick picks for "where it came from" (most match Japanese promos; English names carry some too)
+const FROM = ['BASE SHOP', 'Promotion Pack', 'Standard Battle Pack', 'Flagship Battle', 'Championship', 'Premium Card Collection',
+  'V Jump', 'Saikyo Jump', 'Weekly Shonen Jump', 'Meetup event', 'Anniversary', 'FILM RED'];
+
+// Every promo card: English (TCGplayer's promo set + P- numbers) and Japanese (Bandai's promo and limited-product cards,
+// each with where it came from). Search matches name, number and where it came from, every word.
+export function PromosView({ q0 }) {
   const d = useData(), c = useTheme();
   const { game, ready } = useGame();
   useTrack('promos');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(typeof q0 === 'string' ? q0 : '');
   const [sort, setSort] = useState('price');
+  const [lang, setLang] = useState('all');
   const [more, setMore] = useState(false);
   const { own } = useMemo(() => myNums(d, ''), [d.owned, d.cat]);
   const now = eventsNow(game), soon = eventsSoon(game);
-  const promos = useMemo(() => {
+  const all = useMemo(() => {
     if (!d.cat) return [];
-    const s = q.trim().toLowerCase();
-    const l = d.cat.list.filter(x => /^P-\d{3}$/i.test(String(x.num || '')) && x.t !== 'sealed' && (!s || `${x.n} ${x.num}`.toLowerCase().includes(s)));
+    const en = d.cat.list.filter(x => x.t !== 'sealed' && (d.cat.byId[x.g]?.kind === 'promo' || /^P-\d{3}$/i.test(String(x.num || ''))))
+      .map(x => [x, `${x.n} ${x.num} english en`.toLowerCase()]);
+    const jp = (d.cat.jpList || []).filter(x => x.src || x.g === 'jp550901' || x.g === 'jp550801')
+      .map(x => [x, `${x.n} ${x.num} ${x.jn || ''} ${x.src || ''} ${x.srcJa || ''} japanese jp`.toLowerCase()]);
+    return [...en, ...jp];
+  }, [d.cat]);
+  const promos = useMemo(() => {
+    const toks = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const l = all.filter(([x, hay]) => (lang === 'all' || (lang === 'jp') === !!x.jp) && toks.every(t => hay.includes(t))).map(p => p[0]);
     return l.sort((a, b) => (sort === 'price' ? (b.m || 0) - (a.m || 0) : (d.move(b) ?? -999) - (d.move(a) ?? -999)));
-  }, [d.cat, q, sort]);
-  const shown = promos.slice(0, more ? 150 : 30);
+  }, [all, q, sort, lang]);
+  const shown = promos.slice(0, more ? 300 : 30);
   const events = [...now.map(e => [e, false]), ...soon.map(e => [e, true])];
 
   return (
@@ -75,11 +89,14 @@ export function PromosView() {
       </Panel> : null}
       <View style={{ gap: 10 }}>
         <T w="bold" size={18}>All promo cards</T>
-        <SearchBar value={q} onChangeText={setQ} placeholder="Search promos: P-101, Luffy, Sabo…" />
+        <SearchBar value={q} onChangeText={t => { setQ(t); setMore(false); }} placeholder="Search promos: P-101, Luffy, BASE SHOP, V Jump…" />
+        <ChipRow>{[['all', 'English + Japanese'], ['en', 'English'], ['jp', 'Japanese']].map(([v, l]) => <Chip key={v} on={lang === v} onPress={() => { setLang(v); setMore(false); }}>{l}</Chip>)}</ChipRow>
+        <ChipRow>{FROM.map(f => <Chip key={f} on={q.toLowerCase() === f.toLowerCase()} onPress={() => { setQ(q.toLowerCase() === f.toLowerCase() ? '' : f); setMore(false); }}>{f}</Chip>)}</ChipRow>
         <ChipRow>{[['price', 'Highest price'], ['move', 'Moved this week']].map(([v, l]) => <Chip key={v} on={sort === v} onPress={() => setSort(v)}>{l}</Chip>)}</ChipRow>
+        <T mute size={12.5}>{`${promos.length.toLocaleString()} card${promos.length === 1 ? '' : 's'}${q.trim() ? ` matching “${q.trim()}”` : ''} · Japanese promos say where they came from (Bandai’s card list)`}</T>
       </View>
       <View style={{ marginHorizontal: -18 }}>{shown.map(x => <CardRow key={x.k} card={x} showSet />)}</View>
-      {promos.length > shown.length ? <Pressable onPress={() => setMore(true)} style={{ alignItems: 'center', paddingVertical: 10 }}><T w="semi" style={{ color: c.accent }}>{`Show more (${Math.min(150, promos.length)})`}</T></Pressable> : null}
+      {promos.length > shown.length ? <Pressable onPress={() => setMore(true)} style={{ alignItems: 'center', paddingVertical: 10 }}><T w="semi" style={{ color: c.accent }}>{more ? `Showing ${shown.length} of ${promos.length}: search to narrow` : `Show more (${Math.min(300, promos.length)})`}</T></Pressable> : null}
     </View>
   );
 }
