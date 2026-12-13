@@ -159,3 +159,112 @@ class Run(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FakePush:
+    """push_alerts stand-in: Pro switch, push sign-ups and notify_prefs, recording what's sent and deleted."""
+    def __init__(self, live=True, pro=("u1",), subs=("u1", "u2"), off=(), prefs_missing=False, gone=()):
+        self.live, self.pro, self.off, self.prefs_missing, self.gone = live, set(pro), list(off), prefs_missing, set(gone)
+        self.subs = [{"endpoint": "e-" + u, "user_id": u, "sub": {"endpoint": "e-" + u}} for u in subs]
+        self.sent, self.deleted = [], []
+
+    def pro_state(self):
+        return self.live, set(self.pro) if self.live else set()
+
+    def keys(self):
+        return "pem", "pub"
+
+    def sb(self, method, path, body=None, prefer=None):
+        if method == "DELETE":
+            self.deleted.append(path)
+            return None
+        if path.startswith("push_subs"):
+            return self.subs
+        if path.startswith("notify_prefs"):
+            if self.prefs_missing:
+                raise RuntimeError("GET notify_prefs: 400 column notify_prefs.pick does not exist")
+            return [{"user_id": u} for u in self.off]
+        raise AssertionError(path)
+
+    def send(self, pem, sub, payload):
+        self.sent.append((sub["endpoint"], payload))
+        return "gone" if sub["endpoint"][2:] in self.gone else "ok"
+
+
+PICK = {"id": "v1|1|0", "num": "OP09-004", "ref_name": "Shanks (SP)", "lang": "en", "pct": 31.4, "total": 119.45,
+        "worth": 175.0, "under": 55.55}
+
+
+class NewPickAlert(unittest.TestCase):
+    def setUp(self):
+        self.real = sys.modules.get("push_alerts")
+
+    def tearDown(self):
+        if self.real is None:
+            sys.modules.pop("push_alerts", None)
+        else:
+            sys.modules["push_alerts"] = self.real
+
+    def run_with(self, fake):
+        sys.modules["push_alerts"] = fake
+        return ev.notify_pro(PICK, log=lambda *_: None)
+
+    def test_only_pro_members(self):
+        f = FakePush(pro=("u1",), subs=("u1", "u2"))
+        self.assertEqual(self.run_with(f), 1)
+        self.assertEqual([e for e, _ in f.sent], ["e-u1"])
+
+    def test_everyone_while_pro_is_off(self):
+        f = FakePush(live=False, subs=("u1", "u2"))
+        self.assertEqual(self.run_with(f), 2)
+
+    def test_switched_off_is_skipped(self):
+        f = FakePush(pro=("u1", "u2"), off=("u2",))
+        self.run_with(f)
+        self.assertEqual([e for e, _ in f.sent], ["e-u1"])
+
+    def test_before_the_sql_everyone_on(self):
+        f = FakePush(pro=("u1", "u2"), prefs_missing=True)
+        self.assertEqual(self.run_with(f), 2)
+
+    def test_dead_signup_removed(self):
+        f = FakePush(pro=("u1", "u2"), gone=("u2",))
+        self.assertEqual(self.run_with(f), 1)
+        self.assertEqual(len(f.deleted), 1)
+        self.assertIn("e-u2", f.deleted[0])
+
+    def test_message(self):
+        m = ev.pick_message(PICK)
+        self.assertEqual(m["title"], "New top pick: 31% under")
+        self.assertIn("Shanks (SP) OP09-004 (English)", m["body"])
+        self.assertIn("A$119.45 delivered", m["body"])
+        self.assertIn("A$56 under", m["body"])
+        self.assertEqual(m["url"], "https://onemate.au/pick")
+        self.assertEqual(ev.pick_message({**PICK, "ref_name": None, "under": None, "lang": "ja"})["body"][:19], "OP09-004 (Japanese)")
+
+    def test_failure_never_raises(self):
+        class Broken(FakePush):
+            def keys(self):
+                raise RuntimeError("no table")
+        self.assertEqual(self.run_with(Broken()), 0)
+
+
+class PickNoteAfterSave(unittest.TestCase):
+    def test_sent_once_then_removed(self):
+        import json
+        import tempfile
+        path = os.path.join(tempfile.mkdtemp(), "pick_notify.json")
+        json.dump(PICK, open(path, "w"))
+        real = sys.modules.get("push_alerts")
+        f = FakePush(pro=("u1",))
+        sys.modules["push_alerts"] = f
+        try:
+            self.assertEqual(ev.send_pick_note(path, log=lambda *_: None), 1)
+            self.assertFalse(os.path.exists(path))
+            self.assertEqual(ev.send_pick_note(path, log=lambda *_: None), 0)   # nothing left: no second message
+            self.assertEqual(len(f.sent), 1)
+        finally:
+            if real is None:
+                sys.modules.pop("push_alerts", None)
+            else:
+                sys.modules["push_alerts"] = real

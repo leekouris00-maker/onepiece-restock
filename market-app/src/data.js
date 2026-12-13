@@ -126,14 +126,14 @@ export const median = a => { if (!a.length) return null; const s = [...a].sort((
 // Prices: the saved copy shows at once (and offline); a fresh copy is fetched behind it.
 // Returns [data, failed, text] where failed = the network fetch didn't work and the saved copy was used,
 // and text = the file as it came (so a caller can tell an unchanged file from a new one).
-export async function loadJSON(name, fresh) {
+export async function loadJSON(name, fresh, every = 36e5) {   // every: how long one copy can be reused by the browser/GitHub (ms)
   const key = 'cache:' + name;
   if (!fresh) {
     const c = await AsyncStorage.getItem(key).catch(() => null);
     if (c) { refreshLater(name); try { return [JSON.parse(c), false, c]; } catch {} }
   }
   try {
-    const r = await fetch(RAW + name + '?h=' + Math.floor(Date.now() / 36e5));
+    const r = await fetch(RAW + name + '?h=' + Math.floor(Date.now() / every));
     if (!r.ok) throw new Error(String(r.status));
     const txt = await r.text();
     AsyncStorage.setItem(key, txt).catch(() => {});

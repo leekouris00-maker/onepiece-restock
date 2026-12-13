@@ -58,6 +58,7 @@ CHECKS_PER_RUN, CHECKS_PER_DAY = 6, 60
 # and is worth A$50+, taking turns through them; their cheap copies then go through the same checks.
 SOLD_PER_RUN = 8          # 4 -> 8 (13 Dec 2026): the searches that actually find picks
 CHECKS = os.path.join(HERE, tp.CHECKS_FILE)
+PICK_NOTE = os.path.join(HERE, "pick_notify.json")   # not committed: handed from the search step to "Tell Pro"
 JA_SEARCHES = ["one piece card japanese", "one piece japanese alt art", "one piece japanese manga",
                "one piece japanese sp parallel", "one piece japanese promo", "one piece japanese super parallel",
                "one piece card game japanese sec"]
@@ -759,10 +760,70 @@ def notify_owner(pending, log=print):
         return 0
 
 
+def pick_audience(pa, log=print):
+    """Who hears about a new top pick: Pro members and owners (everyone signed up while Pro is off), minus anyone who
+    turned "New top pick" off (notify_prefs.pick, supabase/2026-12-13-pick-alerts.sql; before that's run, all of them)."""
+    live, pro = pa.pro_state()
+    subs = pa.sb("GET", "push_subs?select=endpoint,user_id,sub") or []
+    try:
+        off = {r["user_id"] for r in pa.sb("GET", "notify_prefs?select=user_id&pick=eq.false") or []}
+    except RuntimeError:
+        off = set()
+    return [s for s in subs if (not live or s["user_id"] in pro) and s["user_id"] not in off]
+
+
+def pick_message(p):
+    name = " ".join(x for x in (p.get("ref_name"), p.get("num")) if x) or "A card"
+    lang = "Japanese" if p.get("lang") == "ja" else "English"
+    saved = p.get("under") if p.get("under") is not None else (p.get("worth") or 0) - (p.get("total") or 0)
+    return {"title": f"New top pick: {round(p['pct'])}% under",
+            "body": f"{name} ({lang}) · A${p['total']:,.2f} delivered, about A${saved:,.0f} under what it sells for",
+            "url": "https://onemate.au/pick", "tag": "pick"}
+
+
+def notify_pro(pick, log=print):
+    """13 Dec 2026: a phone notification to Pro members when a new top pick goes live, so they see it before it sells
+    (the page alone left it to whoever happened to open the app). Once per pick (pick_sent)."""
+    try:
+        import push_alerts as pa
+        pem, _pub = pa.keys()
+        subs = pick_audience(pa, log)
+        payload = pick_message(pick)
+        sent = 0
+        for s in subs:
+            r = pa.send(pem, s["sub"], payload)
+            if r == "ok":
+                sent += 1
+            elif r == "gone":
+                pa.sb("DELETE", "push_subs?endpoint=eq." + urllib.parse.quote(s["endpoint"], safe=""))
+        log(f"new pick notification: {sent} of {len(subs)} phone(s)")
+        return sent
+    except Exception as e:  # noqa: BLE001  (a missing notification never stops the pick)
+        log(f"::warning::new pick notification failed: {type(e).__name__}: {str(e)[:120]}")
+        return 0
+
+
+def send_pick_note(path=None, log=print):
+    """--notify-pick (after the workflow has saved ebay_value.json): send the new pick that main() left in PICK_NOTE."""
+    path = path or PICK_NOTE
+    try:
+        pick = json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError):
+        log("no new pick to tell Pro about")
+        return 0
+    n = notify_pro(pick, log)
+    os.remove(path)
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true", help="print what it finds; write nothing")
+    ap.add_argument("--notify-pick", action="store_true", help="send the new pick notification left by the last run")
     a = ap.parse_args()
+    if a.notify_pick:
+        send_pick_note()
+        return 0
     cid, secret = os.environ.get("EBAY_CLIENT_ID"), os.environ.get("EBAY_CLIENT_SECRET")
     if not cid or not secret:
         print("::notice::No EBAY_CLIENT_ID / EBAY_CLIENT_SECRET secrets, so eBay isn't checked.")
@@ -812,6 +873,16 @@ def main():
     if out["pending"] and out["pending"]["id"] != out["pending_sent"] and not a.dry:
         notify_owner(out["pending"])
         out["pending_sent"] = out["pending"]["id"]
+    # a new pick goes live (approved, or picked straight away while there's no approval step): tell Pro once.
+    # The first run after this went in only notes the pick already showing, so nobody gets an old one.
+    out["pick_sent"] = old.get("pick_sent", (old.get("pick") or {}).get("id"))
+    if out["pick"] and out["pick"]["id"] != out["pick_sent"] and not a.dry:
+        # not sent here: the workflow's "Tell Pro" step sends it after ebay_value.json is saved to GitHub, so a tap on
+        # the notification opens on this pick, not the old file. If saving fails, that step is skipped and pick_sent
+        # was never saved either, so the next run tries again.
+        with open(PICK_NOTE, "w", encoding="utf-8") as f:
+            json.dump(out["pick"], f, ensure_ascii=False)
+        out["pick_sent"] = out["pick"]["id"]
     if out["pending"]:
         q = out["pending"]
         print(f"Waiting for approval: {q['num']} A${q['total']:.2f} ({q['pct']:.0f}% under) {q['title'][:60]}")

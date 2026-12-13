@@ -59,3 +59,11 @@ jobs:
             sleep $((i * 5))
           done
           exit 1
+
+      - name: Tell Pro about a new pick
+        # after Save, so the notification opens on the saved pick (13 Dec 2026)
+        if: ${{ !inputs.dry }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python ebay_value.py --notify-pick

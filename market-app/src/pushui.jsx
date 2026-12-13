@@ -18,11 +18,13 @@ export function PushSection() {
   const [on, setOn] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   useEffect(() => { if (st === 'ok') currentSub().then(s => setOn(!!s)); }, [st]);
   const uid = d.session?.user?.id, locked = lockedFor(usePlan(d.session));
-  const [prefs, setPrefs] = useState(null);   // { moves, weekly }; false = the database step isn't done yet
+  const [prefs, setPrefs] = useState(null);   // { moves, weekly, pick }; false = the database step isn't done yet
   useEffect(() => {
     if (!on || !uid || !supabase) return;
-    supabase.from('notify_prefs').select('moves,weekly').eq('user_id', uid).maybeSingle()
-      .then(r => setPrefs(r.error ? false : { moves: r.data?.moves ?? true, weekly: r.data?.weekly ?? true }), () => setPrefs(false));
+    // pick (13 Dec 2026, supabase/2026-12-13-pick-alerts.sql): until that column exists the switch stays hidden
+    const get = cols => supabase.from('notify_prefs').select(cols).eq('user_id', uid).maybeSingle();
+    get('moves,weekly,pick').then(r => (r.error ? get('moves,weekly').then(o => [o, false]) : [r, true]))
+      .then(([r, hasPick]) => setPrefs(r.error ? false : { moves: r.data?.moves ?? true, weekly: r.data?.weekly ?? true, pick: hasPick ? r.data?.pick ?? true : undefined }), () => setPrefs(false));
   }, [on, uid]);
   const flip = async (k, v) => {
     const was = prefs; setPrefs({ ...prefs, [k]: v });
@@ -48,7 +50,7 @@ export function PushSection() {
           <Button ghost={!!on} disabled={busy || on === null} icon={on ? 'notifications-off-outline' : 'notifications-outline'} onPress={go}>{busy ? 'One moment…' : on ? 'Turn notifications off' : 'Turn notifications on'}</Button>
           {on ? <T mute size={12.5}>On for this device. Set alerts on any card’s page (Price alert).</T> : null}
           {on && prefs ? <View style={{ gap: 10, marginTop: 6 }}>
-            {[['moves', 'Big moves on cards you own', 'Up or down 20% in a week, or a new highest price'], ['weekly', 'Monday collection report', 'Your week: value, movers and new highs']].map(([k, label, sub]) => (
+            {[['pick', 'New top pick', 'The moment a new deal goes live, before it sells'], ['moves', 'Big moves on cards you own', 'Up or down 20% in a week, or a new highest price'], ['weekly', 'Monday collection report', 'Your week: value, movers and new highs']].filter(([k]) => prefs[k] !== undefined).map(([k, label, sub]) => (
               <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><T w="semi" size={14}>{label}</T>{locked ? <ProTag /> : null}</View>
