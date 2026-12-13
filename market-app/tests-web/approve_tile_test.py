@@ -1,5 +1,5 @@
 # Owner approval tile on Home (13 Dec 2026): a listing waiting for approval shows first in the Today row for the
-# owner only, and opens /pick with Approve / Reject. Serve web-dist with spa.py first. RAW: folder with
+# owner only, and opens /pick with Post / Skip (14 Dec 2026; this file only has the old single "pending"). Serve web-dist with spa.py first. RAW: folder with
 # ebay_value.json ("approval": true and a "pending" listing).
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
@@ -36,16 +36,16 @@ async def run(case, owner, expect, width=390):
         res = []
         await pg.goto('http://localhost:8765/'); await pg.wait_for_timeout(6000)
         t = await pg.evaluate('document.body.innerText')
-        shown = 'waiting for your approval' in t.lower()
+        shown = 'top pick to review' in t.lower()
         res.append(('approval tile on Home ' + ('shown' if expect else 'hidden'), shown == expect or t[:300].replace('\n', ' | ')))
         await pg.screenshot(path=f'/tmp/approve-{case}.png')
         if expect:
-            await pg.get_by_text('Tap to approve or reject', exact=False).first.click(); await pg.wait_for_timeout(4000)
+            await pg.get_by_text('Tap to post or skip', exact=False).first.click(); await pg.wait_for_timeout(4000)
             t = await pg.evaluate('document.body.innerText')
-            res.append(('opens the pick page with Approve', ('Approve' in t and 'Reject and ban seller' in t) or t[:300].replace('\n', ' | ')))
+            res.append(('opens the pick page with Post', ('Post' in t and 'Skip and ban this seller' in t) or t[:300].replace('\n', ' | ')))
             await pg.screenshot(path=f'/tmp/approve-{case}-pick.png')
-            await pg.get_by_text('Approve', exact=True).first.click(); await pg.wait_for_timeout(2500)
-            res.append(('Approve calls review_pick', (len(rpcs) == 1 and rpcs[0].get('p_decision') == 'approved') or rpcs))
+            await pg.get_by_text('Post', exact=True).first.click(); await pg.wait_for_timeout(2500)
+            res.append(('Post calls review_pick', (len(rpcs) == 1 and rpcs[0].get('p_decision') == 'approved') or rpcs))
         res.append(('no page errors', not errs or errs[:2]))
         await b.close()
         for n, ok in res: print('PASS' if ok is True else 'FAIL', case, '·', n, '' if ok is True else ok)

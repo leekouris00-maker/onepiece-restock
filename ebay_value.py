@@ -490,18 +490,30 @@ OWN_CHEAP = 2               # the seller made 2+ of the card's cheap sales (unde
 TRUSTED = (99.0, 100)       # "established seller" for the next-cheapest comparison
 
 
+def _when(t):
+    """pick_reviews.decided_at (ISO time from Supabase) as a unix time, or 0."""
+    try:
+        from datetime import datetime
+        return datetime.fromisoformat(str(t).replace("Z", "+00:00")).timestamp()
+    except (TypeError, ValueError):
+        return 0
+
+
 def reviews_now(log=print):
-    """{"approved", "rejected", "banned"} from pick_reviews, or None when approval isn't set up (no table/secret)."""
+    """{"approved", "rejected", "banned", "when"} from pick_reviews, or None when approval isn't set up (no table/secret).
+    "when": id -> unix time of the decision (14 Dec 2026: the newest posted suggestion is the live one, and a skipped
+    suggestion can come back after a while). Skip = rejected with no seller, so nobody is banned."""
     if not os.environ.get("SUPABASE_URL") or not os.environ.get("SUPABASE_SERVICE_KEY"):
         return None
     import push_alerts as pa
     try:
-        rows = pa.sb("GET", "pick_reviews?select=listing_id,decision,seller") or []
+        rows = pa.sb("GET", "pick_reviews?select=listing_id,decision,seller,decided_at") or []
     except Exception as e:  # noqa: BLE001
         log(f"::notice::pick approval not set up yet (run market-app/supabase/2026-12-12c-pick-reviews.sql): {str(e)[:120]}")
         return None
-    out = {"approved": set(), "rejected": set(), "banned": set()}
+    out = {"approved": set(), "rejected": set(), "banned": set(), "when": {}}
     for r in rows:
+        out["when"][r.get("listing_id")] = _when(r.get("decided_at"))
         out["approved" if r.get("decision") == "approved" else "rejected"].add(r.get("listing_id"))
         if r.get("decision") == "rejected" and r.get("seller"):
             out["banned"].add(str(r["seller"]).lower())
@@ -693,25 +705,30 @@ def photo_pass(out, cat, jpc, comps, old_checks, now, log=print, fetch=None, bud
     return saved, done, dropped
 
 
-def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, reviews=None, jpc=None, cache=None):
+QUEUE_MAX = 3               # 14 Dec 2026: up to 3 deal picks wait for Lee at once (was 1)
+
+
+def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, reviews=None, jpc=None, cache=None, queue=None):
     """(pick, pending, eBay calls). pick: the best listing that passes every check and, when approval is set up,
-    that Lee approved. pending: the best one that passes and he hasn't reviewed (None without approval)."""
+    that Lee posted. pending: the best one that passes and he hasn't reviewed (None without approval).
+    queue (14 Dec 2026): when given a list, every passing listing he hasn't reviewed is added to it (best first, up to
+    QUEUE_MAX), so the app can show him several to post or skip."""
     calls, looked, out_ids, cache = 0, 0, set(), cache if cache is not None else {}
+    queue = queue if queue is not None else []
     names = None
-    pick = pending = None
-    for _ in range(VERIFY_PER_RUN * 2):
+    pick = None
+    for _ in range(VERIFY_PER_RUN * 3):
         pool = [x for x in out["items"] if x["id"] not in out_ids and not (reviews and x["id"] in reviews["rejected"])]
         best = tp.ranked(pool, cat, comps, now, None, checks)
-        nxt = next(((t, s, x, f) for t, s, x, f in best if not (pending and x["id"] == pending["id"])), None)
-        if not nxt:
+        if not best:
             break
-        tier, score, x, facts = nxt
+        tier, score, x, facts = best[0]
         approved = reviews is None or x["id"] in reviews["approved"]
         v = cache.get(x["id"])
         if v and v.get("total") == x["total"] and now - v.get("at", 0) < VERIFY_HOURS * 3600 and not approved:
             verdict, notes = v["verdict"], v.get("notes") or []
         elif v and approved and v.get("total") == x["total"] and now - v.get("at", 0) < 3600:
-            verdict, notes = v["verdict"], v.get("notes") or []          # an approved pick: looked at hourly
+            verdict, notes = v["verdict"], v.get("notes") or []          # a posted pick: looked at hourly
         else:
             if looked >= VERIFY_PER_RUN:
                 break
@@ -727,31 +744,48 @@ def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, re
             log(f"top pick {x['num']} has sold; trying the next")
             out["items"] = [i for i in out["items"] if i["id"] != x["id"]]
             continue
+        out_ids.add(x["id"])
         if verdict != "ok":
             log(f"top pick {x['num']} A${x['total']:.2f} out: {verdict}")
-            out_ids.add(x["id"])
             continue
         p = tp.make(tier, score, x, facts, now, since=prev.get("picked") if prev and prev.get("id") == x["id"] else None)
         p["why"] = p["why"] + notes
         p.update(seller_id=x.get("seller_id"), photo=(x.get("photo") or (cache.get(x["id"]) or {}).get("photo") or {}).get("verdict"))
         if approved:
-            pick = p
+            pick = pick or p
+            if reviews is None:
+                break                 # no approval step: the best passing listing goes live, nothing waits
+        elif len(queue) < QUEUE_MAX:
+            queue.append(p)
+        if pick and len(queue) >= QUEUE_MAX:
             break
-        if pending is None:
-            pending = p
-        out_ids.add(x["id"])          # keep looking for an approved one below it
-    return pick, pending, calls
+    return pick, (queue[0] if queue else None), calls
 
 
-def notify_owner(pending, log=print):
-    """A phone notification to the owner(s): a pick is waiting for approval."""
+def review_message(new):
+    """The owner's notification for picks newly waiting for review (deal picks and suggested picks)."""
+    q = new[0]
+    if len(new) > 1:
+        return {"title": f"{len(new)} picks to review", "body": "; ".join(
+            f"{x.get('num')} " + ("suggested" if x.get("kind") == "suggest" else f"{round(x.get('pct') or 0)}% under") for x in new[:4]),
+            "url": "https://onemate.au/pick", "tag": "pick-review"}
+    if q.get("kind") == "suggest":
+        return {"title": f"Suggested pick to review: {q['num']}",
+                "body": f"{q['name'][:60]} · cheapest clean copy A${q['total']:,.2f}, sells for A${q['worth']:,.0f}",
+                "url": "https://onemate.au/pick", "tag": "pick-review"}
+    return {"title": f"Top pick to review: {q['num']} · {round(q['pct'])}% under",
+            "body": f"{q['title'][:80]} · A${q['total']:,.2f}", "url": "https://onemate.au/pick", "tag": "pick-review"}
+
+
+def notify_owner(new, log=print):
+    """A phone notification to the owner(s): picks are waiting to be posted or skipped (a list, or one pick)."""
+    new = new if isinstance(new, list) else [new]
     try:
         import push_alerts as pa
         pem, _pub = pa.keys()
         owners = [r["user_id"] for r in pa.sb("GET", "owners?select=user_id") or []]
         subs = pa.sb("GET", "push_subs?select=endpoint,user_id,sub&user_id=in.(" + ",".join(owners) + ")") if owners else []
-        payload = {"title": f"Top pick to review: {pending['num']} · {round(pending['pct'])}% under",
-                   "body": f"{pending['title'][:80]} · A${pending['total']:,.2f}", "url": "https://onemate.au/pick", "tag": "pick-review"}
+        payload = review_message(new)
         sent = sum(1 for s in subs or [] if pa.send(pem, s["sub"], payload) == "ok")
         log(f"pick review notification: {sent} phone(s)")
         return sent
@@ -773,6 +807,10 @@ def pick_audience(pa, log=print):
 
 
 def pick_message(p):
+    if p.get("kind") == "suggest":
+        return {"title": f"Our suggested pick: {p.get('name') or p.get('num')}",
+                "body": f"{p.get('num')} · cheapest clean copy A${p['total']:,.2f} delivered, sells for about A${p['worth']:,.0f}",
+                "url": "https://onemate.au/pick", "tag": "pick"}
     name = " ".join(x for x in (p.get("ref_name"), p.get("num")) if x) or "A card"
     lang = "Japanese" if p.get("lang") == "ja" else "English"
     saved = p.get("under") if p.get("under") is not None else (p.get("worth") or 0) - (p.get("total") or 0)
@@ -864,28 +902,50 @@ def main():
     print(f"photo check: {pdone} listing(s) checked this run, {pdropped} shown as another version and left out, "
           f"{sum(1 for x in out['items'] if not x.get('pcheck'))} still to check")
     cache = {k: v for k, v in (old_checks.get("verified") or {}).items() if time.time() - v.get("at", 0) < 86400}
+    queue = []
     out["pick"], out["pending"], more = pick_now(cid, secret, out, cat, comps, old.get("pick"), time.time(), checks=checked["checks"],
-                                                 reviews=reviews, jpc=jpc, cache=cache)
+                                                 reviews=reviews, jpc=jpc, cache=cache, queue=queue)
+    out["queue"] = queue
     checked["verified"] = cache
     calls += more
+    # Our suggested pick (14 Dec 2026, suggest_pick.py): a card, not a deal, posted by Lee like the deal picks
+    import suggest_pick as sg
+    try:
+        out["suggest"], out["suggest_queue"], out["suggest_checks"], scalls = sg.run(
+            cid, secret, cat, sg.load_signals(HERE), comps, reviews,
+            {"checks": old.get("suggest_checks"), "suggest": old.get("suggest")}, time.time())
+        calls += scalls
+    except ew.EbayError as e:
+        print(f"::warning::suggested pick skipped this run: {e}")
+        out["suggest"], out["suggest_queue"], out["suggest_checks"] = old.get("suggest"), old.get("suggest_queue") or [], old.get("suggest_checks") or {}
     out["approval"] = reviews is not None
-    out["pending_sent"] = old.get("pending_sent")
-    if out["pending"] and out["pending"]["id"] != out["pending_sent"] and not a.dry:
-        notify_owner(out["pending"])
-        out["pending_sent"] = out["pending"]["id"]
-    # a new pick goes live (approved, or picked straight away while there's no approval step): tell Pro once.
+    # Lee hears about each pick waiting for him once (deal picks and suggestions together)
+    sent = old.get("review_sent") or ([old["pending_sent"]] if old.get("pending_sent") else [])
+    new = [q for q in queue + out["suggest_queue"] if q["id"] not in sent]
+    if new and not a.dry:
+        notify_owner(new)
+    out["review_sent"] = (sent + [q["id"] for q in new])[-60:] if not a.dry else sent
+    # a new pick goes live (posted, or picked straight away while there's no approval step): tell Pro once.
     # The first run after this went in only notes the pick already showing, so nobody gets an old one.
     out["pick_sent"] = old.get("pick_sent", (old.get("pick") or {}).get("id"))
+    out["suggest_sent"] = old.get("suggest_sent", (old.get("suggest") or {}).get("id"))
+    note = None
     if out["pick"] and out["pick"]["id"] != out["pick_sent"] and not a.dry:
+        note, out["pick_sent"] = out["pick"], out["pick"]["id"]
+    elif out["suggest"] and out["suggest"]["id"] != out["suggest_sent"] and not a.dry:
+        note, out["suggest_sent"] = out["suggest"], out["suggest"]["id"]     # a deal pick goes first; this waits a run
+    if note:
         # not sent here: the workflow's "Tell Pro" step sends it after ebay_value.json is saved to GitHub, so a tap on
         # the notification opens on this pick, not the old file. If saving fails, that step is skipped and pick_sent
         # was never saved either, so the next run tries again.
         with open(PICK_NOTE, "w", encoding="utf-8") as f:
-            json.dump(out["pick"], f, ensure_ascii=False)
-        out["pick_sent"] = out["pick"]["id"]
-    if out["pending"]:
-        q = out["pending"]
-        print(f"Waiting for approval: {q['num']} A${q['total']:.2f} ({q['pct']:.0f}% under) {q['title'][:60]}")
+            json.dump(note, f, ensure_ascii=False)
+    for q in queue:
+        print(f"Waiting for Lee: {q['num']} A${q['total']:.2f} ({q['pct']:.0f}% under) {q['title'][:60]}")
+    for q in out["suggest_queue"]:
+        print(f"Suggestion waiting for Lee: {q['num']} {q['name'][:40]} A${q['total']:.2f} vs A${q['worth']:.0f}")
+    sg_ = out["suggest"]
+    print(f"Our suggested pick: {sg_['num']} {sg_['name'][:40]} A${sg_['total']:.2f}" if sg_ else "Our suggested pick: none posted")
     print(f"{sold_calls} sold check(s) this run, {checked['used'][1]} today")
     out["counts"] = {"en": sum(1 for x in out["items"] if x["lang"] == "en"), "ja": sum(1 for x in out["items"] if x["lang"] == "ja")}
     print(f"{calls} eBay calls · {out['counts']['en']} English, {out['counts']['ja']} Japanese good-value listings")
