@@ -150,8 +150,8 @@ class ValuePhotos(unittest.TestCase):
 
     def test_very_cheap_and_no_photo_match_is_left_out(self):
         del self.pics["102"]
-        x = self.listing("u", "Monkey D. Luffy EB02-061 Alt Art Signed", "EB02-061", 40.0, "t:102", 111.84, shows="103")
-        out, saved, done, dropped = self.pass_([x])                 # 64% under, photo unsure
+        x = self.listing("u", "Monkey D. Luffy EB02-061 Alt Art Signed", "EB02-061", 49.6, "t:102", 111.84, shows="103")
+        out, saved, done, dropped = self.pass_([x])                 # 56% under (the real one, 13 Dec), photo unsure
         self.assertEqual((saved["u"]["v"], dropped, out["items"]), ("unsure", 1, []))
         y = self.listing("v", "Monkey D. Luffy EB02-061 Alt Art", "EB02-061", 80.0, "t:102", 111.84, shows="103")
         out, *_ = self.pass_([y])                                    # 28% under: kept with the warning
