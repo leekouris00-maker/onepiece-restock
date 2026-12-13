@@ -592,7 +592,7 @@ def verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log=pri
 #   Japanese: dropped when the photo is clearly another version (a plain card listed as a parallel, or the reverse).
 PHOTO_PER_RUN = 60           # listings photo-checked per run (each: 1 photo + the official pictures, reused in the run)
 PHOTO_SECONDS = 240          # and at most this long per run
-UNSURE_CHEAP = 100 - EN["warn_pct"]   # 60% or more under and the photo matched no official version: left out (Lee, 13 Dec)
+UNSURE_CHEAP = 50.0          # 50% or more under and the photo matched no official version: left out (Lee, 13 Dec)
 
 
 def ja_verdict(x, scores, target):
