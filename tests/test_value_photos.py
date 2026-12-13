@@ -148,6 +148,15 @@ class ValuePhotos(unittest.TestCase):
         out, saved, *_ = self.pass_([x])
         self.assertEqual(out["items"][0]["pcheck"]["v"], "unsure")
 
+    def test_very_cheap_and_no_photo_match_is_left_out(self):
+        del self.pics["102"]
+        x = self.listing("u", "Monkey D. Luffy EB02-061 Alt Art Signed", "EB02-061", 40.0, "t:102", 111.84, shows="103")
+        out, saved, done, dropped = self.pass_([x])                 # 64% under, photo unsure
+        self.assertEqual((saved["u"]["v"], dropped, out["items"]), ("unsure", 1, []))
+        y = self.listing("v", "Monkey D. Luffy EB02-061 Alt Art", "EB02-061", 80.0, "t:102", 111.84, shows="103")
+        out, *_ = self.pass_([y])                                    # 28% under: kept with the warning
+        self.assertEqual(out["items"][0]["pcheck"]["v"], "unsure")
+
     def test_japanese_parallel_that_is_the_plain_card(self):
         x = self.listing("h", "Enel OP05-098 Parallel Japanese", "OP05-098", 30.0, ref=60.0, lang="ja", shows="OP05-098")
         out, saved, done, dropped = self.pass_([x])
