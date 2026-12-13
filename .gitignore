@@ -31,3 +31,4 @@ autobuy_offers.jsonl*
 next_wait.txt
 # v2.19 scorecard: the feed queue and which drops were already graded (PC only)
 scorecard.json
+pick_notify.json

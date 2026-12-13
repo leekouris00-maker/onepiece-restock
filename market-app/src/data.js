@@ -126,14 +126,14 @@ export const median = a => { if (!a.length) return null; const s = [...a].sort((
 // Prices: the saved copy shows at once (and offline); a fresh copy is fetched behind it.
 // Returns [data, failed, text] where failed = the network fetch didn't work and the saved copy was used,
 // and text = the file as it came (so a caller can tell an unchanged file from a new one).
-export async function loadJSON(name, fresh) {
+export async function loadJSON(name, fresh, every = 36e5) {   // every: how long one copy can be reused by the browser/GitHub (ms)
   const key = 'cache:' + name;
   if (!fresh) {
     const c = await AsyncStorage.getItem(key).catch(() => null);
     if (c) { refreshLater(name); try { return [JSON.parse(c), false, c]; } catch {} }
   }
   try {
-    const r = await fetch(RAW + name + '?h=' + Math.floor(Date.now() / 36e5));
+    const r = await fetch(RAW + name + '?h=' + Math.floor(Date.now() / every));
     if (!r.ok) throw new Error(String(r.status));
     const txt = await r.text();
     AsyncStorage.setItem(key, txt).catch(() => {});
@@ -601,6 +601,10 @@ export function DataProvider({ children }) {
   const getIndex = () => { const z = lazy.current; if (!z.index) z.index = cat ? buildIndex([...custom, ...cat.list, ...cat.jpList], cat) : []; return z.index; };
   // the Japanese regular print of an English card (for "Add Japanese copy")
   const jpOf = c => (c && !c.jp && !c.mine ? (getJpByNum().get(String(c.num || '').toUpperCase()) || []).find(x => x.en === c.k && x.eg === 0) || null : null);
+  // the Japanese print of this exact English version (regular, alternate art, super alt art...): the surest match
+  // first (same card, then the only parallel, then parallels matched by price order), a reprint last
+  const jpMatch = c => (c && !c.jp && !c.mine ? (getJpByNum().get(String(c.num || '').toUpperCase()) || []).filter(x => x.en === c.k)
+    .sort((a, b) => a.eg - b.eg || (a.ver === 'Reprint' ? 1 : 0) - (b.ver === 'Reprint' ? 1 : 0))[0] || null : null);
   const fx = cat?.meta?.fx || 1.5;
   const watchBy = useMemo(() => new Map(watch.map(w => [w.card, w])), [watch]);
   const salesBy = useMemo(() => {
@@ -730,6 +734,7 @@ export function DataProvider({ children }) {
   Object.defineProperty(value, 'byNum', { get: getByNum, enumerable: true });
   Object.defineProperty(value, 'jpByNum', { get: getJpByNum, enumerable: true });
   value.jpOf = jpOf;
+  value.jpMatch = jpMatch;
   Object.defineProperty(value, 'index', { get: getIndex, enumerable: true });
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
