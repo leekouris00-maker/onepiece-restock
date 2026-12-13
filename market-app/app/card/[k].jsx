@@ -383,28 +383,37 @@ function jpQuery(card, enOf) {
   return `one piece ${card.num} ${name} japanese${words ? ' ' + words : ''}`.replace(/\s+/g, ' ').trim();
 }
 
-// Japanese card prices: eBay sold (Japanese listings of this exact version) when looked up; the English price is a
-// guide for the plain card only (special versions sell for a fraction of the English price in Japanese)
+// Japanese card prices (13 Dec 2026): Cardmarket's 30-day average for Japanese copies of this version first, then
+// eBay sold (Japanese listings of this exact version); the English price is a guide for the plain card only
+// (special versions sell for a fraction of the English price in Japanese)
+const eur = v => (v == null ? '–' : '€' + (v >= 1000 ? Math.round(v).toLocaleString('en-AU') : Number(v).toFixed(2)));
 function JpPrices({ card, enOf, cp }) {
   const d = useData(), c = useTheme();
   const special = !!jpWords(enOf && enOf.n) || /^parallel/i.test(card.ver || '');
   const has = jpSoldOk(cp, enOf && enOf.n);
+  const cm = card.ms === 'cm' ? card.cm : null;
   const why = card.eg === 2 ? 'matched by price order, so it may be the other version' : card.eg === 1 ? 'the matching English version' : 'the same card in English';
   return (
     <View style={{ marginTop: 18, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 10 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        <Stat label="Cardmarket, Japanese" value={cm ? d.money(card.m) : '–'} />
         <Stat label="eBay sold, Japanese" value={has ? d.money(cp.median) : '–'} />
         <Stat label={special ? 'English version (not used)' : 'English price (guide)'} value={enOf && enOf.m != null ? d.money(enOf.m) : '–'} />
       </View>
+      {cm ? <T mute size={12.5}>
+        {`${cm.avg30 != null ? `30-day average sale of Japanese copies on Cardmarket: ${eur(cm.avg30)}` : `Cardmarket trend price for Japanese copies: ${eur(cm.trend)}`}`
+          + `${cm.avg30 != null && cm.trend != null ? `, trend ${eur(cm.trend)}` : ''}${cm.low != null ? `, cheapest listing ${eur(cm.low)}` : ''}. Sales in Europe; euros converted daily. `}
+        <T size={12.5} style={{ color: c.link }} onPress={() => openBuy(`https://www.cardmarket.com/en/OnePiece/Products/Search?searchString=${encodeURIComponent(card.num)}`)}>See it on Cardmarket</T></T>
+        : <T mute size={12.5}>Not on Cardmarket’s Japanese price guide (promos, reprints and a few cards aren’t matched yet).</T>}
       <T mute size={12.5}>{has
-        ? `Median of ${cp.count} Japanese sales of this exact version in the last 90 days${cp.count < 3 ? (special ? ' (under 3 sales, so no price is set yet)' : ' (under 3 sales, so the English price is used for value)') : ''}.`
-        : special ? 'No Japanese sales of this exact version yet. It’s looked up again over the next few days.'
-          : 'No Japanese eBay sold price yet. Tap “Get eBay sold prices” below and it’s looked up in the morning.'}</T>
+        ? `eBay: median of ${cp.count} Japanese sales of this exact version in the last 90 days${!cm && cp.count < 3 ? (special ? ' (under 3 sales, so no price is set yet)' : ' (under 3 sales, so the English price is used for value)') : ''}.`
+        : special ? 'eBay: no Japanese sales of this exact version yet. It’s looked up again over the next few days.'
+          : 'eBay: no Japanese sold price yet. Tap “Get eBay sold prices” below and it’s looked up in the morning.'}</T>
       {enOf ? <T mute size={12.5} onPress={() => router.push({ pathname: '/card/[k]', params: { k: enOf.k } })}>
         {special ? `English version: ${clean(enOf.n)} (${why}). Japanese copies of special versions usually sell for far less, so its price isn’t used. `
-          : `English guide: ${clean(enOf.n)} (${why}). Japanese copies often sell for less. `}<T size={12.5} style={{ color: c.link }}>Open it</T></T>
+          : `English guide: ${clean(enOf.n)} (${why})${cm || has ? ', for comparison' : '. Japanese copies often sell for less'}. `}<T size={12.5} style={{ color: c.link }}>Open it</T></T>
         : <T mute size={12.5}>No English version to use as a guide.</T>}
-      <T mute size={11.5}>Picture and card list from Bandai’s official Japanese card list.</T>
+      <T mute size={11.5}>{cm ? 'Prices from Cardmarket’s daily price guide. ' : ''}Picture and card list from Bandai’s official Japanese card list.</T>
     </View>
   );
 }

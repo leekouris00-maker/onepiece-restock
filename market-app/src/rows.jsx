@@ -26,7 +26,7 @@ export const CardRow = React.memo(function CardRow({ card, showSet, onOpen, acti
       </View>
       <View style={{ alignItems: 'flex-end', gap: 2 }}>
         <T w="medium" size={15}>{card.mine ? (ebay || '–') : d.money(card.m)}</T>
-        {card.jp ? <T size={12} mute>{card.ms === 'ebay' ? 'eBay JP' : card.ms === 'en' ? 'EN guide' : 'no price yet'}</T>
+        {card.jp ? <T size={12} mute>{card.ms === 'cm' ? 'Cardmarket JP' : card.ms === 'ebay' ? 'eBay JP' : card.ms === 'en' ? 'EN guide' : 'no price yet'}</T>
           : mv != null && Math.abs(mv) >= 0.05 ? <T size={12} mono style={{ color: mv > 0 ? c.up : c.down }}>{mv > 0 ? '▲ ' : '▼ '}{Math.abs(mv).toFixed(2)}%</T>
           : !card.mine && ebay ? <T size={12} mute>eBay {ebay}</T> : null}
       </View>

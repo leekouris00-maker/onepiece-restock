@@ -280,7 +280,7 @@ function Collection() {
           </Panel>
         );
       })}
-      {!empty ? <T mute size={12} style={{ marginTop: 22 }}>Values use your own estimate first, then the eBay median for cards you track, then your logged sales, then TCGplayer.</T> : null}
+      {!empty ? <T mute size={12} style={{ marginTop: 22 }}>Values use your own estimate first, then the eBay median for cards you track, then your logged sales, then TCGplayer. Japanese cards use Cardmarket’s 30-day average for Japanese copies where it has one.</T> : null}
       {!empty ? <TcgCredit style={{ marginTop: 4 }} /> : null}
 
       {menu ? <ItemMenu o={menu} onClose={() => setMenu(null)} onSelect={o => startSel(o)} /> : null}
