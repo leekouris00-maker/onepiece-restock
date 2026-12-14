@@ -174,23 +174,27 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom }) {
   me.current = { k, photo, num, label };
   useHoldToZoom(box, me, !noZoom && !!(k || photo));
   const [failed, setFailed] = useState(0);
-  useEffect(() => { setFailed(0); }, [k]);
   const jp = !!k && k.startsWith('j:');
   // English cards with no TCGplayer picture yet: the regular printing's picture, then Bandai's
-  const chain = useMemo(() => {
-    if (photo) return [photo];
+  const own = ownImage(k, big);   // known only once card_images.json has loaded, so it's a dependency below
+  const [chain, fbAt] = useMemo(() => {
+    if (photo) return [[photo], 99];
     const sz = big ? 400 : 200;
     const fb = !jp && k && artFallback.get(k);
-    return [ownImage(k, big), tcgImage(k, sz),
-      ...(jp ? [jpImage(k, sz, true)]
-        : [fb && fb.k ? tcgImage(fb.k, sz) : null, fb && fb.en ? enImage(num, sz) : null])].filter(Boolean);
-  }, [photo, k, num, big, jp]);
+    const mine = [own, tcgImage(k, sz)].filter(Boolean);
+    return [[...mine, ...(jp ? [jpImage(k, sz, true)]
+        : [fb && fb.gold ? ownImage(fb.k, big) : null, fb && fb.k ? tcgImage(fb.k, sz) : null, fb && fb.en ? enImage(num, sz) : null])].filter(Boolean), mine.length];
+  }, [photo, k, num, big, jp, own]);
+  useEffect(() => { setFailed(0); }, [k, own]);
+  // a gold DON!! showing its plain version's picture (its own pictures all failed): marked gold
+  const goldStandIn = !photo && !jp && !!k && !!(artFallback.get(k) || {}).gold && failed >= fbAt;
   // Big pictures: the small one (already saved on the phone from the list you came from) shows at once
   // underneath, then the sharp one fades in over it. Japanese pictures are fetched from Bandai in Japan
   // through the resizer, so the big one can take a few seconds the first time.
   const under = useMemo(() => {
     if (!big || photo || !k) return null;
     const fb = !jp && artFallback.get(k);
+    if (fb && fb.gold) return null;          // gold stand-in: no blurry plain picture underneath
     return [ownImage(k, false), tcgImage(k, 200),
       ...(jp ? [jpImage(k, 200, true)] : [fb && fb.k ? tcgImage(fb.k, 200) : null, fb && fb.en ? enImage(num, 200) : null])].filter(Boolean);
   }, [photo, k, num, big, jp]);
@@ -204,12 +208,18 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom }) {
       big ? { shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } } : null]}>
       {usrc ? <Image source={{ uri: usrc }} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} onError={() => setUnderFailed(f => f + 1)}
           loading="eager" priority="high" accessible={false} /> : null}
-      {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" transition={big ? 120 : 160} onError={() => setFailed(f => f + 1)}
+      {src ? <Image key={src} source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" transition={big ? 120 : 160} onError={() => setFailed(f => f + 1)}
           loading="eager" priority={big ? 'high' : 'normal'} />
         : usrc ? null : width >= 80 ? <>
             <T head size={big ? Math.min(20, width / 7) : Math.min(15, width / 7)} style={{ textAlign: 'center', color: c.mute }} numberOfLines={2}>{num || '★'}</T>
             {label ? <T size={11} mute style={{ textAlign: 'center', marginTop: 4 }}>{label}</T> : null}
           </> : <Ionicons name="image-outline" size={16} color={c.mute} />}
+      {goldStandIn && src ? <>
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(212,166,58,0.22)', borderWidth: Math.max(2, width / 28), borderColor: '#d4a63a', borderRadius: Math.max(4, width / 20) }]} />
+        <View pointerEvents="none" style={{ position: 'absolute', bottom: Math.max(4, width / 14), alignSelf: 'center', backgroundColor: '#d4a63a', borderRadius: 4, paddingHorizontal: width >= 80 ? 6 : 3, paddingVertical: 1 }}>
+          <Text style={{ color: '#1a1405', fontFamily: F.mono, fontWeight: '700', fontSize: width >= 80 ? 11 : 8 }}>{width >= 120 ? 'GOLD · stand-in' : 'GOLD'}</Text>
+        </View>
+      </> : null}
       {/* a faint 1px edge on top of the picture, so a dark card doesn't melt into the page (14 Dec 2026) */}
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: Math.max(4, width / 20), borderWidth: 1, borderColor: c.hair }]} />
       {qty > 1 ? <View style={{ position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(12,12,13,0.85)', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 }}>

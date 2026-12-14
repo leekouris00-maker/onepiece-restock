@@ -90,6 +90,15 @@ function buildArtFallback(list, sets) {
     const en = !!best || !/\(/.test(name);
     if (best || en) artFallback.set(x.k, { k: best ? best.k : null, en });
   }
+  // Gold DON!! cards TCGplayer has no photo of yet (EB05's two, 14 Dec 2026): the same set's plain DON!! of the
+  // same artwork, shown with a gold mark (gold: true) so it never passes for the cheap card.
+  const dons = new Map();
+  for (const x of list) if (x.t === 'don' && !/\(gold\)/i.test(x.n)) dons.set(x.g + '|' + clean(x.n).replace(/\s*\((normal|foil)\)/i, ''), x);
+  for (const x of list) {
+    if (x.t !== 'don' || !/\(gold\)/i.test(x.n)) continue;
+    const plain = dons.get(x.g + '|' + clean(x.n).replace(/\s*\(gold\)/i, ''));
+    if (plain) artFallback.set(x.k, { k: plain.k, en: false, gold: true });
+  }
 }
 export const enImage = (num, size = 200) => (num && /^[A-Z]{2,3}\d{2}-\d{3}$/.test(num)
   ? `https://wsrv.nl/?url=${encodeURIComponent('en.onepiece-cardgame.com/images/cardlist/card/' + num + '.png')}&w=${size >= 400 ? 600 : size}&output=webp` : null);
