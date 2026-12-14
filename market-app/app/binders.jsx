@@ -9,7 +9,9 @@ import { Button, CardArt, Chip, Panel, T } from '../src/ui';
 import { BinderCover } from '../src/binderart';
 import { Screen } from '../src/screen';
 import { useWide } from '../src/layout';
-import { binderPockets, binderStats, themeOf, useBinders } from '../src/binders';
+import { FREE_BINDERS, binderPockets, binderStats, themeOf, useBinders } from '../src/binders';
+import { ProNote, goPro, lockedFor } from '../src/buy';
+import { usePlan } from '../src/earn';
 import { loadPosterFonts } from '../src/posterart';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
@@ -26,7 +28,10 @@ export default function Binders() {
   const across = w >= 900 ? 5 : w >= 640 ? 4 : w >= 470 ? 3 : 2;
   const coverW = w ? Math.floor((w - 16 * (across - 1)) / across) : 160;
   const groups = [...new Set((d.owned || []).filter(o => o.status !== 'sold').map(o => o.group || 'Other'))];
+  const plan = usePlan(d.session), locked = lockedFor(plan);
+  const full = locked && b.binders.length >= FREE_BINDERS;          // free accounts: FREE_BINDERS binders (Pro: unlimited)
   const make = async init => {
+    if (full) { goPro('binders'); return; }
     if (busy) return; setBusy(true);
     try { const x = await b.create(init); router.push({ pathname: '/binder/[id]', params: { id: x.id, edit: init ? '' : '1' } }); }
     catch (e) { toast(e.message || String(e)); } finally { setBusy(false); }
@@ -36,10 +41,11 @@ export default function Binders() {
       <T mute size={14} style={{ marginBottom: 12 }}>Your cards page by page, like a real binder. Fill one from a group, a whole set, or pick the cards yourself.</T>
       {b.local && d.session ? <T mute size={12} style={{ marginBottom: 10 }}>Binders are on this device until the binders database update (supabase/2026-11-26-binders.sql) is run.</T> : null}
       {!b.ready ? <T mute>Loading…</T> : null}
+      {full ? <ProNote style={{ marginBottom: 14 }}>{`Free accounts keep ${FREE_BINDERS} binders. Pro makes as many as you like.`}</ProNote> : null}
       {/* a shelf of binder covers: two across on a phone, more on a computer */}
       <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 22 }}>
         {b.binders.map(x => {
-          const pockets = binderPockets(d, x, { stack: x.stack === true }), st = binderStats(pockets), theme = themeOf(x.color);
+          const pockets = binderPockets(d, x, { stack: x.stack === true }), st = binderStats(pockets, d), theme = themeOf(x.color);
           const first = pockets.find(p => p && p.have);
           return (
             <View key={x.id} style={{ width: coverW }}>

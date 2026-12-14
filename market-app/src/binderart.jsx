@@ -10,12 +10,15 @@ import { METALS, materialTile, sheenImage, tone } from './leather';
 // 8 Dec 2026: covers and the open binder are leather (or carbon) with stitching, a foil-stamped name plate,
 // metal corners and metal rings in the theme's metal (src/leather.js).
 const SERIF = Platform.OS === 'web' ? '"PosterSC", "IM FELL English SC", Georgia, serif' : undefined;
+const WEB = Platform.OS === 'web';
 
-// the theme's material filling its parent (texture + light), drawn behind everything else
-export function Material({ theme, radius = 0, sheen = true, dark = 0 }) {
+// the theme's material filling its parent (texture + light), drawn behind everything else.
+// corners = [top-left, top-right, bottom-right, bottom-left] when they differ (the closed cover), else radius.
+export function Material({ theme, radius = 0, corners, sheen = true, dark = 0 }) {
   const tile = materialTile(theme), sh = sheen ? sheenImage() : null;
+  const round = corners ? { borderTopLeftRadius: corners[0], borderTopRightRadius: corners[1], borderBottomRightRadius: corners[2], borderBottomLeftRadius: corners[3] } : { borderRadius: radius };
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius, overflow: 'hidden', backgroundColor: theme.base }}>
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, ...round, overflow: 'hidden', backgroundColor: theme.base }}>
       {tile ? <Image source={{ uri: tile }} resizeMode="repeat" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
       {sh ? <Image source={{ uri: sh }} resizeMode="stretch" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
       {dark ? <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: `rgba(0,0,0,${dark})` }} /> : null}
@@ -53,7 +56,13 @@ export function BinderCover({ theme, name, width, window }) {
   return (
     <View style={{ width, height: h, flexDirection: 'row', borderTopLeftRadius: 3, borderBottomLeftRadius: 3, borderTopRightRadius: 8, borderBottomRightRadius: 8,
       shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 10, shadowOffset: { width: 2, height: 6 } }}>
-      <Material theme={theme} radius={0} />
+      {/* the block of pages, just showing past the front cover's edge: a closed binder has some thickness */}
+      <View pointerEvents="none" style={{ position: 'absolute', right: -3, top: cap * 0.7, bottom: cap * 0.7, width: 5, borderTopRightRadius: 2, borderBottomRightRadius: 2,
+        backgroundColor: '#1b1c1b', borderRightWidth: 1, borderRightColor: 'rgba(255,255,255,0.10)' }}>
+        <View style={{ position: 'absolute', right: 1, top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(255,255,255,0.05)' }} />
+      </View>
+      {/* leather cut to the cover's own corners (square corners used to show past the rounded ones) */}
+      <Material theme={theme} corners={[3, 8, 8, 3]} />
       {/* spine: darker, with raised bands like a bound book, and the hinge crease */}
       <View style={{ width: spine, overflow: 'hidden', borderTopLeftRadius: 3, borderBottomLeftRadius: 3 }}>
         <Material theme={theme} sheen={false} dark={0.38} />
@@ -87,19 +96,35 @@ export function BinderCover({ theme, name, width, window }) {
   );
 }
 
-// One page of the open binder. holes: 'left' | 'right' | null (which edge is punched). num = page number shown in the corner.
-export function BinderPage({ holes, num, children, pad }) {
-  const holeCol = holes ? 18 : 0;
+// One page of the open binder. holes: 'left' | 'right' | null (which edge is punched). num = page number shown in the
+// outer corner; title (a divider name) and value (what the cards on the page are worth) along the bottom.
+// 14 Dec 2026: shadow where the page curves into the rings, a darker punched strip, and the edges of the pages
+// underneath showing on the outer side, so a spread has some thickness.
+export function BinderPage({ holes, num, title, value, children, pad }) {
+  const holeCol = holes ? 18 : 0, right = holes === 'right';
+  const outer = right ? 'left' : 'right';
   return (
-    <View style={{ flexDirection: holes === 'right' ? 'row-reverse' : 'row', backgroundColor: PAGE, borderRadius: 3,
+    <View style={{ flexDirection: right ? 'row-reverse' : 'row', backgroundColor: PAGE, borderRadius: 3,
       borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' }}>
-      {holes ? <View style={{ width: holeCol }}>
-        {HOLES.map(top => <View key={top} style={{ position: 'absolute', top, marginTop: -5, left: 4, width: 10, height: 10, borderRadius: 5, backgroundColor: '#070807', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }} />)}
+      {/* pages underneath, a step out on the outer side */}
+      {holes ? [[-3, 4, '#191a19'], [-5, 8, '#121312']].map(([o, inset, bg]) => (
+        <View key={o} pointerEvents="none" style={{ position: 'absolute', [outer]: o, top: inset, bottom: inset, width: 6, zIndex: -1, backgroundColor: bg,
+          borderRadius: 2, [right ? 'borderLeftWidth' : 'borderRightWidth']: 1, [right ? 'borderLeftColor' : 'borderRightColor']: 'rgba(255,255,255,0.07)' }} />
+      )) : null}
+      {holes ? <View style={{ width: holeCol, backgroundColor: 'rgba(0,0,0,0.22)', [right ? 'borderLeftWidth' : 'borderRightWidth']: 1, [right ? 'borderLeftColor' : 'borderRightColor']: 'rgba(255,255,255,0.04)' }}>
+        {HOLES.map(top => <View key={top} style={{ position: 'absolute', top, marginTop: -5, left: 4, width: 10, height: 10, borderRadius: 5, backgroundColor: '#050605', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }} />)}
       </View> : null}
       <View style={{ padding: pad, paddingBottom: pad + 14 }}>
         {children}
-        {num != null ? <T mono size={11} mute style={{ position: 'absolute', bottom: 4, [holes === 'right' ? 'left' : 'right']: pad + 2, opacity: 0.7 }}>{num}</T> : null}
+        <View pointerEvents="none" style={{ position: 'absolute', bottom: 3, left: pad + 2, right: pad + 2, height: 15, flexDirection: right ? 'row' : 'row-reverse', alignItems: 'center', gap: 8 }}>
+          {num != null ? <T mono size={11} mute style={{ opacity: 0.7 }}>{num}</T> : null}
+          {value ? <T mono size={10.5} mute style={{ opacity: 0.8 }}>{value}</T> : null}
+          <T size={10.5} mute numberOfLines={1} style={{ flex: 1, opacity: 0.75, textAlign: right ? 'right' : 'left', fontFamily: title ? SERIF : undefined, letterSpacing: title ? 0.8 : 0 }}>{title ? String(title).toUpperCase() : ''}</T>
+        </View>
       </View>
+      {/* the page curving down into the rings */}
+      {holes && WEB ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, [right ? 'right' : 'left']: holeCol, width: 26,
+        backgroundImage: `linear-gradient(${right ? 'to left' : 'to right'}, rgba(0,0,0,0.5), rgba(0,0,0,0.14) 45%, rgba(0,0,0,0))` }} /> : null}
     </View>
   );
 }
@@ -128,15 +153,32 @@ export function MiddleRings({ left, width, metal = 'silver' }) {
 }
 
 // A clear plastic pocket. Everything inside is drawn as if behind the plastic.
-export function Sleeve({ width, picked, dim, children, style }) {
+// 14 Dec 2026: soft sheen across the plastic (web), an empty pocket looks pressed in, graded cards get a
+// tinted rim (the card itself is already drawn as a slab), badge = a trade / sale ribbon ({ text, tone }),
+// insert = 'before' while dragging a card over a filled pocket (it will go in here, the rest shift along).
+const RIMS = { 'PSA 10': 'rgba(232,196,108,0.55)', 'PSA 9': 'rgba(215,228,245,0.40)', 'Other graded': 'rgba(215,228,245,0.28)' };
+const BADGE = { trade: ['#7fd6a4', 'rgba(127,214,164,0.6)'], sale: ['#f5d27a', 'rgba(240,198,107,0.65)'], hold: ['#c9ced6', 'rgba(201,206,214,0.5)'] };
+export function Sleeve({ width, picked, dim, slab, badge, insert, children, style }) {
+  const rim = RIMS[slab];
+  const [ink, line] = BADGE[badge?.tone] || BADGE.sale;
   return (
     <View style={[{ width, borderRadius: 3, overflow: 'hidden', padding: 4, paddingTop: 6,
-      backgroundColor: 'rgba(255,255,255,0.035)', borderWidth: 1, borderColor: picked ? '#e8eef8' : dim ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.10)' }, style]}>
+      backgroundColor: dim ? 'rgba(0,0,0,0.30)' : 'rgba(255,255,255,0.035)', borderWidth: 1,
+      borderColor: picked ? '#e8eef8' : rim || (dim ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.11)'),
+      ...(WEB && dim ? { boxShadow: 'inset 0 2px 7px rgba(0,0,0,0.6)' } : null) }, style]}>
       {children}
       {/* the open top edge of the sleeve */}
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 2, backgroundColor: 'rgba(255,255,255,0.10)' }} />
-      {/* light catching the plastic */}
-      <View pointerEvents="none" style={{ position: 'absolute', top: -width * 0.3, left: width * 0.42, width: width * 0.2, height: width * 2.2, backgroundColor: 'rgba(255,255,255,0.03)', transform: [{ rotate: '24deg' }] }} />
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 2, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+      {/* light catching the plastic: a soft diagonal sheen on the web, a faint band elsewhere */}
+      <View pointerEvents="none" style={WEB ? { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+        backgroundImage: 'linear-gradient(118deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.07) 45%, rgba(255,255,255,0.015) 52%, rgba(255,255,255,0) 64%)' }
+        : { position: 'absolute', top: -width * 0.3, left: width * 0.42, width: width * 0.2, height: width * 2.2, backgroundColor: 'rgba(255,255,255,0.03)', transform: [{ rotate: '24deg' }] }} />
+      {badge ? <View pointerEvents="none" style={{ position: 'absolute', top: 8, right: 6, maxWidth: width - 12, paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 3,
+        backgroundColor: 'rgba(10,12,15,0.86)', borderWidth: 1, borderColor: line }}>
+        <T mono size={9.5} w="bold" numberOfLines={1} style={{ color: ink }}>{badge.text}</T>
+      </View> : null}
+      {insert === 'before' ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 3, bottom: 3, width: 3, borderRadius: 2, backgroundColor: '#f5d27a',
+        ...(WEB ? { boxShadow: '0 0 8px rgba(245,210,122,0.8)' } : null) }} /> : null}
     </View>
   );
 }

@@ -27,6 +27,13 @@ const WHY = {
   pick: 'Our top pick is part of Pro',
   binderscan: 'Binder page scanning is coming to Pro',
   report: 'The full weekly report is part of Pro',
+  binders: 'Unlimited binders are part of Pro',
+  bindergrid: '4-pocket (slab) and 12-pocket (playset) pages are part of Pro',
+  binderstats: 'Binder gain, weekly moves and page totals are part of Pro',
+  binderpages: 'Page dividers and moving whole pages are part of Pro',
+  bindertags: 'Trade and sale ribbons are part of Pro',
+  binderpic: 'Binder pictures are part of Pro',
+  binderprint: 'Printable placeholders for missing cards are part of Pro',
 };
 // features a perk can wait on (PRO_PERKS 4th field); off = not given yet, listed under "Coming to Pro"
 const READY = { restocks: RESTOCKS_LIVE, binderscan: BINDER_SCAN_LIVE };
@@ -38,6 +45,7 @@ const saving = (month, year) => { const a = dollars(month), b = dollars(year); r
 // Pro perks by group (icons from PRO_PERKS); a perk in no group lands in the last one
 const GROUPS_BASE = [
   ['Scanning and your collection', ['scan-outline', 'layers-outline', 'images-outline', 'funnel-outline', 'download-outline', 'document-text-outline']],
+  ['Binders', ['book-outline', 'grid-outline', 'stats-chart-outline', 'ribbon-outline', 'image-outline', 'albums-outline', 'print-outline']],
   ['Prices and deals', ['trending-up-outline', 'trophy-outline', 'flame-outline', 'pricetag-outline', 'pricetags-outline']],
   [RESTOCKS_LIVE ? 'Points, alerts and restocks' : 'Points and alerts', ['sparkles-outline', 'pulse-outline', 'notifications-outline', 'flash-outline']],
 ];
