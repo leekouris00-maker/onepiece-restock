@@ -5,7 +5,9 @@ import { router } from 'expo-router';
 import { Sheet, MenuItem } from './ui';
 import { toast } from './toast';
 import { haptic } from './haptic';
-import { useBinders } from './binders';
+import { FREE_BINDERS, useBinders } from './binders';
+import { ProTag, goPro } from './buy';
+import { lockedNow } from './earn';
 import { binderScanOn } from './soon';
 
 export function useBinderActions() {
@@ -19,6 +21,7 @@ export function useBinderActions() {
       } catch (e) { fail(e); }
     },
     async dup(b) {
+      if (lockedNow() && bs.binders.length >= FREE_BINDERS) { goPro('binders'); return; }   // free accounts: FREE_BINDERS binders
       try {
         const { id, position, ...rest } = b;
         const x = await bs.create({ ...rest, name: `${b.name} copy` }); haptic();
@@ -32,7 +35,8 @@ export function useBinderActions() {
 }
 
 // inside: shown from within the binder (hides "Open", adds Arrange)
-export function BinderMenu({ b, onClose, inside, onCustomise, onArrange, onAdd }) {
+// extra: more items from the binder screen ({ icon, label, sub, pro, run })
+export function BinderMenu({ b, onClose, inside, onCustomise, onArrange, onAdd, extra }) {
   const a = useBinderActions();
   if (!b) return null;
   const go = f => () => { onClose(); f(); };
@@ -43,6 +47,7 @@ export function BinderMenu({ b, onClose, inside, onCustomise, onArrange, onAdd }
       {inside && onAdd && kind !== 'set' ? <MenuItem icon="add-circle-outline" label="Add cards" onPress={go(onAdd)} /> : null}
       {inside && binderScanOn() ? <MenuItem icon="camera-outline" label="Scan a page" sub="One photo of a binder page adds every card" onPress={go(() => router.push({ pathname: '/binderscan', params: { binder: b.id } }))} /> : null}
       {inside && onArrange && kind !== 'set' ? <MenuItem icon="swap-horizontal" label="Arrange or remove cards" sub="Tap the − on a card to take it out" onPress={go(onArrange)} /> : null}
+      {(extra || []).map(x => <MenuItem key={x.label} icon={x.icon} label={x.label} sub={x.sub} right={x.pro ? <ProTag /> : null} onPress={go(x.run)} />)}
       <MenuItem icon="options-outline" label="Customise" sub="Name, colour, page size, where cards come from" onPress={go(() => (onCustomise ? onCustomise() : router.push({ pathname: '/binder/[id]', params: { id: b.id, edit: '1' } })))} />
       <MenuItem icon="copy-outline" label="Duplicate" onPress={go(() => a.dup(b))} />
       {!inside ? <MenuItem icon="arrow-up-circle-outline" label="Move to top" onPress={go(() => a.top(b))} /> : null}
