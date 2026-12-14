@@ -19,6 +19,7 @@ const pocketAt = (x, y) => {
 export function useBinderDrag({ enabled, hasCard, onDrop, onEdge, areaId }) {
   const [from, setFrom] = useState(null);       // pocket being dragged
   const [over, setOver] = useState(null);       // pocket under the finger
+  const [edgeDir, setEdgeDir] = useState(0);    // -1 / 1 while held at the left / right edge (the page is about to turn)
   const live = useRef({});
   live.current.hasCard = hasCard; live.current.onDrop = onDrop; live.current.onEdge = onEdge;
   const justDropped = useRef(0);
@@ -35,7 +36,7 @@ export function useBinderDrag({ enabled, hasCard, onDrop, onEdge, areaId }) {
       if (s.ghost) s.ghost.remove();
       clearTimeout(s.edgeT);
       document.body.style.cursor = '';
-      s = null; setFrom(null); setOver(null);
+      s = null; setFrom(null); setOver(null); setEdgeDir(0);
     };
     const down = e => {
       if (e.button != null && e.button !== 0) return;
@@ -68,7 +69,7 @@ export function useBinderDrag({ enabled, hasCard, onDrop, onEdge, areaId }) {
       const area = document.getElementById(areaId)?.getBoundingClientRect();
       const dir = area && e.clientX < area.left + EDGE ? -1 : area && e.clientX > area.right - EDGE ? 1 : 0;
       if (dir !== s.edgeDir) {
-        clearTimeout(s.edgeT); s.edgeDir = dir;
+        clearTimeout(s.edgeT); s.edgeDir = dir; setEdgeDir(dir);
         if (dir) {
           const turn = () => { if (!s) return; live.current.onEdge(dir); s.edgeT = setTimeout(turn, EDGE_WAIT + 250); };
           s.edgeT = setTimeout(turn, EDGE_WAIT);
@@ -102,5 +103,5 @@ export function useBinderDrag({ enabled, hasCard, onDrop, onEdge, areaId }) {
 
   // true for a moment after a drop, so the pocket's tap handler can ignore the click that follows
   const wasDrag = () => Date.now() - justDropped.current < 400;
-  return { from, over, wasDrag };
+  return { from, over, edgeDir, wasDrag };
 }

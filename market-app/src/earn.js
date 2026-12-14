@@ -131,6 +131,14 @@ export const PRO_PERKS = [
   ['pulse-outline', 'Alerts on cards you own', 'A phone alert when a card you own jumps or drops 20% in a week, or hits its highest price ever'],
   ['notifications-outline', 'Unlimited price alerts', `Free accounts get ${FREE_ALERTS}`],
   ['pricetags-outline', 'eBay sold prices first', 'Your tracked cards go to the front of the daily lookups'],
+  // Binders (14 Dec 2026): src/binders.js FREE_BINDERS / PRO_GRIDS, app/binder/[id].jsx
+  ['book-outline', 'Unlimited binders', 'Free accounts keep 3'],
+  ['grid-outline', 'Slab and playset pages', '4-pocket pages for slabs and 12-pocket pages for playsets (free binders use 9)'],
+  ['stats-chart-outline', 'Binder value tracking', 'Gain on what you paid, this week’s move, the top mover, page totals, and missing cards that are cheap on eBay right now'],
+  ['ribbon-outline', 'Trade and sale ribbons', 'Mark cards in a binder for trade, for sale with your price, or hold'],
+  ['image-outline', 'Binder pictures', 'A clean picture of your pages with prices, ready for trade groups and Discord'],
+  ['albums-outline', 'Page dividers', 'Name pages, move whole pages, add a blank page'],
+  ['print-outline', 'Print missing cards', 'Real-size placeholders (63 × 88 mm) for the empty pockets of a set binder'],
   // 4th field = the feature switch in src/soon.js it waits on. While that switch is off the perk is NOT part of what
   // Pro gives: the Pro page lists it under "Coming to Pro", apart from (and after) what members get today.
   ['images-outline', 'Scan a whole binder page', 'One photo adds every card on the page', 'binderscan'],

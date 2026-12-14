@@ -12,6 +12,23 @@ export { THEMES, themeOf };
 export const COLORS = THEMES.map(t => [t.id, t.base]);
 export const colorOf = name => themeOf(name).base;
 export const GRIDS = { '2x2': [2, 2], '3x3': [3, 3], '4x3': [4, 3] };   // [columns, rows]
+// Pro (14 Dec 2026), only while Pro is switched on: free accounts keep FREE_BINDERS binders and the 3x3 page.
+// Nothing already made is taken away: a free account with more binders, or a 2x2 / 4x3 binder, keeps them.
+export const FREE_BINDERS = 3;
+export const PRO_GRIDS = ['2x2', '4x3'];
+// Kept inside source too (no new column): source.pages = { pageIndex: 'divider name' },
+// source.tags = { pocketKey: { tag: 'trade' | 'sale' | 'hold', ask: A$ } }
+export const pageTitles = b => (b?.source?.pages && typeof b.source.pages === 'object' ? b.source.pages : {});
+export const tagsOf = b => (b?.source?.tags && typeof b.source.tags === 'object' ? b.source.tags : {});
+export const tagKey = p => (p ? p.copyOf || p.key : null);
+// the ribbon on a sleeve: "TRADE", "SALE A$85", "HOLD" (short, so it fits a 12-pocket page on a phone)
+export function badgeOf(t, money) {
+  if (!t || !t.tag) return null;
+  if (t.tag === 'trade') return { text: 'TRADE', tone: 'trade' };
+  if (t.tag === 'hold') return { text: 'HOLD', tone: 'hold' };
+  const ask = Number(t.ask);
+  return { text: ask ? `SALE ${Number.isInteger(ask) ? 'A$' + ask.toLocaleString('en-AU') : money(ask)}` : 'FOR SALE', tone: 'sale' };
+}
 
 // "Copies" (stack in one pocket / one pocket each) is kept inside source, so it needs no new column
 const fromRow = r => ({ id: r.id, name: r.name, color: r.color, grid: r.grid, source: r.source || { kind: 'pick' }, sort: r.sort, slots: r.slots || [], showPrices: r.show_prices !== false, stack: !!(r.source && r.source.stack), position: r.position || 0 });
@@ -149,7 +166,7 @@ function pocketsInOrder(d, b) {
     const cards = (d.cat?.list || []).filter(x => x.g === src.set && x.t === 'card');
     const mine = new Map();
     for (const o of live) if (o.card) mine.set(o.card, o);
-    if (src.master) list = cards.map(x => (mine.has(x.k) ? ownEntry(mine.get(x.k)) : { key: 'k:' + x.k, card: x, num: x.num, price: d.aud ? (x.m || 0) * (d.cat?.meta?.fx || 1.5) : 0, have: false }));
+    if (src.master) list = cards.map(x => (mine.has(x.k) ? ownEntry(mine.get(x.k)) : { key: 'k:' + x.k, card: x, num: x.num, price: (x.m || 0) * (d.cat?.meta?.fx || 1.5), have: false }));
     else {
       // one pocket per card number from the set itself (owned version if you have one, else the cheapest)
       const code = d.cat?.byId[src.set]?.code || '';
@@ -193,10 +210,62 @@ function pocketsInOrder(d, b) {
   return list.sort(by);
 }
 
-export function binderStats(pockets) {
+// value = A$ of the cards you have; paid / paidValue = what you paid and what those same cards are worth now
+// (only cards with a paid price, so cards without one don't count as profit); week = A$ change over 7 days
+// (cards priced from TCGplayer only: eBay and Japanese prices have no history yet); mover = the card that moved most.
+export function binderStats(pockets, d) {
   const filled = pockets.filter(Boolean);
   const have = filled.filter(p => p.have);
-  const value = have.reduce((s, p) => s + (p.price || 0) * (Number(p.own?.qty) || 1), 0);
-  const missingCost = filled.filter(p => !p.have).reduce((s, p) => s + (p.price || 0), 0);
-  return { total: filled.length, have: have.length, value, missingCost };
+  const qty = p => Number(p.own?.qty) || 1;
+  const value = have.reduce((s, p) => s + (p.price || 0) * qty(p), 0);
+  const missing = filled.filter(p => !p.have);
+  const missingCost = missing.reduce((s, p) => s + (p.price || 0), 0);
+  let paid = 0, paidValue = 0, paidCount = 0, week = 0, weekBase = 0, mover = null;
+  for (const p of have) {
+    const o = p.own; if (!o) continue;
+    const rows = p.rows || [o];                 // a stacked pocket holds several rows
+    for (const r of rows) {
+      if (r.paid != null && r.paid !== '' && !isNaN(Number(r.paid))) {
+        const q = Number(r.qty) || 1;
+        paid += Number(r.paid) * q; paidValue += (p.price || 0) * q; paidCount += 1;
+      }
+    }
+    if (d && d.unitAt) {
+      const then = d.unitAt(o, 7), now = p.price || 0;
+      if (then && now && then !== now) {
+        week += (now - then) * qty(p); weekBase += then * qty(p);
+        const pct = (now - then) / then;
+        if (!mover || Math.abs(pct) > Math.abs(mover.pct)) mover = { p, pct, by: now - then };
+      } else if (then) weekBase += then * qty(p);
+    }
+  }
+  return { total: filled.length, have: have.length, value, missingCost, missingKeys: missing.map(p => p.card?.k).filter(Boolean),
+    paid, paidValue, paidCount, gain: paidValue - paid, week, weekPct: weekBase ? (week / weekBase) * 100 : null, mover };
 }
+
+// Pages as a whole (Pro): the pocket keys in order, cut into pages of `per`, then put back together.
+// move: page a goes to position z. insert: a blank page goes in before page i. Titles follow their page.
+export function pagesMove(keys, per, titles, a, z) {
+  const pages = cut(keys, per);
+  while (pages.length <= Math.max(a, z)) pages.push(Array(per).fill(null));
+  const [pg] = pages.splice(a, 1); pages.splice(z, 0, pg);
+  const order = Array.from({ length: pages.length }, (_, i) => i); const [o] = order.splice(a, 1); order.splice(z, 0, o);
+  const t = {}; order.forEach((from, to) => { if (titles[from]) t[to] = titles[from]; });
+  return { keys: trim(pages.flat()), titles: t };
+}
+export function pagesInsert(keys, per, titles, i) {
+  const pages = cut(keys, per);
+  pages.splice(i, 0, Array(per).fill(null));
+  const t = {}; Object.entries(titles).forEach(([k, v]) => { const n = Number(k); if (v) t[n >= i ? n + 1 : n] = v; });
+  return { keys: pages.flat(), titles: t };
+}
+// take an empty page out (only if every pocket on it is empty)
+export function pagesDrop(keys, per, titles, i) {
+  const pages = cut(keys, per);
+  if (!pages[i] || pages[i].some(Boolean)) return null;
+  pages.splice(i, 1);
+  const t = {}; Object.entries(titles).forEach(([k, v]) => { const n = Number(k); if (n !== i && v) t[n > i ? n - 1 : n] = v; });
+  return { keys: trim(pages.flat()), titles: t };
+}
+function cut(keys, per) { const out = []; for (let i = 0; i < keys.length; i += per) { const pg = keys.slice(i, i + per); while (pg.length < per) pg.push(null); out.push(pg); } return out; }
+function trim(a) { const x = [...a]; while (x.length && x[x.length - 1] == null) x.pop(); return x; }
