@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Linking, Pressable, ScrollView, View, useWindowDimensions, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { pickPhoto } from '../../src/photo';
 import { openZoom } from '../../src/zoom';
@@ -119,7 +119,7 @@ export default function CardScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, maxWidth: wide ? 1180 : 820, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
       <View style={wide ? { flexDirection: 'row', gap: 32, alignItems: 'flex-start' } : null}>
-      {wide ? <View style={{ width: L, gap: 14, position: 'sticky', top: 20 }}>
+      {wide ? <View style={[{ width: L, gap: 14 }, Platform.OS === 'web' ? { position: 'sticky', top: 20 } : null]}>
         <View style={{ alignItems: 'center', gap: 10 }}>{artBox}</View>
         {chart(L)}
       </View> : null}
