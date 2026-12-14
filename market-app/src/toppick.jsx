@@ -4,7 +4,7 @@
 // language confirmed, nothing in the title saying fake/graded/damaged, and the card's price is holding up.
 // The listing is looked at again right before it's shown. Free accounts (while Pro is on) see how good it is, not what it is.
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -83,7 +83,7 @@ function LockedArt({ image }) {
       {image ? <Image source={{ uri: image }} blurRadius={14} style={{ position: 'absolute', left: -8, top: -8, right: -8, bottom: -8 }} contentFit="cover" accessible={false} /> : null}
       <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(12,12,13,0.45)' }} />
       <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(20,20,22,0.72)', borderWidth: 1, borderColor: c.brandHair,
-        alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(6px)' }}>
+        alignItems: 'center', justifyContent: 'center', ...(Platform.OS === 'web' ? { backdropFilter: 'blur(6px)' } : null) }}>
         <Ionicons name="lock-closed" size={14} color={c.brand} />
       </View>
     </View>
