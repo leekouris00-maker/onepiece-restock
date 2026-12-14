@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ToastHost } from './toast';
-import { Animated, Modal, PanResponder, Pressable, ScrollView, Text, TextInput, View, StyleSheet } from 'react-native';
+import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, Text, TextInput, View, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg, { Path, Circle, Line, Defs, LinearGradient, RadialGradient, Stop, Rect } from 'react-native-svg';
@@ -199,16 +199,19 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom }) {
   const src = chain[failed] || null;
   const usrc = under ? under[underFailed] || null : null;
   return (
-    <View ref={box} style={{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.raise,
-      alignItems: 'center', justifyContent: 'center', padding: 6 }}>
+    <View ref={box} style={[{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.raise,
+      alignItems: 'center', justifyContent: 'center', padding: 6 },
+      big ? { shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } } : null]}>
       {usrc ? <Image source={{ uri: usrc }} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} onError={() => setUnderFailed(f => f + 1)}
           loading="eager" priority="high" accessible={false} /> : null}
-      {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" transition={big ? 120 : 0} onError={() => setFailed(f => f + 1)}
+      {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" transition={big ? 120 : 160} onError={() => setFailed(f => f + 1)}
           loading="eager" priority={big ? 'high' : 'normal'} />
         : usrc ? null : width >= 80 ? <>
             <T head size={big ? Math.min(20, width / 7) : Math.min(15, width / 7)} style={{ textAlign: 'center', color: c.mute }} numberOfLines={2}>{num || '★'}</T>
             {label ? <T size={11} mute style={{ textAlign: 'center', marginTop: 4 }}>{label}</T> : null}
           </> : <Ionicons name="image-outline" size={16} color={c.mute} />}
+      {/* a faint 1px edge on top of the picture, so a dark card doesn't melt into the page (14 Dec 2026) */}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: Math.max(4, width / 20), borderWidth: 1, borderColor: c.hair }]} />
       {qty > 1 ? <View style={{ position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(12,12,13,0.85)', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 }}>
         <Text style={{ color: c.ink, fontFamily: F.mono, fontSize: 11 }}>×{qty}</Text></View> : null}
     </View>
@@ -301,10 +304,13 @@ export function Sparkline({ hist, now, width, height = 150, label }) {
   );
 }
 
-export function Panel({ title, right, children, style }) {
+// A panel sits one step lighter than the page with a 1px hairline (14 Dec 2026; before, panels were the page colour
+// and only the outline set them apart). lit = a faint highlight along the top edge, for the one featured panel.
+export function Panel({ title, right, children, style, lit }) {
   const c = useTheme();
   return (
-    <View style={[{ borderRadius: 12, padding: 16, gap: 12, backgroundColor: c.bg, borderWidth: 1, borderColor: c.line }, style]}>
+    <View style={[{ borderRadius: 12, padding: 16, gap: 12, backgroundColor: c.panel, borderWidth: 1, borderColor: c.hair }, style]}>
+      {lit ? <View pointerEvents="none" style={{ position: 'absolute', top: -1, left: 18, right: 18, height: 1, backgroundColor: c.lit }} /> : null}
       {title ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}><T w="semi" size={15}>{title}</T>{right}</View> : null}
       {children}
     </View>
@@ -342,16 +348,44 @@ export function Empty({ children }) {
   return <T mute style={{ textAlign: 'center', paddingVertical: 36, paddingHorizontal: 20 }}>{children}</T>;
 }
 
-// Grey placeholder shapes that gently pulse while something loads
+// Grey placeholder shapes with a soft light sweeping across while something loads (14 Dec 2026, was a pulse)
+let skelN = 0;
 export function Skel({ w = '100%', h = 14, r = 8, style }) {
   const c = useTheme();
-  const a = useRef(new Animated.Value(0.5)).current;
+  const id = useMemo(() => `sk${++skelN}`, []);
+  const [box, setBox] = useState(null);
+  const x = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(a, { toValue: 1, duration: 700, useNativeDriver: false }), Animated.timing(a, { toValue: 0.5, duration: 700, useNativeDriver: false })]));
+    const loop = Animated.loop(Animated.timing(x, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.ease), useNativeDriver: false }));
     loop.start(); return () => loop.stop();
   }, []);
-  return <Animated.View style={[{ width: w, height: h, borderRadius: r, backgroundColor: c.raise, opacity: a }, style]} />;
+  const band = box ? Math.max(60, box.w * 0.6) : 0;
+  return (
+    <View onLayout={e => { const { width: bw, height: bh } = e.nativeEvent.layout; if (!box || box.w !== bw || box.h !== bh) setBox({ w: bw, h: bh }); }}
+      style={[{ width: w, height: h, borderRadius: r, backgroundColor: c.raise, overflow: 'hidden' }, style]}>
+      {box ? <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, width: band, height: box.h,
+        transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-band, box.w] }) }] }}>
+        <Svg width={band} height={box.h}>
+          <Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor="#ffffff" stopOpacity="0" /><Stop offset="0.5" stopColor="#ffffff" stopOpacity="0.07" /><Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+          </LinearGradient></Defs>
+          <Rect x={0} y={0} width={band} height={box.h} fill={`url(#${id})`} />
+        </Svg>
+      </Animated.View> : null}
+    </View>
+  );
+}
+
+// A small dot that slowly pulses: "this is running right now"
+export function LiveDot({ color, size = 7 }) {
+  const c = useTheme();
+  const a = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(a, { toValue: 0.3, duration: 900, useNativeDriver: false }), Animated.timing(a, { toValue: 1, duration: 900, useNativeDriver: false })]));
+    loop.start(); return () => loop.stop();
+  }, []);
+  return <Animated.View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color || c.up, opacity: a }} />;
 }
 
 export function SkelRows({ n = 5, art = 40 }) {

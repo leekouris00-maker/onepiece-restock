@@ -11,7 +11,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { loadJSON, supabase, track, useData } from './data';
 import { toast } from './toast';
 import { useTheme } from './theme';
-import { Button, Panel, Skel, T } from './ui';
+import { Button, LiveDot, Panel, Skel, T } from './ui';
 import { openBuy, usePlan } from './earn';
 import { ProTag, goPro, lockedFor } from './buy';
 
@@ -54,7 +54,7 @@ export function usePick(quick) {
   const queue = data ? data.queue || (data.pending ? [data.pending] : []) : [];
   return { ready: !!data, pick: data ? data.pick || null : null, pending: data ? data.pending || null : null, queue,
     suggest: data ? data.suggest || null : null, suggestQueue: data ? data.suggest_queue || [] : [],
-    approval: !!(data && data.approval), updated: data ? data.updated : null, reload: () => load(true) };
+    approval: !!(data && data.approval), updated: data ? data.updated : null, counts: data ? data.counts || null : null, reload: () => load(true) };
 }
 
 function Why({ lines }) {
@@ -69,6 +69,57 @@ function Why({ lines }) {
           <T size={13.5} style={{ flex: 1 }}>{l}</T>
         </View>
       ))}
+    </View>
+  );
+}
+
+// The locked picture for free accounts (14 Dec 2026): the real listing photo, blurred past recognising, behind a
+// frosted lock, inside a thin brass line. It shows a real deal is waiting without giving away which card it is.
+function LockedArt({ image }) {
+  const c = useTheme();
+  return (
+    <View style={{ width: 64, height: 89, borderRadius: 7, overflow: 'hidden', backgroundColor: c.raise, borderWidth: 1, borderColor: c.brandHair,
+      alignItems: 'center', justifyContent: 'center' }}>
+      {image ? <Image source={{ uri: image }} blurRadius={14} style={{ position: 'absolute', left: -8, top: -8, right: -8, bottom: -8 }} contentFit="cover" accessible={false} /> : null}
+      <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(12,12,13,0.45)' }} />
+      <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(20,20,22,0.72)', borderWidth: 1, borderColor: c.brandHair,
+        alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(6px)' }}>
+        <Ionicons name="lock-closed" size={14} color={c.brand} />
+      </View>
+    </View>
+  );
+}
+
+// "● Listing checked 6 min ago": when we last looked at the listing itself
+function Checked({ t }) {
+  if (typeof t !== 'number') return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <LiveDot />
+      <T mute size={12}>{`Still listed · checked ${since(t)}`}</T>
+    </View>
+  );
+}
+
+// The eBay job runs at :11 and :41 past each hour and takes a few minutes, so the next new look is due soon after
+function nextCheck() {
+  const m = new Date().getMinutes();
+  const next = [11, 41, 71].find(x => x + 4 > m);
+  return Math.max(1, next + 4 - m);
+}
+
+// "Nothing good enough right now", with what the job is actually doing (real numbers from ebay_value.json)
+function Telemetry({ updated, counts }) {
+  const c = useTheme();
+  const fresh = typeof updated === 'number' && Date.now() / 1000 - updated < 75 * 60;
+  const n = counts ? (counts.en || 0) + (counts.ja || 0) : 0;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: c.soft }}>
+      <View style={{ marginTop: 5 }}>{fresh ? <LiveDot /> : <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.mute }} />}</View>
+      <T size={12} style={{ flex: 1, lineHeight: 17 }}>{[fresh ? 'Watching' : 'Paused',
+        n ? `${n.toLocaleString('en-AU')} below-market listings checked` : null,
+        typeof updated === 'number' ? `last look ${since(updated)}` : null,
+        fresh ? `next in ~${nextCheck()} min` : null].filter(Boolean).join(' · ')}</T>
     </View>
   );
 }
@@ -89,7 +140,7 @@ function Stat({ label, value, sub, good }) {
 export function TopPickCard({ style, more }) {
   const d = useData(), c = useTheme(), plan = usePlan(d.session);
   const locked = lockedFor(plan);
-  const { ready, pick: p, suggest, updated } = usePick(!locked && plan.member);   // fresh copy only once we know it's Pro
+  const { ready, pick: p, suggest, updated, counts } = usePick(!locked && plan.member);   // fresh copy only once we know it's Pro
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Ionicons name="trophy" size={15} color={c.gold || c.accent} />
@@ -102,28 +153,28 @@ export function TopPickCard({ style, more }) {
   if (!p) return (
     <Panel style={style}>{head}
       <T w="semi" size={15}>Nothing good enough right now</T>
-      <T mute size={13.5}>{`We only pick a listing that passes every check, so sometimes there isn’t one. New eBay listings are checked every 30 minutes${typeof updated === 'number' ? ` (last check ${since(updated)})` : ''}.`}</T>
+      <T mute size={13.5}>We only pick a listing that passes every check, so sometimes there isn’t one. New eBay listings are checked every 30 minutes.</T>
+      <Telemetry updated={updated} counts={counts} />
     </Panel>
   );
   const ja = p.lang === 'ja';
   const post = p.price != null ? p.total - p.price : 0, saved = p.under ?? p.worth - p.total;
   if (locked) return (
-    <Panel style={style}>{head}
+    <Panel lit style={[{ borderColor: c.brandHair }, style]}>{head}
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-        <View style={{ width: 64, height: 89, borderRadius: 7, backgroundColor: c.raise, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="lock-closed" size={22} color={c.mute} />
-        </View>
+        <LockedArt image={p.image} />
         <View style={{ flex: 1, gap: 3 }}>
           <T w="bold" size={20} style={{ color: c.up }}>{`${Math.round(p.pct)}% under`}</T>
           <T size={14}>{`${ja ? 'A Japanese' : 'An English'} card worth about ${whole(p.worth)}, listed on eBay for ${whole(p.total)} delivered.`}</T>
           <T mute size={12.5}>{`${p.resale ? `About ${whole(p.gain)} profit if resold, after fees and postage` : `${whole(p.under ?? p.worth - p.total)} below ${p.base === 'sold' && (p.worth_from || 'sold') === 'sold' ? 'recent sales' : 'what it’s worth'}`} · picked ${since(p.picked)}`}</T>
         </View>
       </View>
+      <Checked t={p.checked} />
       <Button onPress={() => { track('pick_locked'); goPro('pick'); }}>See today’s pick with Pro</Button>
     </Panel>
   );
   return (
-    <Panel style={style}>{head}
+    <Panel lit style={style}>{head}
       <View style={{ flexDirection: 'row', gap: 14 }}>
         <Pressable onPress={() => (p.card ? router.push({ pathname: '/card/[k]', params: { k: p.card } }) : null)} disabled={!p.card} accessibilityLabel="Card prices">
           <View style={{ width: 96, height: 134, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise }}>
@@ -177,22 +228,21 @@ export function SuggestedPickCard({ s, locked, style, more }) {
   );
   const post = s.price != null ? s.total - s.price : 0;
   if (locked) return (
-    <Panel style={style}>{head}
+    <Panel lit style={[{ borderColor: c.brandHair }, style]}>{head}
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-        <View style={{ width: 64, height: 89, borderRadius: 7, backgroundColor: c.raise, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="lock-closed" size={22} color={c.mute} />
-        </View>
+        <LockedArt image={s.listing_image || s.image} />
         <View style={{ flex: 1, gap: 3 }}>
           <T w="bold" size={18}>{`A card that sells ${s.n30} times a month`}</T>
           <T size={14}>{`Sells for about ${whole(s.worth)}. A clean copy is on eBay now for ${whole(s.total)} delivered.`}</T>
           <T mute size={12.5}>{`Down from its high and no longer falling · posted ${since(s.picked)}`}</T>
         </View>
       </View>
+      <Checked t={s.checked} />
       <Button onPress={() => { track('suggest_locked'); goPro('pick'); }}>See our suggested pick with Pro</Button>
     </Panel>
   );
   return (
-    <Panel style={style}>{head}
+    <Panel lit style={style}>{head}
       <View style={{ flexDirection: 'row', gap: 14 }}>
         <Pressable onPress={() => router.push({ pathname: '/card/[k]', params: { k: s.card } })} accessibilityLabel="Card prices">
           <View style={{ width: 96, height: 134, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise }}>

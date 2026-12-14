@@ -79,9 +79,12 @@ export default function CardScreen() {
   const set = card.mine ? card.setName : d.cat?.byId[card.g]?.name || '';
   const sl = d.salesOf(card.k), raw = sl.filter(s => (s.grade || 'Raw') === 'Raw').map(s => d.toUsd(s.price, s.cur));
   const mine = d.owned.filter(o => o.card === card.k && o.status !== 'sold'), n = mine.reduce((a, o) => a + (Number(o.qty) || 1), 0);
-  const mv = d.move(card), artW = Math.min(170, width * 0.36);
+  // Computer (14 Dec 2026): two columns. Left: the big picture and the price chart, staying in view as you scroll;
+  // right: everything else. Phones keep the one column.
+  const L = 340;
+  const mv = d.move(card), artW = wide ? 300 : Math.min(170, width * 0.36);
   // Title size: long names get smaller, and the longest word ("Rocks.D.Xebec") must fit on one line
-  const title = clean(card.n), textW = Math.min(width, 820) - 40 - artW - 18;
+  const title = clean(card.n), textW = wide ? Math.min(width - 228, 1180) - 40 - L - 32 : Math.min(width, 820) - 40 - artW - 18;
   const longest = Math.max(...title.split(/[\s.]+/).map(w => w.length + 1));
   const tSize = Math.max(17, Math.min(title.length > 38 ? 20 : 24, Math.floor(textW / (longest * 0.62))));
   const search = encodeURIComponent(`one piece ${card.num} ${clean(card.n).replace(/\[.*?\]/g, '')} ${card.lang === 'JP' ? 'japanese' : ''}`.replace(/\s+/g, ' ').trim());
@@ -98,17 +101,31 @@ export default function CardScreen() {
     ebay: () => openBuy(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k),
   };
 
+  const artBox = (
+    <View style={{ gap: 8, width: artW }}>
+      {/* tap the picture to see it full size (holding it does the same, src/zoom.jsx) */}
+      <Pressable onPress={() => openZoom({ k: card.k, photo: d.photoOf(card.k), num: card.num })} accessibilityRole="imagebutton" accessibilityLabel="See the picture full size"
+        style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+        <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={artW} big />
+      </Pressable>
+      <Chip onPress={() => pickPhoto(uri => run(() => d.addPhoto({ card: card.k }, uri), 'Photo saved'))}>{d.photoOf(card.k) ? 'Change photo' : 'Add photo'}</Chip>
+    </View>
+  );
+  const chart = cw => (!card.mine && !card.jp && !card.x ? <>
+    <SignalLine card={card} />
+    <PriceHistory card={card} width={cw} />
+  </> : null);
+
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, maxWidth: 820, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, maxWidth: wide ? 1180 : 820, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+      <View style={wide ? { flexDirection: 'row', gap: 32, alignItems: 'flex-start' } : null}>
+      {wide ? <View style={{ width: L, gap: 14, position: 'sticky', top: 20 }}>
+        <View style={{ alignItems: 'center', gap: 10 }}>{artBox}</View>
+        {chart(L)}
+      </View> : null}
+      <View style={wide ? { flex: 1, minWidth: 0 } : null}>
       <View style={{ flexDirection: 'row', gap: 18 }}>
-        <View style={{ gap: 8, width: artW }}>
-          {/* tap the picture to see it full size (holding it does the same, src/zoom.jsx) */}
-          <Pressable onPress={() => openZoom({ k: card.k, photo: d.photoOf(card.k), num: card.num })} accessibilityRole="imagebutton" accessibilityLabel="See the picture full size"
-            style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-            <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={artW} big />
-          </Pressable>
-          <Chip onPress={() => pickPhoto(uri => run(() => d.addPhoto({ card: card.k }, uri), 'Photo saved'))}>{d.photoOf(card.k) ? 'Change photo' : 'Add photo'}</Chip>
-        </View>
+        {wide ? null : artBox}
         <View style={{ flex: 1, gap: 6 }}>
           <T mute size={13}>{[card.num, set, card.r, card.lang].filter(Boolean).join(' · ')}</T>
           <T serif size={tSize} style={{ lineHeight: Math.round(tSize * 1.16) }} accessibilityRole="header">{breakable(title)}</T>
@@ -167,10 +184,7 @@ export default function CardScreen() {
       <UpForTrade card={card} versions={versions} />
       <LastSold key={card.k} card={card} cp={cp} w={w} search={search}
         onTrack={() => run(() => d.setTrack(card.k, { q: (w?.q || q).trim(), lang: w ? w.lang || null : lang || null, graded: w ? w.graded ?? null : graded === 'any' ? null : graded === 'true' }))} />
-      {!card.mine && !card.jp && !card.x ? <>
-        <SignalLine card={card} />
-        <PriceHistory card={card} width={Math.min(width, 820) - 40} />
-      </> : null}
+      {wide ? null : chart(Math.min(width, 820) - 40)}
       {!card.mine && !card.x ? <CardSignals card={card} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 12 }}>
         {!card.mine && !card.jp && <T style={{ color: c.link }} onPress={() => openBuy(`https://www.tcgplayer.com/product/${card.k.slice(2)}`)}>Open on TCGplayer</T>}
@@ -253,6 +267,8 @@ export default function CardScreen() {
           toast(`Deleted ${was.name}`, { action: { label: 'Undo', onPress: () => d.addCard(was).catch(e => toast(e.message)) } });
         })}>Delete this card</Button>
       </Section> : null}
+      </View>
+      </View>
     </ScrollView>
   );
 }

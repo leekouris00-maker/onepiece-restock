@@ -13,6 +13,9 @@ const dark = {
   gold: '#e8b85c', red: '#ff7a6b', band: '#0c0c0d', link: '#f2f2f0',
   paper: '#f4f4f2', paperInk: '#0c0c0d', paperMute: '#5e5e63', paperLine: '#dcdcd8',
   up: '#5ee39a', down: '#ff7a6b', upDim: 'rgba(94,227,154,0.12)', downDim: 'rgba(255,122,107,0.12)', hi: '#1c1c1f',
+  // 14 Dec 2026 polish: panels sit one step lighter than the page (bg → panel → raise) with a 1px hairline, and a
+  // featured panel gets a faint lit top edge. brandHair = the thin brass line round Pro teasers.
+  hair: 'rgba(255,255,255,0.07)', lit: 'rgba(255,255,255,0.16)', brandHair: 'rgba(226,178,63,0.45)',
 };
 
 // One family (Geist) in three weights, plus Geist Mono for card numbers and price changes.
