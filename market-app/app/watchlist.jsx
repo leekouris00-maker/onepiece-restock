@@ -42,7 +42,7 @@ export default function Watchlist() {
                     <T size={12.5} mute numberOfLines={1}>{[card.num, versionTag(d.cat, card)].filter(Boolean).join(' · ')}</T>
                     {ds.map.get(String(card.num || '').toUpperCase()) ? (() => { const st = ds.map.get(String(card.num).toUpperCase()); return (
                       <T size={12} style={{ color: c.up }} onPress={() => router.navigate({ pathname: '/market', params: { tab: 'decks', card: String(card.num).toUpperCase() } })}>
-                        {`In ${st.decks} of ${ds.total} top decks${st.wins ? ` · ${st.wins} win${st.wins === 1 ? '' : 's'}` : ''}`}</T>); })() : null}
+                        {`In ${st.decks} of ${ds.total} decklists${st.wins ? ` · ${st.wins} win${st.wins === 1 ? '' : 's'}` : ''}`}</T>); })() : null}
                     {f.below != null || f.above != null || f.deal_below != null ? <T size={12} style={{ color: c.accent }}>{[f.below != null && `alert below ${d.aud(Number(f.below))}`, f.above != null && `above ${d.aud(Number(f.above))}`, f.deal_below != null && `deals under A$${Number(f.deal_below)}`].filter(Boolean).join(' · ')}</T> : null}
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 2 }}>

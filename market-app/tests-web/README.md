@@ -16,3 +16,10 @@
   `schema.sql`, `watchlist.sql` and every dated file in order; `2026-12-08d-on-time-starts.sql` needs pg_cron, so skip it
   and make an empty `cron.job` table first).
 - `looks_quests_test.py`: the shop, Rewards and the binder studio in Chrome, phone and computer, plus bind_v 0.
+
+## Meta "Found in" (15 Dec 2026)
+
+- `meta_found_in_test.py`: Market › Meta → Most played cards → tap a card (sheet: the decks it's found in) → into a
+  leader (sheet: share, record, core cards) → back; leader from the What's winning table → its decklists in
+  Market › Decks; the card page's "Found in … decks ›" line. RAW needs a meta.json with `profiles`, `played` and
+  `decks` (with `top`), i.e. one written by meta_radar.py from 15 Dec 2026 on.

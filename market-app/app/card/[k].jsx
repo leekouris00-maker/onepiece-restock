@@ -19,7 +19,8 @@ import { toast } from '../../src/toast';
 import { haptic } from '../../src/haptic';
 import { usePref } from '../../src/prefs';
 import { useKeys } from '../../src/keys';
-import { banInfo, banText, deckStats, useGame } from '../../src/game';
+import { banInfo, banText, deckStats, foundIn, shortLeader, useGame } from '../../src/game';
+import { useMetaSheet } from '../../src/metasheets';
 import { UpForTrade } from '../../src/upfortrade';
 import { on, emit } from '../../src/bus';
 import { BuyBox, ProNote } from '../../src/buy';
@@ -50,6 +51,7 @@ export default function CardScreen() {
   const [sale, setSale] = useState({ price: '', cur: d.cur, date: today(), grade: 'Raw', link: '', note: '' });
   const kb = useRef({});
   const { game, meta } = useGame();
+  const metaSheet = useMetaSheet();
   const call = name => () => kb.current[name] && kb.current[name]();
   useKeys([
     { keys: ['w'], label: 'Watch / unwatch', run: call('star') },
@@ -139,9 +141,17 @@ export default function CardScreen() {
           {banInfo(game, card.num) ? <Pressable onPress={() => router.push('/meta')} style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(255,91,91,0.12)' }}>
             <T size={12.5} w="semi" style={{ color: c.down }}>{banText(banInfo(game, card.num))} ›</T>
           </Pressable> : null}
-          {(() => { const s = deckStats(meta), st = s.map.get(numU); return st ? (
+          {(() => { const s = deckStats(meta), st = s.map.get(numU), f = foundIn(meta, numU);
+            // 15 Dec 2026: "Found in Franky, Xebec decks ›" opens the sheet with every deck that runs the card
+            if (f.leaders.length || f.asLeader) return (
+              <Pressable onPress={() => (f.leaders.length ? metaSheet.card(numU, card.k) : metaSheet.leader(f.asLeader.id))} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
+                <T size={12.5} w="semi" style={{ color: c.up }}>{f.leaders.length
+                  ? `Found in ${f.leaders.slice(0, 2).map(l => shortLeader(l.name)).join(', ')}${f.leaders.length > 2 ? ` +${f.leaders.length - 2}` : ''} decks${st && st.wins ? ` · ${st.wins} win${st.wins === 1 ? '' : 's'}` : ''} ›`
+                  : 'Leader: see what its decks run ›'}</T>
+              </Pressable>);
+            return st ? (
             <Pressable onPress={() => router.navigate({ pathname: '/market', params: { tab: 'decks', card: numU } })} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
-              <T size={12.5} w="semi" style={{ color: c.up }}>{`In ${st.decks} of ${s.total} top decks${st.wins ? ` · ${st.wins} win${st.wins === 1 ? '' : 's'}` : ''} ›`}</T>
+              <T size={12.5} w="semi" style={{ color: c.up }}>{`In ${st.decks} of ${s.total} decklists${st.wins ? ` · ${st.wins} win${st.wins === 1 ? '' : 's'}` : ''} ›`}</T>
             </Pressable>) : null; })()}
           {n ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="checkmark-circle" size={14} color={c.mute} /><T size={13.5} w="medium">You own {n}</T></View> : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
@@ -269,6 +279,7 @@ export default function CardScreen() {
       </Section> : null}
       </View>
       </View>
+      {metaSheet.node}
     </ScrollView>
   );
 }

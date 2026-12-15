@@ -1,6 +1,6 @@
 // Ban & Meta Radar (26 Nov 2026): what changed in the game and what it means for YOUR cards.
 // Shown as the Meta tab of Market. Ban list + news from game.json (Bandai), winning decks from meta.json (Limitless TCG, weekly).
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -11,7 +11,8 @@ import { ChipRow } from './screen';
 import { usePlan } from './earn';
 import { ProNote, ProTag, lockedFor } from './buy';
 import { usePref } from './prefs';
-import { affected, banText, basisText, beforeSpike, cardsFor, deckWord, fieldBasis, matchupsFor, myNums, nameFor, newsWithin, niceDate, todayIso, useGame } from './game';
+import { affected, banText, basisText, beforeSpike, cardsFor, deckWord, fieldBasis, foundIn, leaderIdFor, matchupsFor, myNums, nameFor, newsWithin, niceDate, profilesOf, shortLeader, todayIso, useGame } from './game';
+import { useMetaSheet } from './metasheets';
 
 const pct = v => `${Math.round((v || 0) * 100)}%`;
 
@@ -32,6 +33,12 @@ export function MetaView() {
   const muLeaders = (meta && meta.matchups && meta.matchups.leaders) || [];
   const muLeader = muLeaders.includes(muPick) ? muPick : muLeaders[0] || '';
   const mu = useMemo(() => matchupsFor(meta, muLeader), [meta, muLeader]);
+  // 15 Dec 2026: tap a card → which decks it's found in; tap a leader → what its decks run (src/metasheets.jsx)
+  const sheet = useMetaSheet();
+  const [morePlayed, setMorePlayed] = useState(false);
+  const played = (meta && meta.played) || [];
+  const fieldOf = name => ((meta && meta.field_leaders) || []).find(l => l.name === name) || null;
+  const inDecks = num => { const f = foundIn(meta, num).leaders; return f.length ? `${f.slice(0, 2).map(l => shortLeader(l.name)).join(', ')}${f.length > 2 ? ` +${f.length - 2}` : ''}` : ''; };
 
   return (
     <View style={{ gap: 14, marginTop: 14 }}>
@@ -83,26 +90,30 @@ export function MetaView() {
       {/* meta */}
       <Panel title="What’s winning" right={meta ? <T mute size={12}>{`last ${meta.window_days} days · ${meta.finishes_now ?? meta.decks_now} top-${meta.top} finishes`}</T> : null}>
         {!meta ? <T mute size={13.5}>{metaError ? 'Tournament data isn’t available yet (the data source needs an access key).' : 'Tournament results arrive with the weekly update.'}</T> : <>
-          <T mute size={12.5}>Leaders in the top 8 of online tournaments, and how that changed from the two weeks before.</T>
-          {meta.leaders.slice(0, 8).map(l => (
-            <View key={l.name} style={{ gap: 4 }}>
+          <T mute size={12.5}>Leaders in the top 8 of online tournaments, and how that changed from the two weeks before. Tap a leader to see what its decks run.</T>
+          {meta.leaders.slice(0, 8).map(l => { const fl = fieldOf(l.name), g = fl ? (fl.w || 0) + (fl.l || 0) + (fl.t || 0) : 0; return (
+            <Pressable key={l.name} onPress={() => sheet.leader(leaderIdFor(meta, l.name))} accessibilityRole="button" accessibilityLabel={`${l.name}: what its decks run`}
+              style={({ pressed }) => ({ gap: 4, opacity: pressed ? 0.6 : 1 })}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
                 <T size={13.5} style={{ flex: 1 }} numberOfLines={1}>{l.name}</T>
                 <T w="semi" size={13.5}>{pct(l.share)}</T>
                 <T size={12} style={{ width: 56, textAlign: 'right', color: l.share >= l.prev ? c.up : c.down }}>{`${l.share >= l.prev ? '▲' : '▼'}${Math.abs(Math.round((l.share - l.prev) * 100))}`}</T>
+                <Ionicons name="chevron-forward" size={14} color={c.mute} />
               </View>
               <View style={{ height: 5, borderRadius: 3, backgroundColor: c.soft }}><View style={{ width: pct(l.share), height: 5, borderRadius: 3, backgroundColor: c.accent }} /></View>
-            </View>
-          ))}
+              {fl ? <T mute size={11.5}>{[`${pct(fl.share)} of all players`, g >= 10 ? `${pct(((fl.w || 0) + (fl.t || 0) / 2) / g)} win rate` : null, l.wins ? `${l.wins} win${l.wins === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ')}</T> : null}
+            </Pressable>
+          ); })}
           {meta.rising.length ? <>
             <T w="semi" size={14.5} style={{ marginTop: 8 }}>Cards showing up more</T>
             <T mute size={12}>{fieldBasis(meta) ? `Share of decks playing the card, now vs before (${basisText(meta)}). Prices often follow.` : 'Share of top decks playing the card, now vs before. Prices often follow.'}</T>
             {meta.rising.slice(0, 10).map(r => (
-              <Pressable key={r.num} onPress={() => open(r.num)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Pressable key={r.num} onPress={() => sheet.card(r.num)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <CardArt k={cardsFor(d, r.num)[0]?.k} num={r.num} width={30} />
                 <View style={{ flex: 1 }}>
                   <T size={13.5} numberOfLines={1}>{nameFor(d, r.num)}</T>
                   <T mute size={11.5}>{`${r.num} · in ${pct(r.rate)} of ${deckWord(meta)} (was ${pct(r.prev)})`}{own.has(r.num) ? ' · you own it' : ''}</T>
+                  {inDecks(r.num) ? <T size={11.5} style={{ color: c.accent }} numberOfLines={1}>{`Found in ${inDecks(r.num)}`}</T> : null}
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <T size={13} w="semi">{price(r.num)}</T>
@@ -112,18 +123,41 @@ export function MetaView() {
             ))}
           </> : null}
           {(meta.decks || []).length ? <Pressable onPress={() => router.navigate({ pathname: '/market', params: { tab: 'decks' } })} style={{ marginTop: 4 }}>
-            <T size={13} w="semi" style={{ color: c.accent }}>{`See the ${meta.decks.length} top decklists ›`}</T>
+            <T size={13} w="semi" style={{ color: c.accent }}>{`See the ${meta.decks.length} decklists ›`}</T>
           </Pressable> : null}
           <Pressable onPress={() => Linking.openURL(meta.source_url)}><T mute size={11.5}>{`Data: Limitless TCG (online community events; official paper events aren’t included). Updated ${new Date(meta.updated).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}.`}</T></Pressable>
         </>}
       </Panel>
+
+      {/* most played cards right now (meta.json "played"): tap one for the decks it's found in */}
+      {meta && played.length ? <Panel title="Most played cards" right={<T mute size={12}>{`${profilesOf(meta).length} leaders · ${meta.lists_pool || 0} lists`}</T>}>
+        <T mute size={12.5}>The cards in the most decks right now. Tap one to see which decks it’s found in and how many copies they run.</T>
+        {played.slice(0, morePlayed ? 30 : 8).map((r, i) => (
+          <Pressable key={r.num} onPress={() => sheet.card(r.num)} accessibilityRole="button" accessibilityLabel={`${nameFor(d, r.num)}: which decks play it`}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.6 : 1 })}>
+            <T mute mono size={11.5} style={{ width: 18, textAlign: 'right' }}>{i + 1}</T>
+            <CardArt k={cardsFor(d, r.num)[0]?.k} num={r.num} width={30} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={13.5} numberOfLines={1}>{nameFor(d, r.num)}</T>
+              <T mute size={11.5} numberOfLines={1}>{`${r.num} · ${inDecks(r.num) ? `found in ${inDecks(r.num)}` : `in ${pct(r.rate)} of decks`}`}{own.has(r.num) ? ' · you own it' : ''}</T>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <T size={13} w="semi">{pct(r.rate)}</T>
+              {Math.abs(r.rate - r.prev) >= 0.01 ? <T size={11.5} style={{ color: r.rate >= r.prev ? c.up : c.down }}>{`${r.rate >= r.prev ? '▲' : '▼'}${Math.abs(Math.round((r.rate - r.prev) * 100))}`}</T> : <T mute size={11.5}>of decks</T>}
+            </View>
+            <Ionicons name="chevron-forward" size={14} color={c.mute} />
+          </Pressable>
+        ))}
+        {played.length > 8 ? <Pressable onPress={() => setMorePlayed(v => !v)}><T size={13} w="semi" style={{ color: c.accent }}>{morePlayed ? 'Show fewer' : `Show the top ${Math.min(30, played.length)}`}</T></Pressable> : null}
+        <T mute size={11.5}>{`Share of all decks, ${basisText(meta)}.`}</T>
+      </Panel> : null}
 
       {/* before it spikes: climbing the meta, price hasn't caught up (src/game.js beforeSpike) */}
       {meta ? <Panel title="Before it spikes" right={<ProTag />}>
         <T mute size={12.5}>{`Showing up in more ${fieldBasis(meta) ? 'decks' : 'winning decks'}, but the price hasn’t moved yet. Compared over the same ${meta.window_days} days, ${basisText(meta)}.`}</T>
         {!spikes.before.length ? <T size={13.5}>Nothing right now: every card climbing the meta has already gone up in price.</T> : null}
         {spikes.before.slice(0, locked ? 2 : 12).map(r => (
-          <Pressable key={r.num} onPress={() => router.push({ pathname: '/card/[k]', params: { k: r.watch.x.k } })} accessibilityRole="link"
+          <Pressable key={r.num} onPress={() => sheet.card(r.num, r.watch.x.k)} accessibilityRole="button"
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <CardArt k={r.watch.x.k} num={r.num} width={34} />
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -159,6 +193,7 @@ export function MetaView() {
             </View>
           </View>
         )) : null}
+        {muLeader ? <Pressable onPress={() => sheet.leader(leaderIdFor(meta, muLeader))}><T size={13} w="semi" style={{ color: c.accent }}>{`What ${shortLeader(muLeader)} decks run ›`}</T></Pressable> : null}
         <T mute size={11.5}>{`Win rate from ${muLeader}’s side, ties count as half. “—” = fewer than ${mu ? mu.min : 5} games so far. Every round of online events, all players, mirrors left out.`}</T>
       </Panel> : null}
 
@@ -179,6 +214,7 @@ export function MetaView() {
         <Pressable onPress={() => Linking.openURL(game.banlist_url)}><T size={12.5} style={{ color: c.accent }}>{`Bandai’s official list ›  (checked ${niceDate(game.updated)})`}</T></Pressable>
       </Panel> : null}
 
+      {sheet.node}
     </View>
   );
 }
