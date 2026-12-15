@@ -34,7 +34,7 @@ async def run(case, member=True, fn='ok', wide=False):
             u = route.request.url
             body = json.loads(route.request.post_data or '{}') if route.request.method == 'POST' and route.request.post_data else {}
             if route.request.method == 'OPTIONS': return await route.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*'}, body='ok')
-            if '/functions/v1/check-deal' in u:
+            if '/functions/v1/smooth-task' in u:
                 calls.append(body)
                 if fn == 'missing': return await route.fulfill(status=404, json={'code': 'NOT_FOUND'})
                 if fn == 'limit': return await route.fulfill(json={'ok': False, 'why': 'limit'})

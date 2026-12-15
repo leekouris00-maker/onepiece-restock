@@ -2,6 +2,8 @@
 // the eBay keys must never sit inside the app. Everything else (which card it is, what it sells for, the verdict)
 // happens in the app from deal_check.json, with the deals feed's own rules (market-app/src/dealcheck.js).
 //
+// Deployed in Supabase under the name "smooth-task" (16 Dec 2026, from the dashboard); the app calls that name.
+//
 // Called by a signed-in member with { item: "<eBay item number>" }. It:
 //   1. asks the database whether this member may check (Pro, 30 a day): public.deal_check_start
 //   2. reads the listing from eBay's Browse API (Australian marketplace, delivered to Australia)
