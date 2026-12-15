@@ -158,26 +158,57 @@ export default function Scan() {
     await r.setParameters({ tessedit_char_whitelist: on ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-' : '' });
     wl.current = on;
   };
+  // One read at a time (15 Dec 2026): the setting and the read go together, so a photo being read never gets the
+  // live camera's setting (or the other way round) when the two overlap for a moment.
+  const lane = useRef(Promise.resolve());
+  const readText = useCallback((r, numbersOnly, canvas) => {
+    const job = lane.current.then(async () => { await setWl(r, numbersOnly); return (await r.recognize(canvas)).data.text; });
+    lane.current = job.catch(() => {});
+    return job;
+  }, []);
 
-  // camera on, camera off when leaving
+  // camera on, camera off when leaving. Phones stop a website's camera when you leave the page (another app, the
+  // share sheet, a locked screen) and don't always start it again: on coming back the picture is played again, or
+  // the camera is asked for again if the phone ended it (15 Dec 2026).
   useEffect(() => {
     if (appCamera) return undefined;                     // the phone app: see the permission effect below
     if (Platform.OS !== 'web' || !navigator.mediaDevices?.getUserMedia) { setCam('none'); return undefined; }
-    let alive = true;
-    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } })
-      .then(async s => {
-        if (!alive) { s.getTracks().forEach(t => t.stop()); return; }
-        stream.current = s;
-        const v = video.current;
-        v.srcObject = s;
-        v.setAttribute('playsinline', ''); v.muted = true;
-        await v.play().catch(() => {});
-        try { await s.getVideoTracks()[0].applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch {}
-        try { const cap = s.getVideoTracks()[0].getCapabilities?.(); if (cap && cap.torch) setTorch(false); } catch {}
-        setCam('on');
-      })
-      .catch(e => setCam(e && e.name === 'NotAllowedError' ? 'blocked' : 'none'));
-    return () => { alive = false; stream.current?.getTracks().forEach(t => t.stop()); };
+    let alive = true, starting = false;
+    const start = () => {
+      if (starting) return;
+      starting = true;
+      navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } })
+        .then(async s => {
+          if (!alive) { s.getTracks().forEach(t => t.stop()); return; }
+          stream.current?.getTracks().forEach(t => t.stop());
+          stream.current = s;
+          const v = video.current;
+          v.srcObject = s;
+          v.setAttribute('playsinline', ''); v.muted = true;
+          await v.play().catch(() => {});
+          try { await s.getVideoTracks()[0].applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch {}
+          try { const cap = s.getVideoTracks()[0].getCapabilities?.(); setTorch(cap && cap.torch ? false : null); } catch {}
+          if (alive) setCam('on');
+        })
+        .catch(e => { if (alive) setCam(e && e.name === 'NotAllowedError' ? 'blocked' : 'none'); })
+        .finally(() => { starting = false; });
+    };
+    const back = () => {
+      if (!alive || document.visibilityState !== 'visible') return;
+      const t = stream.current?.getVideoTracks()[0], v = video.current;
+      if (!t) return;                                    // still starting, blocked, or no camera
+      if (t.readyState === 'ended') start();
+      else if (v && v.paused) v.play().catch(() => {});
+    };
+    start();
+    document.addEventListener('visibilitychange', back);
+    window.addEventListener('pageshow', back);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', back);
+      window.removeEventListener('pageshow', back);
+      stream.current?.getTracks().forEach(t => t.stop());
+    };
   }, []);
 
   // the phone app: ask for the camera once; 'on' once the camera view says it's ready (onReady)
@@ -200,7 +231,6 @@ export default function Scan() {
     if (!reader || cam !== 'on') return undefined;
     let alive = true, n = 0, lastRead = Date.now();
     const recent = [], texts = [];
-    const setWhitelist = on => setWl(reader, on);
     const tick = async () => {
       if (!alive) return;
       const v = video.current;
@@ -213,14 +243,13 @@ export default function Scan() {
         // a cycle of 4: the tight number strip, the name line (plain text), the whole outline (close-ups /
         // a card held off-centre), and the lower half (name + number when the card sits small or high)
         const mode = n++ % 4, plain = mode === 1 || mode === 3;
-        await setWhitelist(!plain);
         const canvas = mode === 0 ? grab(v, vx + vw * 0.45, vy + vh * 0.87, vw * 0.57, vh * 0.13, 300)
           : mode === 1 ? grab(v, vx + vw * 0.05, vy + vh * 0.82, vw * 0.9, vh * 0.18, 240)
           : mode === 2 ? grab(v, vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06, 1500)
           : grab(v, vx - vw * 0.04, vy + vh * 0.5, vw * 1.08, vh * 0.53, 700);
-        const { data } = await reader.recognize(canvas);
-        const codes = findCodes(data.text, byNumRef.current);
-        if (plain) { texts.push(data.text); while (texts.length > 2) texts.shift(); }
+        const text = await readText(reader, !plain, canvas);
+        const codes = findCodes(text, byNumRef.current);
+        if (plain) { texts.push(text); while (texts.length > 2) texts.shift(); }
         if (codes.length) lastRead = Date.now();
         setStuck(Date.now() - lastRead > 6000);
         const dbg = typeof window !== 'undefined' && window.__scanDebug;   // test hook (see the scanner tests)
@@ -277,9 +306,9 @@ export default function Scan() {
     return () => { alive = false; };
   }, [reader, cam, scanned]);
 
-  // the phone app's Photo button: pick a picture, read the corner, then the lower part, then all of it
+  // the phone app's Library button: pick a picture, read the corner, then the lower part, then all of it
   const onAppPhoto = async () => {
-    const pic = await pickPicture().catch(e => { setReadErr(e.message || String(e)); return null; });
+    const pic = await pickPicture().catch(e => { toast(e.message || String(e)); return null; });
     if (!pic) return;
     setBusyPhoto(true);
     try {
@@ -293,32 +322,33 @@ export default function Scan() {
       if (codes.length) await scanned(codes[0]);
       else setFound({ code: null, list: [] });
     } catch (err) {
-      setReadErr(err.message || String(err));
+      haptic('warn'); toast(err.message || String(err));
     } finally { setBusyPhoto(false); }
   };
 
-  // photo fallback: take or pick a picture, read the corner and then the whole picture
+  // Library (website): pick a picture you already have. It's read like a photo-mode picture (readShot, further down):
+  // the number corner and the name line, then bigger parts, then all of it, so a soft number can be settled by the name.
+  // 15 Dec 2026: `Image` in this file is React Native's picture view (photo mode's thumbnails), so the browser's own
+  // has to be asked for as window.Image. Plain `new Image()` here failed with "Object is not a constructor".
   const onPhoto = async e => {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!file) return;
+    if (!byNumRef.current.size) { toast('Prices are still loading. Try again in a moment.'); return; }
     setBusyPhoto(true);
+    const url = URL.createObjectURL(file);
     try {
       const r = reader || await getReader(setLoad);
-      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+      const img = await new Promise((res, rej) => { const i = new window.Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That picture couldn’t be opened. Try another one.')); i.src = url; });
       const iw = img.naturalWidth, ih = img.naturalHeight;
-      const tries = [[iw * 0.45, ih * 0.86, iw * 0.57, ih * 0.14, 300], [iw * 0.3, ih * 0.75, iw * 0.7, ih * 0.25, 500], [0, 0, iw, ih, 2000]];
-      let code = null;
-      for (const [x, y, w, h, out] of tries) {
-        const { data } = await r.recognize(grab(img, x, y, w, h, out));
-        code = findCodes(data.text, byNumRef.current)[0] || null;
-        if (code) break;
-      }
-      if (code) await scanned(code);
+      const part = { num: [iw * 0.45, ih * 0.86, iw * 0.57, ih * 0.14, 300], name: [iw * 0.03, ih * 0.8, iw * 0.94, ih * 0.2, 300],
+        card: [iw * 0.3, ih * 0.75, iw * 0.7, ih * 0.25, 500], low: [0, ih * 0.5, iw, ih * 0.5, 800], all: [0, 0, iw, ih, 2000] };
+      const got = await readShot(img, mode => readText(r, mode === 'num' || mode === 'card' || mode === 'all', grab(img, ...part[mode])));
+      if (got) await scanned(got.hits, got.also, got.title);
       else setFound({ code: null, list: [] });
     } catch (err) {
-      setReadErr(err.message || String(err));
-    } finally { setBusyPhoto(false); }
+      haptic('warn'); toast(err.message || String(err));
+    } finally { URL.revokeObjectURL(url); setBusyPhoto(false); }
   };
 
   // ── Photo mode ──
@@ -409,10 +439,10 @@ export default function Scan() {
 
   const takeShot = async () => {
     if (snapping || cam !== 'on') return;
-    setBlink(true);
     if (!appCamera) {
       const v = video.current;
       if (!v || !v.videoWidth) { toast('The camera isn’t ready yet'); return; }
+      setBlink(true);
       try {
         const shot = grabShot(v);
         offerShot(shot);
@@ -422,12 +452,12 @@ export default function Scan() {
           card: [vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06, 1500], low: [vx - vw * 0.04, vy + vh * 0.5, vw * 1.08, vh * 0.53, 700], all: [0, 0, cv.width, cv.height, 2000] };
         scanShot(cv, async mode => {
           const r = reader || await getReader(setLoad);
-          await setWl(r, mode === 'num' || mode === 'card' || mode === 'all');
-          return (await r.recognize(grab(cv, ...part[mode]))).data.text;
+          return readText(r, mode === 'num' || mode === 'card' || mode === 'all', grab(cv, ...part[mode]));
         });
       } catch (e) { toast(e.message || String(e)); }
       return;
     }
+    setBlink(true);
     setSnapping(true);
     let p = null, reading = false;
     try {
@@ -475,8 +505,8 @@ export default function Scan() {
     : readErr ? readErr
     : !reader ? `Getting the card reader ready${load ? ` · ${Math.round(load * 100)}%` : ''}${load < 0.99 ? ' (first time only)' : ''}`
     : cam === 'starting' ? 'Starting the camera…'
-    : cam === 'blocked' ? (appCamera ? 'Camera access is off. Turn it on in Settings › OneMate › Camera, or use Photo below.' : 'Camera access is off. Allow it for this site, or use Photo below.')
-    : cam === 'none' ? 'No camera here. Use Photo or type the number below.'
+    : cam === 'blocked' ? (appCamera ? 'Camera access is off. Turn it on in Settings › OneMate › Camera, or use Library below.' : 'Camera access is off. Allow it for this site, or use Library below.')
+    : cam === 'none' ? 'No camera here. Use Library or type the number below.'
     : busyPhoto ? 'Reading your photo…'
     : seen ? `Reading… ${seen}?`
     : stuck ? 'Still looking. Move closer so the number in the dashed box is bigger, and tilt away from glare.'
@@ -497,7 +527,7 @@ export default function Scan() {
       {/* 15 Dec 2026: the outline is a viewfinder (src/fxkit.jsx): corner brackets that breathe and a gold scan line while
           it's looking; they snap in and turn green the moment a card is read. Photo mode keeps a plain thin outline. */}
       {photoMode ? null : <Viewfinder width={fw} height={fh} style={{ position: 'absolute', left: fx, top: fy }}
-        state={flash || found ? 'success' : 'idle'} scan={cam === 'on' && !!reader && !out && !typing && !review} />}
+        state={flash || found ? 'success' : 'idle'} scan={cam === 'on' && !!reader && !out && !typing && !review && !busyPhoto} />}
       <View pointerEvents="none" style={{ position: 'absolute', left: fx, top: fy, width: fw, height: fh, borderRadius: fw * 0.05, borderWidth: photoMode ? 1.5 : 0, borderColor: 'rgba(242,245,240,0.6)' }}>
         {direct && auto.count && !photoMode ? <View style={{ position: 'absolute', left: -12, top: -12, minWidth: 30, height: 30, paddingHorizontal: 8, borderRadius: 15, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
           <T w="bold" size={14} style={{ color: c.onAccent }}>{auto.count}</T></View> : null}
@@ -581,9 +611,8 @@ export default function Scan() {
           <RoundAction overCamera size={56} width={bw} icon="layers-outline" label={stack ? 'Stack on' : 'Stack'} on={stack} locked={limited}
             a11y={limited ? 'Stack mode, a Pro feature: scan many cards in a row' : stack ? 'Stack mode is on. Tap to turn it off' : 'Stack mode: scan many cards in a row'}
             onPress={() => { if (limited) { goPro('stack'); return; } haptic(); if (stack) setStack(false); else { setStack(true); if (d.session) setPickDest(true); } }} />
-          {binderBtn ? <RoundAction overCamera size={56} width={bw} icon="grid-outline" label="Binder" locked={limited}
-            a11y={limited ? 'Binder page, a Pro feature: one photo adds every card on a page' : 'Scan a whole binder page from one photo'}
-            onPress={() => { if (limited) { goPro('binderscan'); return; } haptic(); router.push('/binderscan'); }} /> : null}
+          {binderBtn ? <RoundAction overCamera size={56} width={bw} icon="grid-outline" label="Binder" a11y="Scan a whole binder page from one photo"
+            onPress={() => { haptic(); router.push('/binderscan'); }} /> : null}
           <RoundAction overCamera size={56} width={bw} icon="camera-outline" label="Photo" a11y="Photo mode: take pictures that save to your camera roll" onPress={() => photoOn(true)} />
           {torch != null ? <RoundAction overCamera size={56} width={bw} icon={torch ? 'flashlight' : 'flashlight-outline'} label={torch ? 'Light on' : 'Light'} on={torch}
             a11y={torch ? 'Turn the light off' : 'Turn the light on'} onPress={() => toggleTorch()} /> : null}

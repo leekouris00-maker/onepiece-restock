@@ -71,7 +71,7 @@ export default function ItemScreen() {
   const g = parseGrade(f.cond);
   if (g) lastGrade.current = f.cond;
   const draft = { ...(existing || {}), card: card?.k || null, value: num(f.value), lang: f.lang };
-  const v = d.ownVal(draft), photo = existing ? d.ownPhoto(existing) : card ? d.photoOf(card.k) : null, artW = Math.min(150, width * 0.32);
+  const v = d.ownVal(draft), photo = existing ? d.ownPhoto(existing) : card ? d.photoOf(card.k) : null, artW = Math.min(170, width * 0.36);   // the same picture size as the card page (app/card/[k].jsx), so "All prices" opens it with the picture staying put
   const run = async (fn, ok) => { try { setMsg(''); await fn(); if (ok) setMsg(ok); } catch (e) { setMsg(e.message || String(e)); } };
   const save = () => run(async () => {
     if (!f.name.trim()) throw new Error('Give it a name');
