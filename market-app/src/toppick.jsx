@@ -50,11 +50,31 @@ function load(force, quick, now) {
   }).finally(() => { inflight = null; });
   return inflight;
 }
+// The deals board (15 Dec 2026): up to 10 rows, best first, each with a "kind": top / solid / checked / fair.
+// A file from before the board has the pick and the solid value list, which is the same thing without the fill rows.
+export const BOARD_KIND = { top: 'Top pick', solid: 'Solid value', checked: 'Checked', fair: 'Fair price' };
+export const BOARD_FREE_FROM = 7;       // free accounts see rows 8-10 in full; the rest are Pro's
+export function boardOf(data) {
+  if (!data) return [];
+  if (data.board) return data.board;
+  return [data.pick ? { ...data.pick, kind: 'top' } : null, ...(data.solid || []).map(p => ({ ...p, kind: 'solid' }))].filter(Boolean);
+}
+// the listing ids a free account doesn't get: left out of the free eBay deals list too
+export const boardProIds = data => boardOf(data).slice(0, BOARD_FREE_FROM).map(p => p.id);
+
 const refresh = () => (Date.now() - cacheAt > 15000 ? load(true, true, true) : Promise.resolve(cache));
 // { ready, pick } — pick is null when nothing is good enough right now
 export function usePick(quick) {
   const [data, setData] = useState(cache);
-  useEffect(() => { subs.add(setData); load(false, quick); return () => subs.delete(setData); }, [quick]);
+  // 15 Dec 2026: the file could arrive after this component first drew but before it was listening (subs), and then
+  // nothing ever handed it over: the card sat on its loading shimmer until the page was reopened. So take whatever
+  // load() gives back as well.
+  useEffect(() => {
+    let on = true;
+    subs.add(setData);
+    load(false, quick).then(j => { if (on && j) setData(j); });
+    return () => { on = false; subs.delete(setData); };
+  }, [quick]);
   // 15 Dec 2026: for Pro, coming back to the page (or the app) always asks for a new copy, not the one from up to a
   // minute ago; at most once every 15 seconds, so flicking between tabs doesn't download it over and over
   useFocusEffect(useCallback(() => { if (quick) refresh(); }, [quick]));
@@ -68,7 +88,8 @@ export function usePick(quick) {
   // suggested pick (suggest_pick.py); suggestQueue = suggestions waiting for the owner
   const queue = data ? data.queue || (data.pending ? [data.pending] : []) : [];
   // 15 Dec 2026: solid = "Solid value", the list under the top pick (ebay_value.py solid_now), live without a Post
-  return { ready: !!data, pick: data ? data.pick || null : null, pending: data ? data.pending || null : null, queue,
+  // 15 Dec 2026 (late): board = the deals board (ebay_value.py board_now): the pick, solid value, then more
+  return { board: boardOf(data), ready: !!data, pick: data ? data.pick || null : null, pending: data ? data.pending || null : null, queue,
     solid: data ? data.solid || [] : [],
     suggest: data ? data.suggest || null : null, suggestQueue: data ? data.suggest_queue || [] : [],
     approval: !!(data && data.approval), updated: data ? data.updated : null, counts: data ? data.counts || null : null, reload: () => load(true) };
@@ -220,10 +241,10 @@ function Landed({ p }) {
 }
 
 // The full card: on the pick page and at the top of Market › eBay deals
-export function TopPickCard({ style, more }) {
+export function TopPickCard({ style, more, quiet }) {
   const d = useData(), c = useTheme(), plan = usePlan(d.session), wide = useWide();
   const locked = lockedFor(plan);
-  const { ready, pick: p, solid, suggest, updated, counts } = usePick(!locked && plan.member);   // fresh copy only once we know it's Pro
+  const { ready, pick: p, board, suggest, updated, counts } = usePick(!locked && plan.member);   // fresh copy only once we know it's Pro
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Ionicons name="trophy" size={15} color={c.gold || c.accent} />
@@ -231,14 +252,17 @@ export function TopPickCard({ style, more }) {
       <ProTag />
     </View>
   );
-  if (!ready) return <Panel style={style}>{head}<Skel h={120} /></Panel>;
-  // 15 Dec 2026: no top pick -> the solid value list; none of those either -> the suggested pick
-  if (!p && solid.length) return <SolidValue style={style} more={more} />;
+  if (!ready) return quiet ? <Panel style={style}>{head}<Skel h={120} /></Panel> : null;     // no shimmer for a card that may not come
+  // 15 Dec 2026: no top pick -> the deals board; nothing on it either -> the suggested pick
+  if (!p && board.length) return <DealsBoard style={style} more={more} />;
   if (!p && suggest) return <SuggestedPickCard s={suggest} locked={locked} style={style} more={more} />;
+  // 16 Dec 2026: nothing to show -> no card at all on Home or at the top of Market › eBay deals (an empty Pro card
+  // says Pro is empty). Only the Deals page itself (quiet) says so, plainly and without the Pro badge.
+  if (!p && !quiet) return null;
   if (!p) return (
-    <Panel style={style}>{head}
-      <T w="semi" size={15}>Nothing good enough right now</T>
-      <T mute size={13.5}>We only pick a listing that passes every check, so sometimes there isn’t one. New eBay listings are checked every 30 minutes.</T>
+    <Panel style={style}>
+      <T w="semi" size={15}>No deals on the board right now</T>
+      <T mute size={13.5}>A listing only goes up when it’s under what the exact card sells for and passes every check, so some hours there isn’t one. New eBay listings are checked every 30 minutes.</T>
       <Telemetry updated={updated} counts={counts} />
     </Panel>
   );
@@ -304,7 +328,18 @@ export function TopPickCard({ style, more }) {
 // given the same close look as a top pick (still for sale, seller, other copies, photo). They go live on their own, so
 // there's something here on most days; the top pick above them is the one the OneMate team posts by hand.
 // The owner can take one down (and ban its seller) with the same review_pick() the picks use.
-function SolidRow({ p, first, owner, onRemove, gone }) {
+function KindTag({ kind }) {
+  const c = useTheme();
+  const strong = kind === 'top' || kind === 'solid';
+  return (
+    <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, borderWidth: 1, borderColor: strong ? GOLD_LINE : c.edge }}>
+      <T size={10.5} w="semi" style={strong ? { color: c.gold || c.accent } : null}>{BOARD_KIND[kind] || 'Solid value'}</T>
+    </View>
+  );
+}
+const Rank = ({ n }) => (n ? <T mono mute size={12} w="semi" style={{ width: 18, textAlign: 'center' }}>{n}</T> : null);
+
+function SolidRow({ p, first, owner, onRemove, gone, rank }) {
   const c = useTheme();
   const [open, setOpen] = useState(first);
   const ja = p.lang === 'ja';
@@ -314,11 +349,13 @@ function SolidRow({ p, first, owner, onRemove, gone }) {
     <View style={{ gap: 9, paddingTop: first ? 0 : 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.edge }}>
       <Pressable onPress={() => setOpen(o => !o)} accessibilityRole="button" accessibilityLabel={`${p.title}, ${Math.round(p.pct)}% under. ${open ? 'Hide' : 'Show'} the checks`}
         style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+        <Rank n={rank} />
         <View style={{ width: 54, height: 75, borderRadius: 6, overflow: 'hidden', backgroundColor: c.raise }}>
           {p.image ? <Image source={{ uri: p.image.replace('s-l225', 's-l500') }} style={{ width: 54, height: 75 }} contentFit="cover" /> : null}
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            {rank ? <KindTag kind={p.kind} /> : null}
             <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, borderWidth: 1, borderColor: c.edge }}><T size={10.5} w="semi">{ja ? 'JP' : 'EN'}</T></View>
             <T mono size={12} mute>{p.num}</T>
           </View>
@@ -326,7 +363,7 @@ function SolidRow({ p, first, owner, onRemove, gone }) {
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
             <T w="bold" size={17}>{aud(p.total)}</T>
             <T w="semi" size={13} style={{ color: c.up }}>{`${Math.round(p.pct)}% under`}</T>
-            <T mute size={12}>{`sells for ${whole(p.worth)}`}</T>
+            <T mute size={12}>{`sells for ${whole(p.worth)}${p.under > 0.5 ? ` · save ${whole(p.under)}` : ''}`}</T>
           </View>
           {days >= 3 ? <T mute size={11.5}>{`Listed ${days} days ago · still for sale ${since(p.checked)}`}</T> : null}
         </View>
@@ -344,50 +381,68 @@ function SolidRow({ p, first, owner, onRemove, gone }) {
   );
 }
 
-export function SolidValue({ style, more }) {
-  const d = useData(), c = useTheme(), plan = usePlan(d.session);
-  const locked = lockedFor(plan);
-  const { solid, reload } = usePick(!locked && plan.member);
-  const [gone, setGone] = useState({});
-  if (!solid.length) return null;
-  const best = Math.round(Math.max(...solid.map(p => p.pct))), n = solid.length;
-  const head = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Ionicons name="pricetags" size={15} color={c.gold || c.accent} />
-      <T size={12} w="semi" mute style={{ letterSpacing: 0.4, flex: 1 }}>{`SOLID VALUE · ${n} LISTING${n === 1 ? '' : 'S'}`}</T>
-      <ProTag />
+// A row a free account can't open: how good it is and which kind, not which card
+function LockedRow({ p, first, rank }) {
+  const c = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingTop: first ? 0 : 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.edge }}
+      accessibilityLabel={`Number ${rank}: ${BOARD_KIND[p.kind] || 'Solid value'}, ${Math.round(p.pct)}% under. Pro only`}>
+      <Rank n={rank} />
+      <LockedArt image={p.image} width={54} />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><KindTag kind={p.kind} /></View>
+        <T w="bold" size={16} style={{ color: c.up }}>{`${Math.round(p.pct)}% under`}</T>
+        <T mute size={12.5}>{`${p.lang === 'ja' ? 'A Japanese' : 'An English'} card that sells for about ${whole(p.worth)}, ${whole(p.total)} delivered`}</T>
+      </View>
     </View>
   );
-  if (locked) return (
-    <Panel lit style={[{ borderColor: c.brandHair }, style]}>{head}
-      <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-        <LockedArt image={solid[0].image} />
-        <View style={{ flex: 1, gap: 3 }}>
-          <T w="bold" size={19} style={{ color: c.up }}>{`Up to ${best}% under`}</T>
-          <T size={14}>{`${n} eBay listing${n === 1 ? '' : 's'} priced under what the card actually sells for, delivered to Australia.`}</T>
-          <T mute size={12.5}>Each one checked: recent sales of the exact card, the seller, other copies and the photo.</T>
-          <Verified t={solid[0].checked} />
-        </View>
-      </View>
-      <Button onPress={() => { track('solid_locked'); goPro('pick'); }}>See the listings with Pro</Button>
-    </Panel>
+}
+
+// The deals board (15 Dec 2026, ebay_value.py board_now): one ranked list of up to 10 eBay listings, one per card:
+// the top pick the OneMate team posted, the solid value listings, then more that pass the same checks with lower
+// numbers ("Checked" / "Fair price"). Every row is valued on eBay sales of the exact card and was looked at closely
+// (still for sale, seller, other copies, photo). Free accounts open rows 8-10; the rest are Pro's.
+// more: at the top of Market › eBay deals, the first 3 rows and a link to the rest.
+// skipTop: on the pick page the top pick has its own card above, so the list starts at number 2.
+// The owner can take a row down (and ban its seller) with the same review_pick() the picks use.
+export function DealsBoard({ style, more, skipTop }) {
+  const d = useData(), c = useTheme(), plan = usePlan(d.session);
+  const locked = lockedFor(plan);
+  const { board, reload } = usePick(!locked && plan.member);
+  const [gone, setGone] = useState({});
+  // more: the short version at the top of Market › eBay deals: the first 3 rows and a link to the whole board
+  const all = board.map((p, i) => ({ p, rank: i + 1 })).filter(r => !(skipTop && r.p.kind === 'top'));
+  const rows = more ? all.slice(0, 3) : all;
+  if (!rows.length) return null;
+  const n = board.length;
+  const head = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Ionicons name="podium" size={15} color={c.gold || c.accent} />
+      <T size={12} w="semi" mute style={{ letterSpacing: 0.4, flex: 1 }}>{`DEALS BOARD · ${n} WORTH A LOOK`}</T>
+      <ProTag />
+    </View>
   );
   const remove = async (p, how) => {
     if (!supabase) return;
     const { error } = await supabase.rpc('review_pick', { p_id: p.id, p_decision: 'rejected', p_seller: how === 'banned' ? p.seller_id || null : null,
       p_card: p.card || p.num, p_title: p.title, p_total: p.total });
     if (error) { toast(error.message || 'Couldn’t save that'); return; }
-    track('solid_' + how);
+    track('board_' + how);
     setGone(m => ({ ...m, [p.id]: how }));
     setTimeout(() => reload(), 90000);
   };
+  const closed = locked ? rows.filter(r => r.rank <= BOARD_FREE_FROM) : [];
+  const best = closed.length ? Math.round(Math.max(...closed.map(r => r.p.pct))) : 0;
   return (
-    <Panel lit style={style}>{head}
-      <T mute size={13}>10% or more under what the exact card sells for on eBay, checked the same way as our top pick. Tap one for the checks.</T>
-      {solid.map((p, i) => <SolidRow key={p.id} p={p} first={i === 0} owner={plan.owner} onRemove={remove} gone={gone[p.id]} />)}
+    <Panel lit style={[locked && closed.length ? { borderColor: c.brandHair } : null, style]}>{head}
+      <T mute size={13}>{`The best eBay listings right now, ranked. Each one is under what the exact card sells for, delivered to Australia, and has been checked: recent sales, the seller, other copies and the photo.${locked ? '' : ' Tap one for the checks.'}`}</T>
+      {rows.map(({ p, rank }, i) => (locked && rank <= BOARD_FREE_FROM
+        ? <LockedRow key={p.id} p={p} rank={rank} first={i === 0} />
+        : <SolidRow key={p.id} p={p} rank={rank} first={i === 0} owner={plan.owner} onRemove={remove} gone={gone[p.id]} />))}
+      {closed.length ? <Button onPress={() => { track('board_locked'); goPro('pick'); }}>{`See the top ${closed.length === 1 ? 'deal' : closed.length + ' deals'} with Pro · up to ${best}% under`}</Button> : null}
       <T mute size={11.5}>A price check, not financial advice. Always look at the photos before you buy.</T>
       {more ? <Pressable onPress={() => router.push('/pick')} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
-        <T size={13} w="medium" style={{ color: c.accent }}>How we pick</T><Ionicons name="chevron-forward" size={14} color={c.accent} />
+        <T size={13} w="medium" style={{ color: c.accent }}>{all.length > rows.length ? `See all ${all.length} on the board` : 'How the board works'}</T><Ionicons name="chevron-forward" size={14} color={c.accent} />
       </Pressable> : null}
     </Panel>
   );
@@ -554,6 +609,7 @@ export function pickTile(p, locked) {
   };
   return {
     solid: p.tier === 3,
+    label: p.kind && p.kind !== 'top' ? `Deals board · ${BOARD_KIND[p.kind] || 'Solid value'}` : p.tier === 3 ? 'Solid value' : 'Our top pick',
     title: locked ? `${Math.round(p.pct)}% under · ${p.lang === 'ja' ? 'Japanese' : 'English'} card` : p.title,
     sub: locked ? `Worth ~${whole(p.worth)} · join Pro to see it` : `${aud(p.total)} · ${Math.round(p.pct)}% under`,
   };

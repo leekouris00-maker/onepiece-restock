@@ -279,7 +279,7 @@ def sold_queries(targets, slot):
     return [q for _, q in (targets[start:] + targets[:start])[:SOLD_PER_RUN]]
 
 
-def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=None, au_qs=()):
+def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=None, au_qs=(), lang_known=None):
     idx = catalog_index(cat)
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
     hour = int(now // 1800)          # half-hour slot: runs are every 30 min, and two runs in one hour searched the same things
@@ -305,6 +305,8 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
                     continue
                 ids.add(b["id"])
                 lang, by = language(b["title"], b["country"])
+                if by == "guess" and (lang_known or {}).get(b["id"]):
+                    lang, by = lang_known[b["id"]], "photo"     # read off the card in its photo on an earlier run (lang_pass)
                 if not lang:
                     continue
                 nums = df.card_numbers(b["title"])
@@ -404,6 +406,8 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
             x["drop"] = True
             continue
         lg, by = language(x["title"], x["country"], full.get("localizedAspects"))
+        if by == "guess" and x.get("lang_by") == "photo":
+            continue                      # the listing still doesn't say: the photo read stands
         if lg != x["lang"]:
             x["drop"] = True
         elif by == "ebay":
@@ -670,6 +674,15 @@ def verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log=pri
     notes.append(f"Next cheapest from an established seller: A${nxt:,.0f}" if nxt else "No other copies from established sellers to compare")
     import pick_photo
     ph = pick_photo.check(x, cat, jpc, full, tp.ja_key(x, comps) if x.get("lang") == "ja" else None, log=log)
+    if x.get("lang") == "ja" and ph.get("scores"):
+        # 16 Dec 2026: a Japanese SP, manga, promo or second-parallel listing has no single "valued as" picture
+        # (tp.ja_key is None), and pick_photo.judge then called ANY clear match "another version": Tashigi OP12-031
+        # Flagship matched its own promo art (625) and was thrown out as "photo looks like Tashigi (Promo)". Six of the
+        # 18 close looks on 15 Dec ended that way. Judge it the way the feed's photo pass does (ja_verdict): the photo
+        # has to show the kind of card the title says.
+        v, best = ja_verdict(x, ph["scores"], ph.get("target"))
+        names, _ = pick_photo.version_images(cat, jpc, x)
+        ph = dict(ph, verdict=v, best=best, best_name=(names.get(best) or (None, None))[1])
     x["photo"] = {k: ph.get(k) for k in ("verdict", "best_name", "why")}
     log(f"  {x['num']} A${x['total']:.2f}: photo {ph['verdict']} {ph.get('scores') or ph.get('why') or ''} · next cheapest {nxt} ({n} copies)")
     if ph["verdict"] == "other":
@@ -719,7 +732,7 @@ def trust_one(x, others, sold):
     if others:
         tr["o"] = [len(others), others[0]]
     bad = "going" in w or "over" in w or "cheap" in w or ("photo" in w and "lang" in w)
-    good = not w and tr.get("u", 0) >= SOLID_UNDER and x.get("lang_by") == "ebay"
+    good = not w and tr.get("u", 0) >= SOLID_UNDER and x.get("lang_by") in ("ebay", "photo")
     tr["g"] = "C" if bad else "A" if good else "B"
     if w:
         tr["w"] = w
@@ -850,6 +863,67 @@ def photo_pass(out, cat, jpc, comps, old_checks, now, log=print, fetch=None, bud
     return saved, done, dropped
 
 
+# Lee, 15 Dec 2026: "Are we able to use tesseract to check the language of the eBay listing, it's still producing
+# incorrect listings" (a Japanese Luffy OP01-024 parallel from Australia, nothing said about language, valued as the
+# English card; both languages share the artwork, so the photo check passed it). The main photo of every English-valued
+# listing is read as Japanese and as English (photo_lang.py):
+#   Japanese text on the card -> out of the English list; when a search finds it again it's valued as a Japanese card.
+#   English text, language was a guess -> "English (read from the photo)", no language warning.
+#   Unreadable (glare, sleeve, small photo) -> stays as it was, warning and all.
+LANG_PER_RUN = 20            # photos read per run (two Tesseract reads each, a few seconds)
+LANG_SECONDS = 150           # and at most this long per run
+LANG_KEEP_DAYS = 14          # a "Japanese" read is remembered this long after the listing left the list
+
+
+def lang_pass(out, old_reads, now, log=print, fetch=None, read=None, budget=LANG_PER_RUN, seconds=LANG_SECONDS):
+    """Read the language off the photo of English-valued listings (guessed ones first, newest first), then apply every
+    saved read. Returns (saved reads {listing id: {img, lg, ja, en, at}}, how many read this run, how many moved out).
+    Does nothing, and returns the old reads, when the reader isn't installed."""
+    import photo_lang
+    import pick_photo
+    old_reads = old_reads or {}
+    if read is None:
+        if not photo_lang.available():
+            log("  language read: tesseract isn't installed, skipped")
+            return old_reads, 0, 0
+        read = photo_lang.read
+    fetch = fetch or pick_photo._get
+    ids = {x["id"] for x in out["items"]}
+    saved = {k: v for k, v in old_reads.items()
+             if k in ids or (v.get("lg") == "ja" and now - (v.get("at") or 0) < LANG_KEEP_DAYS * 86400)}
+    todo = [x for x in out["items"] if x.get("lang") == "en" and x.get("image") and (saved.get(x["id"]) or {}).get("img") != x["image"]]
+    todo.sort(key=lambda x: (x.get("lang_by") != "guess", -(x.get("found") or 0)))
+    done, t0 = 0, time.time()
+    for x in todo:
+        if done >= budget or time.time() - t0 > seconds:
+            break
+        try:
+            r = read(fetch(photo_lang.bigger(x["image"])), x.get("ref_name"))
+        except Exception as e:  # noqa: BLE001
+            log(f"  language read {x['num']}: {type(e).__name__}: {e}")
+            continue
+        done += 1
+        saved[x["id"]] = {"img": x["image"], "lg": r.get("lg"), "ja": r.get("ja") or 0, "en": r.get("en") or 0, "at": int(now)}
+        if r.get("lg") != "en":
+            log(f"  language {x['num']} A${x['total']:.2f} ({x.get('lang_by')}): photo reads {r.get('lg') or 'nothing clear'} "
+                f"({r.get('ja')} Japanese / {r.get('en')} English card words) {x['title'][:50]}")
+    items, moved = [], 0
+    for x in out["items"]:
+        x.pop("lread", None)
+        r = saved.get(x["id"])
+        if x.get("lang") == "en" and r and r.get("img") == x.get("image"):
+            if r.get("lg") == "ja":
+                moved += 1
+                continue
+            x["lread"] = r.get("lg") or "unsure"
+            if r.get("lg") == "en" and x.get("lang_by") == "guess":
+                x["lang_by"] = "photo"
+        items.append(x)
+    out["items"] = items
+    out["lang_checks"] = True
+    return saved, done, moved
+
+
 QUEUE_MAX = 3               # 14 Dec 2026: up to 3 deal picks wait for Lee at once (was 1)
 
 
@@ -921,18 +995,24 @@ SOLID_LOOKS = 4             # new ones looked at closely per run (each: getItem 
 SOLID_RECHECK_HOURS = 2     # one already showing is looked at again this often (it may have sold)
 
 
-def solid_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, reviews=None, jpc=None, cache=None, skip=()):
+def solid_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, reviews=None, jpc=None, cache=None, skip=(),
+              rules=None, limit=None, looks=None, cards=()):
     """15 Dec 2026, "Solid value": (the list for Pro, eBay calls). The best listings 10%+ under what the exact card
     sells for (tp.solid), one per card, each given the same close look as a top pick (still for sale, seller, other
     copies on eBay, photo). They go live without Lee's Post; a listing or seller he skipped stays out.
-    prev: the list from the last run. skip: listing ids not to show (the live top pick)."""
+    prev: the list from the last run. skip: listing ids not to show (the live top pick).
+    rules / limit / looks / cards: the deals board fills up through here too (board_now), with its own numbers and
+    the cards already on the board."""
+    limit = SOLID_MAX if limit is None else limit
+    looks = SOLID_LOOKS if looks is None else looks
+    what = (rules or tp.SOLID)["name"].lower()
     cache = cache if cache is not None else {}
     was = {p["id"]: p for p in prev or []}
     pool = [x for x in out["items"] if x["id"] not in skip and not (reviews and x["id"] in reviews["rejected"])]
-    best = tp.solid_ranked(pool, cat, comps, now, lambda x: feed_copies(x, out["items"]), None, checks)
-    shown, cards, calls, looked, names = [], set(), 0, 0, None
+    best = tp.solid_ranked(pool, cat, comps, now, lambda x: feed_copies(x, out["items"]), None, checks, rules=rules)
+    shown, cards, calls, looked, names = [], set(cards), 0, 0, None
     for score, x, facts in best:
-        if len(shown) >= SOLID_MAX:
+        if len(shown) >= limit:
             break
         ck = tp.check_key(x)
         if ck in cards:
@@ -944,21 +1024,21 @@ def solid_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, r
         if v and v.get("total") == x["total"] and now - v.get("at", 0) < fresh * 3600:
             verdict, notes = v["verdict"], v.get("notes") or []
         else:
-            if x["id"] not in was and looked >= SOLID_LOOKS:
+            if x["id"] not in was and looked >= looks:
                 continue                 # not shown until it has been looked at
             looked += x["id"] not in was
             names = names if names is not None else jp_names()
             verdict, notes, n = verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log)
             calls += n
             if verdict == "repriced":
-                log(f"solid value {x['num']} is now A${x['total']:.2f}; judged again next run")
+                log(f"{what} {x['num']} is now A${x['total']:.2f}; judged again next run")
                 continue
             cache[x["id"]] = {"verdict": verdict, "notes": notes, "total": x["total"], "at": int(now), "photo": x.get("photo")}
         if verdict == "gone":
             out["items"] = [i for i in out["items"] if i["id"] != x["id"]]
             continue
         if verdict != "ok":
-            log(f"solid value {x['num']} A${x['total']:.2f} out: {verdict}")
+            log(f"{what} {x['num']} A${x['total']:.2f} out: {verdict}")
             continue
         cards.add(ck)
         p = tp.make_solid(score, x, facts, now, since=(was.get(x["id"]) or {}).get("picked"))
@@ -967,6 +1047,42 @@ def solid_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, r
                  photo=(x.get("photo") or (cache.get(x["id"]) or {}).get("photo") or {}).get("verdict"))
         shown.append(p)
     return shown, calls
+
+
+# ---------------------------------------------------------------- the deals board (15 Dec 2026)
+# Lee: "Are we able to alter the top feature into something else. I feel like it has no value right now". One perfect
+# pick was empty most days. The board is one ranked list of up to 10 listings, one per card:
+#   "top"     the top pick Lee posted
+#   "solid"   the solid value listings
+#   "checked" / "fair"   the rest of the room, filled with listings that pass the same rules and the same close look
+#             (still for sale, seller, other copies on eBay, photo) with lower numbers: 5%+ under what the exact card
+#             sells for, a card worth A$20+, A$4+ saved. "checked" when the listing's grade is A, else "fair".
+# Nothing gets on without eBay sales of the exact card; a "caution" listing (grade C) never fills it; and a listing or
+# seller Lee removed stays off.
+BOARD_MAX = 10              # rows on the board
+BOARD_LOOKS = 4             # new fill rows looked at closely per run (2 eBay calls each)
+BOARD = dict(tp.SOLID, name="Fair price", min_pct=5.0, min_value=20.0, min_save=4.0, min_score=2.5)
+BOARD_TIER = 4              # "tier" on a fill row (1 Top pick, 2 Best right now, 3 Solid value)
+BOARD_LABELS = {"top": "Top pick", "solid": "Solid value", "checked": "Checked", "fair": "Fair price"}
+
+
+def board_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, reviews=None, jpc=None, cache=None):
+    """(the board, eBay calls). Run after pick_now and solid_now: out["pick"] and out["solid"] lead it."""
+    rows = ([dict(out["pick"], kind="top")] if out.get("pick") else []) + [dict(p, kind="solid") for p in out.get("solid") or []]
+    rows = rows[:BOARD_MAX]
+    by_id = {x["id"]: x for x in out["items"]}
+    cards = {tp.check_key(by_id.get(r["id"]) or r) for r in rows}
+    # a "caution" listing never fills the board: its sales look like another version's ("cheap"), it's priced over
+    # them, or established sellers match it ("going"). On the 15 Dec feed that kept out Boa Hancock ST17-004 (valued
+    # at A$81 on other listings while its "sales" said A$726) and Tashigi EB03-018 (five sellers at the same price).
+    caution = {x["id"] for x in out["items"] if (x.get("tr") or {}).get("g") == "C"}
+    fill, calls = solid_now(cid, secret, out, cat, comps, [p for p in prev or [] if p.get("kind") in ("checked", "fair")], now, log=log,
+                            checks=checks, reviews=reviews, jpc=jpc, cache=cache, skip={r["id"] for r in rows} | caution, rules=BOARD,
+                            limit=BOARD_MAX - len(rows), looks=BOARD_LOOKS, cards=cards)
+    for p in fill:
+        kind = "checked" if ((by_id.get(p["id"]) or {}).get("tr") or {}).get("g") == "A" else "fair"
+        p.update(kind=kind, tier=BOARD_TIER, label=BOARD_LABELS[kind])
+    return rows + fill, calls
 
 
 def remind_due(last, now):
@@ -1102,7 +1218,8 @@ def main():
     print(f"sold-first: {len(targets)} card(s) with solid sales; searching {sold_qs}")
     au_qs = au_queries(cat, int(now // 1800))
     print(f"Australian listings: searching {au_qs}")
-    out, calls = run(cid, secret, cat, old, now, sold_qs=sold_qs, comps=comps, checks=prev_checks, au_qs=au_qs)
+    lang_known = {k: v["lg"] for k, v in (old.get("lreads") or {}).items() if v.get("lg")}
+    out, calls = run(cid, secret, cat, old, now, sold_qs=sold_qs, comps=comps, checks=prev_checks, au_qs=au_qs, lang_known=lang_known)
     if out is None:
         print("::warning::eBay refused the key or the day's limit is used up; nothing written.")
         return 0
@@ -1122,6 +1239,9 @@ def main():
     out["pchecks"], pdone, pdropped = photo_pass(out, cat, jpc, comps, old.get("pchecks"), time.time())
     print(f"photo check: {pdone} listing(s) checked this run, {pdropped} shown as another version and left out, "
           f"{sum(1 for x in out['items'] if not x.get('pcheck'))} still to check")
+    out["lreads"], ldone, lmoved = lang_pass(out, old.get("lreads"), time.time())
+    print(f"language read: {ldone} photo(s) read this run, {lmoved} with Japanese text taken out of the English list, "
+          f"{sum(1 for x in out['items'] if x.get('lang') == 'en' and x.get('lang_by') == 'guess')} English still a guess")
     grades = trust_pass(out["items"], cat, comps, checked["checks"], time.time())
     print(f"listing checks: {grades['A']} checked, {grades['B']} fair, {grades['C']} caution")
     cache = {k: v for k, v in (old_checks.get("verified") or {}).items() if time.time() - v.get("at", 0) < 86400}
@@ -1132,8 +1252,11 @@ def main():
     # Solid value (15 Dec 2026): the list under the top pick, live without waiting for Lee
     out["solid"], more_solid = solid_now(cid, secret, out, cat, comps, old.get("solid"), time.time(), checks=checked["checks"],
                                          reviews=reviews, jpc=jpc, cache=cache, skip={out["pick"]["id"]} if out["pick"] else ())
+    # The deals board (15 Dec 2026): the pick, the solid value listings, then more that pass with lower numbers
+    out["board"], more_board = board_now(cid, secret, out, cat, comps, old.get("board"), time.time(), checks=checked["checks"],
+                                         reviews=reviews, jpc=jpc, cache=cache)
     checked["verified"] = cache
-    calls += more + more_solid
+    calls += more + more_solid + more_board
     # Our suggested pick (14 Dec 2026, suggest_pick.py): a card, not a deal, posted by Lee like the deal picks
     import suggest_pick as sg
     try:
@@ -1184,6 +1307,7 @@ def main():
         print(f"Solid value: {q['num']} A${q['total']:.2f} vs A${q['worth']:.2f} ({q['pct']:.0f}% under, trust {q['trust']}) {q['title'][:60]}")
     if not out["solid"]:
         print("Solid value: none right now")
+    print(f"Deals board: {len(out['board'])} row(s): " + (", ".join(f"{q['kind']} {q['num']} {q['pct']:.0f}%" for q in out["board"]) or "empty"))
     print(f"{sold_calls} sold check(s) this run, {checked['used'][1]} today")
     out["counts"] = {"en": sum(1 for x in out["items"] if x["lang"] == "en"), "ja": sum(1 for x in out["items"] if x["lang"] == "ja")}
     print(f"{calls} eBay calls · {out['counts']['en']} English, {out['counts']['ja']} Japanese good-value listings")

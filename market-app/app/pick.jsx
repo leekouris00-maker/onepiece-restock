@@ -1,11 +1,11 @@
-// Our top pick (6 Dec 2026): the single best eBay deal right now, for Pro. See src/toppick.jsx and top_pick.py.
+// Deals (was "Our top pick", 6 Dec 2026): the top pick and the deals board (15 Dec 2026). See src/toppick.jsx and top_pick.py.
 import React from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTrack } from '../src/data';
 import { Button, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
-import { ReviewPicks, SolidValue, TopPickCard, usePick } from '../src/toppick';
+import { DealsBoard, ReviewPicks, TopPickCard, usePick } from '../src/toppick';
 import { MorePicks } from '../src/morepicks';
 import { TcgCredit } from '../src/credit';
 
@@ -30,6 +30,13 @@ const SOLID_RULES = [
   ['Looked at before it shows', 'Still for sale at that price, photos compared with the official picture, other copies on eBay compared, the seller checked. One listing per card, re-checked every 2 hours while it shows.'],
 ];
 
+// The deals board (15 Dec 2026, ebay_value.py board_now): the pick, solid value, then "Checked" and "Fair price" rows
+const BOARD_RULES = [
+  ['One ranked list', 'Up to 10 listings, one per card, best first: our top pick when there is one, then the solid value listings, then “Checked” and “Fair price” listings. If only 6 are good enough, the board shows 6.'],
+  ['Checked and Fair price', 'These pass the same rules as solid value with lower numbers: 5% or more under what the exact card sells for (3+ eBay sales in 90 days), a card worth A$20 or more, and at least A$4 saved. “Checked” means the photo matched, the language is on the listing and the seller has 99%+ from 100+ ratings; “Fair price” means nothing wrong was found but not all of that could be confirmed.'],
+  ['The same close look', 'Every row is looked at before it shows: still for sale at that price, the seller, other copies on eBay and the photo. A listing far under everything else, or one that established sellers match, stays off.'],
+];
+
 // Our suggested pick (14 Dec 2026, suggest_pick.py): shown when there's no deal pick
 const SUGGEST_RULES = [
   ['Sells steadily', '5 or more sales of that exact card (number, version and printing, raw copies only) on eBay in the last 30 days, so it’s easy to sell on later. Recent sales median A$40 or more.'],
@@ -45,14 +52,19 @@ export default function Pick() {
   return (
     <Screen max={720} onRefresh={reload}>
       <ReviewPicks style={{ marginBottom: 16 }} />
-      <TopPickCard />
-      {pick ? <SolidValue style={{ marginTop: 16 }} /> : null}
+      <TopPickCard quiet />
+      {pick ? <DealsBoard skipTop style={{ marginTop: 16 }} /> : null}
       <MorePicks style={{ marginTop: 16 }} />
       <Panel style={{ marginTop: 16, gap: 14 }}>
         <T w="semi" size={15}>How we pick</T>
         <T mute size={13.5}>Every 30 minutes we look through new eBay listings that post to Australia. One listing becomes the pick only if it passes all of these:</T>
         {RULES.map(([h, b]) => <View key={h} style={{ gap: 2 }}><T w="semi" size={14}>{h}</T><T mute size={13}>{b}</T></View>)}
-        <T mute size={13}>If nothing passes, we use a slightly looser set and say “Best right now”, still valued on real sales. If nothing passes that either, Pro sees the solid value listings, then our suggested pick (both below). A pick stays while it’s still for sale and still passes, and we look at the listing again before showing it.</T>
+        <T mute size={13}>If nothing passes, we use a slightly looser set and say “Best right now”, still valued on real sales. If nothing passes that either, the deals board leads with the solid value listings, and when the board is empty Pro sees our suggested pick (all below). A pick stays while it’s still for sale and still passes, and we look at the listing again before showing it.</T>
+      </Panel>
+      <Panel style={{ marginTop: 16, gap: 14 }}>
+        <T w="semi" size={15}>The deals board</T>
+        <T mute size={13.5}>One perfect listing doesn’t turn up every day, so the board ranks the best of what’s for sale right now and says how sure we are about each one:</T>
+        {BOARD_RULES.map(([h, b]) => <View key={h} style={{ gap: 2 }}><T w="semi" size={14}>{h}</T><T mute size={13}>{b}</T></View>)}
       </Panel>
       <Panel style={{ marginTop: 16, gap: 14 }}>
         <T w="semi" size={15}>Solid value</T>

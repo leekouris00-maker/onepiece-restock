@@ -91,9 +91,9 @@ export function TodayStrip({ style }) {
   const mover = useMover();
   const restock = useLatestRestock();
   const { list: deals } = useDeals();
-  const { pick: dealPick, solid, suggest, queue, suggestQueue, approval } = usePick();
+  const { pick: dealPick, board, suggest, queue, suggestQueue, approval } = usePick();
   // 14 Dec 2026: the suggested pick shows when there's no deal; 15 Dec: the best solid value listing comes before it
-  const pick = dealPick || solid[0] || suggest;
+  const pick = dealPick || board[0] || suggest;      // 15 Dec (late): the best row of the deals board
   const waiting = [...queue, ...suggestQueue], pending = waiting[0];
   const plan = usePlan(d.session), locked = lockedFor(plan);
   const newDeals = (deals || []).filter(x => Date.now() - new Date(x.found_at).getTime() < 3 * 864e5);
@@ -153,8 +153,8 @@ export function TodayStrip({ style }) {
   const pt = pickTile(pick, locked);
   if (pt) {
     tiles.push(
-      <Tile key="pick" icon={pick.kind === 'suggest' ? 'star-outline' : 'trophy-outline'} kicker={`${pick.kind === 'suggest' ? 'Our suggested pick' : pt.solid ? 'Solid value' : 'Our top pick'} · checked ${sinceSec(pick.checked || pick.picked)}`} title={pt.title} strong wide={wide}
-        a11y={`${pick.kind === 'suggest' ? 'Our suggested pick' : pt.solid ? 'Solid value' : 'Our top pick'}: ${pt.title}, ${pt.sub}`}
+      <Tile key="pick" icon={pick.kind === 'suggest' ? 'star-outline' : 'trophy-outline'} kicker={`${pick.kind === 'suggest' ? 'Our suggested pick' : pt.label} · checked ${sinceSec(pick.checked || pick.picked)}`} title={pt.title} strong wide={wide}
+        a11y={`${pick.kind === 'suggest' ? 'Our suggested pick' : pt.label}: ${pt.title}, ${pt.sub}`}
         art={locked ? <ProTag /> : pick.image ? <Image source={{ uri: pick.image }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
         onPress={() => router.push('/pick')}>
         <T size={12.5} numberOfLines={1} style={{ color: c.up }}>{pt.sub}</T>

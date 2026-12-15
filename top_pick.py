@@ -631,11 +631,12 @@ def trust(x, sold, sp, sn, hours):
     return math.sqrt(c_n * c_spread) * c_photo * c_lang * c_seller * c_age, parts
 
 
-def solid(x, rows, comps, fx, now, others=(), supply=None, checks=None, presold=False):
+def solid(x, rows, comps, fx, now, others=(), supply=None, checks=None, presold=False, rules=None):
     """(score, facts) if listing x is solid value, else (None, why not). others: delivered prices of the other copies
     of the same card from established sellers (ebay_value.feed_copies). presold=True: everything except the eBay
-    sales, valued on the asking side alone (to choose which listings get a live sold check)."""
-    t = SOLID
+    sales, valued on the asking side alone (to choose which listings get a live sold check). rules: SOLID, or the
+    looser numbers the deals board fills up with (ebay_value.BOARD)."""
+    t = rules or SOLID
     ja = x.get("lang") == "ja"
     flag = red_flag(x.get("title"))
     if flag:
@@ -741,7 +742,7 @@ def why_solid(x, facts):
     return out
 
 
-def solid_ranked(items, cat, comps, now, others_of, supply=None, checks=None):
+def solid_ranked(items, cat, comps, now, others_of, supply=None, checks=None, rules=None):
     """Every solid value listing, best first: [(score, listing, facts)]. others_of(x) -> the other established
     sellers' prices for x's card."""
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
@@ -750,7 +751,7 @@ def solid_ranked(items, cat, comps, now, others_of, supply=None, checks=None):
     for x in items or []:
         if x.get("gone"):
             continue
-        score, facts = solid(x, rows, comps, fx, now, others_of(x), supply, checks)
+        score, facts = solid(x, rows, comps, fx, now, others_of(x), supply, checks, rules=rules)
         if score is not None:
             out.append((score, x, facts))
     out.sort(key=lambda r: -r[0])

@@ -467,7 +467,7 @@ export default function Shop() {
           <T size={15}>{p.kind === 'digital' ? `Costs ${p.cost.toLocaleString()} points. You have ${pts.pts.toLocaleString()}.`
             : `Costs ${p.cost.toLocaleString()} points (about A$${p.aud.toFixed(2)} of value). You have ${pts.pts.toLocaleString()}.`}</T>
           <T mute size={13.5}>{p.id === 'pass7' ? 'Every Pro feature for 7 days from the moment you swap. Once per account, and not while you already have Pro.'
-            : p.id === 'pass1' ? 'Every Pro feature for 24 hours from the moment you swap: unlimited scans, bulk scanning, full price history, Our top pick and the rest. Not while you already have Pro. It doesn’t renew and never charges you.'
+            : p.id === 'pass1' ? 'Every Pro feature for 24 hours from the moment you swap: unlimited scans, bulk scanning, full price history and the rest. Not while you already have Pro. It doesn’t renew and never charges you.'
             : p.id === 'scans10' ? 'Ten more camera scans on top of your free ones. They last until the month resets, and you can add more whenever you like.'
             : p.id === 'alert1' ? `One more price alert, kept for good. You can buy up to ${p.max} (you have ${pts.alertsExtra}).`
             : p.id === 'repair' ? 'Fills in the most recent day you missed (yesterday or the day before) so your streak carries on towards its next bonus. The repaired day pays no points. Your one free cover a month is always used first, and you can repair twice a month.'
