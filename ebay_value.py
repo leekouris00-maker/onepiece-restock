@@ -593,6 +593,9 @@ def other_copies(cid, secret, x, now, names):
             continue
         if _trusted(b["seller"]) and not b.get("post_guess"):
             tots.append((b["total"], b.get("seller_id")))
+            print(f"    DIAG copy of {num} (ours A${x['total']:.2f}): A${b['total']:.2f} {b.get('seller_id')} {b['seller']} "
+                  f"group={it.get('itemGroupType')} href={bool(it.get('itemGroupHref'))} cond={it.get('condition')} | {b['title'][:110]} | {b['url'][-30:]}")
+    print(f"    DIAG query for {num}: {tp.check_query(x, names)!r} -> {len(found)} found, {len(tots)} kept")
     return by_seller(tots, x)
 
 
@@ -1167,6 +1170,10 @@ def main():
     grades = trust_pass(out["items"], cat, comps, checked["checks"], time.time())
     print(f"listing checks: {grades['A']} checked, {grades['B']} fair, {grades['C']} caution")
     cache = {k: v for k, v in (old_checks.get("verified") or {}).items() if time.time() - v.get("at", 0) < 86400}
+    if a.dry:
+        cache = {}                      # DIAG: look at everything again
+        global SOLID_LOOKS, BOARD_LOOKS
+        SOLID_LOOKS, BOARD_LOOKS = 8, 10
     queue = []
     out["pick"], out["pending"], more = pick_now(cid, secret, out, cat, comps, old.get("pick"), time.time(), checks=checked["checks"],
                                                  reviews=reviews, jpc=jpc, cache=cache, queue=queue)
