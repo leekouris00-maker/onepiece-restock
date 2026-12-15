@@ -9,6 +9,7 @@ import { useTheme } from '../src/theme';
 import { Button, CardArt, Empty, Field, Note, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
 import { answerTrade, cancelTrade, myTrades, placeText } from '../src/traders';
+import { BlockedPeople, ReportLink } from '../src/tradesafety';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 
@@ -49,6 +50,7 @@ export default function Trades() {
       <View style={{ gap: 12, marginTop: 14 }}>
         {list.map(r => <Request key={r.id} r={r} got={tab === 'got'} onChange={load} />)}
       </View>
+      <BlockedPeople bump={data} onChange={load} />
     </Screen>
   );
 }
@@ -96,6 +98,7 @@ function Request({ r, got, onChange }) {
         <Ionicons name="information-circle-outline" size={15} color={c.mute} />
         <T mute size={12} style={{ flex: 1 }}>When the trade’s done, mark the cards sold or remove them in your collection so they leave your list.</T>
       </View> : null}
+      <ReportLink target={{ rid: r.id }} name={r.name} session={d.session} onDone={onChange} />
     </Panel>
   );
 }
