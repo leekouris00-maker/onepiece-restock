@@ -72,7 +72,8 @@ export function EbaySoldBox({ card, cond, lang }) {
       </> : <T size={14} mute style={{ marginTop: 6 }}>{`No eBay sales for this ${label ? label + ' ' : ''}card yet. Cards you own are looked up automatically each morning.`}</T>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20, marginTop: 12 }}>
         <Link onPress={() => openBuy(soldUrl, card.k)}><T w="medium" size={13} mute>See sold on eBay</T><Ionicons name="open-outline" size={13} color={c.mute} /></Link>
-        <Link onPress={() => router.push({ pathname: '/card/[k]', params: { k: card.k } })}><T w="medium" size={13} mute>All prices ›</T></Link>
+        {/* soft: 1 = the card page fades in over this one instead of sliding up as a second sheet (app/_layout.jsx) */}
+        <Link onPress={() => router.push({ pathname: '/card/[k]', params: { k: card.k, soft: '1' } })}><T w="medium" size={13} mute>All prices ›</T></Link>
       </View>
     </View>
   );

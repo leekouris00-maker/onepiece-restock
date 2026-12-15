@@ -143,6 +143,5 @@ export const PRO_PERKS = [
   ['print-outline', 'Print missing cards', 'Real-size placeholders (63 × 88 mm) for the empty pockets of a set binder'],
   // 4th field = the feature switch in src/soon.js it waits on. While that switch is off the perk is NOT part of what
   // Pro gives: the Pro page lists it under "Coming to Pro", apart from (and after) what members get today.
-  ['images-outline', 'Scan a whole binder page', 'One photo adds every card on the page', 'binderscan'],
   ['flash-outline', 'Restocks 10 minutes sooner', 'Shop and watcher restocks reach you first, on the feed and as phone alerts', 'restocks'],
 ];

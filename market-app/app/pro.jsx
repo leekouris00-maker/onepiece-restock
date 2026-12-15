@@ -8,7 +8,7 @@ import { track, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Button, Note, Panel, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
-import { BINDER_SCAN_LIVE, RESTOCKS_LIVE, SHOW_SOON } from '../src/soon';
+import { RESTOCKS_LIVE, SHOW_SOON } from '../src/soon';
 import { PRO_PERKS, earnRates, leftWords, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
 import { ProTag } from '../src/buy';
 import { scanFree } from '../src/scans';
@@ -26,7 +26,6 @@ const WHY = {
   filters: 'Advanced filters are part of Pro',
   pick: 'Our top pick is part of Pro',
   signals: 'Market signals on card pages are part of Pro',
-  binderscan: 'Binder page scanning is coming to Pro',
   report: 'The full weekly report is part of Pro',
   binders: 'Unlimited binders are part of Pro',
   bindergrid: '4-pocket (slab) and 12-pocket (playset) pages are part of Pro',
@@ -37,7 +36,7 @@ const WHY = {
   binderprint: 'Printable placeholders for missing cards are part of Pro',
 };
 // features a perk can wait on (PRO_PERKS 4th field); off = not given yet, listed under "Coming to Pro"
-const READY = { restocks: RESTOCKS_LIVE, binderscan: BINDER_SCAN_LIVE };
+const READY = { restocks: RESTOCKS_LIVE };
 const ready = p => !p[3] || !!READY[p[3]];
 // "A$59.99 a year" vs "A$7.99 a month" -> 37 (% saved), else null
 const dollars = t => { const m = String(t || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)/); return m ? Number(m[1]) : null; };

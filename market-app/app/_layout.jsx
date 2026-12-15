@@ -72,7 +72,9 @@ function Nav() {
       }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="set/[id]" options={{ title: '' }} />
-        <Stack.Screen name="card/[k]" options={{ title: '', presentation: 'modal' }} />
+        {/* opened from Edit item's "All prices" (soft: 1, src/soldbox.jsx): the card page fades in where the item was, picture in
+            the same place, instead of a second sheet sliding up over the first (15 Dec 2026) */}
+        <Stack.Screen name="card/[k]" options={({ route }) => ({ title: '', presentation: 'modal', ...(route.params?.soft ? { animation: 'fade' } : null) })} />
         <Stack.Screen name="item/[id]" options={{ title: '', presentation: 'modal' }} />
         <Stack.Screen name="addcard" options={{ title: 'Add a card', presentation: 'modal' }} />
         <Stack.Screen name="scan" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
