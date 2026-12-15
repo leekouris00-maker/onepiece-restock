@@ -328,7 +328,7 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
         ok = pct >= EN["min_pct"] and m - b["total"] >= EN["min_save"]
         if not ok and b["total"] <= m and (comps or checks):
             # 15 Dec 2026: under TCGplayer by less than that, but 10%+ under what this exact card sells for on eBay
-            s = tp.sold_for(dict(b, lang="en", card=key), 2, comps, checks, fx, now)
+            s = tp.sold_for(dict(b, lang="en", card=key), 2, comps, checks, fx, now, tp.KEEP_CHECK_DAYS)
             ok = bool(s) and (s["median"] - b["total"]) / s["median"] * 100 >= SOLD_MIN_PCT \
                 and s["median"] - b["total"] >= tp.SOLID["min_save"]
         if not ok or b["total"] < m * EN["floor_pct"] / 100:
@@ -370,7 +370,7 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
                               profit=None, warn=False, ref_p25=p25))
             continue
         # not enough under the other listings (or too few of them): what does this exact printing sell for?
-        s = tp.sold_for(dict(b, lang="ja"), 2, comps, checks, fx, now) if (comps or checks) else None
+        s = tp.sold_for(dict(b, lang="ja"), 2, comps, checks, fx, now, tp.KEEP_CHECK_DAYS) if (comps or checks) else None
         if not s or s["median"] < JA["min_value"]:
             continue
         sm = s["median"]
@@ -467,7 +467,7 @@ def sold_checks(key, out, cat, comps, old, now, log=print, call=None):
     """Live eBay sold check (CompsAPI) for the best top pick candidates that don't have a fresh one. Returns
     ({check key: check}, CompsAPI calls). Checks are kept CHECK_DAYS; the day's count is kept in the same file."""
     call = call or ec.call
-    checks = {k: v for k, v in (old.get("checks") or {}).items() if now - (v.get("at") or 0) < tp.CHECK_DAYS * 86400}
+    checks = {k: v for k, v in (old.get("checks") or {}).items() if now - (v.get("at") or 0) < tp.KEEP_CHECK_DAYS * 86400}
     day = time.strftime("%Y-%m-%d", time.gmtime(now))
     used = list(old.get("used") or [None, 0])
     if used[0] != day:
@@ -736,7 +736,7 @@ def trust_pass(items, cat, comps, checks, now):
     n = {"A": 0, "B": 0, "C": 0}
     for x in items:
         others = by_seller([(t, who) for t, who, iid in groups.get(same_card(x), []) if iid != x["id"]], x)
-        x["tr"] = trust_one(x, others, tp.sold_for(x, 2, comps, checks, fx, now))
+        x["tr"] = trust_one(x, others, tp.sold_for(x, 2, comps, checks, fx, now, tp.KEEP_CHECK_DAYS))
         n[x["tr"]["g"]] += 1
     return n
 

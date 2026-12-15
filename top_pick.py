@@ -64,7 +64,9 @@ LOOSE_HOURS = 72                    # "Best right now": up to 3 days old (12 Dec
 SOLD_DAYS = 45                      # eBay sold prices older than this aren't used (top pick)
 MIN_SOLD = 5                        # sales needed for a sold-price value (top pick)
 LOOSE_SOLD_DAYS, LOOSE_MIN_SOLD = 90, 3   # "Best right now": 3+ sales in 90 days
-CHECK_DAYS = 3                      # a live sold check is reused for 3 days
+CHECK_DAYS = 3                      # a live sold check is reused for 3 days (top pick)
+KEEP_CHECK_DAYS = 7                 # ...and for 7 by "Solid value" (15 Dec 2026: the checks behind three good listings ran out
+                                    # in one afternoon; the sales window is 90 days, so a week-old check still holds)
 SPREAD = 3.0                        # recent sales whose upper quartile is over 3x the lower one are mixed versions
 CHECKS_FILE = "top_pick_checks.json"
 MIN_ACTIVE_JA = 3                   # other Japanese listings needed as a current-floor check
@@ -354,12 +356,12 @@ def sold_stats(sales, x, q, now, fx=1.5):
     return {"q": q, "at": int(now), "sales": keep[:30], "raw": len(sales or [])}
 
 
-def sold_for(x, tier, comps, checks, fx, now):
+def sold_for(x, tier, comps, checks, fx, now, days=CHECK_DAYS):
     """Recent eBay sales of this exact card, for this tier's window: dict(median, n, p25, p75, src) in A$, or None.
     A live check (same printing, raw only) wins over the daily sweep in ebay_comps.json."""
     t = TIERS[tier]
     c = (checks or {}).get(check_key(x))
-    if c and now - (c.get("at") or 0) < CHECK_DAYS * 86400:
+    if c and now - (c.get("at") or 0) < days * 86400:
         prices = [s[1] for s in c.get("sales") or [] if _days_ago(s[0], now) <= t["sold_days"]]
         if len(prices) < t["min_sold"]:
             return None
@@ -531,14 +533,22 @@ def needs_check_solid(items, cat, comps, checks, now, others_of, skip=(), supply
     for x in items or []:
         k = check_key(x)
         c = (checks or {}).get(k)
-        if x.get("gone") or k in seen or (c and now - (c.get("at") or 0) < CHECK_DAYS * 86400):
+        if x.get("gone") or k in seen or (c and now - (c.get("at") or 0) < KEEP_CHECK_DAYS * 86400):
             continue
         if sold_for(x, 2, comps, None, 1.0, now):
             continue
         score, _ = solid(x, rows, comps, fx, now, others_of(x), supply, checks, presold=True)
         if score is not None:
             seen.add(k)
-            out.append((score, x))
+            # the likeliest to hold up go first, not the cheapest-looking: a matched photo, an established seller and
+            # the language on the listing; anything past 35% under counts as 35 (the far-under ones are mostly wrong)
+            try:
+                est = float(x["seller"][0] or 0) >= 99.0 and int(x["seller"][1] or 0) >= 100
+            except (TypeError, ValueError, IndexError, KeyError):
+                est = False
+            likely = (1.4 if (x.get("pcheck") or {}).get("v") == "match" else 1.0) * (1.25 if est else 1.0) \
+                * (1.1 if x.get("lang_by") == "ebay" else 1.0)
+            out.append((min(score, 35.0) * likely, x))
     out.sort(key=lambda r: -r[0])
     return [x for _, x in out]
 
@@ -687,7 +697,7 @@ def solid(x, rows, comps, fx, now, others=(), supply=None, checks=None, presold=
         if worth < t["min_value"] or not t["min_pct"] <= pct < t["max_pct"]:
             return None, "not a candidate"
         return pct, dict(facts, worth=worth, pct_under=pct)
-    sold = sold_for(x, 2, comps, checks, fx, now)
+    sold = sold_for(x, 2, comps, checks, fx, now, KEEP_CHECK_DAYS)
     if not sold:
         return None, f"needs {LOOSE_MIN_SOLD}+ eBay sales of this exact card in {LOOSE_SOLD_DAYS} days to value it"
     if sold.get("p25") and sold.get("p75") and sold["p75"] > SPREAD * sold["p25"]:

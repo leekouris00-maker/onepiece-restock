@@ -84,6 +84,25 @@ class Formula(unittest.TestCase):
         self.assertEqual(tp.needs_check_solid([old], CAT, SOLD, {}, NOW, lambda x: []), [])    # already has sales
 
 
+class SoldCheckQueue(unittest.TestCase):
+    def test_likeliest_first_not_cheapest_looking(self):
+        far = en("far", title="One Piece Shanks OP09-004 SP English", total=75.0, seller=["98.6", 60], lang_by="title")     # 50% under
+        good = en("good", title="One Piece Roronoa Zoro OP06-118 Alt Art English", total=45.0, ref=60.0, card="t:3", num="OP06-118",
+                  name="Roronoa Zoro (Alternate Art)", pcheck={"v": "match", "name": "Roronoa Zoro (Alternate Art)"})        # 25% under
+        self.assertEqual([x["id"] for x in tp.needs_check_solid([far, good], CAT, None, {}, NOW, lambda x: [])], ["good", "far"])
+
+    def test_a_check_lasts_a_week_for_solid_value_three_days_for_the_top_pick(self):
+        x = en(total=120.0, pcheck=MATCH)
+        day = lambda d: __import__("time").strftime("%Y-%m-%d", __import__("time").gmtime(NOW - d * 86400))
+        c = {tp.check_key(x): {"at": NOW - 5 * 86400, "q": "q", "raw": 9, "sales": [[day(6), 100.0]] * 6}}
+        self.assertIsNotNone(judge(x, comps=None, checks=c)[0])                          # five days old: still good here
+        self.assertIsNone(tp.sold_for(x, 2, None, c, 1.5, NOW))                          # the top pick wants a fresh one
+        self.assertEqual(tp.needs_check_solid([x], CAT, None, c, NOW, lambda x: []), [])
+        c[tp.check_key(x)]["at"] = NOW - 8 * 86400
+        self.assertIn("needs 3+ eBay sales", judge(x, comps=None, checks=c)[1])
+        self.assertEqual(tp.needs_check_solid([x], CAT, None, c, NOW, lambda x: []), [x])
+
+
 class TheList(unittest.TestCase):
     def setUp(self):
         self.calls = []
