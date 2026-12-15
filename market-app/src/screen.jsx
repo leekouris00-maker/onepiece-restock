@@ -9,6 +9,7 @@ import { haptic } from './haptic';
 import { useData } from './data';
 import { keyParts } from './keys';
 import { HScroll } from './hscroll';
+import { Rise } from './fx';
 
 export const BAR_SPACE = 30;
 
@@ -48,7 +49,8 @@ export function Screen({ children, onRefresh, refreshing, max = 1100, pad, after
         contentContainerStyle={{ paddingTop: top + (touch ? pull * 0.6 : 0), paddingHorizontal: pad, paddingBottom: wide ? 48 : BAR_SPACE + (after ? 70 : 0), maxWidth: max, width: '100%', alignSelf: 'center' }}
         refreshControl={onRefresh && !web ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.accent} /> : undefined}>
         <StatusNotes />
-        {children}
+        {/* 15 Dec 2026: a page's content fades up as it opens */}
+        <Rise>{children}</Rise>
       </ScrollView>
       {after}
     </View>

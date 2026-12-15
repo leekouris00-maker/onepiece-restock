@@ -13,6 +13,7 @@ import { watchForUpdates } from '../src/update';
 import { preloadScreens } from '../src/preload';
 import { ToastHost } from '../src/toast';
 import { ZoomHost, installPictureStyle } from '../src/zoom';
+import { installFxStyle } from '../src/fx';
 import { CardArt } from '../src/ui';
 import { FeedbackButton, Tour, useTourStart } from '../src/feedback';
 import { KeyHost } from '../src/palette';
@@ -32,6 +33,7 @@ export default function Root() {
   useEffect(() => preloadScreens(), []);
   useEffect(() => registerOffline(), []);
   useEffect(() => installPictureStyle(), []);
+  useEffect(() => installFxStyle(), []);
   if (!loaded) return null;
   return <DataProvider><Nav /></DataProvider>;
 }

@@ -8,6 +8,7 @@ import { F, snap, useTheme } from './theme';
 import { artFallback, enImage, jpImage, ownImage, tcgImage } from './data';
 import { useModalPause } from './modal';
 import { useHoldToZoom } from './zoom';
+import { EdgeSheen, Pulse, Reveal, useCountUp, useEnter, useTilt } from './fx';
 
 // Text. head = extra-bold for titles and big figures.
 // Sizes snap to the type scale in theme.js (raw = exact size, for text that is fitted to its space).
@@ -167,12 +168,14 @@ export function Choice({ label, value, options, onChange, style }) {
 // (Bandai's through the resizer for Japanese cards), else the regular printing's or Bandai's picture when
 // TCGplayer has none yet, else the card number. Each one that won't load moves on to the next;
 // a Japanese picture is tried once more through the resizer's second address.
-export function CardArt({ k, photo, num, label, width, qty, big, noZoom }) {
+// tilt (15 Dec 2026): on a computer the picture leans towards the mouse with a foil glare (the card page's big picture)
+export function CardArt({ k, photo, num, label, width, qty, big, noZoom, tilt }) {
   const c = useTheme();
   // hold the picture to see it big (src/zoom.jsx)
   const box = useRef(null), me = useRef(null);
   me.current = { k, photo, num, label };
   useHoldToZoom(box, me, !noZoom && !!(k || photo));
+  useTilt(box, !!tilt && !!(k || photo));
   const [failed, setFailed] = useState(0);
   const jp = !!k && k.startsWith('j:');
   // English cards with no TCGplayer picture yet: the regular printing's picture, then Bandai's
@@ -232,11 +235,20 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom }) {
 export function BigMoney({ text, size = 42 }) {
   const c = useTheme();
   const m = /^([^\d]*)([\d,]+)(\.\d+)?$/.exec(text || '') || [null, '', text, ''];
+  // 15 Dec 2026: the figure rolls to its new value instead of jumping (and settles into place when the page opens)
+  const dec = m[3] ? m[3].length - 1 : 0;
+  const target = m[0] ? Number(m[2].replace(/,/g, '') + (m[3] || '')) : null;
+  const shown = useCountUp(target);
+  let whole = m[2], cents = m[3];
+  if (m[0] && typeof shown === 'number' && shown !== target) {
+    const [a, b] = Math.max(0, shown).toFixed(dec).split('.');
+    whole = a.replace(/\B(?=(\d{3})+(?!\d))/g, ','); cents = b ? '.' + b : '';
+  }
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start' }} accessibilityLabel={text}>
       <T w="medium" size={Math.round(size * 0.48)} mute style={{ marginTop: Math.round(size * 0.14), marginRight: 3 }}>{m[1]}</T>
-      <T w="medium" size={size} style={{ letterSpacing: -size / 30 }}>{m[2]}</T>
-      {m[3] ? <T w="medium" size={size} style={{ letterSpacing: -size / 30, color: c.dim }}>{m[3]}</T> : null}
+      <T w="medium" size={size} style={{ letterSpacing: -size / 30 }}>{whole}</T>
+      {cents ? <T w="medium" size={size} style={{ letterSpacing: -size / 30, color: c.dim }}>{cents}</T> : null}
     </View>
   );
 }
@@ -257,9 +269,12 @@ const shortDate = t => new Date(t).toLocaleDateString('en-AU', { day: 'numeric',
 
 // Value chart: one thin line, green when the period ends up, red when it ends down, with a dotted line
 // at the starting value. Drag across it to read any day. values: oldest first, one per day ending today.
+let chartN = 0;
 export function GlowChart({ values, width, height = 230, fmt }) {
   const c = useTheme();
   const [sel, setSel] = useState(null);
+  const gid = useMemo(() => `gc${++chartN}`, []);
+  const dotIn = useEnter(true, 220, 760);
   if (!width || values.length < 2) return <View style={{ height: height + 26 }} />;
   const n = values.length, i = sel == null ? n - 1 : sel;
   const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || hi * 0.05 || 1;
@@ -275,12 +290,21 @@ export function GlowChart({ values, width, height = 230, fmt }) {
     <View>
       <View style={{ width, height }} onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true}
         onResponderGrant={pick} onResponderMove={pick} onResponderRelease={() => setSel(null)} onResponderTerminationRequest={() => false} accessibilityLabel="Value chart, drag to read a day">
-        <Svg width={width} height={height}>
-          <Line x1={0} y1={Y(values[0])} x2={width} y2={Y(values[0])} stroke={c.edge} strokeWidth={1} strokeDasharray="2 4" />
-          {sel != null ? <Line x1={px} y1={0} x2={px} y2={height} stroke={c.edge} strokeWidth={1} /> : null}
-          <Path d={d} fill="none" stroke={col} strokeWidth={1.75} strokeLinejoin="round" />
-          <Circle cx={Math.min(width - 4, Math.max(4, px))} cy={py} r={3.5} fill={col} />
-        </Svg>
+        {/* 15 Dec 2026: the line draws itself in, with a soft fade of its colour underneath and a breathing "now" dot */}
+        <Reveal width={width} height={height}>
+          <Svg width={width} height={height}>
+            <Defs><LinearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={col} stopOpacity="0.16" /><Stop offset="1" stopColor={col} stopOpacity="0" />
+            </LinearGradient></Defs>
+            <Line x1={0} y1={Y(values[0])} x2={width} y2={Y(values[0])} stroke={c.edge} strokeWidth={1} strokeDasharray="2 4" />
+            <Path d={`${d} L${width},${height} L0,${height} Z`} fill={`url(#${gid})`} stroke="none" />
+            {sel != null ? <Line x1={px} y1={0} x2={px} y2={height} stroke={c.edge} strokeWidth={1} /> : null}
+            <Path d={d} fill="none" stroke={col} strokeWidth={1.75} strokeLinejoin="round" />
+            <Circle cx={Math.min(width - 4, Math.max(4, px))} cy={py} r={3.5} fill={col} />
+          </Svg>
+        </Reveal>
+        {sel == null ? <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, opacity: dotIn }}>
+          <Pulse x={Math.min(width - 4, Math.max(4, px))} y={py} color={col} /></Animated.View> : null}
         {sel != null ? <View pointerEvents="none" style={{ position: 'absolute', left: tipX, top: tipY, width: tipW, backgroundColor: c.panel, borderWidth: 1, borderColor: c.edge, borderRadius: 8, paddingVertical: 7, paddingHorizontal: 10 }}>
           <T w="semi" size={13}>{fmt(values[i])}</T>
           <T size={11} mute style={{ marginTop: 1 }}>{i === n - 1 ? 'Today' : shortDate(when)}</T>
@@ -296,6 +320,7 @@ export function GlowChart({ values, width, height = 230, fmt }) {
 // 35-day stepped price line for one card
 export function Sparkline({ hist, now, width, height = 150, label }) {
   const c = useTheme();
+  const gid = useMemo(() => `sp${++chartN}`, []);
   const pts = hist.map(([ago, p]) => [35 - ago, p]); if (now != null) pts.push([35, now]);
   if (pts.length < 2 || !width) return <T mute size={13} style={{ paddingVertical: 20 }}>Not enough price history yet.</T>;
   const ys = pts.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * 0.15 || hi * 0.05 || 1;
@@ -304,11 +329,18 @@ export function Sparkline({ hist, now, width, height = 150, label }) {
   const last = pts[pts.length - 1], col = last[1] >= pts[0][1] ? c.up : c.down;
   return (
     <View style={{ width, height }}>
-      <Svg width={width} height={height}>
-        <Line x1={L} y1={Y(pts[0][1])} x2={R} y2={Y(pts[0][1])} stroke={c.edge} strokeWidth={1} strokeDasharray="2 4" />
-        <Path d={d} fill="none" stroke={col} strokeWidth={1.75} />
-        <Circle cx={X(35)} cy={Y(last[1])} r={3.5} fill={col} />
-      </Svg>
+      <Reveal width={width} height={height} ms={600}>
+        <Svg width={width} height={height}>
+          <Defs><LinearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={col} stopOpacity="0.10" /><Stop offset="1" stopColor={col} stopOpacity="0" />
+          </LinearGradient></Defs>
+          <Line x1={L} y1={Y(pts[0][1])} x2={R} y2={Y(pts[0][1])} stroke={c.edge} strokeWidth={1} strokeDasharray="2 4" />
+          <Path d={`${d} V${B + 8} H${X(pts[0][0])} Z`} fill={`url(#${gid})`} stroke="none" />
+          <Path d={d} fill="none" stroke={col} strokeWidth={1.75} />
+          <Circle cx={X(35)} cy={Y(last[1])} r={3.5} fill={col} />
+        </Svg>
+      </Reveal>
+      <Pulse x={X(35)} y={Y(last[1])} color={col} />
       <T size={13} w="medium" style={{ position: 'absolute', left: R + 10, top: Math.min(height - 20, Math.max(0, Y(last[1]) - 9)) }}>{label}</T>
     </View>
   );
@@ -321,6 +353,7 @@ export function Panel({ title, right, children, style, lit }) {
   return (
     <View style={[{ borderRadius: 12, padding: 16, gap: 12, backgroundColor: c.panel, borderWidth: 1, borderColor: c.hair }, style]}>
       {lit ? <View pointerEvents="none" style={{ position: 'absolute', top: -1, left: 18, right: 18, height: 1, backgroundColor: c.lit }} /> : null}
+      {lit ? <EdgeSheen color={c.brand} /> : null}
       {title ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}><T w="semi" size={15}>{title}</T>{right}</View> : null}
       {children}
     </View>
@@ -415,6 +448,8 @@ export function Sheet({ open, onClose, title, children, maxWidth = 560, header, 
   // ignore touches for a moment after opening, so the finger that long-pressed to open it can't tap an item by lifting
   const [armed, setArmed] = useState(false);
   const drag = useRef(new Animated.Value(0)).current;
+  const enter = useEnter(!!open, 300);          // 15 Dec 2026: the sheet slides up as it opens (it used to just appear)
+  const y = useMemo(() => Animated.add(drag, enter.interpolate({ inputRange: [0, 1], outputRange: [64, 0] })), []);
   useModalPause(!!open);
   useEffect(() => { drag.setValue(0); if (!open) { setArmed(false); return undefined; } const t = setTimeout(() => setArmed(true), 450); return () => clearTimeout(t); }, [open]);
   const closeRef = useRef(onClose); closeRef.current = onClose;
@@ -434,7 +469,7 @@ export function Sheet({ open, onClose, title, children, maxWidth = 560, header, 
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         {/* the dimmed backdrop is its own layer, so it never sits between your finger and the list */}
         <Pressable onPress={() => armed && onClose()} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)' }]} accessibilityLabel="Close" />
-        <Animated.View style={{ backgroundColor: c.panel, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderWidth: 1, borderBottomWidth: 0, borderColor: c.line, paddingBottom: footer ? 0 : 30, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '88%', overflow: 'hidden', transform: [{ translateY: drag }] }}>
+        <Animated.View style={{ backgroundColor: c.panel, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderWidth: 1, borderBottomWidth: 0, borderColor: c.line, paddingBottom: footer ? 0 : 30, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '88%', overflow: 'hidden', transform: [{ translateY: y }] }}>
           <View {...pan.panHandlers} style={{ paddingTop: 10, paddingBottom: title ? 6 : 8, paddingHorizontal: 18, touchAction: 'none', cursor: 'grab' }}>
             <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: c.raise, alignSelf: 'center', marginBottom: 10 }} />
             {title ? <T w="semi" size={17}>{title}</T> : null}

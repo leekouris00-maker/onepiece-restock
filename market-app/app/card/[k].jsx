@@ -106,7 +106,7 @@ export default function CardScreen() {
       {/* tap the picture to see it full size (holding it does the same, src/zoom.jsx) */}
       <Pressable onPress={() => openZoom({ k: card.k, photo: d.photoOf(card.k), num: card.num })} accessibilityRole="imagebutton" accessibilityLabel="See the picture full size"
         style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-        <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={artW} big />
+        <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={artW} big tilt />
       </Pressable>
       <Chip onPress={() => pickPhoto(uri => run(() => d.addPhoto({ card: card.k }, uri), 'Photo saved'))}>{d.photoOf(card.k) ? 'Change photo' : 'Add photo'}</Chip>
     </View>
