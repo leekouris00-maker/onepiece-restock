@@ -1,9 +1,11 @@
 """Card analytics for OneMate Pro (12 Dec 2026): what a card page needs to decide buy / import / grade / hold.
 
     python card_signals.py                 build card_signals/<set>.json from the data already in the repo
-    python card_signals.py --supply 120    first look up today's eBay Buy It Now listings for the 120 most
-                                           valuable cards (one eBay call each; needs EBAY_CLIENT_ID/SECRET),
-                                           then build
+    python card_signals.py --supply 450    first look up today's eBay Buy It Now listings (one eBay call per card,
+                                           at most 450; needs EBAY_CLIENT_ID/SECRET), then build. 15 Dec 2026:
+                                           every English card worth A$25+ is covered on a rotation (the DAILY_TOP
+                                           most valuable every day, the rest every ROTATE_DAYS days), plus cards
+                                           Pro members asked for (signal_requests in Supabase; any value)
     python card_signals.py --dry           print a few cards; write nothing
 
 Everything is matched on the exact card (number, language, version; raw cards only) and written per set,
@@ -45,6 +47,15 @@ OUT_DIR = os.path.join(HERE, "card_signals")
 SUPPLY = os.path.join(HERE, "supply_history.json")
 MIN_US = 3.0                 # cards worth less than this (US$) get no file entry
 SUPPLY_DAYS = 35
+# Which cards get a listing check (15 Dec 2026). The eBay key allows 5,000 searches a day shared by every job, and
+# the other jobs use about 3,850-4,250, so all 1,021 cards worth A$25+ can't be searched daily: about 407 a day this way.
+SUPPLY_MIN_AUD = 25          # under this, postage and GST swamp any saving (the app hides AU vs import too)
+DAILY_TOP = 100              # the most valuable cards: every day
+ROTATE_DAYS = 3              # everything else worth SUPPLY_MIN_AUD+: every 3rd day
+FRESH_DAYS = 5               # a listing count older than this isn't "today's" any more: the card shows no supply
+WEEK_GAP = 6                 # "vs a week ago" compares with the newest count at least this many days older
+REQUEST_DAYS = 30            # a card a Pro member asked for stays on the rotation this long
+REQUESTS_MAX = 60            # most first-time requested cards looked up in one run
 # Shipping and tax constants (A$). The app has the same figures and shows them in the assumptions note.
 AU_POST_TRACKED_AUD = 10.55
 JP_IMPORT_SHIPPING_AUD = 25.00
@@ -133,6 +144,19 @@ def sold_median(c, today, days=60, raw=True):
     return None
 
 
+def liquidity_score(lq, listed=None):
+    """0-100, how easily a fair-priced copy sells (15 Dec 2026). 60% speed (30-day sales on a log scale, full marks
+    at 30), 25% sell-through (30-day sales / (sales + matching listings today), when listings were counted) and
+    15% recency (this week's pace vs the month's). Without a listing count the other two share the weight."""
+    if not lq:
+        return None
+    n30, n7 = lq.get("n30") or 0, lq.get("n7") or 0
+    parts = [(0.60, min(1.0, math.log1p(n30) / math.log1p(30))), (0.15, min(1.0, (n7 * 30 / 7) / n30) if n30 else 0.0)]
+    if listed is not None and n30 + listed > 0:
+        parts.append((0.25, n30 / (n30 + listed)))
+    return round(100 * sum(w * v for w, v in parts) / sum(w for w, _ in parts))
+
+
 # ---------- 52 weeks ----------
 def year_range(points, today, now_price):
     """(lo, hi, pct of range, label) for the last 365 days of [[day, US$], ...] points, or None."""
@@ -160,8 +184,12 @@ def supply_change(hist, today):
     if not rows:
         return None
     now = rows[-1]
-    old = [r for r in rows if now[0] - r[0] >= 7]
+    if today - now[0] > FRESH_DAYS:
+        return None
+    old = [r for r in rows if now[0] - r[0] >= WEEK_GAP]      # cards on the 3-day rotation have no count exactly 7 days back
     out = {"n": now[1], "floor": now[2], "au_floor": now[3] if len(now) > 3 else None, "day": now[0]}
+    if len(now) > 4 and now[4] is not None:
+        out["au_n"] = now[4]
     if old:
         base = old[-1][1]
         if base:
@@ -273,6 +301,10 @@ def build(here=HERE, today=None):
             if sp.get("floor"):
                 sp["spread"] = round((sp["floor"] - ref) / ref * 100, 1)
             e["supply"] = sp
+        if lq:
+            lq["score"] = liquidity_score(lq, sp.get("n") if sp else None)
+            if sp and sp.get("n") is not None and lq["n30"] + sp["n"] > 0:
+                lq["through"] = round(lq["n30"] / (lq["n30"] + sp["n"]), 2)
         # landed costs (A$)
         land = {"us": round((mkt * fx + US_IMPORT_SHIPPING_AUD) * (1 + GST), 2)}
         jk = "j:" + num + ("_p1" if ALT.search(name or "") else "")
@@ -311,6 +343,7 @@ def build(here=HERE, today=None):
         e = {}
         lq = liquidity(c, today)
         if lq:
+            lq["score"] = liquidity_score(lq)
             e["liq"] = lq
         sm = sold_median(c, today)
         if sm:
@@ -324,6 +357,7 @@ def build(here=HERE, today=None):
     head = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M+00:00"), "fx": fx, "today": today,
             "consts": {"au_post": AU_POST_TRACKED_AUD, "jp_ship": JP_IMPORT_SHIPPING_AUD, "us_ship": US_IMPORT_SHIPPING_AUD,
                        "gst": GST, "gem": EST_GEM_RATE},
+            "supply_rule": {"min_aud": SUPPLY_MIN_AUD, "top": DAILY_TOP, "days": ROTATE_DAYS},
             "meta_decks": len(meta.get("decks") or []), "meta_days": meta.get("window_days")}
     return head, files
 
@@ -363,11 +397,40 @@ def write(head, files, out_dir=OUT_DIR):
 
 
 # ---------- --supply: today's eBay listings for the most valuable cards ----------
-def supply_targets(cat, n):
+def supply_targets(cat, n, today=None, hist=None, requested=()):
+    """The cards to look up today, at most n, most important first: cards a Pro member asked for that have never
+    been looked up, the DAILY_TOP most valuable, this day's share of the rest worth SUPPLY_MIN_AUD+ (by product id,
+    so each comes round every ROTATE_DAYS days), then requested cards on the same rotation."""
+    today = today or date.today().toordinal()
+    hist = hist or {}
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
-    rows = [r for r in cat.get("cards") or [] if r[5] == "card" and r[2] and r[6] and r[6] * fx >= 25]
-    rows.sort(key=lambda r: -r[6])
-    return rows[:n]
+    cards = [r for r in cat.get("cards") or [] if r[5] == "card" and r[2]]
+    asked = {str(k) for k in requested}
+    due = lambda r: int(r[0]) % ROTATE_DAYS == today % ROTATE_DAYS  # noqa: E731
+    worth = sorted((r for r in cards if r[6] and r[6] * fx >= SUPPLY_MIN_AUD), key=lambda r: -r[6])
+    new_asked = [r for r in cards if "t:" + str(r[0]) in asked and not hist.get("t:" + str(r[0]))][:REQUESTS_MAX]
+    old_asked = [r for r in cards if "t:" + str(r[0]) in asked and hist.get("t:" + str(r[0])) and due(r)]
+    out, seen = [], set()
+    for r in new_asked + worth[:DAILY_TOP] + [r for r in worth[DAILY_TOP:] if due(r)] + old_asked:
+        if r[0] not in seen:
+            seen.add(r[0])
+            out.append(r)
+    return out[:n]
+
+
+def requested_cards(now=None, log=print):
+    """Card keys ('t:123') Pro members asked a listing check for in the last REQUEST_DAYS (signal_requests,
+    market-app/supabase/2026-12-15b-signal-requests.sql). Empty without the Supabase secrets or the table."""
+    if not os.environ.get("SUPABASE_URL") or not os.environ.get("SUPABASE_SERVICE_KEY"):
+        return set()
+    try:
+        import push_alerts as pa
+        since = datetime.fromtimestamp((now or time.time()) - REQUEST_DAYS * 86400, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        rows = pa.sb("GET", "signal_requests?select=card&at=gte." + since + "&limit=2000") or []
+        return {str(x.get("card")) for x in rows if re.fullmatch(r"t:\d+", str(x.get("card") or ""))}
+    except Exception as e:  # noqa: BLE001  (a missing table or a network error must not stop the build)
+        log(f"  requests: not read ({str(e)[:80]})")
+        return set()
 
 
 def search_cheapest(token, q):
@@ -394,16 +457,19 @@ def match_listing(item, num, want_tags):
     return x["total"], x["country"]
 
 
-def snapshot(cid, secret, n, here=HERE, log=print):
+def snapshot(cid, secret, n, here=HERE, log=print, requested=None, today=None):
     import deal_finder as df
     import ebay_value as ev
     import ebay_watch as ew
     cat = load(os.path.join(here, "market_catalog.json"), {})
     hist = load(os.path.join(here, "supply_history.json"), {}) or {}
-    today = date.today().toordinal()
+    today = today or date.today().toordinal()
     now = time.time()
     calls = 0
-    for r in supply_targets(cat, n):
+    requested = requested_cards(now, log) if requested is None else requested
+    targets = supply_targets(cat, n, today, hist, requested)
+    log(f"supply: {len(targets)} cards today ({len(requested)} asked for by members)")
+    for r in targets:
         num, name = r[2].upper(), r[3]
         want = df.tags_of(ev.versions(name))
         base = re.split(r" \(", name)[0]
@@ -412,7 +478,7 @@ def snapshot(cid, secret, n, here=HERE, log=print):
             found = search_cheapest(ew._get_token(cid, secret, now), q)
         except ew.EbayError as e:
             log(f"  {num}: {e}")
-            if e.kind in ("auth", "key"):
+            if e.kind in ("auth", "key", "limit"):      # limit: the day's shared eBay searches are used up
                 break
             continue
         calls += 1
@@ -420,7 +486,7 @@ def snapshot(cid, secret, n, here=HERE, log=print):
         floor = min((t for t, _ in hits), default=None)
         au = min((t for t, c in hits if c == "AU"), default=None)
         rows = [x for x in hist.get("t:" + str(r[0]), []) if x[0] != today and today - x[0] <= SUPPLY_DAYS]
-        rows.append([today, len(hits), floor, au])
+        rows.append([today, len(hits), floor, au, sum(1 for _, c in hits if c == "AU")])
         hist["t:" + str(r[0])] = rows
     with open(os.path.join(here, "supply_history.json"), "w", encoding="utf-8") as f:
         json.dump(hist, f, separators=(",", ":"))

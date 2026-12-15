@@ -29,6 +29,7 @@ async def run(case, member, data):
             if '/rest/v1/app_settings' in u: return await route.fulfill(json=settings)
             if '/rpc/my_plan' in u: return await route.fulfill(json={'live': True, 'owner': False, 'member': member, 'source': 'stripe' if member else None})
             if '/rpc/track' in u: tracked.append(json.loads(route.request.post_data or '{}').get('what')); return await route.fulfill(json=None)
+            if '/rpc/request_signals' in u: return await route.fulfill(json={'ok': True, 'left': 4})
             if '/rpc/' in u: return await route.fulfill(json=None)
             if '/auth/v1/user' in u: return await route.fulfill(json=sess['user'])
             if '/rest/v1/' in u: return await route.fulfill(json=[])
@@ -41,8 +42,8 @@ async def run(case, member, data):
                 for k in ('liq', 'supply', 'grade', 'meta', 'sold'): e.pop(k, None)
                 e['land'] = {'us': us}
                 if data == 'full':
-                    e.update(liq={'n7': 4, 'n30': 16, 'n90': 40, 'grade': 'high'}, grade={'psa10': 190, 'psa9': 95, 'gem': 0.85, 'gem_est': True},
-                             supply={'n': 9, 'base7': 14, 'chg7': -35.7, 'drying': True, 'floor': 92.0, 'au_floor': 128.0, 'spread': -12.0},
+                    e.update(liq={'n7': 4, 'n30': 16, 'n90': 40, 'grade': 'high', 'score': 71, 'through': 0.64}, grade={'psa10': 190, 'psa9': 95, 'gem': 0.85, 'gem_est': True},
+                             supply={'n': 9, 'base7': 14, 'chg7': -35.7, 'drying': True, 'floor': 92.0, 'au_floor': 128.0, 'au_n': 3, 'spread': -12.0},
                              meta={'pct': 22.5, 'avg': 3.4, 'leaders': [['Buggy', 0.167, 0.021]], 'nlead': 1, 'single': True, 'watch': True},
                              land={'us': us, 'au': 128.0, 'jp': 98.0})
                 return await route.fulfill(json=d)
@@ -62,8 +63,18 @@ async def run(case, member, data):
         if member:
             check(not shown, 'member: no locks')
             check('From the US' in t, 'member: US landed cost shown')
-            if data == 'full': check('16 in 30d' in t and 'Bought in Australia' in t and 'Played in 22.5%' in t, 'member full: sales, AU cost and meta shown')
-            else: check('No recent PSA 10 sales' in t, 'member thin: grading says there is no PSA 10 data')
+            if data == 'full':
+                check('16 in 30d' in t and 'Bought in Australia' in t and 'Played in 22.5%' in t, 'member full: sales, AU cost and meta shown')
+                check('71/100' in t and '64% of copies sold this month' in t, 'member full: liquidity score')
+                check('cheapest of 3 listings' in t, 'member full: AU price says how many listings')
+                check('Check eBay listings for this card' not in t, 'member full: no request link (listings already counted)')
+            else:
+                check('No recent PSA 10 sales' in t, 'member thin: grading says there is no PSA 10 data')
+                check('Check eBay listings for this card' in t, 'member thin: request link shows')
+                await pg.get_by_text('Check eBay listings for this card').dispatch_event('click'); await pg.wait_for_timeout(1500)
+                t3 = await pg.evaluate('document.body.innerText')
+                await pg.screenshot(path=f'{OUT}/sig-{case}-asked.png', full_page=True)
+                check('Asked. The number listed on eBay' in t3, 'member thin: asking confirms')
         elif data == 'full':
             check(shown == LOCKS, f'free full: all four locks ({len(shown)})')
             check('16 in 30d' not in t and 'Played in 22.5%' not in t, 'free full: numbers hidden')
@@ -79,6 +90,7 @@ async def run(case, member, data):
             check('AU local vs import' not in t and 'Worth grading' not in t, 'free thin: empty modules hidden')
             check('52W low' in t, 'free thin: 52-week range still shows')
             check('signals_seen' not in tracked, 'free thin: nothing counted as a seen lock')
+            check('Check eBay listings for this card' not in t, 'free thin: no request link')
         await b.close()
 
 async def main():

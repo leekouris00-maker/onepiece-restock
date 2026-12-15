@@ -11,7 +11,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { RAW_BASE, track, useData } from './data';
+import { RAW_BASE, supabase, track, useData } from './data';
 import { useTheme } from './theme';
 import { Chip, Panel, T } from './ui';
 import { goPro, ProTag } from './buy';
@@ -87,8 +87,41 @@ export function CardSignals({ card }) {
       <Landed e={e} card={card} fx={fx} locked={locked} go={go} head={head} />
       <Grading e={e} card={card} fx={fx} locked={locked} go={go} />
       <Meta e={e} locked={locked} go={go} head={head} />
+      {!locked && d.session && !card.jp && !e.supply ? <AskListings card={card} /> : null}
       <T mute size={11.5}>Signals are a guide built from eBay sold and listed prices, TCGplayer and online tournament results. Not financial advice.</T>
     </Panel>
+  );
+}
+
+// Pro (15 Dec 2026): eBay listings are counted automatically for cards worth A$25+ (card_signals.py). For any other
+// card a member can ask: it joins the next daily run and stays on for 30 days (supabase/2026-12-15b-signal-requests.sql).
+// Nothing shows until that table exists, or for a card key the run can't look up.
+function AskListings({ card }) {
+  const c = useTheme();
+  const [st, setSt] = useState(null);   // null = don't show, 'can', 'busy', 'asked', 'limit', 'fail'
+  const ok = !!supabase && /^t:\d+$/.test(String(card.k));
+  useEffect(() => {
+    let alive = true; setSt(null);
+    if (ok) supabase.from('signal_requests').select('card').eq('card', card.k).limit(1)
+      .then(({ data, error }) => { if (alive && !error) setSt(data && data.length ? 'asked' : 'can'); }, () => {});
+    return () => { alive = false; };
+  }, [card.k, ok]);
+  if (!st) return null;
+  const ask = () => {
+    setSt('busy');
+    supabase.rpc('request_signals', { p_card: card.k }).then(({ data, error }) => setSt(error || !data ? 'fail' : data.ok ? 'asked' : data.why === 'limit' ? 'limit' : 'fail'), () => setSt('fail'));
+  };
+  return (
+    <View style={{ gap: 6, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.line }}>
+      {st === 'asked' ? <T size={13}>Asked. The number listed on eBay and the cheapest Australian price are usually here by tomorrow morning.</T>
+        : <>
+          <T mute size={12.5}>eBay listings aren’t counted for this card yet.</T>
+          <Pressable onPress={st === 'busy' ? undefined : ask} accessibilityRole="button" hitSlop={6} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: c.accentDim, opacity: st === 'busy' ? 0.6 : 1 }}>
+            <Ionicons name="search-outline" size={13} color={c.accent} /><T w="semi" size={12.5} style={{ color: c.accent }}>Check eBay listings for this card</T>
+          </Pressable>
+          {st === 'limit' ? <T mute size={12}>That’s 5 requests today. Try again tomorrow.</T> : st === 'fail' ? <T mute size={12}>That didn’t send. Try again in a moment.</T> : null}
+        </>}
+    </View>
   );
 }
 
@@ -144,6 +177,7 @@ function Liquidity({ e, fx, locked, go }) {
       </View> : null}
       {locked ? (l || sp ? <Locked label={l ? 'How fast it sells and how many are listed' : 'How many are listed, and the cheapest'} go={go} why="signals" /> : null) : <>
         {l ? <Row label="Sold on eBay"><T w="semi" size={13.5}>{[l.n7 != null ? `${l.n7} in 7d` : null, `${l.n30} in 30d`, l.n90 != null ? `${l.n90} in 90d` : null].filter(Boolean).join(' · ')}</T></Row> : null}
+        {l && l.score != null ? <Row label={l.through != null ? `Liquidity score · ${Math.round(l.through * 100)}% of copies sold this month` : 'Liquidity score'}><T w="bold" size={14}>{`${l.score}/100`}</T></Row> : null}
         {l ? <Pill text={LIQ[l.grade][0]} tone={LIQ[l.grade][1]} /> : null}
         {l && l.grade === 'low' ? <T mute size={12}>Few sales: one odd sale can move the chart.</T> : null}
         {l && l.grade === 'illiquid' ? <T mute size={12}>No sales this month: treat any price with caution.</T> : null}
@@ -180,7 +214,7 @@ function Landed({ e, card, fx, locked, go, head }) {
           : <T size={13.5}>Delivered cost bought in Australia vs imported</T>}
         <Locked label={imports.length > 1 ? 'See the 3-way landed cost' : `See AU vs ${best[1]} landed cost`} go={go} why="signals" />
       </> : <>
-        <Row label="Bought in Australia (cheapest listing, delivered)"><T w="semi" size={13.5}>{au ? A(au) : 'No AU listing today'}</T></Row>
+        <Row label={e.supply && e.supply.au_n > 1 ? `Bought in Australia (cheapest of ${e.supply.au_n} listings, delivered)` : 'Bought in Australia (cheapest listing, delivered)'}><T w="semi" size={13.5}>{au ? A(au) : 'No AU listing today'}</T></Row>
         {L.jp ? <Row label="From Japan (sold median + post + GST)"><T w="semi" size={13.5}>{A(L.jp)}</T></Row> : null}
         <Row label="From the US (TCGplayer + post + GST)"><T w="semi" size={13.5}>{A(L.us)}</T></Row>
         {verdict ? <Pill text={verdict[1]} tone={verdict[0] === 'import' ? 'up' : null} /> : au ? <T mute size={12.5}>No clear saving either way (under A$10 or 8%).</T> : null}

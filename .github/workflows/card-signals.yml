@@ -1,7 +1,9 @@
 # Card analytics for OneMate Pro (card_signals.py, 12 Dec 2026): liquidity, supply, 52-week range, AU vs import
 # landed cost, grading numbers, meta demand and price driver, written per set to card_signals/<set>.json for the
 # card pages. Once a day, after the market prices, meta and sold-price jobs. Uses EBAY_CLIENT_ID / EBAY_CLIENT_SECRET
-# for today's listing counts (one eBay search per card, SUPPLY_CARDS cards; without the secrets that part is skipped).
+# for today's listing counts (one eBay search per card, at most SUPPLY_BUDGET a day; without the secrets that part is
+# skipped). 15 Dec 2026: every card worth A$25+ on a rotation (about 407 searches a day) plus cards Pro members asked
+# for, read from Supabase (SUPABASE_URL / SUPABASE_SERVICE_KEY; without them or the table, no requests).
 name: Card analytics
 
 on:
@@ -19,7 +21,7 @@ concurrency:
 jobs:
   signals:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
 
@@ -31,8 +33,10 @@ jobs:
         env:
           EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
           EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           TZ: Australia/Melbourne
-        run: python card_signals.py --supply ${{ vars.SUPPLY_CARDS || '120' }}
+        run: python card_signals.py --supply ${{ vars.SUPPLY_BUDGET || '500' }}
 
       - name: Save
         run: |
