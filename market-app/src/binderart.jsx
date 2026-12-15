@@ -158,21 +158,24 @@ export function MiddleRings({ left, width, metal = 'silver' }) {
 // insert = 'before' while dragging a card over a filled pocket (it will go in here, the rest shift along).
 const RIMS = { 'PSA 10': 'rgba(232,196,108,0.55)', 'PSA 9': 'rgba(215,228,245,0.40)', 'Other graded': 'rgba(215,228,245,0.28)' };
 const BADGE = { trade: ['#7fd6a4', 'rgba(127,214,164,0.6)'], sale: ['#f5d27a', 'rgba(240,198,107,0.65)'], hold: ['#c9ced6', 'rgba(201,206,214,0.5)'] };
-export function Sleeve({ width, picked, dim, slab, badge, insert, children, style }) {
+// 15 Dec 2026: the pocket is a recess lined with matte microfibre (darker than the page, shadowed along its top edge,
+// a fine weave on the web), and the diagonal plastic sheen only shows over a card that's actually in the sleeve.
+const WEAVE = 'repeating-linear-gradient(45deg, rgba(255,255,255,0.022) 0 1px, rgba(255,255,255,0) 1px 3px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.014) 0 1px, rgba(255,255,255,0) 1px 3px)';
+export function Sleeve({ width, picked, dim, slab, badge, insert, children, style, sheen = !dim }) {
   const rim = RIMS[slab];
   const [ink, line] = BADGE[badge?.tone] || BADGE.sale;
   return (
-    <View style={[{ width, borderRadius: 3, overflow: 'hidden', padding: 4, paddingTop: 6,
-      backgroundColor: dim ? 'rgba(0,0,0,0.30)' : 'rgba(255,255,255,0.035)', borderWidth: 1,
-      borderColor: picked ? '#e8eef8' : rim || (dim ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.11)'),
-      ...(WEB && dim ? { boxShadow: 'inset 0 2px 7px rgba(0,0,0,0.6)' } : null) }, style]}>
+    <View style={[{ width, borderRadius: 4, overflow: 'hidden', padding: 4, paddingTop: 6,
+      backgroundColor: dim ? '#0b0c0b' : '#0f100f', borderWidth: 1,
+      borderColor: picked ? '#e8eef8' : rim || 'rgba(0,0,0,0.55)', borderBottomColor: picked ? '#e8eef8' : rim || 'rgba(255,255,255,0.07)',
+      ...(WEB ? { backgroundImage: WEAVE, boxShadow: dim ? 'inset 0 3px 8px rgba(0,0,0,0.75), inset 0 0 0 1px rgba(0,0,0,0.3)' : 'inset 0 2px 6px rgba(0,0,0,0.65)' } : null) }, style]}>
       {children}
       {/* the open top edge of the sleeve */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 2, backgroundColor: 'rgba(255,255,255,0.12)' }} />
       {/* light catching the plastic: a soft diagonal sheen on the web, a faint band elsewhere */}
-      <View pointerEvents="none" style={WEB ? { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-        backgroundImage: 'linear-gradient(118deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.07) 45%, rgba(255,255,255,0.015) 52%, rgba(255,255,255,0) 64%)' }
-        : { position: 'absolute', top: -width * 0.3, left: width * 0.42, width: width * 0.2, height: width * 2.2, backgroundColor: 'rgba(255,255,255,0.03)', transform: [{ rotate: '24deg' }] }} />
+      {!sheen ? null : <View pointerEvents="none" style={WEB ? { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+        backgroundImage: 'linear-gradient(118deg, rgba(255,255,255,0) 28%, rgba(255,255,255,0.085) 44%, rgba(255,255,255,0.02) 51%, rgba(255,255,255,0) 60%, rgba(255,255,255,0) 78%, rgba(255,255,255,0.03) 86%, rgba(255,255,255,0) 92%)' }
+        : { position: 'absolute', top: -width * 0.3, left: width * 0.42, width: width * 0.2, height: width * 2.2, backgroundColor: 'rgba(255,255,255,0.03)', transform: [{ rotate: '24deg' }] }} />}
       {badge ? <View pointerEvents="none" style={{ position: 'absolute', top: 8, right: 6, maxWidth: width - 12, paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 3,
         backgroundColor: 'rgba(10,12,15,0.86)', borderWidth: 1, borderColor: line }}>
         <T mono size={9.5} w="bold" numberOfLines={1} style={{ color: ink }}>{badge.text}</T>

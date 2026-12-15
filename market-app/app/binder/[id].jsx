@@ -51,15 +51,18 @@ export default function BinderScreen() {
   const showPrices = b?.showPrices !== false;
   // Drawn like an open binder: the cover's colour round the edge (frame), punched holes on the binding side,
   // rings through them. Phone: one page at a time, rings on the left. Computer: a two-page spread, rings in the middle.
-  const spread = wide;
-  const gap = 5, pad = 10, frame = spread ? 20 : 13, holeCol = 18, ringCol = spread ? 30 : 0, border = 2;
+  // 15 Dec 2026: the two-page spread from 900px up (tablets too); under that, one page edge to edge
+  const spread = width > 900, bleed = !spread && !wide;
+  const gap = 5, pad = bleed ? 8 : 10, frame = spread ? 20 : bleed ? 8 : 13, holeCol = 18, ringCol = spread ? 30 : 0, border = 2;
   const priceH = showPrices ? 17 : 0, sleeveX = 10, sleeveY = 12;        // sleeve padding + borders around the card
-  const room = Math.max(280, availW || Math.min(width, 1100) - (wide ? 64 : 36));
+  const room = bleed ? width : Math.max(280, availW || Math.min(width, 1100) - (wide ? 64 : 36));
   const pageFixed = holeCol + pad * 2 + gap * (cols - 1) + border;       // one page, everything but the pockets
   const byWidth = spread ? (room - frame * 2 - ringCol - pageFixed * 2) / (cols * 2) : (room - frame * 2 - pageFixed) / cols;
   // keep a whole page in view on a computer: size pockets by the window's height too
-  const byHeight = ((height - 250) - frame * 2 - pad * 2 - 14 - gap * (rows - 1)) / rows;
-  const pocketW = Math.floor(Math.min(byWidth, spread ? ((byHeight - sleeveY - priceH) * 63) / 88 + sleeveX : 9999));
+  // room taken above the binder by the portfolio strip, the set bar and the deals line
+  const above = (!locked && st.have ? 76 : 0) + (b?.source?.kind === 'set' ? 34 : 0) + (deals.length ? 50 : 0);
+  const byHeight = ((height - 250 - above) - frame * 2 - pad * 2 - 14 - gap * (rows - 1)) / rows;
+  const pocketW = Math.floor(Math.min(byWidth, spread || width > 600 ? Math.max(70, ((byHeight - sleeveY - priceH) * 63) / 88 + sleeveX) : 9999));
   const pageW = cols * pocketW + pageFixed;
   const sheetW = spread ? pageW * 2 + ringCol + frame * 2 : pageW + frame * 2;
   const kind = b?.source?.kind || 'pick';
@@ -183,15 +186,17 @@ export default function BinderScreen() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, zIndex: 5 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T w="semi" size={24} numberOfLines={1}>{b.name}</T>
-          <T mute size={13}>{kind === 'set' ? `${st.have} of ${st.total} · ${d.aud(st.value)}${st.missingCost ? ` · ${d.aud(st.missingCost)} to finish` : ''}` : `${st.total} ${st.total === 1 ? 'card' : 'cards'} · ${d.aud(st.value)}`}</T>
+          <T mute size={13}>{kind === 'set' ? `Set binder · ${d.aud(st.value)} in it` : `${st.total} ${st.total === 1 ? 'card' : 'cards'} · ${d.aud(st.value)}`}</T>
         </View>
         {kind === 'pick' || b.sort === 'custom' || kind === 'group' ? <IconBtn icon="add" label="Add cards" onPress={() => setAdding(true)} /> : null}
         {canArrange ? <IconBtn icon="swap-horizontal" label={arrange ? 'Done arranging' : 'Arrange'} keys="e" on={arrange} onPress={() => { setArrange(a => !a); setSel(null); }} /> : null}
         <IconBtn icon="ellipsis-horizontal" label="Binder options" keys="." onPress={() => setMenu(true)} />
       </View>
-      <BinderNumbers st={st} d={d} locked={locked} />
+      <Portfolio st={st} d={d} locked={locked} kind={kind}
+        pages={(spread ? [page, page + 1] : [page]).filter(x => x < pageCount).map(x => [x + 1, pageValue(x)])} />
+      {kind === 'set' && st.total ? <SetProgress st={st} d={d} /> : null}
       {deals.length ? (locked
-        ? <ProNote style={{ marginTop: 10 }}>{`${deals.length} ${deals.length === 1 ? 'card missing from this binder is' : 'cards missing from this binder are'} cheap on eBay right now`}</ProNote>
+        ? <ProNote style={{ marginTop: 10 }}>{`${deals.length} ${deals.length === 1 ? 'card missing from this binder is' : 'cards missing from this binder are'} under market in the eBay deals feed right now`}</ProNote>
         : <DealStrip deals={deals} d={d} />) : null}
       {arrange ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>
         <T size={13} mute style={{ flex: 1 }}>{drag.from != null ? 'Drop it on a pocket. Hold it at the edge to turn the page.' : sel == null ? 'Drag a card to where it should go, or tap one card then another to swap. Tap − to take one out.' : 'Now tap another pocket to swap.'}</T>
@@ -200,20 +205,20 @@ export default function BinderScreen() {
 
       {/* the open binder */}
       <View onLayout={e => setAvailW(e.nativeEvent.layout.width)} style={{ alignSelf: 'stretch', height: 0 }} />
-      <View style={{ alignSelf: 'center', width: sheetW }}>
+      <View style={{ alignSelf: 'center', width: sheetW, ...(bleed ? { marginHorizontal: -18 } : null) }}>
       <ScrollView ref={scroller} nativeID="binder-area" scrollEnabled={drag.from == null} horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ marginTop: 16, width: sheetW, alignSelf: 'center', flexGrow: 0 }}
         onMomentumScrollEnd={e => setPage(Math.round(e.nativeEvent.contentOffset.x / sheetW) * step)}
         onScroll={e => { const p = Math.round(e.nativeEvent.contentOffset.x / sheetW) * step; if (p !== page) setPage(p); }} scrollEventThrottle={64}>
         {Array.from({ length: sheets }, (_, si) => {
           const sides = spread ? [si * 2, si * 2 + 1] : [si];
           return (
-            <View key={si} style={{ width: sheetW, padding: frame, borderRadius: 10, backgroundColor: theme.base, flexDirection: 'row', gap: ringCol }}>
+            <View key={si} style={{ width: sheetW, padding: frame, borderRadius: bleed ? 0 : 10, backgroundColor: theme.base, flexDirection: 'row', gap: ringCol }}>
               {/* the inside of the leather cover, stitched round the edge */}
-              <Material theme={theme} radius={10} />
+              <Material theme={theme} radius={bleed ? 0 : 10} />
               <Stitch theme={theme} inset={spread ? 8 : 5} radius={7} />
               {/* a darker band where it folds to the spine */}
               {spread ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: frame + pageW, width: ringCol, backgroundColor: 'rgba(0,0,0,0.42)', borderLeftWidth: 1, borderLeftColor: 'rgba(0,0,0,0.5)', borderRightWidth: 1, borderRightColor: 'rgba(0,0,0,0.5)' }} />
-                : <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: frame + 2, borderTopLeftRadius: 10, borderBottomLeftRadius: 10, backgroundColor: 'rgba(0,0,0,0.42)' }} />}
+                : <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: frame + 2, borderTopLeftRadius: bleed ? 0 : 10, borderBottomLeftRadius: bleed ? 0 : 10, backgroundColor: 'rgba(0,0,0,0.42)' }} />}
               {sides.map((p, side) => (
                 <BinderPage key={p} holes={spread ? (side === 0 ? 'right' : 'left') : 'left'} num={p < pageCount ? p + 1 : null} pad={pad}
                   title={p < pageCount ? titles[p] : null} value={p < pageCount && showPrices && !locked && pageValue(p) ? d.aud(pageValue(p)) : null}>
@@ -226,17 +231,21 @@ export default function BinderScreen() {
                       return (
                         <Pressable key={i} nativeID={'pk-' + i} onPress={() => tapPocket(i)} style={drag.from === i ? { opacity: 0.3 } : null} onLongPress={pk && !arrange ? () => { haptic(); setPmenu(i); } : undefined} delayLongPress={380} dataSet={{ nozoom: '' }}
                           disabled={p >= pageCount} accessibilityRole="button" accessibilityLabel={pk ? `${pk.num} ${pk.have ? '' : 'missing'}` : 'Empty pocket'}>
-                          <Sleeve width={pocketW} picked={picked} dim={!pk} insert={insert} slab={pk?.own?.cond} badge={pk && !locked ? badgeOf(tags[tagKey(pk)], d.aud) : null}>
+                          <Sleeve width={pocketW} picked={picked} dim={!pk || !pk.have} sheen={!!pk && pk.have} insert={insert} slab={pk?.own?.cond} badge={pk && !locked ? badgeOf(tags[tagKey(pk)], d.aud) : null}>
                             {pk ? <>
-                              <View style={{ opacity: pk.have ? 1 : 0.28 }}>
+                              {/* a card you don't have yet (set binders): its outline in grey, with its number and today's price in the pocket */}
+                              <View style={pk.have ? null : Platform.OS === 'web' ? { opacity: 0.5, filter: 'grayscale(1) brightness(0.5) contrast(0.85)' } : { opacity: 0.2 }}>
                                 {pk.own
                                   ? <OwnedArt o={pk.own} d={d} card={pk.card} k={pk.card?.k || pk.own.card} photo={d.ownPhoto(pk.own)} num={pk.num} width={pocketW - sleeveX} qty={Number(pk.own.qty) || 1} />
                                   : <CardArt k={pk.card?.k} num={pk.num} width={pocketW - sleeveX} qty={0} />}
                               </View>
-                              {!pk.have ? <View pointerEvents="none" style={{ position: 'absolute', top: 10, left: 8, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 3, backgroundColor: 'rgba(11,12,12,0.85)' }}>
-                                <T size={11} mono mute>{pk.num}</T></View> : null}
+                              {!pk.have ? <View pointerEvents="none" style={{ position: 'absolute', left: 4, right: 4, top: 6, aspectRatio: 63 / 88, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
+                                <T size={pocketW < 84 ? 11 : 12} mono style={{ color: '#d8d5cc', textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{pk.num}</T>
+                                {pk.price ? <View style={{ paddingHorizontal: 5, paddingVertical: 1, borderRadius: 3, backgroundColor: 'rgba(8,8,7,0.82)', borderWidth: 1, borderColor: 'rgba(226,178,63,0.35)' }}>
+                                  <T size={11} mono w="medium" numberOfLines={1} style={{ color: c.brandHi }}>{d.aud(pk.price)}</T></View> : null}
+                              </View> : null}
                             </> : <View style={{ width: pocketW - sleeveX, aspectRatio: 63 / 88 }} />}
-                            {showPrices ? <T size={11} mono={!!pk} mute={!pk || !pk.have} numberOfLines={1} style={{ textAlign: 'center', marginTop: 3, height: 14 }}>{pk ? (pk.price ? d.aud(pk.price) : '–') : ' '}</T> : null}
+                            {showPrices ? <T size={11} mono={!!pk} mute={!pk || !pk.have} numberOfLines={1} style={{ textAlign: 'center', marginTop: 3, height: 14 }}>{pk ? (!pk.have ? ' ' : pk.price ? d.aud(pk.price) : '–') : ' '}</T> : null}
                             {arrange && pk ? <Pressable onPress={() => removePocket(i)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Take ${pk.num} out of the binder`}
                               style={{ position: 'absolute', top: 6, left: 4, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.down, borderWidth: 2, borderColor: PAGE }}>
                               <Ionicons name="remove" size={15} color="#fff" />
@@ -248,6 +257,9 @@ export default function BinderScreen() {
                   </View>
                 </BinderPage>
               ))}
+              {/* the crease: both pages fall away into the spine */}
+              {spread && Platform.OS === 'web' ? <View pointerEvents="none" style={{ position: 'absolute', top: frame, bottom: frame, left: frame + pageW - 34, width: ringCol + 68,
+                backgroundImage: 'linear-gradient(to right, rgba(0,0,0,0), rgba(0,0,0,0.16) 30%, rgba(0,0,0,0.38) 50%, rgba(0,0,0,0.16) 70%, rgba(0,0,0,0))' }} /> : null}
               {spread ? <MiddleRings left={frame + pageW - 12} width={ringCol + 24} metal={theme.metal} /> : <SideRings left={0} metal={theme.metal} />}
             </View>
           );
@@ -261,10 +273,15 @@ export default function BinderScreen() {
       </View>
 
       {/* page controls */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, marginTop: 12 }}>
-        <Pressable onPress={() => goPage(page - step)} disabled={page === 0} hitSlop={10} accessibilityLabel="Previous page"><Ionicons name="chevron-back" size={22} color={page === 0 ? c.raise : c.ink} /></Pressable>
-        <T w="medium" size={13} style={{ minWidth: 120, textAlign: 'center' }}>{spread && pageCount > 1 ? `Pages ${page + 1}–${Math.min(page + 2, pageCount)} of ${pageCount}` : `Page ${page + 1} of ${pageCount}`}</T>
-        <Pressable onPress={() => goPage(page + step)} disabled={page + step > pageCount - 1} hitSlop={10} accessibilityLabel="Next page"><Ionicons name="chevron-forward" size={22} color={page + step > pageCount - 1 ? c.raise : c.ink} /></Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 12 }}>
+        <FlipBtn dir={-1} off={page === 0} onPress={() => goPage(page - step)} />
+        <View style={{ minWidth: 132, alignItems: 'center' }}>
+          <T w="medium" size={13}>{spread && pageCount > 1 ? `Pages ${page + 1}–${Math.min(page + 2, pageCount)} of ${pageCount}` : `Page ${page + 1} of ${pageCount}`}</T>
+          {sheets > 1 && sheets <= 14 ? <View style={{ flexDirection: 'row', gap: 4, marginTop: 5 }}>
+            {Array.from({ length: sheets }, (_, i) => <View key={i} style={{ width: i === Math.floor(page / step) ? 14 : 5, height: 3, borderRadius: 2, backgroundColor: i === Math.floor(page / step) ? c.brand : c.edge }} />)}
+          </View> : null}
+        </View>
+        <FlipBtn dir={1} off={page + step > pageCount - 1} onPress={() => goPage(page + step)} />
       </View>
       {!pockets.length ? <Panel style={{ marginTop: 14 }}>
         <T w="semi">This binder is empty</T>
@@ -398,22 +415,62 @@ function AddSheet({ open, onClose, inBinder, onAdd }) {
 }
 
 // Under the binder's name: what you paid against what it's worth, and this week's move (Pro)
-function BinderNumbers({ st, d, locked }) {
+// Turn the page: a round button either side of the page count
+function FlipBtn({ dir, off, onPress }) {
+  const c = useTheme();
+  return (
+    <Pressable onPress={onPress} disabled={off} hitSlop={8} accessibilityRole="button" accessibilityLabel={dir < 0 ? 'Previous page' : 'Next page'}
+      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: off ? c.line : c.edge,
+        backgroundColor: pressed ? c.raise : c.panel, opacity: off ? 0.45 : 1 })}>
+      <Ionicons name={dir < 0 ? 'chevron-back' : 'chevron-forward'} size={20} color={off ? c.off : c.ink} />
+    </Pressable>
+  );
+}
+
+// The portfolio strip under the binder's name (Pro, 15 Dec 2026): what it's worth, gain or loss on what was paid, and
+// what the page(s) in front of you are worth. Free accounts see one line saying what Pro adds here.
+function Portfolio({ st, d, locked, pages, kind }) {
   const c = useTheme();
   if (!st.have) return null;
   if (locked) return st.paidCount || st.mover ? <Pressable onPress={() => goPro('binderstats')} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
     <ProTag /><T mute size={12.5}>Gain on what you paid, this week’s move and page totals</T></Pressable> : null;
   const sign = n => (n > 0 ? '+' : n < 0 ? '−' : '');
-  const col = n => (n > 0 ? c.up : n < 0 ? c.down : c.mute);
-  const bits = [];
-  if (st.paidCount) bits.push(<T key="g" size={12.5} style={{ color: col(st.gain) }}>{`${sign(st.gain)}${d.aud(Math.abs(st.gain))} on ${d.aud(st.paid)} paid${st.paid ? ` (${sign(st.gain)}${Math.abs(Math.round((st.gain / st.paid) * 100))}%)` : ''}`}</T>);
-  if (st.weekPct != null && Math.abs(st.week) >= 0.01) bits.push(<T key="w" size={12.5} style={{ color: col(st.week) }}>{`${sign(st.week)}${d.aud(Math.abs(st.week))} this week`}</T>);
-  if (st.mover && Math.abs(st.mover.pct) >= 0.05) {
-    const m = st.mover, who = m.p.own ? clean(m.p.own.name) : m.p.num;
-    bits.push(<T key="m" mute size={12.5} numberOfLines={1}>{`Top mover: ${who} ${sign(m.pct)}${Math.abs(Math.round(m.pct * 100))}%`}</T>);
-  }
-  if (!bits.length) return null;
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2, marginTop: 6 }}>{bits}</View>;
+  const col = n => (n > 0 ? c.up : n < 0 ? c.down : c.ink);
+  const cell = (label, value, sub, color, first) => (
+    <View key={label} style={{ flex: 1, minWidth: 0, paddingHorizontal: 12, gap: 2, borderLeftWidth: first ? 0 : 1, borderLeftColor: c.hair }}>
+      <T mute size={11} w="medium" numberOfLines={1} style={{ letterSpacing: 0.4 }}>{label.toUpperCase()}</T>
+      <T w="bold" size={17} numberOfLines={1} style={{ color: color || c.ink, fontVariant: ['tabular-nums'] }}>{value}</T>
+      <T mute size={11} numberOfLines={1}>{sub}</T>
+    </View>
+  );
+  const week = st.weekPct != null && Math.abs(st.week) >= 0.01 ? `${sign(st.week)}${d.aud(Math.abs(st.week))} this week` : null;
+  const pv = pages.filter(([, v]) => v > 0);
+  return (
+    <View style={{ flexDirection: 'row', marginTop: 10, borderRadius: 10, backgroundColor: c.panel, borderWidth: 1, borderColor: c.hair, paddingVertical: 10 }}>
+      {cell('Total value', d.aud(st.value), week || `${st.have} ${st.have === 1 ? 'card' : 'cards'}${kind === 'set' ? ' owned' : ''}`, null, true)}
+      {st.paidCount
+        ? cell('Gain / loss', `${sign(st.gain)}${d.aud(Math.abs(st.gain))}`, st.paid ? `${sign(st.gain)}${Math.abs(Math.round((st.gain / st.paid) * 100))}% vs paid` : 'vs what you paid', col(st.gain))
+        : cell('Gain / loss', '–', 'add what you paid', c.mute)}
+      {cell(pages.length > 1 ? 'These pages' : 'This page', pv.length ? pv.map(([, v]) => d.aud(v)).join(' · ') : '–', pages.length > 1 ? `pages ${pages.map(([n]) => n).join(' and ')}` : `page ${pages[0] ? pages[0][0] : 1}`)}
+    </View>
+  );
+}
+
+// Set binders: a slim bar of how much of the set is in the binder
+function SetProgress({ st, d }) {
+  const c = useTheme();
+  const f = st.total ? st.have / st.total : 0, done = st.have >= st.total;
+  return (
+    <View style={{ marginTop: 10, gap: 5 }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: st.total, now: st.have }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+        <T size={12} w="medium">{done ? 'Set complete' : `${st.have} of ${st.total} · ${Math.floor(f * 100)}%`}</T>
+        {!done && st.missingCost ? <T mute size={12} mono>{`${d.aud(st.missingCost)} to finish`}</T> : null}
+      </View>
+      <View style={{ height: 4, borderRadius: 2, backgroundColor: c.soft, overflow: 'hidden' }}>
+        <View style={{ width: `${Math.max(f ? 1.5 : 0, f * 100)}%`, height: 4, borderRadius: 2, backgroundColor: done ? c.up : c.brand }} />
+      </View>
+    </View>
+  );
 }
 
 // eBay listings (the good-value feed) of the exact cards still missing from a set binder. English cards are matched by
@@ -440,24 +497,34 @@ function useMissingDeals(on, keys) {
 
 function DealStrip({ deals, d }) {
   const c = useTheme();
+  const [open, setOpen] = useState(false);
   const save = deals.reduce((s, x) => s + Math.max(0, (x.ref || 0) - (x.total || 0)), 0);
   return (
-    <Panel style={{ marginTop: 10, gap: 6 }}>
-      <T w="semi" size={14}>{`${deals.length} missing ${deals.length === 1 ? 'card is' : 'cards are'} cheap on eBay right now`}{save >= 1 ? ` · about ${d.aud(save)} under` : ''}</T>
-      {deals.slice(0, 4).map(x => {
-        const card = d.card(x.card);
-        return (
-          <Pressable key={x.id} onPress={() => openBuy(x.url, x.card)} accessibilityRole="link" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.6 : 1 })}>
-            <CardArt k={x.card} num={x.num} width={30} noZoom />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T size={13} numberOfLines={1}>{clean(card?.n || x.title)}</T>
-              <T mute size={11.5}>{`${x.num} · ${Math.round(x.pct)}% under · delivered`}</T>
-            </View>
-            <T w="bold" size={14} style={{ color: c.accent }}>{d.aud(x.total)}</T>
-          </Pressable>
-        );
-      })}
-    </Panel>
+    <View style={{ marginTop: 10, borderRadius: 10, backgroundColor: c.brandTint, borderWidth: 1, borderColor: 'rgba(226,178,63,0.28)' }}>
+      {/* one slim line; tap it for the listings */}
+      <Pressable onPress={() => setOpen(o => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 40, paddingVertical: 6 }}>
+        <Ionicons name="flash" size={14} color={c.brand} />
+        <T size={13} style={{ flex: 1 }} numberOfLines={2}><T size={13} w="semi">{`${deals.length} missing ${deals.length === 1 ? 'card' : 'cards'}`}</T>
+          {` under market in the eBay deals feed${save >= 1 ? ` · about ${d.aud(save)} under` : ''}`}</T>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={c.mute} />
+      </Pressable>
+      {open ? <View style={{ gap: 8, paddingHorizontal: 12, paddingBottom: 12 }}>
+        {deals.slice(0, 6).map(x => {
+          const card = d.card(x.card);
+          return (
+            <Pressable key={x.id} onPress={() => openBuy(x.url, x.card)} accessibilityRole="link" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.6 : 1 })}>
+              <CardArt k={x.card} num={x.num} width={30} noZoom />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T size={13} numberOfLines={1}>{clean(card?.n || x.title)}</T>
+                <T mute size={11.5}>{`${x.num} · ${Math.round(x.pct)}% under · delivered${x.where ? ` from ${x.where}` : ''}`}</T>
+              </View>
+              <T w="bold" size={14} style={{ color: c.accent }}>{d.aud(x.total)}</T>
+            </Pressable>
+          );
+        })}
+      </View> : null}
+    </View>
   );
 }
 

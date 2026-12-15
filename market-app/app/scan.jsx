@@ -3,6 +3,7 @@
 // With Pro switched on (30 Nov 2026, like Collectr): free accounts get a number of scans a month (src/scans.js)
 // and Stack (bulk scanning) is Pro. Typing a number is always free.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Viewfinder } from '../src/fxkit';
 import { Image, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -493,7 +494,11 @@ export default function Scan() {
       {/* dim everything except the card outline (lighter in photo mode: the whole picture is saved) */}
       {[{ left: 0, top: 0, right: 0, height: fy }, { left: 0, top: fy + fh, right: 0, bottom: 0 }, { left: 0, top: fy, width: fx, height: fh }, { left: fx + fw, top: fy, right: 0, height: fh }]
         .map((s, i) => <View key={i} pointerEvents="none" style={{ position: 'absolute', ...s, backgroundColor: photoMode ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.55)' }} />)}
-      <View pointerEvents="none" style={{ position: 'absolute', left: fx, top: fy, width: fw, height: fh, borderRadius: fw * 0.05, borderWidth: photoMode ? 1.5 : 2, borderColor: seen && !photoMode ? c.accent : photoMode ? 'rgba(242,245,240,0.6)' : 'rgba(242,245,240,0.85)' }}>
+      {/* 15 Dec 2026: the outline is a viewfinder (src/fxkit.jsx): corner brackets that breathe and a gold scan line while
+          it's looking; they snap in and turn green the moment a card is read. Photo mode keeps a plain thin outline. */}
+      {photoMode ? null : <Viewfinder width={fw} height={fh} style={{ position: 'absolute', left: fx, top: fy }}
+        state={flash || found ? 'success' : 'idle'} scan={cam === 'on' && !!reader && !out && !typing && !review} />}
+      <View pointerEvents="none" style={{ position: 'absolute', left: fx, top: fy, width: fw, height: fh, borderRadius: fw * 0.05, borderWidth: photoMode ? 1.5 : 0, borderColor: 'rgba(242,245,240,0.6)' }}>
         {direct && auto.count && !photoMode ? <View style={{ position: 'absolute', left: -12, top: -12, minWidth: 30, height: 30, paddingHorizontal: 8, borderRadius: 15, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
           <T w="bold" size={14} style={{ color: c.onAccent }}>{auto.count}</T></View> : null}
         {/* where the number is */}

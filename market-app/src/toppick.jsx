@@ -12,7 +12,9 @@ import { loadJSON, supabase, track, useData } from './data';
 import { toast } from './toast';
 import { useTheme } from './theme';
 import { Button, LiveDot, Panel, Skel, T } from './ui';
+import { Pulse } from './fx';
 import { openBuy, usePlan } from './earn';
+import { useWide } from './layout';
 import { ProTag, goPro, lockedFor } from './buy';
 
 const aud = n => 'A$' + Number(n).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -21,31 +23,44 @@ export const since = t => {
   const m = Math.max(1, Math.round((Date.now() / 1000 - t) / 60));
   return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
+// "6m", "3h", "2d": for the short "Verified 6m ago" stamp
+const sinceShort = t => {
+  const m = Math.max(1, Math.round((Date.now() / 1000 - t) / 60));
+  return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`;
+};
+// re-draw every half minute, so "6m ago" keeps counting while the page stays open
+function useTick(ms = 30000) {
+  const [, set] = useState(0);
+  useEffect(() => { const t = setInterval(() => set(x => x + 1), ms); return () => clearInterval(t); }, [ms]);
+}
 
 // one copy of ebay_value.json for Home, the pick page and Market › eBay deals. Fresh at most every 10 minutes, except
 // (13 Dec 2026) where Pro sees the whole pick: there it's at most a minute old, and it reloads whenever the page or the
 // app comes back to the front, so a pick notification opens on that pick. (The file is ~550 KB, so not for everyone.)
 let cache = null, cacheAt = 0, cacheQuick = false, inflight = null, inflightQuick = false;
 const subs = new Set();
-function load(force, quick) {
+function load(force, quick, now) {
   // a copy fetched the hourly way can be ~10 minutes old (browser + GitHub caches), so a quick reader wants its own
   if (!force && cache && (cacheQuick || !quick) && Date.now() - cacheAt < (quick ? 60000 : 10 * 60000)) return Promise.resolve(cache);
   if (inflight) return inflightQuick || !quick ? inflight : inflight.then(() => load(force, quick));
   inflightQuick = !!quick;
-  inflight = loadJSON('ebay_value.json', true, quick ? 60000 : undefined).then(([j]) => {
+  inflight = loadJSON('ebay_value.json', true, now ? 15000 : quick ? 60000 : undefined).then(([j]) => {
     if (j) { cache = j; cacheAt = Date.now(); cacheQuick = !!quick; subs.forEach(f => f(j)); }
     return cache;
   }).finally(() => { inflight = null; });
   return inflight;
 }
+const refresh = () => (Date.now() - cacheAt > 15000 ? load(true, true, true) : Promise.resolve(cache));
 // { ready, pick } — pick is null when nothing is good enough right now
 export function usePick(quick) {
   const [data, setData] = useState(cache);
   useEffect(() => { subs.add(setData); load(false, quick); return () => subs.delete(setData); }, [quick]);
-  useFocusEffect(useCallback(() => { if (quick) load(false, true); }, [quick]));
+  // 15 Dec 2026: for Pro, coming back to the page (or the app) always asks for a new copy, not the one from up to a
+  // minute ago; at most once every 15 seconds, so flicking between tabs doesn't download it over and over
+  useFocusEffect(useCallback(() => { if (quick) refresh(); }, [quick]));
   useEffect(() => {
     if (!quick || typeof document === 'undefined') return;
-    const back = () => { if (document.visibilityState === 'visible') load(false, true); };
+    const back = () => { if (document.visibilityState === 'visible') refresh(); };
     document.addEventListener('visibilitychange', back);
     return () => document.removeEventListener('visibilitychange', back);
   }, [quick]);
@@ -75,30 +90,52 @@ function Why({ lines }) {
   );
 }
 
-// The locked picture for free accounts (14 Dec 2026): the real listing photo, blurred past recognising, behind a
-// frosted lock, inside a thin brass line. It shows a real deal is waiting without giving away which card it is.
-function LockedArt({ image }) {
+// The locked picture for free accounts (14 Dec 2026; bigger and card-shaped 15 Dec): the real listing photo, blurred
+// past recognising, so what shows is the silhouette of a card, inside a 1px warm-gold line with a frosted lock on it.
+// It shows a real deal is waiting without giving away which card it is.
+const GOLD_LINE = 'rgba(232,184,92,0.62)';
+function LockedArt({ image, width = 84 }) {
   const c = useTheme();
+  const h = Math.round((width * 88) / 63);
   return (
-    <View style={{ width: 64, height: 89, borderRadius: 7, overflow: 'hidden', backgroundColor: c.raise, borderWidth: 1, borderColor: c.brandHair,
+    <View style={{ width, height: h, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise, borderWidth: 1, borderColor: GOLD_LINE,
       alignItems: 'center', justifyContent: 'center' }}>
-      {image ? <Image source={{ uri: image }} blurRadius={14} style={{ position: 'absolute', left: -8, top: -8, right: -8, bottom: -8 }} contentFit="cover" accessible={false} /> : null}
-      <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(12,12,13,0.45)' }} />
-      <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(20,20,22,0.72)', borderWidth: 1, borderColor: c.brandHair,
-        alignItems: 'center', justifyContent: 'center', ...(Platform.OS === 'web' ? { backdropFilter: 'blur(6px)' } : null) }}>
-        <Ionicons name="lock-closed" size={14} color={c.brand} />
+      {image ? <Image source={{ uri: image }} blurRadius={18} style={{ position: 'absolute', left: -10, top: -10, right: -10, bottom: -10 }} contentFit="cover" accessible={false} />
+        // no photo: the outline of a card (frame, art box, name bar)
+        : <View style={{ position: 'absolute', left: 6, top: 6, right: 6, bottom: 6, borderRadius: 5, borderWidth: 1, borderColor: c.edge, padding: 6, justifyContent: 'space-between' }}>
+          <View style={{ flex: 1, borderRadius: 3, backgroundColor: c.soft }} /><View style={{ height: 6, marginTop: 6, borderRadius: 3, width: '70%', backgroundColor: c.soft }} /></View>}
+      <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,10,9,0.42)' }} />
+      {/* light across the top, as on a sleeved card */}
+      <View style={{ position: 'absolute', left: 0, top: 0, right: 0, height: 1, backgroundColor: 'rgba(255,240,205,0.28)' }} />
+      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(24,24,22,0.62)', borderWidth: 1, borderColor: GOLD_LINE,
+        alignItems: 'center', justifyContent: 'center', ...(Platform.OS === 'web' ? { backdropFilter: 'blur(8px) saturate(1.3)', WebkitBackdropFilter: 'blur(8px) saturate(1.3)' } : null) }}>
+        <Ionicons name="lock-closed" size={15} color={c.gold || c.brand} />
       </View>
     </View>
   );
 }
 
-// "● Listing checked 6 min ago": when we last looked at the listing itself
+// "● Still listed · checked 6 min ago": when we last looked at the listing itself
 function Checked({ t }) {
+  useTick();
   if (typeof t !== 'number') return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <LiveDot />
       <T mute size={12}>{`Still listed · checked ${since(t)}`}</T>
+    </View>
+  );
+}
+// "● Verified 6m ago": the same time, as the short stamp on a locked card
+function Verified({ t }) {
+  const c = useTheme();
+  useTick();
+  if (typeof t !== 'number') return null;
+  return (
+    <View accessibilityLabel={`Listing verified ${since(t)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 8, height: 22, borderRadius: 11,
+      backgroundColor: c.soft, borderWidth: 1, borderColor: c.hair }}>
+      <LiveDot size={6} />
+      <T size={11} w="medium" mono>{`Verified ${sinceShort(t)} ago`}</T>
     </View>
   );
 }
@@ -110,37 +147,81 @@ function nextCheck() {
   return Math.max(1, next + 4 - m);
 }
 
-// "Nothing good enough right now", with what the job is actually doing (real numbers from ebay_value.json)
-function Telemetry({ updated, counts }) {
+// A status dot with a ring that breathes out of it while the scanner is running (still and grey when it isn't)
+function StatusDot({ live }) {
   const c = useTheme();
-  const fresh = typeof updated === 'number' && Date.now() / 1000 - updated < 75 * 60;
-  const n = counts ? (counts.en || 0) + (counts.ja || 0) : 0;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: c.soft }}>
-      <View style={{ marginTop: 5 }}>{fresh ? <LiveDot /> : <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.mute }} />}</View>
-      <T size={12} style={{ flex: 1, lineHeight: 17 }}>{[fresh ? 'Watching' : 'Paused',
-        n ? `${n.toLocaleString('en-AU')} below-market listings checked` : null,
-        typeof updated === 'number' ? `last look ${since(updated)}` : null,
-        fresh ? `next in ~${nextCheck()} min` : null].filter(Boolean).join(' · ')}</T>
+    <View style={{ width: 16, height: 16, alignItems: 'center', justifyContent: 'center' }}>
+      {live ? <Pulse x={8} y={8} color={c.up} size={8} /> : null}
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: live ? c.up : c.off }} />
     </View>
   );
 }
 
-// One number in the strip under the Pro card (13 Dec 2026: Pro now sees the dollar figures the free teaser hints at)
-function Stat({ label, value, sub, good }) {
+// "Nothing good enough right now": what the job is actually doing, from the real numbers in ebay_value.json, so it's
+// plain the scanner is running and when it looks next
+function Telemetry({ updated, counts }) {
+  const c = useTheme();
+  useTick();
+  const fresh = typeof updated === 'number' && Date.now() / 1000 - updated < 75 * 60;
+  const n = counts ? (counts.en || 0) + (counts.ja || 0) : 0;
+  const cells = [
+    ['Last check', typeof updated === 'number' ? since(updated) : '–'],
+    ['Next check', fresh ? `~${nextCheck()} min` : 'Waiting'],
+    ['Scanned', n ? n.toLocaleString('en-AU') : '–'],
+  ];
+  return (
+    <View style={{ borderRadius: 10, backgroundColor: c.soft, borderWidth: 1, borderColor: c.hair }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: c.hair }}>
+        <StatusDot live={fresh} />
+        <T size={13} w="medium" style={{ flex: 1 }}>{fresh ? 'Scanner running' : 'Scanner hasn’t reported in'}</T>
+        <T mute size={11} mono>{fresh ? 'LIVE' : 'DELAYED'}</T>
+      </View>
+      <View style={{ flexDirection: 'row', paddingVertical: 9 }}>
+        {cells.map(([k, v], i) => (
+          <View key={k} style={{ flex: 1, minWidth: 0, paddingHorizontal: 12, gap: 2, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.hair }}>
+            <T mute size={11} w="medium" numberOfLines={1} style={{ letterSpacing: 0.4 }}>{k.toUpperCase()}</T>
+            <T size={13} w="medium" mono numberOfLines={1}>{v}</T>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// One column of the three-number strip (15 Dec 2026: left-aligned columns with hairlines between them, so the three
+// figures read across in one glance)
+function Stat({ label, value, sub, good, first }) {
   const c = useTheme();
   return (
-    <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 4, gap: 1 }}>
-      <T mute size={11} w="semi" style={{ letterSpacing: 0.3 }}>{label.toUpperCase()}</T>
-      <T w="bold" size={17} style={good ? { color: c.up } : null}>{value}</T>
+    <View style={{ flex: 1, minWidth: 0, paddingHorizontal: 12, gap: 2, borderLeftWidth: first ? 0 : 1, borderLeftColor: c.hair }}>
+      <T mute size={11} w="medium" numberOfLines={1} style={{ letterSpacing: 0.4 }}>{label.toUpperCase()}</T>
+      <T w="bold" size={17} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[{ fontVariant: ['tabular-nums'] }, good ? { color: c.up } : null]}>{value}</T>
       <T mute size={11} numberOfLines={1}>{sub}</T>
+    </View>
+  );
+}
+const STRIP = c => ({ flexDirection: 'row', borderRadius: 10, backgroundColor: c.soft, borderWidth: 1, borderColor: c.hair, paddingVertical: 10 });
+
+// "Landed  Card A$296.29 + A$29.63 postage/GST": how the delivered price is made up
+function Landed({ p }) {
+  const c = useTheme();
+  if (p.price == null) return null;
+  const extra = p.total - p.price;
+  const what = p.post == null && p.gst == null ? (p.gst ? 'postage/GST' : 'postage') : [p.post > 0.005 || p.post_guess ? 'postage' : null, p.gst > 0.005 ? 'GST' : null].filter(Boolean).join('/') || 'postage';
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+      <T mute size={11} w="medium" style={{ letterSpacing: 0.4 }}>LANDED</T>
+      <T size={13} style={{ flex: 1, minWidth: 180, fontVariant: ['tabular-nums'] }}>
+        {extra > 0.5 ? <>{`Card ${aud(p.price)} `}<T mute size={13}>+</T>{` ${aud(extra)} ${what}${p.post_guess ? ' (est.)' : ''}`}</> : `Card ${aud(p.price)}, free postage to Australia`}
+      </T>
     </View>
   );
 }
 
 // The full card: on the pick page and at the top of Market › eBay deals
 export function TopPickCard({ style, more }) {
-  const d = useData(), c = useTheme(), plan = usePlan(d.session);
+  const d = useData(), c = useTheme(), plan = usePlan(d.session), wide = useWide();
   const locked = lockedFor(plan);
   const { ready, pick: p, solid, suggest, updated, counts } = usePick(!locked && plan.member);   // fresh copy only once we know it's Pro
   const head = (
@@ -162,18 +243,20 @@ export function TopPickCard({ style, more }) {
     </Panel>
   );
   const ja = p.lang === 'ja';
-  const post = p.price != null ? p.total - p.price : 0, saved = p.under ?? p.worth - p.total;
+  const saved = p.under ?? p.worth - p.total;
+  const comps = p.base === 'sold' && (p.worth_from || 'sold') === 'sold';      // valued on recent sales of the exact card
+  const margin = p.resale && p.gain != null && p.gain > 0;
   if (locked) return (
     <Panel lit style={[{ borderColor: c.brandHair }, style]}>{head}
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
         <LockedArt image={p.image} />
-        <View style={{ flex: 1, gap: 3 }}>
-          <T w="bold" size={20} style={{ color: c.up }}>{`${Math.round(p.pct)}% under`}</T>
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <T w="bold" size={20} style={{ color: c.up }}>{`${Math.round(p.pct)}% ${comps ? 'below comps' : 'under'}`}</T>
           <T size={14}>{`${ja ? 'A Japanese' : 'An English'} card worth about ${whole(p.worth)}, listed on eBay for ${whole(p.total)} delivered.`}</T>
-          <T mute size={12.5}>{`${p.resale ? `About ${whole(p.gain)} profit if resold, after fees and postage` : `${whole(p.under ?? p.worth - p.total)} below ${p.base === 'sold' && (p.worth_from || 'sold') === 'sold' ? 'recent sales' : 'what it’s worth'}`} · picked ${since(p.picked)}`}</T>
+          <T mute size={12.5}>{margin ? `About ${whole(p.gain)} margin if resold, after fees and postage` : `${whole(saved)} below ${comps ? 'recent sales' : 'what it’s worth'}`}</T>
+          <Verified t={p.checked} />
         </View>
       </View>
-      <Checked t={p.checked} />
       <Button onPress={() => { track('pick_locked'); goPro('pick'); }}>See today’s pick with Pro</Button>
     </Panel>
   );
@@ -181,36 +264,35 @@ export function TopPickCard({ style, more }) {
     <Panel lit style={style}>{head}
       <View style={{ flexDirection: 'row', gap: 14 }}>
         <Pressable onPress={() => (p.card ? router.push({ pathname: '/card/[k]', params: { k: p.card } }) : null)} disabled={!p.card} accessibilityLabel="Card prices">
-          <View style={{ width: 96, height: 134, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise }}>
-            {p.image ? <Image source={{ uri: p.image.replace('s-l225', 's-l500') }} style={{ width: 96, height: 134 }} contentFit="cover" /> : null}
+          <View style={{ width: 84, height: 117, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise }}>
+            {p.image ? <Image source={{ uri: p.image.replace('s-l225', 's-l500') }} style={{ width: 84, height: 117 }} contentFit="cover" /> : null}
           </View>
         </Pressable>
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, borderWidth: 1, borderColor: c.edge }}><T size={10.5} w="semi">{ja ? 'JP' : 'EN'}</T></View>
             <T mono size={12} mute>{p.num}</T>
           </View>
           <T w="semi" size={14.5} numberOfLines={3}>{p.title}</T>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-            <T w="bold" size={22}>{aud(p.total)}</T>
-            <T w="semi" size={14} style={{ color: c.up }}>{`${Math.round(p.pct)}% under`}</T>
-          </View>
-          {p.price != null ? <T mute size={12.5}>{post > 0.5 ? `Card ${aud(p.price)} + ${aud(post)} postage${p.gst ? '/GST' : ''}, delivered to you` : 'Free postage to Australia'}</T> : null}
           {p.offers ? <View style={{ alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: c.raise }}>
-            <T size={11.5} w="semi">{`Takes offers · try ${whole((p.price ?? p.total) * 0.9)}${post > 0.5 ? ' + post' : ''}`}</T>
+            <T size={11.5} w="semi">{`Takes offers · try ${whole((p.price ?? p.total) * 0.9)}${p.price != null && p.total - p.price > 0.5 ? ' + post' : ''}`}</T>
           </View> : null}
+          <Checked t={p.checked} />
         </View>
       </View>
-      <View style={{ flexDirection: 'row', borderRadius: 10, backgroundColor: c.raise, paddingVertical: 10 }}>
-        <Stat label={p.base === 'sold' ? 'Sells for' : ja ? 'Other copies' : 'TCGplayer'} value={whole(p.worth)}
-          sub={p.base === 'sold' && p.sold_n ? `median of ${p.sold_n} sales` : p.ref_n ? `median of ${p.ref_n}` : 'market price'} />
-        <Stat label="You save" value={whole(saved)} sub={p.base === 'sold' ? 'vs what it sells for' : 'vs what it’s worth'} good />
-        {p.resale && p.gain != null ? <Stat label="If you resell" value={whole(p.gain)} sub="after fees, post" good={p.gain > 0} />
-          : <Stat label="Listed" value={since(p.listed || p.picked)} sub={p.where ? `from ${p.where}` : 'on eBay'} />}
+      {/* 15 Dec 2026: the three figures that decide it, side by side: what it costs at your door, what it sells for,
+          and the gap (as resale margin when that's worth showing) */}
+      <View style={STRIP(c)}>
+        <Stat first label={wide ? 'Delivered AUD' : 'Delivered'} value={aud(p.total)} sub={p.where ? `from ${p.where}` : 'to your door'} />
+        <Stat label={p.sold != null ? 'Median sold' : ja ? 'Other copies' : 'TCGplayer'} value={whole(p.sold ?? p.worth)}
+          sub={p.sold_n ? `${p.sold_n} recent sales` : p.ref_n ? `median of ${p.ref_n}` : 'market price'} />
+        {margin ? <Stat label="Est. margin" value={whole(p.gain)} sub={`${Math.round(p.pct)}% below`} good />
+          : <Stat label={comps ? 'Below comps' : 'Below value'} value={`${Math.round(p.pct)}%`} sub={`${whole(saved)} under`} good />}
       </View>
+      <Landed p={p} />
       <Why lines={p.why || []} />
       <Button icon="open-outline" onPress={() => { track('pick_open'); openBuy(p.url, 'pick:' + (p.card || p.num)); }}>{`Open on eBay · ${aud(p.total)}`}</Button>
-      <T mute size={11.5}>{[`Picked ${since(p.picked)}`, `listing checked ${since(p.checked)}`, p.where ? `from ${p.where}` : null].filter(Boolean).join(' · ')}. Always look at the photos before you buy.</T>
+      <T mute size={11.5}>{[`Picked ${since(p.picked)}`, `listed ${since(p.listed || p.picked)}`].filter(Boolean).join(' · ')}. {margin ? 'Margin is after eBay fees and tracked postage. ' : ''}Always look at the photos before you buy.</T>
       {more ? <Pressable onPress={() => router.push('/pick')} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
         <T size={13} w="medium" style={{ color: c.accent }}>How we pick</T><Ionicons name="chevron-forward" size={14} color={c.accent} />
       </Pressable> : null}
@@ -284,9 +366,9 @@ export function SolidValue({ style, more }) {
           <T w="bold" size={19} style={{ color: c.up }}>{`Up to ${best}% under`}</T>
           <T size={14}>{`${n} eBay listing${n === 1 ? '' : 's'} priced under what the card actually sells for, delivered to Australia.`}</T>
           <T mute size={12.5}>Each one checked: recent sales of the exact card, the seller, other copies and the photo.</T>
+          <Verified t={solid[0].checked} />
         </View>
       </View>
-      <Checked t={solid[0].checked} />
       <Button onPress={() => { track('solid_locked'); goPro('pick'); }}>See the listings with Pro</Button>
     </Panel>
   );
@@ -332,9 +414,9 @@ export function SuggestedPickCard({ s, locked, style, more }) {
           <T w="bold" size={18}>{`A card that sells ${s.n30} times a month`}</T>
           <T size={14}>{`Sells for about ${whole(s.worth)}. A clean copy is on eBay now for ${whole(s.total)} delivered.`}</T>
           <T mute size={12.5}>{`Down from its high and no longer falling · posted ${since(s.picked)}`}</T>
+          <Verified t={s.checked} />
         </View>
       </View>
-      <Checked t={s.checked} />
       <Button onPress={() => { track('suggest_locked'); goPro('pick'); }}>See our suggested pick with Pro</Button>
     </Panel>
   );
@@ -359,8 +441,8 @@ export function SuggestedPickCard({ s, locked, style, more }) {
           {s.price != null ? <T mute size={12.5}>{post > 0.5 ? `Card ${aud(s.price)} + ${aud(post)} postage${s.gst ? '/GST' : ''}, delivered to you` : 'Free postage to Australia'}</T> : null}
         </View>
       </View>
-      <View style={{ flexDirection: 'row', borderRadius: 10, backgroundColor: c.raise, paddingVertical: 10 }}>
-        <Stat label="Sells for" value={whole(s.worth)} sub="recent sales median" />
+      <View style={STRIP(c)}>
+        <Stat first label="Sells for" value={whole(s.worth)} sub="recent sales median" />
         <Stat label="Sales" value={`${s.n30}`} sub="in the last 30 days" />
         <Stat label="This copy" value={s.under > 0.5 ? `${whole(s.under)} under` : 'At market'} sub="vs recent sales" good={s.under > 0.5} />
       </View>

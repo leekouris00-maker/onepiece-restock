@@ -78,7 +78,7 @@ async def main():
         ('pages', lambda pg: tap_text(pg,'Pages and dividers')), ('shot pages-sheet', shot('pages-sheet')),
         ('blank page before 1', lambda pg: tap_label(pg,'Blank page before page 1')),
         ('saved with blank page', lambda pg: chk_saved(pg, '"slots":[null,null,null,null,null,null,null,null,null,"o:o1"')),
-        ('set binder', lambda pg: goto(pg,'/binder/b2',7000)), ('deal strip', has('cheap on eBay right now')), ('shot b2-phone', shot('b2-phone')),
+        ('set binder', lambda pg: goto(pg,'/binder/b2',7000)), ('deal strip', has('under market in the eBay deals feed')), ('shot b2-phone', shot('b2-phone')),
         ('menu2', lambda pg: tap_label(pg,'Binder options')), ('print item', has('Print the missing cards')),
       ])
       await run('pro-wide', True, 1440, [

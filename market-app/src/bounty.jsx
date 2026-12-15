@@ -12,6 +12,7 @@ import { toast } from './toast';
 import { haptic } from './haptic';
 import { CHECKIN, QUESTS, QUEST_ALL, QUEST_PTS, CHESTS, RANK_REWARDS, SET_STEPS, VOYAGE, chestOf, comebackReady, voyageReady, SET_STEPS_OLD, SHOP, isPass, niceDay, partsReady, ranksReady, shopShows, audOf, berries, earnAt, proPays, rankOf, setProgress, stepsFor, stepsReady, usePoints, weekEnds, withPro } from './points';
 import { proCheckout, usePlan } from './earn';
+import { celebrate } from './fxkit';
 import { Linking, Platform } from 'react-native';
 
 // the next thing in the shop you're working towards (or one you can already have). With the account's points object:
@@ -231,8 +232,8 @@ export function RankRewards({ pts, busy, run }) {
   if (!(pts.rankV >= 1) || pts.act == null) return null;
   const act = pts.act, ready = ranksReady(pts);
   const next = RANK_REWARDS.find(r => act < r.at) || null, prev = [...RANK_REWARDS].reverse().find(r => act >= r.at);
-  const claim = r => run(async () => { if (await pts.claimRank(r.id)) { haptic('success'); toast(`+${r.reward.toLocaleString()} points: you reached ${r.label}`); } });
-  const claimAll = () => run(async () => { let n = 0; for (const r of ready) { try { if (await pts.claimRank(r.id)) n += r.reward; } catch {} } toast(n ? `+${n.toLocaleString()} points from rank-ups` : 'Nothing new to claim yet'); });
+  const claim = r => run(async () => { if (await pts.claimRank(r.id)) { haptic('success'); celebrate(); toast(`+${r.reward.toLocaleString()} points: you reached ${r.label}`); } });
+  const claimAll = () => run(async () => { let n = 0; for (const r of ready) { try { if (await pts.claimRank(r.id)) n += r.reward; } catch {} } if (n) celebrate(); toast(n ? `+${n.toLocaleString()} points from rank-ups` : 'Nothing new to claim yet'); });
   return (
     <Panel title="Rank-up rewards" right={<T mute size={12.5}>{`${RANK_REWARDS.filter(r => pts.ranks.has(r.id)).length} of ${RANK_REWARDS.length}`}</T>}>
       <T mute size={12.5}>Points to spend, once for each rank, on every plan. They count the bounty you earn from activity: check-ins, streaks, milestones and weekly bounties. Set bounty doesn’t count here.</T>
