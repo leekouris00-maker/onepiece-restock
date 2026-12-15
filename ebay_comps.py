@@ -24,6 +24,11 @@ eBay sold prices (comps) for the cards Lee tracks on the OneMate app, from Comps
 - 8 Dec 2026 (Starter plan, 5,000 a month, COMPS_PER_RUN 160): owned cards up to AUTO_MAX (600, most valuable first),
   and an English sweep: every English card and sealed product worth EN_SWEEP_MIN (US$20) or more, every EN_SWEEP_DAYS,
   so most cards people look at show a "Last sold". Sweeps keep SWEEP_SALES sales each.
+- 16 Dec 2026: listing fields and photos (sold_photo.py). Each sale's own fields (language, signed, lot flags from
+  CompsAPI's card object; eBay's item specifics for the newest ones) and its photo, compared with our card pictures,
+  can overrule the title: an "Alt Art" title with the plain card in the photo is left out, and an alt art sold with no
+  version words is counted. Results are saved by eBay item number in ebay_sold_checks.json. Entries gain
+  "pc": [photo matched, photo out, photo in, fields out] and matched sales "ph": 1. SOLD_CHECKS=off: titles only.
 """
 import argparse
 import datetime as dt
@@ -353,23 +358,25 @@ def target_of(wid, tg):
     return tg.get(str(wid).split("|")[0])
 
 
-def sale_ok(title, price, t, graded=False):
-    """Does this sale belong to exactly this card? (number, language, version words, chase words, price)"""
+def sale_why(title, price, t, graded=False):
+    """Why this sale's TITLE doesn't put it on exactly this card, or None when it does:
+    "number" | "junk" | "flag" | "language" (never this card) or "version" | "price" (the title's version words or the
+    price point at another printing: the two a photo of the card can overrule, see sold_photo.py)."""
     tp, df = _tp(), _tp().df
     title = str(title or "")
     if t["num"] not in df.card_numbers(title):
-        return False
+        return "number"
     pl = tp.plain(title)
     if any(rx.search(pl) for rx in (df.LOTS, df.FAKES, df.DAMAGED)):
-        return False
+        return "junk"
     if not graded and tp.red_flag(title):
-        return False
+        return "flag"
     if t["lang"] == "ja" and tp.EN_HINT.search(pl):
-        return False
+        return "language"
     if t["lang"] == "en" and tp.JA_HINT.search(title.lower()):
-        return False
+        return "language"
     if _norm_tags(tp.version_of(title, t["num"])) != t["tags"] or tp.chase_flag(title, t["ref"]):
-        return False
+        return "version"
     # a plain-looking title priced like another printing of this number is that printing (e.g. "EB03-024 R Foil"
     # selling at the Alt Art's price). Printings with the same version words (a release-event stamp, a promo or
     # starter-deck reprint) only count when their price is clearly different (2x or more). Raw only: graded prices
@@ -381,8 +388,13 @@ def sale_ok(title, price, t, graded=False):
             if not m or (tags == t["tags"] and max(m, own) / min(m, own) < 2):
                 continue
             if abs(math.log(float(price) / float(m))) < d:
-                return False
-    return True
+                return "price"
+    return None
+
+
+def sale_ok(title, price, t, graded=False):
+    """Does this sale belong to exactly this card, going by its title and price alone?"""
+    return sale_why(title, price, t, graded) is None
 
 
 def _q(prices, f):
@@ -395,10 +407,20 @@ def _grade_norm(t):
     return (("BGS" if m.group(1).upper() == "BECKETT" else m.group(1).upper()), float(m.group(2))) if m else None
 
 
-def version_entry(items, t, graded=False, grade=None):
+def _under_described(title, t):
+    """The title has no version words this card doesn't have (a seller who wrote less, not something else)."""
+    return _norm_tags(_tp().version_of(title, t["num"])) <= t["tags"]
+
+
+def version_entry(items, t, graded=False, grade=None, ph=None, key=None):
     """/sold rows -> the entry fields (count, median, p25, p75, min, max, newest, 10 newest sales), exact card only
-    (and, for a slab lookup, exactly that grade)."""
-    keep = []
+    (and, for a slab lookup, exactly that grade).
+    ph (sold_photo.Checker) and key (this card's key) add the listing-fields and photo checks (16 Dec 2026): a sale the
+    title puts here is left out when its fields or photo say it's another card, and a sale the title's version words or
+    the price rule left out is counted when its photo is this card's own artwork. Without ph: titles only, as before."""
+    import sold_photo as sp
+    rows = []
+    n_field = n_out = n_in = n_ok = 0
     for it in items or []:
         card = it.get("card") or {}
         price = it.get("price")
@@ -408,15 +430,49 @@ def version_entry(items, t, graded=False, grade=None):
             price = float(price)
         except (TypeError, ValueError):
             continue
-        if price <= 0 or bool(card.get("graded")) != bool(graded) or not sale_ok(it.get("title"), price, t, graded):
+        if price <= 0 or bool(card.get("graded")) != bool(graded):
             continue
+        why = sale_why(it.get("title"), price, t, graded)
+        if why not in (None, "version", "price"):
+            continue
+        if ph and sp.card_reason(it, t, graded):
+            n_field += why is None
+            continue
+        rows.append((it, price, why))
+    rows.sort(key=lambda r: str(r[0].get("last_sold") or r[0].get("sold") or ""), reverse=True)
+    photos = (bool(ph) and not graded and any(it.get("image") and sp.item_id(it) for it, _p, _w in rows)
+              and ph.worth_checking(t, key))
+    keep, fresh, looked = [], 0, 0
+    for it, price, why in rows:
+        card = it.get("card") or {}
+        v, own = None, False
+        if photos:
+            had = sp.item_id(it) in ph.photos
+            may = fresh < sp.PHOTO_PER_CARD and (why != "version" or _under_described(it.get("title"), t))
+            v, own = ph.verdict(it, t, key, may_fetch=may)
+            fresh += (not had) and sp.item_id(it) in ph.photos
+        if why is None:
+            if v == "other":                 # titled as this card, photographed as another version
+                n_out += 1
+                continue
+        elif not (v == "match" and own):     # the title or price said no, and the photo doesn't prove otherwise
+            continue
+        if ph:                               # eBay's own fields: the newest kept sales are looked up, older ones if saved
+            r = ph.field_reason(it, t, graded, lookup=looked < sp.FIELDS_PER_CARD)
+            looked += 1
+            if r:
+                n_field += 1
+                continue
+        n_in += why is not None
+        n_ok += v == "match"
         keep.append({"title": (it.get("title") or "")[:140], "url": it.get("url") or "", "price": round(price, 2),
                      "sold": (it.get("last_sold") or it.get("sold") or "")[:10], "offer": bool(it.get("best_offer")),
                      "grade": " ".join(str(x) for x in (card.get("grader"), card.get("grade")) if x) if card.get("graded") else "Raw",
-                     "units": int(it.get("units_sold") or 1)})
+                     "units": int(it.get("units_sold") or 1), **({"ph": 1} if v == "match" else {})})
     if grade:
         keep = [x for x in keep if _grade_norm(x["grade"]) == _grade_norm(grade)]
-    return {**summarize(keep), **({"grade": grade} if grade else {})}
+    pc = {"pc": [n_ok, n_out, n_in, n_field]} if (n_ok or n_out or n_in or n_field) else {}
+    return {**summarize(keep), **({"grade": grade} if grade else {}), **pc}
 
 
 def summarize(keep):
@@ -648,6 +704,12 @@ def main():
     if not paid:                                # free plan: only tracked and owned cards (the sweep needs a paid plan)
         due = [w for w in due if not w.get("sweep")]
     print(f"searches left this month: {left if left is not None else 'unknown'}; using up to {budget}")
+    ph = None
+    if not a.dry_run and os.environ.get("SOLD_CHECKS", "on").strip().lower() != "off":
+        import sold_photo as sp
+        cid, secret = os.environ.get("EBAY_CLIENT_ID", "").strip(), os.environ.get("EBAY_CLIENT_SECRET", "").strip()
+        ph = sp.Checker(catalog, jpc, sp.load(), now.timestamp(), numbers=_tp().df.card_numbers,
+                        ebay=sp.ebay_lookup(cid, secret) if cid and secret else None)
     for w in due[:budget]:
         params = {"q": w["q"][:300], "days": 90, "exclude": "junk", "best_offer": 1}   # accepted-offer prices
         if w.get("lang") in ("ja", "zh", "ko"):      # "en" would drop titles that don't say English
@@ -660,13 +722,14 @@ def main():
         t = target_of(w["id"], tg)
         if t:                                    # a card with a number: every sale's title checked (exact printing)
             params.pop("exclude", None)
-            resp = call("sold", key, **params, size=SOLD_SIZE)
+            resp = call("sold", key, **params, size=SOLD_SIZE, cards=1)   # cards=1: each sale's language / signed / flags
         else:
             resp = call("comps", key, **params)
         if not resp.get("ok", True):
             print(f"  ! {w['q']}: {resp.get('error')}")
             continue
-        got = version_entry(resp.get("items"), t, bool(w.get("graded")), w.get("grade")) if t else {**slim(resp), "v": VERSION_CHECK}
+        got = (version_entry(resp.get("items"), t, bool(w.get("graded")), w.get("grade"), ph, str(w["id"]).split("|")[0])
+               if t else {**slim(resp), "v": VERSION_CHECK})
         items[w["id"]] = {"q": w["q"], "at": now.isoformat(timespec="minutes"), **({"auto": True} if w.get("auto") else {}),
                           **({"always": True} if w.get("always") else {}), **got}
         if w.get("grade") and not t:
@@ -679,9 +742,15 @@ def main():
             r["sweep"] = True
         found = len(resp.get("items") or [])
         note = f" of this exact printing ({found} found)" if t else ""
+        pc = r.get("pc")
+        if pc:
+            note += f"; photo matched {pc[0]}, photo out {pc[1]}, photo in {pc[2]}, fields out {pc[3]}"
         print(f"  {w['q']}: {r['count']} sales{note}, median US${r['median']}")
         time.sleep(0.6 if paid else 7)        # free tier: 10 searches a minute; paid: 120
     out["updated"] = today
+    if ph:
+        import sold_photo as sp
+        print(f"sold checks: {ph.summary()}; {sp.save(ph) // 1024} KB saved")
     if not a.dry_run:
         save_split(out, items, {w["id"] for w in watch if w.get("sweep")}, buckets(catalog, load("jp_catalog.json", {})))
     return 0
