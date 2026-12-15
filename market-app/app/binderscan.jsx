@@ -21,7 +21,6 @@ import { baseVersion } from '../src/autoscan';
 import { versionTag } from '../src/find';
 import { GRIDS, useBinders } from '../src/binders';
 import { usePlan } from '../src/earn';
-import { goPro } from '../src/buy';
 import { BINDER_SCAN_LIVE } from '../src/soon';
 
 const LAYOUTS = [['3x3', '9 pockets'], ['4x3', '12 pockets'], ['2x2', '4 pockets']];
@@ -32,7 +31,7 @@ export default function BinderScan() {
   const { binder: binderId } = useLocalSearchParams();
   const bs = useBinders();
   const binder = binderId ? bs.binders.find(b => b.id === binderId) : null;
-  const plan = usePlan(d.session), locked = plan.live && !plan.member;
+  const plan = usePlan(d.session);   // not a Pro feature (15 Dec 2026): it isn't ready, so only the owner can open it, to test
   const [gridPref, setGridPref] = usePref('binderScanGrid', '3x3');
   const grid = binder?.grid && GRIDS[binder.grid] ? binder.grid : gridPref;
   const [cols, rows] = GRIDS[grid] || GRIDS['3x3'];
@@ -150,17 +149,6 @@ export default function BinderScan() {
       </Panel>
     </Screen>
   );
-  if (locked) return (
-    <Screen max={720}>
-      <Stack.Screen options={{ title: 'Scan a binder page' }} />
-      <Panel style={{ gap: 10 }}>
-        <T w="bold" size={18}>Scan a whole binder page at once</T>
-        <T mute size={14}>One photo of a page adds every card in it. Binder scanning is part of Pro, with unlimited scans and Stack.</T>
-        <Button icon="sparkles-outline" onPress={() => goPro('binderscan')}>See Pro</Button>
-      </Panel>
-    </Screen>
-  );
-
   const editing = edit ? pages.find(p => p.id === edit.page)?.pockets.find(x => x.i === edit.i) : null;
   return (
     <Screen max={900}>
