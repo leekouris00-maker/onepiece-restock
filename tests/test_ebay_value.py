@@ -157,6 +157,43 @@ class Run(unittest.TestCase):
         self.assertEqual(out["counts"], {"en": 1, "ja": 0})
 
 
+class ListingTrust(unittest.TestCase):
+    """15 Dec 2026: every feed listing gets a grade from what the run already knows."""
+    def x(self, **kw):
+        d = dict(id="a", num="OP09-004", lang="en", title="One Piece Shanks OP09-004 SP English", total=80.0, seller=["100.0", 500],
+                 seller_id="me", lang_by="ebay", post_guess=False, pcheck={"v": "match", "name": "Shanks (SP)"})
+        d.update(kw)
+        return d
+
+    def test_one_price_per_seller(self):
+        pairs = [(82.0, "big"), (82.0, "big"), (83.0, "big"), (70.0, "me"), (90.0, "other")]
+        self.assertEqual(ev.by_seller(pairs, self.x()), [82.0, 90.0])          # my own copies and repeats don't count
+        self.assertIsNone(ev.not_the_deal(self.x(), ev.by_seller([(82.0, "big")] * 5, self.x())))
+        self.assertIn("going price", ev.not_the_deal(self.x(), ev.by_seller([(82.0, "big"), (85.0, "shop2")], self.x())))
+
+    def test_grades(self):
+        sold = {"median": 100.0, "n": 12}
+        self.assertEqual(ev.trust_one(self.x(), [120.0], sold), {"s": 100.0, "n": 12, "u": 20.0, "o": [1, 120.0], "g": "A"})
+        self.assertEqual(ev.trust_one(self.x(), [], None)["g"], "B")                       # nothing wrong, no sales to go on
+        self.assertEqual(ev.trust_one(self.x(), [], None)["w"], ["nosales"])
+        self.assertEqual(ev.trust_one(self.x(total=105.0), [], sold)["w"], ["over"])       # dearer than it sells for
+        self.assertEqual(ev.trust_one(self.x(total=105.0), [], sold)["g"], "C")
+        self.assertEqual(ev.trust_one(self.x(), [60.0], sold)["g"], "C")                   # an established seller has it for much less
+        self.assertEqual(ev.trust_one(self.x(seller=["98.0", 40]), [], sold)["g"], "B")
+        both = ev.trust_one(self.x(lang_by="guess", pcheck={"v": "unsure"}), [], sold)
+        self.assertEqual((both["g"], both["w"]), ("C", ["photo", "lang"]))
+
+    def test_pass_matches_on_the_photo_version(self):
+        cat = {"meta": {"fx": 1.5}, "cards": []}
+        a = self.x()
+        same = [self.x(id=f"s{i}", seller_id=f"s{i}", total=81.0 + i) for i in range(2)]
+        other_art = [self.x(id=f"o{i}", seller_id=f"o{i}", total=40.0, pcheck={"v": "match", "name": "Shanks (Parallel)"}) for i in range(2)]
+        n = ev.trust_pass([a] + same + other_art, cat, {}, {}, 1_800_000_000)
+        self.assertEqual(a["tr"]["o"], [2, 81.0])                # the two cheap ones are another version's photo
+        self.assertIn("going", a["tr"]["w"])
+        self.assertEqual(sum(n.values()), 5)
+
+
 class OwnerReminder(unittest.TestCase):
     """15 Dec 2026: picks still waiting are mentioned again every 8 hours, in the daytime only."""
     def test_remind_due(self):

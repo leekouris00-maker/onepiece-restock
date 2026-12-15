@@ -538,6 +538,20 @@ def _trusted(seller):
         return False
 
 
+def by_seller(pairs, x):
+    """[(delivered price, seller)] -> each OTHER seller's cheapest price, cheapest first. A seller with five copies
+    of a card up at one price is one asking price, not five, and x's own seller's other copies say nothing."""
+    me = str(x.get("seller_id") or "").lower()
+    best, anon = {}, []
+    for total, who in pairs:
+        who = str(who or "").lower()
+        if not who:
+            anon.append(total)
+        elif who != me:
+            best[who] = min(total, best.get(who, total))
+    return sorted(list(best.values()) + anon)
+
+
 def other_copies(cid, secret, x, now, names):
     """Delivered prices (cheapest first) of the other copies of the same card (number, language, version, printing)
     from established sellers, from one eBay search."""
@@ -552,8 +566,8 @@ def other_copies(cid, secret, x, now, names):
         if lang != x.get("lang") or tp.version_of(b["title"], num) != want:
             continue
         if _trusted(b["seller"]) and not b.get("post_guess"):
-            tots.append(b["total"])
-    return sorted(tots)
+            tots.append((b["total"], b.get("seller_id")))
+    return by_seller(tots, x)
 
 
 def next_cheapest(cid, secret, x, now, names):
@@ -562,15 +576,24 @@ def next_cheapest(cid, secret, x, now, names):
     return (tots[0] if tots else None), len(tots)
 
 
+def same_card(x):
+    """What makes two feed listings the same card: number, language, version and printing words and, once its photo
+    has been matched, the official version it matched (15 Dec 2026: Japanese "parallel" covers several arts)."""
+    pc = x.get("pcheck") or {}
+    return (x.get("num"), x.get("lang"), tp.version_of(x.get("title"), x.get("num")), pc.get("name") if pc.get("v") == "match" else None)
+
+
+def _comparable(i):
+    return (not i.get("post_guess") and _trusted(i.get("seller") or []) and (i.get("photo") or {}).get("verdict") != "other"
+            and not tp.red_flag(i.get("title")))
+
+
 def feed_copies(x, items):
     """The same thing from the listings already in the feed (no eBay call): other copies of x's card from
-    established sellers, cheapest first. Listings whose photo showed another version don't count."""
-    want = tp.version_of(x.get("title"), x.get("num"))
-    return sorted(i["total"] for i in items
-                  if i["id"] != x["id"] and i.get("num") == x.get("num") and i.get("lang") == x.get("lang")
-                  and not i.get("post_guess") and _trusted(i.get("seller") or [])
-                  and (i.get("photo") or {}).get("verdict") != "other"
-                  and not tp.red_flag(i.get("title")) and tp.version_of(i.get("title"), i.get("num")) == want)
+    established sellers (one price per seller), cheapest first. Listings whose photo showed another version don't count."""
+    want = same_card(x)
+    return by_seller([(i["total"], i.get("seller_id")) for i in items
+                      if i["id"] != x["id"] and i.get("num") == x.get("num") and _comparable(i) and same_card(i) == want], x)
 
 
 MUCH_LESS = 0.8             # an established seller has the same card for under 80% of the price: this isn't the deal
@@ -634,6 +657,64 @@ def verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log=pri
     notes.append("Photo matches the official picture of this version" if ph["verdict"] == "match"
                  else "Photo not matched to the official picture: check it yourself")
     return "ok", notes, calls
+
+
+# ---------------------------------------------------------------- how far each listing can be trusted (15 Dec 2026)
+# Lee: "upgrades to make listings more reliable". Every listing in the feed gets "tr", worked out from what the run
+# already knows (no eBay calls):
+#   g   "A" checked: under real sales of the exact card, photo matched, language on the listing, established seller
+#       "B" fair: nothing wrong found, but not everything could be confirmed
+#       "C" caution: see w
+#   s/n/u  recent eBay sales of the exact card: median A$, how many, % this listing is under it (negative = over)
+#   o      [other copies from established sellers in the feed, the cheapest of them]
+#   w      why not A: "going" established sellers match or beat the price (the app leaves these out: not a deal),
+#          "over" priced at or above what it sells for, "photo" not matched, "lang" language guessed,
+#          "post" postage guessed, "seller" under 99% / 100 ratings, "nosales" no exact-card sales to go on
+SOLID_UNDER = 10.0           # % under the sales median for "A"
+
+
+def trust_one(x, others, sold):
+    w, tr = [], {}
+    if not_the_deal(x, others):
+        w.append("going")
+    if sold:
+        u = round((sold["median"] - x["total"]) / sold["median"] * 100, 1)
+        tr.update(s=sold["median"], n=sold["n"], u=u)
+        if u <= 0:
+            w.append("over")
+    else:
+        w.append("nosales")
+    if (x.get("pcheck") or {}).get("v") != "match":
+        w.append("photo")
+    if x.get("lang_by") == "guess":
+        w.append("lang")
+    if x.get("post_guess"):
+        w.append("post")
+    if not _trusted(x.get("seller") or []):
+        w.append("seller")
+    if others:
+        tr["o"] = [len(others), others[0]]
+    bad = "going" in w or "over" in w or ("photo" in w and "lang" in w)
+    good = not w and tr.get("u", 0) >= SOLID_UNDER and x.get("lang_by") == "ebay"
+    tr["g"] = "C" if bad else "A" if good else "B"
+    if w:
+        tr["w"] = w
+    return tr
+
+
+def trust_pass(items, cat, comps, checks, now):
+    """Puts "tr" on every listing; returns how many got each grade."""
+    fx = float((cat.get("meta") or {}).get("fx") or 1.5)
+    groups = {}
+    for i in items:
+        if _comparable(i):
+            groups.setdefault(same_card(i), []).append((i["total"], i.get("seller_id"), i["id"]))
+    n = {"A": 0, "B": 0, "C": 0}
+    for x in items:
+        others = by_seller([(t, who) for t, who, iid in groups.get(same_card(x), []) if iid != x["id"]], x)
+        x["tr"] = trust_one(x, others, tp.sold_for(x, 2, comps, checks, fx, now))
+        n[x["tr"]["g"]] += 1
+    return n
 
 
 # ---------------------------------------------------------------- photo check of every listing (13 Dec 2026)
@@ -962,6 +1043,8 @@ def main():
     out["pchecks"], pdone, pdropped = photo_pass(out, cat, jpc, comps, old.get("pchecks"), time.time())
     print(f"photo check: {pdone} listing(s) checked this run, {pdropped} shown as another version and left out, "
           f"{sum(1 for x in out['items'] if not x.get('pcheck'))} still to check")
+    grades = trust_pass(out["items"], cat, comps, checked["checks"], time.time())
+    print(f"listing checks: {grades['A']} checked, {grades['B']} fair, {grades['C']} caution")
     cache = {k: v for k, v in (old_checks.get("verified") or {}).items() if time.time() - v.get("at", 0) < 86400}
     queue = []
     out["pick"], out["pending"], more = pick_now(cid, secret, out, cat, comps, old.get("pick"), time.time(), checks=checked["checks"],

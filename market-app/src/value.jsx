@@ -28,6 +28,32 @@ export function useValue() {
   return { data, failed, reload: load };
 }
 
+// How far a listing can be trusted (15 Dec 2026, ebay_value.py trust_pass -> x.tr), for everyone:
+// "Checked" = under real sales of the exact card, photo matched, language on the listing, established seller.
+const whole = n => 'A$' + Math.round(Number(n)).toLocaleString('en-AU');
+const GRADE = { A: ['Checked', 'shield-checkmark'], B: ['Fair', 'shield-half-outline'], C: ['Caution', 'alert-circle'] };
+function Trust({ x }) {
+  const c = useTheme();
+  const tr = x.tr;
+  if (!tr) return null;
+  const w = tr.w || [], col = tr.g === 'A' ? c.up : tr.g === 'C' ? '#f2c94c' : c.mute;
+  const sold = tr.s != null ? (tr.u > 0.5 ? `Sells for ${whole(tr.s)} (${tr.n} sales): this is ${Math.round(tr.u)}% under`
+    : tr.u < -0.5 ? `Sells for ${whole(tr.s)} (${tr.n} sales): this is ${Math.round(-tr.u)}% over` : `Sells for about this: ${whole(tr.s)} (${tr.n} sales)`)
+    : 'No recent sales of this exact card to compare';
+  const seller = x.seller && x.seller[0] != null ? `Seller ${Number(x.seller[0]).toFixed(Number(x.seller[0]) % 1 ? 1 : 0)}% (${Number(x.seller[1] || 0).toLocaleString('en-AU')})${w.includes('seller') ? ': not yet established' : ''}` : null;
+  const other = tr.o ? `${tr.o[0]} other established seller${tr.o[0] === 1 ? '' : 's'} from ${whole(tr.o[1])}` : null;
+  return (
+    <View style={{ gap: 2, marginTop: 2 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, borderWidth: 1, borderColor: col + '66' }}>
+        <Ionicons name={GRADE[tr.g][1]} size={12} color={col} />
+        <T size={11.5} w="semi" style={{ color: col }}>{GRADE[tr.g][0]}</T>
+      </View>
+      <T size={11.5} style={{ color: tr.s != null && tr.u < -0.5 ? '#f2c94c' : tr.s != null ? c.ink : c.mute }}>{sold}</T>
+      {seller || other ? <T mute size={11.5}>{[seller, other].filter(Boolean).join(' · ')}</T> : null}
+    </View>
+  );
+}
+
 function ValueRow({ x }) {
   const c = useTheme();
   const ja = x.lang === 'ja';
@@ -57,6 +83,7 @@ function ValueRow({ x }) {
           ? `✓ Photo matches the official ${x.pcheck.name || 'picture'}${x.pcheck.relabel ? ' (valued as that, not as the title says)' : ''}`
           : `⚠ Photo not matched to the official ${x.pcheck.name || 'picture'}: check it's that version`}</T> : null}
         {x.warn ? <T size={11.5} style={{ color: '#f2c94c' }}>Very cheap for this card: check it's the right version and real</T> : null}
+        <Trust x={x} />
       </View>
     </Pressable>
   );
@@ -69,10 +96,15 @@ export function ValueView() {
   const [sort, setSort] = usePref('valueSort', 'new');
   // 13 Dec 2026: every listing's photo is compared with the official picture of each version (ebay_value.py photo_pass);
   // listings wait off the list until theirs has been checked, so a plain card titled "alt art" never shows as a deal
-  const items = data ? (data.items || []).filter(x => !data.photo_checks || x.pcheck) : null;
+  // 15 Dec 2026: a listing that established sellers match or beat is the going price, not a deal: left out
+  const items = data ? (data.items || []).filter(x => (!data.photo_checks || x.pcheck) && !(x.tr && (x.tr.w || []).includes('going'))) : null;
+  const [only, setOnly] = usePref('valueChecked', false);
+  const rank = { A: 0, B: 1, C: 2 };
   const n = { en: 0, ja: 0 };
   (items || []).forEach(x => { n[x.lang] = (n[x.lang] || 0) + 1; });
-  const shown = useMemo(() => (items || []).filter(x => x.lang === lang).sort((a, b) => (sort === 'pct' ? b.pct - a.pct : b.found - a.found)), [items, lang, sort]);
+  const nChecked = (items || []).filter(x => x.lang === lang && x.tr && x.tr.g === 'A').length;
+  const shown = useMemo(() => (items || []).filter(x => x.lang === lang && (!only || (x.tr && x.tr.g === 'A')))
+    .sort((a, b) => (sort === 'pct' ? b.pct - a.pct : sort === 'trust' ? (rank[a.tr?.g] ?? 1) - (rank[b.tr?.g] ?? 1) || (b.tr?.u ?? -99) - (a.tr?.u ?? -99) : b.found - a.found)), [items, lang, sort, only]);
   return (
     <View style={{ gap: 12 }}>
       <TopPickCard more />
@@ -80,15 +112,16 @@ export function ValueView() {
       <ChipRow>
         <Chip on={lang === 'en'} onPress={() => setLang('en')}>{`English ${n.en}`}</Chip>
         <Chip on={lang === 'ja'} onPress={() => setLang('ja')}>{`Japanese ${n.ja}`}</Chip>
-        <Pressable onPress={() => setSort(sort === 'pct' ? 'new' : 'pct')} accessibilityRole="button" hitSlop={6}
+        {data && data.items && data.items.some(x => x.tr) ? <Chip on={!!only} onPress={() => setOnly(!only)}>{`Checked ${nChecked}`}</Chip> : null}
+        <Pressable onPress={() => setSort(sort === 'new' ? 'trust' : sort === 'trust' ? 'pct' : 'new')} accessibilityRole="button" hitSlop={6}
           style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36 }}>
-          <Ionicons name="swap-vertical" size={14} color={c.mute} /><T size={13} mute w="medium">{sort === 'pct' ? 'Most under' : 'Newest'}</T>
+          <Ionicons name="swap-vertical" size={14} color={c.mute} /><T size={13} mute w="medium">{sort === 'pct' ? 'Most under' : sort === 'trust' ? 'Most reliable' : 'Newest'}</T>
         </Pressable>
       </ChipRow>
       {!items ? <SkelRows n={4} art={54} /> : null}
       {failed ? <Empty>Couldn’t load eBay deals. Pull down to try again.</Empty> : null}
       {items && !failed && !shown.length ? <Panel>
-        <T w="semi" size={15}>No {lang === 'ja' ? 'Japanese' : 'English'} deals right now</T>
+        <T w="semi" size={15}>{only ? `No fully checked ${lang === 'ja' ? 'Japanese' : 'English'} deals right now` : `No ${lang === 'ja' ? 'Japanese' : 'English'} deals right now`}</T>
         <T mute size={13.5}>New eBay listings are checked every 2 hours. Good ones show up here.</T>
       </Panel> : null}
       {shown.length ? <Panel style={{ gap: 0, paddingVertical: 4 }}>{shown.map(x => <ValueRow key={x.id} x={x} />)}</Panel> : null}
@@ -96,6 +129,7 @@ export function ValueView() {
         ? 'Japanese cards are compared with other Japanese copies listed on eBay (median of 4 or more), never with English prices. '
         : 'English cards are compared with TCGplayer’s market price for the same version. '}
         Each listing’s photo is compared with the official picture of every version of the card, so a plain card titled “alt art” is left out. 
+        “Checked” means it’s under recent eBay sales of the exact card, the photo matched, the language is on the listing and the seller has 99%+ from 100 or more ratings; listings that established sellers match or beat are left out.
         Prices include postage (and GST from overseas). Buy It Now listings that post to Australia, sellers with 97%+ feedback. Always check the photos.
         {data && data.updated ? ` Checked ${since(data.updated)}.` : ''}</T>
       {lang !== 'ja' ? <TcgCredit style={{ marginTop: 0 }} size={11.5} /> : null}

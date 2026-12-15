@@ -302,6 +302,7 @@ function LastSold({ card, cp, w, search, onTrack }) {
         {has && cp.median != null ? <T mute size={12.5}>Median {d.money(cp.median)} from {cp.count} sales in the last 90 days · checked {agoDay(String(cp.at).slice(0, 10))}</T> : null}
         {has && cp.median != null ? <View style={{ marginTop: 4 }}><Confidence n={cp.count} /></View> : null}
       </View>
+      {has ? <PriceGuide cp={cp} money={d.money} /> : null}
       {has && !card.jp && cp.median != null && card.m != null && card.m >= 3 && (cp.median < card.m / 4 || cp.median > card.m * 4)
         ? <T size={13} style={{ color: c.down }}>Very different from TCGplayer ({d.money(card.m)}): the eBay search may be catching another version of this card. Adjust it under "eBay sold prices: search settings" below.</T> : null}
       {has ? <>
@@ -323,6 +324,46 @@ function LastSold({ card, cp, w, search, onTrack }) {
         <T size={13.5} w="semi" style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>See sold on eBay AU now</T>
         <T size={13.5} w="semi" style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>eBay US</T>
       </View>
+    </View>
+  );
+}
+
+// Price guide (15 Dec 2026): what the card's own recent raw sales say a good, fair and high price is, and which way
+// they're heading. Needs 5+ raw sales; the trend needs 3+ in the last 30 days and 3+ before that.
+const midOf = a => { const v = [...a].sort((x, y) => x - y), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+const quart = (a, q) => { const v = [...a].sort((x, y) => x - y), i = (v.length - 1) * q, lo = Math.floor(i); return v[lo] + (v[Math.min(v.length - 1, lo + 1)] - v[lo]) * (i - lo); };
+function priceGuide(cp, now = Date.now()) {
+  const raw = (cp.sales || []).filter(x => x.price != null && (!x.grade || x.grade === 'Raw'));
+  // the daily lookup's own quartiles cover every sale it found (the page only carries the newest few)
+  if (cp.p25 != null && cp.p75 != null && (cp.count || 0) >= 5) {
+    const age0 = x => (now - Date.parse(String(x.sold) + 'T12:00:00')) / 864e5;
+    const r = raw.filter(x => age0(x) <= 30).map(x => x.price), o = raw.filter(x => age0(x) > 30).map(x => x.price);
+    return { n: cp.count, lo: cp.p25, hi: cp.p75, trend: r.length >= 3 && o.length >= 3 ? (midOf(r) - midOf(o)) / midOf(o) * 100 : null, recent: r.length };
+  }
+  if (raw.length < 5) return null;
+  const prices = raw.map(x => x.price);
+  const age = x => (now - Date.parse(String(x.sold) + 'T12:00:00')) / 864e5;
+  const recent = raw.filter(x => age(x) <= 30).map(x => x.price), older = raw.filter(x => age(x) > 30).map(x => x.price);
+  const trend = recent.length >= 3 && older.length >= 3 ? (midOf(recent) - midOf(older)) / midOf(older) * 100 : null;
+  return { n: raw.length, lo: quart(prices, 0.25), hi: quart(prices, 0.75), trend, recent: recent.length };
+}
+function PriceGuide({ cp, money }) {
+  const c = useTheme();
+  const g = priceGuide(cp);
+  if (!g || !(g.hi > g.lo)) return null;
+  const Cell = ({ label, value, tone, first }) => (
+    <View style={{ flex: 1, paddingVertical: 9, paddingLeft: first ? 0 : 12, borderLeftWidth: first ? 0 : 1, borderLeftColor: c.line }}>
+      <T mute size={11.5}>{label}</T><T w="semi" size={14} style={{ marginTop: 2, color: tone || c.ink }}>{value}</T>
+    </View>);
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line }}>
+        <Cell first label="Good buy" value={`under ${money(g.lo)}`} tone={c.up} />
+        <Cell label="Fair" value={`${money(g.lo)}–${money(g.hi)}`} />
+        <Cell label="High" value={`over ${money(g.hi)}`} tone={c.gold} />
+      </View>
+      <T mute size={12}>{`From ${g.n} sales: half of them sold in the fair range.`}{g.trend != null ? <T size={12} style={{ color: Math.abs(g.trend) < 3 ? c.mute : g.trend > 0 ? c.up : c.down }}>
+        {Math.abs(g.trend) < 3 ? ' Steady over the last 30 days.' : ` Last 30 days: ${g.trend > 0 ? '▲' : '▼'} ${Math.abs(g.trend).toFixed(0)}% vs the 60 days before (${g.recent} sales).`}</T> : null}</T>
     </View>
   );
 }
