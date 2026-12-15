@@ -280,6 +280,37 @@ class CheckedBeforeShown(unittest.TestCase):
         pick = self.run_pick([en("a", total=95.0)])[0]                      # 63%: fine
         self.assertIn("Next cheapest from an established seller: A$150", pick["why"])
 
+    def copy(self, iid, total, title="One Piece Shanks OP09-004 SP English", pct="100.0", n=900):
+        return {"itemId": iid, "title": title, "price": {"value": str(total), "currency": "AUD"},
+                "shippingOptions": [{"shippingCost": {"value": "0", "currency": "AUD"}}], "itemLocation": {"country": "AU"},
+                "seller": {"feedbackPercentage": pct, "feedbackScore": n, "username": "big" + iid}}
+
+    def test_an_established_seller_has_it_for_much_less(self):
+        """15 Dec 2026: a pick waited for Lee at A$94 saying "Next cheapest from an established seller: A$24"."""
+        ev.search = lambda *a, **k: [self.copy("o1", 60)]
+        self.assertIsNone(self.run_pick([en("a", total=95.0)])[0])          # A$60 is under 80% of A$95
+        ev.search = lambda *a, **k: [self.copy("o1", 60, pct="97.0")]        # not an established seller: doesn't count
+        self.assertEqual(self.run_pick([en("a", total=95.0)])[0]["id"], "a")
+        ev.search = lambda *a, **k: [self.copy("o1", 60, title="One Piece Shanks OP09-004 English")]   # another version
+        self.assertEqual(self.run_pick([en("a", total=95.0)])[0]["id"], "a")
+
+    def test_the_going_price_is_not_a_deal(self):
+        ev.search = lambda *a, **k: [self.copy("o1", 97), self.copy("o2", 104)]   # two more within 15%
+        self.assertIsNone(self.run_pick([en("a", total=95.0)])[0])
+        ev.search = lambda *a, **k: [self.copy("o1", 97), self.copy("o2", 140)]   # one near copy is fine
+        pick = self.run_pick([en("a", total=95.0)])[0]
+        self.assertIn("Next cheapest from an established seller: A$97", pick["why"])
+
+    def test_the_feed_already_shows_the_going_price(self):
+        """No eBay call: the other listings in the feed are enough (six Nami EB05-055 parallels at A$35-38 beside a A$61 "pick")."""
+        calls = []
+        ev.get_item = lambda *a, **k: calls.append(1) or self.at(None)(*a, **k)
+        cheap = [en(i, total=t, ref=60.0) for i, t in (("c1", 55.0), ("c2", 56.0), ("c3", 57.0))]   # too close to their value to be picks
+        pick, _, _ = self.run_pick([en("a", total=95.0)] + cheap)
+        self.assertIsNone(pick)
+        self.assertEqual(calls, [])
+        self.assertEqual(ev.feed_copies(en("a"), [en("b", photo={"verdict": "other"}), en("c", post_guess=True), en("d", lang="ja")]), [])
+
     def test_photo_of_another_version(self):
         self.pp.check = lambda *a, **k: {"verdict": "other", "best_name": "Shanks"}
         self.assertIsNone(self.run_pick([en("a")])[0])
@@ -304,7 +335,8 @@ class CheckedBeforeShown(unittest.TestCase):
 
     def test_review_queue(self):
         """14 Dec 2026: every passing listing Lee hasn't reviewed waits (best first, up to 3); Skip bans nobody."""
-        items = [en(i, total=t) for i, t in (("a", 80.0), ("b", 85.0), ("c", 90.0), ("d", 95.0))]
+        # sellers just under "established" (99%), so the copies don't count as each other's going price (15 Dec 2026)
+        items = [en(i, total=t, seller=["98.7", 500]) for i, t in (("a", 80.0), ("b", 85.0), ("c", 90.0), ("d", 95.0))]
         none = {"approved": set(), "rejected": set(), "banned": set()}
         self.items = items
         out, q = {"items": [dict(x) for x in items]}, []
@@ -459,6 +491,11 @@ class WrongVersion(unittest.TestCase):
         self.assertEqual(tp.printing_tags("Luffy ST13-003 7-Eleven Campaign"), {"seven_eleven"})
         self.assertEqual(tp.printing_tags("Luffy PRB01-001 The Best", "PRB01-001"), set())
         self.assertEqual(tp.printing_tags("Shanks OP01-120 SEC Japanese NM"), set())
+        # 15 Dec 2026: a bare "promo" is a printing of its own; a promo number (P-...) already says so
+        self.assertEqual(tp.printing_tags("Stussy OP17-054 R Extra Grand Battle 2026 October Promo Japanese", "OP17-054"), {"event"})
+        self.assertEqual(tp.printing_tags("Stussy OP17-054 R Promo Japanese", "OP17-054"), {"promo"})
+        self.assertEqual(tp.printing_tags("Luffy P-001 Promo Japanese", "P-001"), set())
+        self.assertEqual(tp.printing_tags("Luffy ST21-014 Magazine Promo Card", "ST21-014"), {"magazine"})
         self.assertIsNone(tp.ja_key(dict(title="Boa Hancock ST17-004 Storage Box Promo Japanese", num="ST17-004")))
         self.assertIsNone(tp.ja_key(dict(title="Luffy OP05-119 Parallel Japanese", num="OP05-119"),
                                     {"items": {"j:OP05-119_p2": {}}}))      # two parallels: can't tell which

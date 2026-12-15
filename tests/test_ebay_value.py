@@ -157,6 +157,16 @@ class Run(unittest.TestCase):
         self.assertEqual(out["counts"], {"en": 1, "ja": 0})
 
 
+class OwnerReminder(unittest.TestCase):
+    """15 Dec 2026: picks still waiting are mentioned again every 8 hours, in the daytime only."""
+    def test_remind_due(self):
+        noon = 1797296400            # 15 Dec 2026 12:00 Melbourne
+        self.assertFalse(ev.remind_due(noon - 3 * 3600, noon))
+        self.assertTrue(ev.remind_due(noon - 9 * 3600, noon))
+        self.assertTrue(ev.remind_due(0, noon))
+        self.assertFalse(ev.remind_due(0, noon + 15 * 3600))      # 3am
+
+
 if __name__ == "__main__":
     unittest.main()
 
