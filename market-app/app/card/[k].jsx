@@ -5,7 +5,7 @@ import { pickPhoto } from '../../src/photo';
 import { openZoom } from '../../src/zoom';
 import { clean, cols, jpSoldOk, jpWords, median, today, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
-import { Button, CardArt, Chip, Choice, Confidence, Empty, Field, FitT, Section, Sparkline, Stat, T, ago as agoDay } from '../../src/ui';
+import { Button, CardArt, Chip, Choice, Confidence, Delta, Empty, Field, FitT, Section, Sparkline, Stat, T, ago as agoDay } from '../../src/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ChipRow, Heading, TileRail } from '../../src/screen';
 import { useTiles } from '../../src/layout';
@@ -143,14 +143,17 @@ export default function CardScreen() {
             <Pressable onPress={() => router.navigate({ pathname: '/market', params: { tab: 'decks', card: numU } })} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
               <T size={12.5} w="semi" style={{ color: c.up }}>{`In ${st.decks} of ${s.total} top decks${st.wins ? ` · ${st.wins} win${st.wins === 1 ? '' : 's'}` : ''} ›`}</T>
             </Pressable>) : null; })()}
-          {n ? <T size={13.5} w="semi" style={{ color: c.gold }}>You own {n}</T> : null}
+          {n ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="checkmark-circle" size={14} color={c.mute} /><T size={13.5} w="medium">You own {n}</T></View> : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
-            <Chip on onPress={() => add(card.jp ? 'JP' : 'EN')}>{(n ? '＋ Add another' : '＋ Add to collection') + (wide ? '  · A' : '')}</Chip>
-            <Chip onPress={star} on={!!fav}>{(fav ? '★ On your watchlist' : '☆ Watch this card') + (wide ? '  · W' : '')}</Chip>
+            <Button small onPress={() => add(card.jp ? 'JP' : 'EN')}>{(n ? '＋ Add another' : '＋ Add to collection') + (wide ? '  · A' : '')}</Button>
+            <Button small ghost onPress={star}>{(fav ? '★ On your watchlist' : '☆ Watch this card') + (wide ? '  · W' : '')}</Button>
           </View>
         </View>
       </View>
       {msg ? <T size={14} style={{ marginTop: 12, color: c.down }}>{msg}</T> : null}
+
+      {/* the price is the biggest thing on the page, with the eBay sold figures straight under it (15 Dec 2026) */}
+      {!card.mine && !card.jp && !card.x ? <PriceHero card={card} mv={mv} cp={cp} updated={d.cat?.meta?.updated} /> : null}
 
       {versions.length ? <View style={{ marginTop: 16, gap: 8 }}>
         <T mute size={12.5} w="semi">{`Other versions of ${card.num} (${versions.length})`}{wide ? '  ·  ← → to flip through' : ''}</T>
@@ -170,15 +173,12 @@ export default function CardScreen() {
 
       {card.jp ? <JpPrices card={card} enOf={enOf} cp={cp} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: card.jp ? 10 : 18 }}>
-        {!card.mine && !card.jp && !card.x && <Stat label="TCGplayer market" value={d.money(card.m)} />}
-        {!card.mine && !card.jp && !card.x && <Stat label="Lowest listing" value={d.money(card.l)} />}
-        {!card.mine && !card.jp && !card.x && <Stat label="7-day change" value={mv == null ? '–' : `${mv > 0 ? '▲' : mv < 0 ? '▼' : ''}${Math.abs(mv).toFixed(1)}%`} tone={mv > 0.05 ? c.up : mv < -0.05 ? c.down : null} />}
         {!card.mine && !card.jp && !card.x && jpSame ? <JpStat jp={jpSame} /> : null}
         {card.x ? <Stat label="eBay sold median" value={d.money(card.m)} /> : null}
         {card.x ? <Stat label="Sales (90 days)" value={card.n90 != null ? String(card.n90) : '–'} /> : null}
         {raw.length || card.mine ? <Stat label="Your logged sales, raw median" value={raw.length ? d.money(median(raw)) : '–'} /> : null}
       </View>
-      {!card.mine && !card.jp && !card.x && d.cat ? <TcgCredit k={card.k} style={{ marginTop: 8 }} extra={`updated ${agoDay(d.cat.meta.updated)} (${d.cat.meta.updated}) · US$1 = A$${d.cat.meta.fx}`} /> : null}
+      {!card.mine && !card.jp && !card.x && d.cat ? <TcgCredit k={card.k} style={{ marginTop: 8 }} extra={`updated ${agoDay(d.cat.meta.updated)} · US$1 = A$${d.cat.meta.fx}`} /> : null}
       <BuyBox card={card} search={search} />
       <FeaturedShop place="card" style={{ marginTop: 12 }} />
       <UpForTrade card={card} versions={versions} />
@@ -507,6 +507,36 @@ function MoreFromSet({ card }) {
     <Heading onMore={() => router.push({ pathname: '/set/[id]', params: { id: card.g } })}>{`More from ${name.replace(/^[A-Z]{2,4}-?\d{2}:\s*/, '')}`}</Heading>
     <TileRail pad={20}>{list.map(x => <CardTile key={x.k} card={x} width={t.width} />)}</TileRail>
   </View>;
+}
+
+// The price, big, with its 7-day change beside it; under it one ruled strip: what it actually sells for on eBay,
+// the cheapest listing, and how many sales that rests on.
+const shortDay = iso => { const t = new Date(String(iso).slice(0, 10) + 'T12:00:00'); return isNaN(t) ? '' : t.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }); };
+function PriceHero({ card, mv, cp, updated }) {
+  const d = useData(), c = useTheme();
+  const has = !!cp && !cp.none && cp.median != null;
+  const cell = (label, value, first, tone) => (
+    <View style={{ flex: 1, minWidth: 0, paddingVertical: 12, paddingLeft: first ? 0 : 12, paddingRight: 8, borderLeftWidth: first ? 0 : 1, borderLeftColor: c.line }}>
+      <T size={12} mute numberOfLines={1}>{label}</T>
+      <FitT w="medium" size={17} style={[{ marginTop: 2 }, tone ? { color: tone } : null]}>{value}</FitT>
+    </View>
+  );
+  return (
+    <View style={{ marginTop: 20 }}>
+      <T size={12} mute>{`TCGplayer market${updated ? ' · ' + shortDay(updated) : ''}`}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, marginTop: 2, minHeight: 40 }}>
+        <T head size={34} style={{ lineHeight: 40 }} accessibilityLabel={`Price ${d.money(card.m)}`}>{d.money(card.m)}</T>
+        {mv != null && Math.abs(mv) >= 0.05
+          ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Delta pct={mv} size={15} /><T size={13} mute>7 days</T></View>
+          : <T size={13} mute>{mv == null ? '' : 'No change in 7 days'}</T>}
+      </View>
+      <View style={{ flexDirection: 'row', marginTop: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line }}>
+        {cell('eBay sold median', has ? d.money(cp.median) : '–', true)}
+        {cell('Lowest listing', d.money(card.l))}
+        {cell('Sales, 90 days', has ? String(cp.count ?? '–') : '–', false, has && cp.count < 3 ? c.down : null)}
+      </View>
+    </View>
+  );
 }
 
 // A one-line row that opens a section only when someone wants it

@@ -131,7 +131,7 @@ function Home() {
               </View>
             </View>
 
-            <View onLayout={e => setChartW(e.nativeEvent.layout.width)} style={{ marginTop: 18 }}>
+            <View onLayout={e => setChartW(e.nativeEvent.layout.width)} style={{ marginTop: 8 }}>
               {/* a flat line (new collection, or nothing moved) gets a slim chart instead of a big empty box */}
               <GlowChart values={values} width={chartW} height={flat ? (wide ? 72 : 48) : wide ? 240 : Math.min(120, width * 0.3)} fmt={d.aud} />
             </View>
@@ -147,7 +147,8 @@ function Home() {
 
             <Button icon="add" onPress={() => router.push('/item/new')} style={{ marginTop: 20 }}>Add to collection</Button>
           </>}
-          <Shortcuts />
+          {/* phone (15 Dec 2026): shortcuts sit below your most valuable cards, so the first screen is your money, not a menu */}
+          {wide ? <Shortcuts /> : null}
           {wide ? <SignalsPanel style={{ marginTop: 24 }} /> : null}
           </View>
           {later ? <View style={wide ? { flex: 1, minWidth: 0, marginTop: 18 } : null}>
@@ -160,6 +161,8 @@ function Home() {
               <Button ghost icon="cloud-upload-outline" onPress={() => router.push('/import')}>Import from Collectr or a CSV</Button>
             </View>}
           </View> : null}
+
+          {wide ? null : <Shortcuts />}
 
           {d.favs.length ? <View style={{ marginTop: 26, gap: 2 }}>
             <Heading onMore={() => router.push('/watchlist')} style={{ marginBottom: 4 }}>Watchlist</Heading>

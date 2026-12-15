@@ -27,11 +27,11 @@ const since = t => {
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 24 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
 
-function Tile({ icon, art, kicker, title, children, onPress, a11y, strong, wide }) {
+function Tile({ icon, art, kicker, title, children, onPress, a11y, strong, wide, full }) {
   const c = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y || `${kicker}: ${title}`}
-      style={({ pressed, hovered }) => ({ width: wide ? undefined : W, flexGrow: wide ? 1 : 0, flexBasis: wide ? 220 : undefined, maxWidth: wide ? 340 : undefined,
+      style={({ pressed, hovered }) => ({ width: full ? '100%' : wide ? undefined : W, flexGrow: wide ? 1 : 0, flexBasis: wide ? 220 : undefined, maxWidth: wide ? 340 : undefined,
         minHeight: 84, padding: 12, gap: 6, borderRadius: 12, borderWidth: 1, borderColor: strong ? c.accentDim : c.line,
         backgroundColor: pressed || hovered ? c.raise : c.panel })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -210,6 +210,7 @@ export function TodayStrip({ style }) {
       <T w="semi" size={14}>Today</T>
       {wide
         ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{tiles}</View>
+        : tiles.length === 1 ? React.cloneElement(tiles[0], { full: true })      /* one thing today: it gets the full width, not a lone small tile */
         : <HScroll contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }} style={{ marginHorizontal: -18 }}>{tiles}</HScroll>}
     </View>
   );

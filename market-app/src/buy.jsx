@@ -97,7 +97,8 @@ export const lockedFor = plan => !!(plan && plan.live && !plan.member);
 
 export function ProTag() {
   const c = useTheme();
-  return <View style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: 6, backgroundColor: c.accent }}><T w="bold" size={11} style={{ color: c.onAccent }}>PRO</T></View>;
+  // a thin brass outline, not a white block: it was the loudest thing on any screen it appeared on (15 Dec 2026)
+  return <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, borderWidth: 1, borderColor: c.brandHair }}><T w="medium" size={11} style={{ color: c.brand, letterSpacing: 0.6 }}>PRO</T></View>;
 }
 export function ProNote({ children, style }) {
   const c = useTheme();

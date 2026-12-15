@@ -91,7 +91,7 @@ export function Heading({ children, right, style, onMore, more = 'See all' }) {
   const c = useTheme();
   return (
     <View style={[{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }, style]}>
-      <T w="semi" size={15}>{children}</T>
+      <T w="semi" size={17}>{children}</T>
       {right || (onMore ? <Pressable onPress={onMore} hitSlop={10} accessibilityRole="link"><T size={13} mute>{more}</T></Pressable> : null)}
     </View>
   );

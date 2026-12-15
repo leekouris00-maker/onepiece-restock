@@ -43,7 +43,7 @@ export function installFxStyle() {
     'input:focus-visible,textarea:focus-visible{outline:none}',
     '::selection{background:rgba(226,178,63,.32);color:#fff}',
     // computer scrollbars: thin and dark instead of the browser's grey slab
-    '@media (pointer:fine){*{scrollbar-width:thin;scrollbar-color:#303035 transparent}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#303035;border-radius:8px;border:2px solid #0c0c0d}::-webkit-scrollbar-thumb:hover{background:#46464c}::-webkit-scrollbar-track{background:transparent}}',
+    '@media (pointer:fine){*{scrollbar-width:thin;scrollbar-color:#33332e transparent}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#33332e;border-radius:8px;border:2px solid #0c0c0d}::-webkit-scrollbar-thumb:hover{background:#46464c}::-webkit-scrollbar-track{background:transparent}}',
     // the foil glare on a tilted card picture
     '[data-tilt]{transition:transform .5s cubic-bezier(.2,.8,.2,1);will-change:transform}[data-tilt][data-live]{transition:transform .08s linear}',
     '[data-glare]{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s ease;mix-blend-mode:screen;border-radius:inherit}',
@@ -79,15 +79,15 @@ export function Rise({ children, by = 8, ms = 240, style }) {
   return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [by, 0] }) }] }]}>{children}</Animated.View>;
 }
 
-// A number that rolls to its new value (ease-out, ~half a second). The first value shown rolls up from a little
-// under itself, so the figure "settles" when the page opens.
+// A number that rolls to its new value (ease-out, ~half a second) when it changes while you are looking at it.
+// The first value shown just appears: a figure that counts up every time the page opens reads as a game, not a balance.
 export function useCountUp(target, ms = 650) {
   const ok = typeof target === 'number' && isFinite(target);
-  const [shown, setShown] = useState(ok && !calm ? target * 0.9 : target);
-  const from = useRef(ok ? target * 0.9 : 0), raf = useRef(null);
+  const [shown, setShown] = useState(target);
+  const from = useRef(ok ? target : null), raf = useRef(null);
   useEffect(() => {
     if (!ok) { setShown(target); return undefined; }
-    if (calm || typeof requestAnimationFrame === 'undefined') { from.current = target; setShown(target); return undefined; }
+    if (from.current == null || calm || typeof requestAnimationFrame === 'undefined') { from.current = target; setShown(target); return undefined; }
     const a = from.current, t0 = Date.now();
     if (Math.abs(a - target) < 0.005) { setShown(target); return undefined; }
     const step = () => {

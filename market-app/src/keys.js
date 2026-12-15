@@ -103,7 +103,7 @@ export const PAGE_KEYS = [
   ['Card page', [[['w'], 'Watch / unwatch'], [['a'], 'Add an English copy'], [['j'], 'Add a Japanese copy'], [['arrowleft', 'arrowright'], 'Other versions of this card'],
     [['[', ']'], 'Previous / next tool (Buying, Selling…)'], [['t'], 'Open on TCGplayer'], [['e'], 'eBay AU sold listings']]],
   ['Item page', [[['mod+s', 'mod+enter'], 'Save']]],
-  ['Anywhere with a mouse or keyboard', [[['tab'], 'Next button (outlined in lime)'], [['enter', 'space'], 'Press it'], [['escape'], 'Close / back']]],
+  ['Anywhere with a mouse or keyboard', [[['tab'], 'Next button (outlined in white)'], [['enter', 'space'], 'Press it'], [['escape'], 'Close / back']]],
 ];
 
 // "mod+k" → "⌘K" / "Ctrl K"; "g h" → "G then H"
@@ -202,6 +202,6 @@ export function installFocusStyle() {
   if (!web || document.getElementById('kbd-focus')) return;
   const s = document.createElement('style');
   s.id = 'kbd-focus';
-  s.textContent = '[role="button"]:focus-visible,[role="link"]:focus-visible,[role="tab"]:focus-visible,[role="checkbox"]:focus-visible,a:focus-visible{outline:2px solid #e2b23f !important;outline-offset:2px;border-radius:12px}';
+  s.textContent = '[role="button"]:focus-visible,[role="link"]:focus-visible,[role="tab"]:focus-visible,[role="checkbox"]:focus-visible,a:focus-visible{outline:2px solid #f4f2ed !important;outline-offset:2px;border-radius:12px}';
   document.head.appendChild(s);
 }

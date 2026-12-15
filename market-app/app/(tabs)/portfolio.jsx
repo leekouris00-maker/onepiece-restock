@@ -209,7 +209,7 @@ function Collection() {
       {/* phone: one slim row of pill buttons, so the list starts higher (launch polish, 7 Dec 2026) */}
       {!empty && !firstLoad && !wide ? <HScroll style={{ marginTop: 14, marginHorizontal: -18 }}
         contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
-        <Pill featured icon="scan" label="Scan" onPress={() => router.push('/scan')} />
+        <Pill icon="scan" label="Scan" onPress={() => router.push('/scan')} />
         <Pill icon="book-outline" label="Binders" onPress={() => router.push('/binders')} />
         <Pill icon="layers-outline" label="Decks" onPress={() => router.push('/mydecks')} />
         <Pill icon="swap-horizontal" label="Trade" onPress={() => router.push('/trade')} />
