@@ -10,7 +10,7 @@ import { T } from './ui';
 import { METALS, materialTile, sheenImage, tone } from './leather';
 // 8 Dec 2026: covers and the open binder are leather (or carbon) with stitching, a foil-stamped name plate,
 // metal corners and metal rings in the theme's metal (src/leather.js).
-const SERIF = Platform.OS === 'web' ? '"PosterSC", "IM FELL English SC", Georgia, serif' : undefined;
+const SERIF = Platform.OS === 'web' ? '"PosterSC", "IM FELL English SC", Georgia, serif' : 'PosterSC';   // the app loads it in app/_layout.jsx
 const WEB = Platform.OS === 'web';
 
 // the theme's material filling its parent (texture + light), drawn behind everything else.

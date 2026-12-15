@@ -1,0 +1,5 @@
+Fonts for the bounty poster (app/poster.jsx), under the SIL Open Font License 1.1 (https://openfontlicense.org):
+- poster-head.woff2: Playfair Display Black (Claus Eggers Sørensen), from @fontsource/playfair-display
+- poster-sc.woff2: IM FELL English SC (Igino Marini), from @fontsource/im-fell-english-sc
+- poster-italic.woff2: IM FELL English Italic (Igino Marini), from @fontsource/im-fell-english
+- poster-num.woff2: Bodoni Moda Black (Owen Earl / indestructible type*), from @fontsource/bodoni-moda

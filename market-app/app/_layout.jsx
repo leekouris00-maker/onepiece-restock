@@ -29,7 +29,9 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 export const unstable_settings = { initialRouteName: '(tabs)' };
 
 export default function Root() {
-  const [loaded] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, GeistMono_500Medium });
+  const [loaded] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, GeistMono_500Medium,
+    // the binder covers' serif in the phone app (the website loads it with the poster fonts)
+    ...(Platform.OS === 'web' ? null : { PosterSC: require('../assets/fonts/PosterSC.ttf') }) });
   useEffect(() => { if (loaded) SplashScreen.hideAsync().catch(() => {}); }, [loaded]);
   useEffect(() => watchForUpdates(), []);
   useEffect(() => preloadScreens(), []);
