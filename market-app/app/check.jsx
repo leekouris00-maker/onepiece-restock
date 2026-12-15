@@ -16,6 +16,9 @@ import { openBuy, usePlan } from '../src/earn';
 import { fromEbay, fromText, parseInput, verdict, verdictWord, versionWords } from '../src/dealcheck';
 
 export const DAILY = 30;
+// The function's name in Supabase. Lee deployed it from the dashboard on 16 Dec 2026 and Supabase named it
+// "smooth-task"; the code is supabase/functions/check-deal/index.ts.
+const FUNCTION = 'smooth-task';
 let file = null;
 export const loadCheckData = () => (file = file || fetch(RAW_BASE + 'deal_check.json?h=' + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.json() : null)).catch(() => null)
   .then(j => { if (!j || !j.rules || !j.cards) file = null; return j && j.rules && j.cards ? j : null; }));
@@ -152,7 +155,7 @@ export default function Check() {
       if (!rules) { setMsg('The price list didn’t load. Check your connection and try again.'); return; }
       if (!data) setData(await loadCheckData());
       if (parsed.item) {
-        const { data: a, error } = await supabase.functions.invoke('check-deal', { body: { item: parsed.item } });
+        const { data: a, error } = await supabase.functions.invoke(FUNCTION, { body: { item: parsed.item } });
         if (error || !a) { setMsg(SORRY.setup); return; }
         if (a.left != null) setLeft(a.left);
         if (!a.ok) { if (a.why === 'pro') return goPro('check'); setMsg(SORRY[a.why] || SORRY.ebay); return; }
