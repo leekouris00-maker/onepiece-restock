@@ -29,9 +29,10 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 export const unstable_settings = { initialRouteName: '(tabs)' };
 
 export default function Root() {
-  const [loaded] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, GeistMono_500Medium,
+  const [fontsOk, fontErr] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, GeistMono_500Medium,
     // the binder covers' serif in the phone app (the website loads it with the poster fonts)
     ...(Platform.OS === 'web' ? null : { PosterSC: require('../assets/fonts/PosterSC.ttf') }) });
+  const loaded = fontsOk || !!fontErr;   // a font that fails to load mustn't leave the app on the splash screen: it opens with the phone's own font
   useEffect(() => { if (loaded) SplashScreen.hideAsync().catch(() => {}); }, [loaded]);
   useEffect(() => watchForUpdates(), []);
   useEffect(() => preloadScreens(), []);
