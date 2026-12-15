@@ -34,19 +34,26 @@ const U = v => String(v || '').toUpperCase();
 // card number -> { decks, wins, rate } over the top decklists, the rising numbers, and the numbers each leader's decks play
 export function metaInfo(meta) {
   const decks = (meta && meta.decks) || [], stats = new Map(), byLead = new Map();
+  let tops = 0;
   for (const dk of decks) {
     const lead = byLead.get(dk.leader) || byLead.set(dk.leader, new Set()).get(dk.leader);
+    // 15 Dec 2026: meta.json keeps every published list; "top"/"won" still mean lists that placed well / won a 16+ event
+    const placed = dk.top !== false;
+    if (placed) tops += 1;
     for (const [num] of dk.cards) {
-      const n = U(num), st = stats.get(n) || { decks: 0, wins: 0 };
-      st.decks += 1; if (dk.place === 1) st.wins += 1;
-      stats.set(n, st); lead.add(n);
+      const n = U(num);
+      lead.add(n);
+      if (!placed) continue;
+      const st = stats.get(n) || { decks: 0, wins: 0 };
+      st.decks += 1; if (dk.place === 1 && (dk.players || 99) >= (meta.min_players || 16)) st.wins += 1;
+      stats.set(n, st);
     }
   }
-  for (const st of stats.values()) st.rate = decks.length ? st.decks / decks.length : 0;
+  for (const st of stats.values()) st.rate = tops ? st.decks / tops : 0;
   const rising = new Set(((meta && meta.rising) || []).map(r => U(r.num)));
   // leaders with lists, most finishes first
   const leaders = [...byLead.keys()].sort((a, b) => ((meta.leaders || []).find(l => l.name === b)?.share || 0) - ((meta.leaders || []).find(l => l.name === a)?.share || 0));
-  return { stats, rising, byLead, leaders, total: decks.length };
+  return { stats, rising, byLead, leaders, total: tops, lists: decks.length };
 }
 
 export function applyFilters(list, f, d, mi, traded) {
@@ -141,7 +148,7 @@ export function FilterSheet({ open, onClose, f, set, count, mi }) {
       <Group title="Sort">{SORTS.map(([v, l]) => <Chip key={v} on={f.sort === v} onPress={() => set({ ...f, sort: v })}>{l}</Chip>)}</Group>
       <Group title="Meta">{METAS.map(([v, l]) => <Chip key={v} on={(f.meta || 'any') === v} onPress={() => set({ ...f, meta: v, sort: v !== 'any' && f.sort === 'best' ? 'played' : f.sort })}>{l}</Chip>)}</Group>
       {mi && mi.leaders.length ? <Group title="Played in decks of">{mi.leaders.slice(0, 10).map(l => <Chip key={l} on={f.lead === l} onPress={() => set({ ...f, lead: f.lead === l ? '' : l, sort: f.lead !== l && f.sort === 'best' ? 'played' : f.sort })}>{l}</Chip>)}</Group> : null}
-      {mi && !mi.total ? <T mute size={12}>Tournament decklists arrive with the daily update.</T> : mi ? <T mute size={12}>{`From the last two weeks’ top ${mi.total} decklists (online tournaments, Market → Decks).`}</T> : null}
+      {mi && !(mi.lists || mi.total) ? <T mute size={12}>Tournament decklists arrive with the daily update.</T> : mi ? <T mute size={12}>{`From ${mi.lists || mi.total} decklists of the last four weeks, ${mi.total} of them placed well (online tournaments, Market → Decks).`}</T> : null}
       <Group title="Rarity">{RARITIES.map(([v, l]) => <Chip key={v} on={f.rar.includes(v)} onPress={() => tog('rar', v)}>{v === l ? v : `${v} · ${l}`}</Chip>)}</Group>
       <Group title="Version">{VERSIONS.map(([v, l]) => <Chip key={v} on={f.ver.includes(v)} onPress={() => tog('ver', v)}>{l}</Chip>)}</Group>
       <Group title="Price">{PRICES.map(([v, l]) => <Chip key={v} on={f.price === v} onPress={() => set({ ...f, price: v })}>{l}</Chip>)}</Group>

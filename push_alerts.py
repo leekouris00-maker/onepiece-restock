@@ -529,7 +529,8 @@ def meta_alerts(cards, deliver, by_user, watch, now=None):
     done = set(json.load(open(path))) if os.path.exists(path) else set()
     now = now or datetime.datetime.now(datetime.timezone.utc)
     since = (now - datetime.timedelta(days=3)).date().isoformat()
-    new = [d for d in decks if d.get("place") == 1 and d["id"] not in done and (d.get("date") or "") >= since]
+    # 15 Dec 2026: meta.json keeps small events' lists too; only a 16+ player event's winner is worth a ping
+    new = [d for d in decks if d.get("place") == 1 and (d.get("players") or 16) >= 16 and d["id"] not in done and (d.get("date") or "") >= since]
     sent = 0
     if new:
         jp = None

@@ -1,6 +1,6 @@
 // Top decks (Dec 2026): the decklists that topped recent tournaments in the current format, newest first,
 // with the leaders that are climbing. Market → Decks. Data: meta.json "decks" (meta_radar.py, daily, Limitless TCG).
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -8,24 +8,31 @@ import { clean, useData, useTrack } from './data';
 import { useTheme } from './theme';
 import { CardArt, Chip, Empty, Panel, T } from './ui';
 import { ChipRow } from './screen';
-import { cardsFor, deckDecks, deckRows, nameFor, placeText, useGame, watchedNum } from './game';
+import { cardsFor, deckDecks, deckRows, deckWon, nameFor, placeText, useGame, watchedNum } from './game';
 
 const pct = v => `${Math.round((v || 0) * 100)}%`;
 const shortDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
 // "[OP18] ChinoizeCup #142 MONDAY" → "ChinoizeCup #142"
 export const eventName = s => String(s || '').replace(/^\s*\[[^\]]*\]\s*/, '').replace(/\s+(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY)$/i, '');
 
-export function DecksView({ cardFilter, clearCard }) {
+export function DecksView({ cardFilter, clearCard, leadFilter }) {
   const d = useData(), c = useTheme();
   const { meta, metaError, ready } = useGame();
   useTrack('decks');
-  const [lead, setLead] = useState('');
-  const [wins, setWins] = useState(false);
+  const [lead, setLead] = useState(leadFilter ? String(leadFilter) : '');
+  useEffect(() => { if (leadFilter) { setLead(String(leadFilter)); setShow('all'); } }, [leadFilter]);
+  // 15 Dec 2026: meta.json keeps every published list of the last 4 weeks; "Placed well" = top 8 of a 16+ player
+  // event, top 4 of 8-15, the winner of anything smaller. Opens on that when there are any.
   const all = deckDecks(meta);
+  const anyTop = all.some(x => x.top);
+  const [show, setShow] = useState(cardFilter || leadFilter ? 'all' : '');
+  const mode = show || (anyTop ? 'top' : 'all');
   const leaders = (meta?.leaders || []).filter(l => l.lists > 0 || l.top8 > 0);
+  const byLead = useMemo(() => { const m = new Map(); for (const x of all) m.set(x.leader, (m.get(x.leader) || 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1]); }, [all]);
   const climbing = leaders.filter(l => l.share > l.prev + 0.02).sort((a, b) => (b.share - b.prev) - (a.share - a.prev)).slice(0, 4);
   const cf = cardFilter ? String(cardFilter).toUpperCase() : '';
-  const shown = all.filter(x => (!lead || x.leader === lead) && (!wins || x.place === 1) && (!cf || x.cards.some(([n]) => n === cf)));
+  const shown = all.filter(x => (!lead || x.leader === lead) && (mode === 'all' || (mode === 'won' ? deckWon(meta, x) : x.top !== false)) && (!cf || x.cards.some(([n]) => n === cf)));
+  const [more, setMore] = useState(40);
   const priced = useMemo(() => new Map(all.map(x => [x.id, deckRows(d, x)])), [all, d.cat, d.owned]);
 
   if (!ready) return <T mute style={{ marginTop: 14 }}>Loading…</T>;
@@ -37,7 +44,7 @@ export function DecksView({ cardFilter, clearCard }) {
 
   return (
     <View style={{ gap: 14, marginTop: 14 }}>
-      <T mute size={13.5}>{`Decks that made the top ${meta.top} of online tournaments${meta.format ? ` in the ${meta.format} format` : ''}, newest first. Tap one for the full list and star the cards you want to watch.`}</T>
+      <T mute size={13.5}>{`Every public decklist from online tournaments${meta.format ? ` in the ${meta.format} format` : ''} over the last four weeks, newest first. Tap one for the full list and star the cards you want to watch.`}</T>
 
       {climbing.length ? <Panel title="Climbing" right={<T mute size={12}>vs the 2 weeks before</T>}>
         {climbing.map(l => (
@@ -57,20 +64,22 @@ export function DecksView({ cardFilter, clearCard }) {
       </Pressable> : null}
 
       <ChipRow>
-        <Chip on={!wins} onPress={() => setWins(false)}>{`All top ${meta.top}`}</Chip>
-        <Chip on={wins} onPress={() => setWins(true)}>Winners</Chip>
+        {anyTop ? <Chip on={mode === 'top'} onPress={() => setShow('top')}>Placed well</Chip> : null}
+        {all.some(x => deckWon(meta, x)) ? <Chip on={mode === 'won'} onPress={() => setShow('won')}>Winners</Chip> : null}
+        <Chip on={mode === 'all'} onPress={() => setShow('all')}>{`All ${all.length}`}</Chip>
         <View style={{ width: 1, backgroundColor: c.line, marginHorizontal: 2 }} />
-        {leaders.filter(l => all.some(x => x.leader === l.name)).slice(0, 10).map(l => (
-          <Chip key={l.name} on={lead === l.name} onPress={() => setLead(lead === l.name ? '' : l.name)}>{`${l.name} ${pct(l.share)}`}</Chip>
+        {byLead.slice(0, 12).map(([name, n]) => (
+          <Chip key={name} on={lead === name} onPress={() => setLead(lead === name ? '' : name)}>{`${name} ${n}`}</Chip>
         ))}
       </ChipRow>
 
       {!shown.length ? <Empty>No decklists match.</Empty> : <Panel style={{ gap: 2 }}>
-        {shown.map(x => <DeckRow key={x.id} dk={x} p={priced.get(x.id)} />)}
+        {shown.slice(0, more).map(x => <DeckRow key={x.id} dk={x} p={priced.get(x.id)} />)}
+        {shown.length > more ? <Pressable onPress={() => setMore(more + 40)} style={{ paddingVertical: 8 }}><T size={13} w="semi" style={{ color: c.accent }}>{`Show more (${shown.length - more} left)`}</T></Pressable> : null}
       </Panel>}
 
       <Pressable onPress={() => Linking.openURL(meta.source_url)}>
-        <T mute size={11.5}>{`Data: Limitless TCG, ${meta.events} online events with ${meta.min_players}+ players. Only public decklists are shown, so some winners are missing; official paper events aren’t included. Updated ${new Date(meta.updated).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}.`}</T>
+        <T mute size={11.5}>{`Data: Limitless TCG, ${meta.events} online events. Only public decklists are shown (most big cups publish each player’s leader but not the list), so some winners are missing; official paper events aren’t included. Updated ${new Date(meta.updated).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}.`}</T>
       </Pressable>
     </View>
   );
@@ -78,6 +87,7 @@ export function DecksView({ cardFilter, clearCard }) {
 
 function DeckRow({ dk, p }) {
   const d = useData(), c = useTheme();
+  const { meta } = useGame();
   const watching = dk.cards.filter(([n]) => watchedNum(d, n)).length;
   const lk = p?.leader?.card;
   return (
@@ -86,7 +96,7 @@ function DeckRow({ dk, p }) {
       <CardArt k={lk?.k} photo={lk ? d.photoOf(lk.k) : null} num={p?.leader?.num} width={40} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {dk.place === 1 ? <View style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: 6, backgroundColor: c.accentDim }}><T size={11} w="bold" style={{ color: c.accent }}>WON</T></View> : null}
+          {deckWon(meta, dk) ? <View style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: 6, backgroundColor: c.accentDim }}><T size={11} w="bold" style={{ color: c.accent }}>WON</T></View> : null}
           <T w="semi" size={14.5} numberOfLines={1} style={{ flexShrink: 1 }}>{dk.leader}</T>
         </View>
         <T mute size={12.5} numberOfLines={1}>{`${placeText(dk.place)} of ${dk.players} · ${eventName(dk.event)} · ${shortDate(dk.date)}`}</T>

@@ -106,12 +106,14 @@ export function watchedNum(d, num) {
 }
 export const deckDecks = meta => (meta && Array.isArray(meta.decks) ? meta.decks : []);
 export const placeText = p => (p === 1 ? '1st' : p === 2 ? '2nd' : p === 3 ? '3rd' : `${p}th`);
-// card number -> { decks, wins, copies } across the top decklists
+// did this list win a proper event? (15 Dec 2026: meta.json keeps small events' lists too; a 6-player win isn't a "win")
+export const deckWon = (meta, dk) => dk.place === 1 && (dk.players || 99) >= ((meta && meta.min_players) || 16);
+// card number -> { decks, wins, copies } across the published decklists
 export function deckStats(meta) {
   const out = new Map(), decks = deckDecks(meta);
   for (const dk of decks) for (const [num, n] of dk.cards) {
     const s = out.get(num) || { decks: 0, wins: 0, copies: 0 };
-    s.decks += 1; s.copies += n; if (dk.place === 1) s.wins += 1;
+    s.decks += 1; s.copies += n; if (deckWon(meta, dk)) s.wins += 1;
     out.set(num, s);
   }
   for (const s of out.values()) s.rate = decks.length ? s.decks / decks.length : 0;
@@ -136,6 +138,57 @@ export function deckRows(d, dk) {
   return { rows, total, finish, count, have, leader: rows.find(r => r.leader) || null };
 }
 export const deckText = dk => dk.cards.map(([num, n]) => `${n}x${num}`).join('\n');
+
+// ---- Found in (15 Dec 2026) ----
+// meta.json "profiles" (meta_radar.py): for each leader, the cards its published decklists run:
+// cards = [number, lists with the card, average copies in those lists]. Pooled over the last 8 weeks of the format.
+export const profilesOf = meta => (meta && Array.isArray(meta.profiles) ? meta.profiles : []);
+export const shortLeader = n => String(n || '').replace(/^(Monkey|Portgas|Rocks|Trafalgar|Roronoa|Charlotte|Vinsmoke|Nefeltari|Marshall|Gol|Silvers|Donquixote|Saint)\.?\s?D?\.?\s?/, '') || String(n || '');
+// "4 copies", "1 copy", "2–3 copies"
+export function copiesText(x) {
+  const r = Math.round((x || 0) * 2) / 2;
+  if (!r) return '';
+  return Number.isInteger(r) ? `${r} cop${r === 1 ? 'y' : 'ies'}` : `${Math.floor(r)}–${Math.ceil(r)} copies`;
+}
+// Which leaders' decks run this card number, biggest slice of the field first, plus the decklists that play it
+// (winners, then lists that placed well, then newest) and its share of all decks now / before.
+export function foundIn(meta, num) {
+  const n = U(num), leaders = [];
+  let asLeader = null;
+  for (const p of profilesOf(meta)) {
+    if (U(p.id) === n) { asLeader = p; continue; }
+    const row = (p.cards || []).find(c => c[0] === n);
+    if (row && p.lists) leaders.push({ id: p.id, name: p.name, lists: p.lists, inLists: row[1], share: row[1] / p.lists, copies: row[2], field: p.share || 0 });
+  }
+  leaders.sort((a, b) => (b.share * b.field - a.share * a.field) || (b.share - a.share) || (b.lists - a.lists));
+  const decks = deckDecks(meta).filter(dk => dk.cards.some(([c]) => c === n))
+    .sort((a, b) => (deckWon(meta, b) - deckWon(meta, a)) || ((b.top !== false) - (a.top !== false)) || String(b.date).localeCompare(String(a.date)) || (a.place - b.place));
+  const fl = !asLeader && (meta?.field_leaders || []).find(l => U(l.id) === n);
+  const r = [...(meta?.played || []), ...(meta?.rising || []), ...(meta?.falling || [])].find(x => U(x.num) === n) || null;
+  return { num: n, leaders, decks, asLeader: asLeader || fl || null, rate: r ? r.rate : null, prev: r ? r.prev : null,
+    pool: (meta && meta.lists_pool) || 0, days: (meta && meta.profile_days) || 56 };
+}
+// One leader: share of all players, record, top-8 finishes, its cards split into core (80%+ of its lists),
+// often played (30%+) and sometimes, its matchups and its decklists. `id` = leader card number or name.
+export function leaderInfo(meta, id) {
+  if (!meta || !id) return null;
+  const key = U(id);
+  const prof = profilesOf(meta).find(p => U(p.id) === key || p.name === id) || null;
+  const fld = (meta.field_leaders || []).find(l => U(l.id) === key || l.name === id) || null;
+  const name = (prof && prof.name) || (fld && fld.name) || String(id);
+  const lid = (prof && prof.id) || (fld && fld.id) || String(id);
+  const top = (meta.leaders || []).find(l => l.name === name) || null;
+  const o = ((meta.matchups && meta.matchups.overall) || []).find(x => x.name === name) || fld;
+  const games = o ? (o.w || 0) + (o.l || 0) + (o.t || 0) : 0;
+  const cards = prof ? prof.cards.map(([num, n, copies]) => ({ num, n, copies, share: n / prof.lists })) : [];
+  const decks = deckDecks(meta).filter(dk => (dk.key && U(dk.key) === U(lid)) || dk.leader === name);
+  return { id: lid, name, lists: prof ? prof.lists : 0, field: fld, top,
+    record: games ? { w: o.w || 0, l: o.l || 0, t: o.t || 0, n: games, pct: ((o.w || 0) + (o.t || 0) / 2) / games } : null,
+    core: cards.filter(x => x.share >= 0.8), flex: cards.filter(x => x.share < 0.8 && x.share >= 0.3), tech: cards.filter(x => x.share < 0.3),
+    mu: matchupsFor(meta, name), decks, days: meta.profile_days || 56 };
+}
+// the leader card number for a leader name (the "What's winning" table only knows names)
+export const leaderIdFor = (meta, name) => { const l = (meta?.field_leaders || []).find(x => x.name === name) || profilesOf(meta).find(x => x.name === name); return l ? l.id : name; };
 
 // ---- Before it spikes (6 Dec 2026) ----
 // ---- How meta.json counts a card's share (12 Dec 2026) ----

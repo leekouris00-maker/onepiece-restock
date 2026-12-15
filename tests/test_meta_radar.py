@@ -73,7 +73,9 @@ def test_decks_kept():
     m = run()
     assert m["format"] == "OP18"
     ids = [d["id"] for d in m["decks"]]
-    assert ids == ["e1-1", "e2-1", "e2-3"], ids          # newest first, then by placing; no EXTRA, no 9th, no old
+    # newest first, then by placing; no EXTRA, no old format. 15 Dec 2026: the 9th place list is kept too, not "top"
+    assert ids == ["e1-1", "e1-9", "e2-1", "e2-3"], ids
+    assert [d["top"] for d in m["decks"]] == [True, False, True, True] and m["decks_now"] == 3
     first = m["decks"][0]
     assert first["leader"] == "Rocks.D.Xebec" and first["record"] == "6-0" and first["player"] == "ace"
     assert first["cards"][0] == ["OP17-039", 1] and ["OP17-050", 4] in first["cards"] and first["total"] == 9
@@ -125,7 +127,8 @@ def test_field_shares_move_cards_without_new_lists():
     assert down["OP18-084"]["rate"] == 0.25 and down["OP18-084"]["prev"] == 0.75
     fl = {l["id"]: l for l in m["field_leaders"]}
     assert fl["OP18-021"]["name"] == "Franky" and fl["OP18-021"]["share"] == 0.75 and fl["OP18-021"]["prev"] == 0.25
-    assert m["decks"] == []                                      # 8-player events: not "top decks"
+    # 8-player event: every list is kept (15 Dec 2026), only its top 4 count as placing well
+    assert len(m["decks"]) == 8 and [d["place"] for d in m["decks"] if d["top"]] == [1, 2, 3, 4] and m["decks_now"] == 0
 
 
 def test_separate_profiles_need_five_lists_each_side():
@@ -147,6 +150,91 @@ def test_lead_key():
     assert mr.lead_key({"id": "OP18-060", "name": "Saint Gunko"}) == "OP18-060"
     assert mr.lead_key({"id": "xebec", "name": "Rocks.D.Xebec"}) == "Rocks.D.Xebec"
     assert mr.lead_key({"name": "Buggy"}) == "Buggy" and mr.lead_key({}) == ""
+
+
+# ---- found in + event cache (15 Dec 2026) ----
+def test_placed_well():
+    assert mr.placed_well(8, 64) and not mr.placed_well(9, 64)
+    assert mr.placed_well(4, 12) and not mr.placed_well(5, 12)
+    assert mr.placed_well(1, 6) and not mr.placed_well(2, 6) and not mr.placed_well(0, 64)
+
+
+def test_profiles_say_which_leaders_run_a_card():
+    evs = [ev("a", "[OP18] cup", 2, players=8)]
+    st = {"ea": [player(1, "OP18-021", "Franky", ["OP18-061", "EB02-017"]), player(2, "OP18-021", "Franky", ["OP18-061"]),
+                 player(3, "OP18-060", "Saint Gunko", ["OP18-084", "EB02-017"]), player(4, "OP18-060", "Saint Gunko")]
+                + [player(i, "OP09-042", "Buggy") for i in range(5, 9)]}
+    m = run_field(evs, st)
+    P = {p["id"]: p for p in m["profiles"]}
+    assert set(P) == {"OP18-021", "OP18-060"}                    # Buggy published no list: no profile
+    assert P["OP18-021"]["lists"] == 2 and P["OP18-021"]["share"] == 0.25 and P["OP18-021"]["name"] == "Franky"
+    assert P["OP18-021"]["cards"] == [["OP18-061", 2, 4.0], ["EB02-017", 1, 4.0]]      # leader card itself left out
+    assert P["OP18-060"]["cards"] == [["EB02-017", 1, 4.0], ["OP18-084", 1, 4.0]]
+    played = {c["num"]: c["rate"] for c in m["played"]}
+    assert played["OP18-061"] == 0.25 and played["EB02-017"] == 0.375 and "OP18-021" not in played
+    fl = {l["id"]: l for l in m["field_leaders"]}
+    assert fl["OP09-042"]["lists"] == 0 and fl["OP18-021"]["lists"] == 2 and m["lists_pool"] == 3
+
+
+def test_one_offs_dropped_from_big_profiles():
+    pool = {"X": [{"X": 1, "A": 4, "B": 2}] * 4 + [{"X": 1, "A": 3, "ODD": 1}]}
+    p = mr.leader_profiles(pool, {"X": "Leader X"}, {"X": 5})[0]
+    assert p["cards"] == [["A", 5, 3.8], ["B", 4, 2.0]] and p["share"] == 1.0
+
+
+def test_finished_events_are_read_once():
+    evs = [ev("a", "[OP18] cup now", 2, players=8), ev("b", "[OP18] cup before", 20, players=8),
+           ev("c", "[OP18] fresh", 0, players=8)]
+    st = {"ea": [player(1, "OP18-021", "Franky", ["OP18-061"])], "eb": [player(1, "OP18-060", "Saint Gunko")],
+          "ec": [player(1, "OP18-021", "Franky", ["OP18-061"])]}
+    calls = []
+
+    def get(path):
+        calls.append(path)
+        return [] if path.endswith("/pairings") else st.get(path.split("/")[2], [])
+    d = tempfile.mkdtemp()
+    mr.OUT, mr.PAIRS = os.path.join(d, "meta.json"), os.path.join(d, "meta_pairs.json")
+    mr.build(evs, get, NOW)
+    first = json.load(open(mr.OUT))
+    assert len(calls) == 3
+    kept = json.load(open(os.path.join(d, "meta_events.json")))
+    # over with lists: kept. Over without lists: only once it's 3 days old (lists can appear late). Today's: not yet.
+    assert set(kept) == {"ea", "eb"}
+    del calls[:]
+    mr.build(evs, get, NOW)
+    assert calls == ["/tournaments/ec/standings"]
+    again = json.load(open(mr.OUT))
+    assert again["decks"] == first["decks"] and again["profiles"] == first["profiles"] and again["field_now"] == first["field_now"]
+    # an event that dropped off Limitless's list still counts from the kept copy
+    del calls[:]
+    mr.build(evs[2:], get, NOW)
+    assert calls == ["/tournaments/ec/standings"] and json.load(open(mr.OUT))["field_before"] == 1
+
+
+def test_older_lists_feed_profiles_not_the_windows():
+    evs = [ev("a", "[OP18] cup now", 2, players=8), ev("o", "[OP18] cup a month ago", 40, players=8),
+           ev("x", "[OP17] last format", 45, players=8)]
+    st = {"ea": [player(i, "OP18-021", "Franky") for i in range(1, 5)],
+          "eo": [player(1, "OP18-021", "Franky", ["OP18-061"])],
+          "ex": [player(1, "OP18-021", "Franky", ["OP17-001"])]}
+    m = run_field(evs, st)
+    assert m["field_now"] == 4 and m["field_before"] == 0 and m["events"] == 1 and m["decks"] == []
+    assert m["profiles"][0]["cards"] == [["OP18-061", 1, 4.0]] and m["lists_pool"] == 1        # last format's list not pooled
+    assert {c["num"] for c in m["played"]} == {"OP18-061"} and m["coverage_now"] == 1.0
+
+
+def test_fetch_budget_leaves_the_oldest_for_next_run():
+    evs = [ev(f"n{i}", f"[OP18] cup {i}", i % 27, players=8) for i in range(mr.MAX_FETCH + 5)]
+    calls = []
+    d = tempfile.mkdtemp()
+    mr.OUT, mr.PAIRS = os.path.join(d, "meta.json"), os.path.join(d, "meta_pairs.json")
+    old = mr.MAX_EVENTS
+    mr.MAX_EVENTS = 100
+    try:
+        mr.build(evs, lambda p: calls.append(p) or [], NOW)
+    finally:
+        mr.MAX_EVENTS = old
+    assert len(calls) == mr.MAX_FETCH
 
 
 if __name__ == "__main__":

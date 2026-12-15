@@ -12,7 +12,7 @@ import { Progress } from '../../src/progress';
 import { setPref } from '../../src/prefs';
 import { toast } from '../../src/toast';
 import { haptic } from '../../src/haptic';
-import { banInfo, deckDecks, deckRows, deckStats, deckText, placeText, useGame, watchedNum } from '../../src/game';
+import { banInfo, deckDecks, deckRows, deckStats, deckText, deckWon, placeText, useGame, watchedNum } from '../../src/game';
 import { eventName } from '../../src/decksview';
 import { useDecks } from '../../src/decks';
 import { TcgCredit } from '../../src/credit';
@@ -29,7 +29,7 @@ export default function TopDeck() {
   const ds = useDecks();
   const dk = deckDecks(meta).find(x => x.id === id);
   if (!ready || !d.cat) return <Screen><T mute>Loading…</T></Screen>;
-  if (!dk) return <Screen><Empty>This decklist has rolled off the list (we keep the last two weeks).</Empty>
+  if (!dk) return <Screen><Empty>This decklist has rolled off the list (we keep the last four weeks).</Empty>
     <Button ghost icon="layers-outline" onPress={() => router.replace({ pathname: '/market', params: { tab: 'decks' } })} style={{ marginTop: 12 }}>See the current top decks</Button></Screen>;
 
   const p = deckRows(d, dk), stats = deckStats(meta);
@@ -64,7 +64,7 @@ export default function TopDeck() {
       <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
         <CardArt k={lead?.k} photo={lead ? d.photoOf(lead.k) : null} num={p.leader?.num} width={84} />
         <View style={{ flex: 1, gap: 4 }}>
-          {dk.place === 1 ? <View style={{ alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: c.accentDim }}><T size={11.5} w="bold" style={{ color: c.accent }}>WINNING DECK</T></View> : null}
+          {deckWon(meta, dk) ? <View style={{ alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: c.accentDim }}><T size={11.5} w="bold" style={{ color: c.accent }}>WINNING DECK</T></View> : null}
           <T serif size={22}>{dk.leader}</T>
           <T mute size={13}>{`${placeText(dk.place)} of ${dk.players} · ${eventName(dk.event)}`}</T>
           <T mute size={12.5}>{[new Date(dk.date + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }), dk.record ? `record ${dk.record}` : null, dk.player ? `by ${dk.player}` : null, dk.format].filter(Boolean).join(' · ')}</T>
