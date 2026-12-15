@@ -70,7 +70,11 @@ Deno.serve(async (req) => {
   if (!id || !secret) return json({ ok: false, why: "setup" });
 
   // 1. may this member check? (also counts the check)
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+  // the project's public key: Supabase's own copy, else the one the app sent with this request (newer projects
+  // use "publishable" keys and may not carry the old SUPABASE_ANON_KEY)
+  const pub = Deno.env.get("SUPABASE_ANON_KEY") || req.headers.get("apikey") || "";
+  if (!pub) return json({ ok: false, why: "setup", note: "no public key" });
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, pub, { global: { headers: { Authorization: auth } } });
   const start = await db.rpc("deal_check_start", { p_src: "ebay", p_listing: item });
   if (start.error) return json({ ok: false, why: /sign in/i.test(start.error.message) ? "signin" : "setup", note: start.error.message });
   if (!start.data || !start.data.ok) return json({ ok: false, why: (start.data && start.data.why) || "pro" });
