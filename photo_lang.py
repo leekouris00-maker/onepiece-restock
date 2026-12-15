@@ -32,9 +32,12 @@ EN_WORDS = frozenset("""your this turn opponent opponents when attacking play ca
 power during battle then draw look reveal less more once activate main blocker rush banish trigger counter life give gains
 gain cannot with type including from bottom have each other return place select choose until attack attacks would instead
 that card characters played base effect effects under after their them owner""".split())
+# Tuned on the live feed, 16 Dec 2026 (run 49545674795: 26 English-valued listings + 60 the listing itself calls Japanese):
+# Japanese ones read 2-17 Japanese card words (54 of 60; the other 6 read 0-1) and never more than 1 English word;
+# English ones read 3-17 English words and never more than 1 Japanese word ("ドン" once).
 JA_MIN = 2          # distinct Japanese card words for "Japanese"...
-JA_EN_MAX = 2       # ...with at most this many English ones
-EN_MIN = 4          # distinct English card words (the card's own name counts double) for "English"...
+JA_EN_MAX = 1       # ...with at most this many English ones
+EN_MIN = 3          # distinct English card words (the card's own name counts double) for "English"...
 EN_JA_MAX = 1       # ...with at most this many Japanese ones
 SIDE = 2000         # the photo's long side when it's read
 TIMEOUT = 25         # seconds per read
