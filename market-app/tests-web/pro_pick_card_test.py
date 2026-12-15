@@ -1,3 +1,5 @@
+# 15 Dec 2026: three-figure strip (Delivered / Median sold / Est. margin or Below comps), the landed line, the
+# "Verified 6m ago" stamp on the locked card and the scanner panel on the empty card.
 # Pro top pick card (13 Dec 2026): dollar figures, card + postage split, offers pill, no stale line, a fresh copy
 # (minute-level ?h=) for Pro, the hourly copy for free accounts, and "last check" on the empty card.
 # Serve web-dist with spa.py first. RAW: folder with ebay_value.json (a pick) and ebay_value_empty.json (no pick).
@@ -40,14 +42,14 @@ async def run(case, member, empty=False, width=390):
         await pg.screenshot(path=f'/tmp/procard-{case}.png', full_page=True)
         res = []
         if empty:
-            res.append(('empty card says when it last checked', bool('Nothing good enough right now' in t and re.search(r'last check \d+ (min|h) ago', t)) or t[:900].replace('\n', ' | ')))
+            res.append(('empty card says when it last checked', bool('Nothing good enough right now' in t and 'Scanner running' in t and re.search(r'LAST CHECK\s+\d+ (min|h) ago', t) and 'NEXT CHECK' in t) or t[:900].replace('\n', ' | ')))
         elif member:
-            for want in ['SELLS FOR', 'A$175', 'median of 14 sales', 'YOU SAVE', 'A$56', 'IF YOU RESELL', 'A$38',
-                         'Card A$100.45 + A$19.00 postage/GST', 'Takes offers · try A$90 + post', 'after fees, post', 'Open on eBay · A$119.45']:
+            for want in ['DELIVERED', 'MEDIAN SOLD', 'A$175', '14 recent sales', 'EST. MARGIN', 'A$38', '32% below', 'LANDED',
+                         'Card A$100.45 + A$19.00 postage/GST', 'Takes offers · try A$90 + post', 'Still listed · checked', 'Open on eBay · A$119.45']:
                 res.append((f'shows "{want}"', want in t or t[:500].replace('\n', ' | ')))
             res.append(('no stale line', 'Nothing new has passed' not in t))
         else:
-            res.append(('free account sees the locked teaser', ('See today’s pick with Pro' in t and 'Shanks' not in t) or t[:300]))
+            res.append(('free account sees the locked teaser', ('See today’s pick with Pro' in t and 'Shanks' not in t and re.search(r'Verified \d+[mhd] ago', t) is not None) or t[:300]))
         mins = int(time.time() // 60)
         fresh = [h for h in hits if h.isdigit() and abs(int(h) - mins) <= 1]
         res.append(('Pro fetches a minute-fresh copy' if member else 'free uses the hourly copy', bool(fresh) == bool(member) or hits))

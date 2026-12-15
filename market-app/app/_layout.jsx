@@ -12,6 +12,7 @@ import { F, useTheme } from '../src/theme';
 import { watchForUpdates } from '../src/update';
 import { preloadScreens } from '../src/preload';
 import { ToastHost } from '../src/toast';
+import { CelebrateHost } from '../src/fxkit';
 import { ZoomHost, installPictureStyle } from '../src/zoom';
 import { installFxStyle } from '../src/fx';
 import { CardArt } from '../src/ui';
@@ -122,6 +123,7 @@ function Nav() {
       <KeyHost />
       <ZoomHost render={(card, w) => <CardArt {...card} width={w} big noZoom />} />
       <ToastHost />
+      <CelebrateHost />
     </View>
   );
 }
