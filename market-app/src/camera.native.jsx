@@ -47,15 +47,16 @@ export async function readSnap(photo, region) {
 }
 
 // Photo mode: put a picture in the camera roll (asks once for "add photos only", not the whole library),
-// keep a small copy for the thumbnail and delete the full-size file. → { ok: true, thumb } or { denied: true }
-export async function saveToPhotos(photo) {
+// keep a small copy for the thumbnail and delete the full-size file (keep = true leaves it for the card reader,
+// which then calls forget). → { ok: true, thumb } or { denied: true }
+export async function saveToPhotos(photo, keep = false) {
   try {
     const p = await askToSavePhotos(true, ['photo']);
     if (!p.granted) return { denied: true };
     await LibraryAsset.create(photo.uri);
     const t = await manipulateAsync(photo.uri, [{ resize: { width: 160 } }], { compress: 0.8, format: SaveFormat.JPEG }).catch(() => null);
     return { ok: true, thumb: t ? t.uri : null };
-  } finally { drop(photo.uri); }
+  } finally { if (!keep) drop(photo.uri); }
 }
 
 // Photo button: pick a picture from the library → { uri, width, height } or null
