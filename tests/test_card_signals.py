@@ -52,6 +52,59 @@ class RangeAndSupply(unittest.TestCase):
         self.assertFalse(s["drying"])
 
 
+class Rotation(unittest.TestCase):
+    """15 Dec 2026: every card worth A$25+ gets a listing check on a rotation, plus cards members asked for."""
+    CAT = {"meta": {"fx": 1.5}, "cards": [[i, 1, f"OP01-{i:03d}", f"Card {i}", "R", "card", float(2000 - i)] for i in range(1, 401)]
+           + [[900, 1, "OP01-900", "Cheap", "C", "card", 2.0], [901, 1, "OP01-901", "Cheap too", "C", "card", 2.0], [902, 1, "", "No number", "C", "card", 500.0]]}
+
+    def ids(self, day, hist=None, asked=(), n=10000):
+        return [r[0] for r in cs.supply_targets(self.CAT, n, day, hist or {}, asked)]
+
+    def test_top_daily_and_the_rest_every_third_day(self):
+        days = [set(self.ids(TODAY + i)) for i in range(3)]
+        top = set(range(1, cs.DAILY_TOP + 1))
+        for d in days:
+            self.assertTrue(top <= d)                                # the most valuable: every day
+            self.assertNotIn(900, d)                                 # under A$25: not automatic
+            self.assertNotIn(902, d)                                 # no card number: can't be searched
+        rest = set(range(cs.DAILY_TOP + 1, 401))
+        self.assertEqual(set().union(*days) - top, rest)             # everything else comes round in 3 days...
+        self.assertTrue(all(sum(i in d for d in days) == 1 for i in rest))   # ...exactly once
+
+    def test_asked_for_cards(self):
+        self.assertEqual(self.ids(TODAY, asked={"t:900"})[0], 900)   # a new request goes first, whatever it's worth
+        hist = {"t:900": [[TODAY - 1, 3, 5.0, None, 0]]}
+        seen = [900 in self.ids(TODAY + i, hist, {"t:900"}) for i in range(3)]
+        self.assertEqual(sum(seen), 1)                               # then it rides the 3-day rotation
+        self.assertEqual(len(self.ids(TODAY, n=50)), 50)             # never over the day's budget
+        self.assertEqual(self.ids(TODAY, asked={"t:900"}, n=1), [900])
+
+    def test_supply_is_fresh_and_compares_about_a_week_back(self):
+        s = cs.supply_change([[TODAY - 9, 10, 50.0, None, 0], [TODAY - 6, 12, 50.0, 60.0, 2], [TODAY, 6, 55.0, 58.0, 3]], TODAY)
+        self.assertEqual((s["base7"], s["chg7"], s["au_n"]), (12, -50.0, 3))     # 6 days back, not 9
+        self.assertNotIn("chg7", cs.supply_change([[TODAY - 3, 10, 50.0, None, 0], [TODAY, 6, 55.0, None, 0]], TODAY))
+        self.assertIsNotNone(cs.supply_change([[TODAY - 3, 6, 55.0, None]], TODAY))   # 3 days old: still current (old 4-field rows too)
+        self.assertIsNone(cs.supply_change([[TODAY - 6, 6, 55.0, None, 0]], TODAY))   # 6 days old: no longer "today's"
+
+    def test_liquidity_score(self):
+        fast = cs.liquidity_score({"n7": 8, "n30": 30}, 5)
+        slow = cs.liquidity_score({"n7": 0, "n30": 2}, 40)
+        self.assertGreaterEqual(fast, 85)
+        self.assertLessEqual(slow, 25)
+        self.assertEqual(cs.liquidity_score({"n7": 0, "n30": 0}, 12), 0)
+        self.assertEqual(cs.liquidity_score({"n7": 7, "n30": 30}), 100)          # no listing count: the other parts share the weight
+        self.assertIsNone(cs.liquidity_score(None))
+
+    def test_no_secrets_no_requests(self):
+        old = {k: os.environ.pop(k, None) for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY")}
+        try:
+            self.assertEqual(cs.requested_cards(), set())
+        finally:
+            for k, v in old.items():
+                if v is not None:
+                    os.environ[k] = v
+
+
 class MetaAndDriver(unittest.TestCase):
     META = {"leaders": [{"name": "Buggy", "share": 0.2, "prev": 0.15}, {"name": "Law", "share": 0.1, "prev": 0.1}],
             "matchups": {"rows": [{"a": "Buggy", "b": "Law", "w": 60, "l": 40}]},

@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, clean, gated } from '../../src/data';
 import { F, useTheme } from '../../src/theme';
 import { OwnedArt } from '../../src/slab';
-import { Button, CardArt, ChangePill, Change, Choice, Empty, Field, MenuItem, RoundAction, RoundRow, Note, Panel, SearchBar, Select, Sheet, SkelRows, Skel, T } from '../../src/ui';
+import { Button, CardArt, ChangePill, Change, Choice, Empty, Field, MenuItem, RoundAction, RoundRow, Note, Panel, SearchBar, Select, Sheet, SkelRows, Skel, T, Info } from '../../src/ui';
 import { IconBtn, Screen, Title } from '../../src/screen';
 import { OwnedRow, OwnedTile, PL, plOf } from '../../src/tiles';
 import { useLayout } from '../../src/layout';
@@ -260,9 +260,9 @@ function Collection() {
         const closed = shut[g] && !q;
         const vis = closed ? items : items.slice(0, Math.max(0, left)); if (!closed) left -= vis.length;
         return (
-          <Panel key={g} style={{ marginTop: 14, gap: closed ? 0 : 4 }}>
+          <Panel key={g} style={{ marginTop: 14, gap: 0 }}>
             <Pressable onPress={() => setShut(s => ({ ...s, [g]: !s[g] }))} accessibilityRole="button" accessibilityState={{ expanded: !closed }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, marginBottom: closed ? 0 : 8 }}>
               <View style={{ flex: 1 }}>
                 <T w="bold" size={15.5} numberOfLines={1}>{g}</T>
                 <T size={12} mute>{items.length} {items.length === 1 ? 'entry' : 'entries'}</T>
@@ -276,11 +276,11 @@ function Collection() {
               <View onLayout={e => { const w = Math.floor(e.nativeEvent.layout.width); if (w > 0 && w !== gridW) setGridW(w); }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap, rowGap: 16, marginTop: 6 }}>
                 {vis.map(o => <OwnedTile key={o.id} o={o} active={hi === o.id} width={tileW} selecting={!!sel} selected={!!sel?.has(o.id)} onSelect={toggle} onLong={sel ? toggle : setMenu} />)}
               </View>
-            ) : vis.map(o => <OwnedRow key={o.id} o={o} {...rowProps(o)} />)}
+            ) : vis.map(o => <OwnedRow key={o.id} o={o} {...rowProps(o)} bg={c.panel} line />)}
           </Panel>
         );
       })}
-      {!empty ? <T mute size={12} style={{ marginTop: 22 }}>Values use your own estimate first, then the eBay median for cards you track, then your logged sales, then TCGplayer. Japanese cards use Cardmarket’s 30-day average for Japanese copies where it has one.</T> : null}
+      {!empty ? <Info label="How values are worked out" style={{ marginTop: 18 }}>Values use your own estimate first, then the eBay median for cards you track, then your logged sales, then TCGplayer. Japanese cards use Cardmarket’s 30-day average for Japanese copies where it has one.</Info> : null}
       {!empty ? <TcgCredit style={{ marginTop: 4 }} /> : null}
 
       {menu ? <ItemMenu o={menu} onClose={() => setMenu(null)} onSelect={o => startSel(o)} /> : null}

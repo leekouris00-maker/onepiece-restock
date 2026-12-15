@@ -19,8 +19,9 @@ function BuyRow({ icon, label, sub, price, onPress, lead }) {
   const c = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={label}
-      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 12, borderRadius: 10,
-        backgroundColor: lead ? c.accentDim : pressed || hovered ? c.raise : c.soft })}>
+      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: lead ? 12 : 0,
+        // ruled rows, not filled boxes inside the outlined box (15 Dec 2026); our own store's copy keeps a soft tint
+        borderRadius: lead ? 8 : 0, borderTopWidth: lead ? 0 : 1, borderTopColor: c.line, backgroundColor: lead ? c.accentDim : 'transparent', opacity: pressed ? 0.6 : hovered ? 0.85 : 1 })}>
       <Ionicons name={icon} size={19} color={lead ? c.accent : c.ink} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <T w="semi" size={14.5} numberOfLines={1} style={lead ? { color: c.accent } : null}>{label}</T>
@@ -40,8 +41,8 @@ export function BuyBox({ card, search }) {
   const tcg = tcgProduct(card.k);
   const q = decodeURIComponent(search);
   return (
-    <View style={{ marginTop: 14, borderRadius: 12, padding: 16, gap: 8, borderWidth: 1, borderColor: c.line }}>
-      <T w="bold" size={16}>Buy this card</T>
+    <View style={{ marginTop: 14, borderRadius: 12, padding: 16, paddingBottom: 6, gap: 0, borderWidth: 1, borderColor: c.hair, backgroundColor: c.panel }}>
+      <T w="bold" size={16} style={{ marginBottom: 10 }}>Buy this card</T>
       {mine.map(x => (
         <BuyRow key={x.id} lead icon="storefront" label={`In our store · ${[x.cond, x.lang, x.grade].filter(Boolean).join(' · ') || 'Ready to send'}`}
           sub={x.qty > 1 ? `${x.qty} available` : 'Only one'} price={aud(x.price)}
@@ -50,7 +51,7 @@ export function BuyBox({ card, search }) {
       {tcg ? <BuyRow icon="cart-outline" label="TCGplayer" sub={card.l != null ? `Listings from ${d.money(card.l)} · ships from the US` : 'Ships from the US'}
         onPress={() => openBuy(tcg)} /> : null}
       <BuyRow icon="pricetag-outline" label="eBay Australia" sub="Buy It Now, cheapest first" onPress={() => openBuy(ebaySearch(q), card.k)} />
-      {earns(s) ? <T mute size={11.5}>Buying through these links can earn OneMate a small commission, at no extra cost to you.</T> : null}
+      {earns(s) ? <T mute size={11.5} style={{ paddingVertical: 8 }}>Buying through these links can earn OneMate a small commission, at no extra cost to you.</T> : null}
     </View>
   );
 }

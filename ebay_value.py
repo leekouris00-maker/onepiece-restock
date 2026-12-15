@@ -44,7 +44,7 @@ JA = dict(min_value=20.0, min_pct=25.0, min_save=10.0, floor_pct=30.0, min_other
 # 13 Dec 2026: a Japanese listing that fails the asking-price comparison (too few other copies, or not 25% under them)
 # still gets in when eBay sales of its exact printing (the sweep's "v": 2 entries or a live check) put it SOLD_MIN_PCT
 # or more under what it sells for. ref_kind "sold"; the asking median is kept in ask_med.
-SOLD_MIN_PCT = 20.0
+SOLD_MIN_PCT = 10.0      # 20 -> 10 (15 Dec 2026): "Solid value" starts at 10% under the exact card's sales
 GOING_PRICE = 1.15       # ...unless 2+ other copies of the version are listed at up to 15% more than it (or less)
 SELLER = {"min_pct": 97.0, "min_n": 10}
 KEEP_DAYS = 3            # a listing not seen in search for 3 days drops off
@@ -194,6 +194,23 @@ def search(cid, secret, q, now, min_price=5):
     return df.fetch(cid, secret, q, min_price, now)
 
 
+def search_au(cid, secret, q, now, min_price=5):
+    """The same search, listings located in Australia only."""
+    return df.fetch(cid, secret, q, min_price, now, local=True)
+
+
+AU_PER_RUN = 3            # 15 Dec 2026: Australian listings were 237 of 1,246 in the feed; no GST or overseas postage on them
+AU_SEARCHES = ["one piece card game", "one piece tcg alt art", "one piece card japanese", "one piece tcg sp", "one piece manga rare",
+               "one piece parallel card", "one piece tcg promo", "one piece card english", "one piece treasure rare"]
+
+
+def au_queries(cat, slot):
+    sets = [s["code"] for s in cat.get("sets") or [] if re.fullmatch(r"(OP|EB|PRB)\d+", s.get("code") or "")][:10]
+    qs = AU_SEARCHES + [f"one piece {c}" for c in sets]
+    start = (slot * AU_PER_RUN) % len(qs)
+    return (qs[start:] + qs[:start])[:AU_PER_RUN]
+
+
 def get_item(cid, secret, iid, now):
     req = urllib.request.Request(ITEM_URL + urllib.parse.quote(iid, safe="|"), headers={
         "Authorization": f"Bearer {ew._get_token(cid, secret, now)}", "X-EBAY-C-MARKETPLACE-ID": ew.MARKETPLACE,
@@ -262,7 +279,7 @@ def sold_queries(targets, slot):
     return [q for _, q in (targets[start:] + targets[:start])[:SOLD_PER_RUN]]
 
 
-def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=None):
+def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=None, au_qs=()):
     idx = catalog_index(cat)
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
     hour = int(now // 1800)          # half-hour slot: runs are every 30 min, and two runs in one hour searched the same things
@@ -272,11 +289,11 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
     refs = {k: v for k, v in (old.get("refs") or {}).items() if now - v[3] < REF_HOURS * 3600}
     calls = 0
     seen_en, seen_ja, ids = [], [], set()
-    for lang_wanted, qs in (("en", en_queries(cat, hour)), ("ja", ja_queries(cat, hour)), ("sold", list(sold_qs))):
+    for lang_wanted, qs in (("en", en_queries(cat, hour)), ("ja", ja_queries(cat, hour)), ("sold", list(sold_qs)), ("au", list(au_qs))):
         for q in qs:
             calls += 1
             try:
-                items = search(cid, secret, q, now)
+                items = (search_au if lang_wanted == "au" else search)(cid, secret, q, now)
             except ew.EbayError as e:
                 log(f"search '{q}': {e}")
                 if e.kind in ("key", "limit"):
@@ -308,7 +325,13 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
         if m < EN["min_value"] or not tp.name_ok(b["title"], name):     # wrong number on the listing
             continue
         pct = (m - b["total"]) / m * 100
-        if pct < EN["min_pct"] or m - b["total"] < EN["min_save"] or b["total"] < m * EN["floor_pct"] / 100:
+        ok = pct >= EN["min_pct"] and m - b["total"] >= EN["min_save"]
+        if not ok and b["total"] <= m and (comps or checks):
+            # 15 Dec 2026: under TCGplayer by less than that, but 10%+ under what this exact card sells for on eBay
+            s = tp.sold_for(dict(b, lang="en", card=key), 2, comps, checks, fx, now, tp.KEEP_CHECK_DAYS)
+            ok = bool(s) and (s["median"] - b["total"]) / s["median"] * 100 >= SOLD_MIN_PCT \
+                and s["median"] - b["total"] >= tp.SOLID["min_save"]
+        if not ok or b["total"] < m * EN["floor_pct"] / 100:
             continue
         found.append(dict(b, card=key, ref=m, ref_kind="tcgplayer", ref_n=None, ref_name=name, pct=round(pct, 1),
                           profit=round(m * (1 - EN["sell_fee"] / 100) - b["total"], 2), warn=pct >= 100 - EN["warn_pct"]))
@@ -347,12 +370,12 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
                               profit=None, warn=False, ref_p25=p25))
             continue
         # not enough under the other listings (or too few of them): what does this exact printing sell for?
-        s = tp.sold_for(dict(b, lang="ja"), 2, comps, checks, fx, now) if (comps or checks) else None
+        s = tp.sold_for(dict(b, lang="ja"), 2, comps, checks, fx, now, tp.KEEP_CHECK_DAYS) if (comps or checks) else None
         if not s or s["median"] < JA["min_value"]:
             continue
         sm = s["median"]
         spct = (sm - b["total"]) / sm * 100
-        if spct < SOLD_MIN_PCT or spct >= tp.TIERS[2]["max_pct"] or sm - b["total"] < JA["min_save"] \
+        if spct < SOLD_MIN_PCT or spct >= tp.TIERS[2]["max_pct"] or sm - b["total"] < tp.SOLID["min_save"] \
                 or b["total"] < sm * JA["floor_pct"] / 100:
             continue
         # 2+ other copies of the same version listed at about this price or less: that's the going price, and the
@@ -444,7 +467,7 @@ def sold_checks(key, out, cat, comps, old, now, log=print, call=None):
     """Live eBay sold check (CompsAPI) for the best top pick candidates that don't have a fresh one. Returns
     ({check key: check}, CompsAPI calls). Checks are kept CHECK_DAYS; the day's count is kept in the same file."""
     call = call or ec.call
-    checks = {k: v for k, v in (old.get("checks") or {}).items() if now - (v.get("at") or 0) < tp.CHECK_DAYS * 86400}
+    checks = {k: v for k, v in (old.get("checks") or {}).items() if now - (v.get("at") or 0) < tp.KEEP_CHECK_DAYS * 86400}
     day = time.strftime("%Y-%m-%d", time.gmtime(now))
     used = list(old.get("used") or [None, 0])
     if used[0] != day:
@@ -452,7 +475,10 @@ def sold_checks(key, out, cat, comps, old, now, log=print, call=None):
     calls = 0
     if key:
         names = None
-        for x in tp.needs_check(out["items"], cat, comps, checks, now)[:CHECKS_PER_RUN]:
+        first = tp.needs_check(out["items"], cat, comps, checks, now)
+        # then listings of any age that look like solid value on the asking side and have no sales to confirm it
+        more = tp.needs_check_solid(out["items"], cat, comps, checks, now, lambda x: feed_copies(x, out["items"]), skip=first)
+        for x in (first + more)[:CHECKS_PER_RUN]:
             if used[1] >= CHECKS_PER_DAY:
                 log(f"sold checks: {CHECKS_PER_DAY} used today")
                 break
@@ -570,12 +596,6 @@ def other_copies(cid, secret, x, now, names):
     return by_seller(tots, x)
 
 
-def next_cheapest(cid, secret, x, now, names):
-    """(cheapest other copy from an established seller, how many such copies)."""
-    tots = other_copies(cid, secret, x, now, names)
-    return (tots[0] if tots else None), len(tots)
-
-
 def same_card(x):
     """What makes two feed listings the same card: number, language, version and printing words and, once its photo
     has been matched, the official version it matched (15 Dec 2026: Japanese "parallel" covers several arts)."""
@@ -682,6 +702,10 @@ def trust_one(x, others, sold):
         tr.update(s=sold["median"], n=sold["n"], u=u)
         if u <= 0:
             w.append("over")
+        elif u >= tp.SOLID["max_pct"] or (sold.get("p25") and sold.get("p75") and sold["p75"] > tp.SPREAD * sold["p25"]):
+            # 15 Dec 2026: "A checked, 80% under" (Sanji & Pudding EB02-035, A$9 card vs A$147 "sales"): that far under,
+            # or sales that spread out, means the sales are another version's. The top pick rules already said so.
+            w.append("cheap")
     else:
         w.append("nosales")
     if (x.get("pcheck") or {}).get("v") != "match":
@@ -694,7 +718,7 @@ def trust_one(x, others, sold):
         w.append("seller")
     if others:
         tr["o"] = [len(others), others[0]]
-    bad = "going" in w or "over" in w or ("photo" in w and "lang" in w)
+    bad = "going" in w or "over" in w or "cheap" in w or ("photo" in w and "lang" in w)
     good = not w and tr.get("u", 0) >= SOLID_UNDER and x.get("lang_by") == "ebay"
     tr["g"] = "C" if bad else "A" if good else "B"
     if w:
@@ -712,7 +736,7 @@ def trust_pass(items, cat, comps, checks, now):
     n = {"A": 0, "B": 0, "C": 0}
     for x in items:
         others = by_seller([(t, who) for t, who, iid in groups.get(same_card(x), []) if iid != x["id"]], x)
-        x["tr"] = trust_one(x, others, tp.sold_for(x, 2, comps, checks, fx, now))
+        x["tr"] = trust_one(x, others, tp.sold_for(x, 2, comps, checks, fx, now, tp.KEEP_CHECK_DAYS))
         n[x["tr"]["g"]] += 1
     return n
 
@@ -892,6 +916,59 @@ REMIND_HOURS = 8            # picks still waiting this long after the last notif
 REMIND_AWAKE = (8, 22)      # ...but only between 8am and 10pm Melbourne time
 
 
+SOLID_MAX = 6               # solid value entries shown at once
+SOLID_LOOKS = 4             # new ones looked at closely per run (each: getItem + one search + the photos)
+SOLID_RECHECK_HOURS = 2     # one already showing is looked at again this often (it may have sold)
+
+
+def solid_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, reviews=None, jpc=None, cache=None, skip=()):
+    """15 Dec 2026, "Solid value": (the list for Pro, eBay calls). The best listings 10%+ under what the exact card
+    sells for (tp.solid), one per card, each given the same close look as a top pick (still for sale, seller, other
+    copies on eBay, photo). They go live without Lee's Post; a listing or seller he skipped stays out.
+    prev: the list from the last run. skip: listing ids not to show (the live top pick)."""
+    cache = cache if cache is not None else {}
+    was = {p["id"]: p for p in prev or []}
+    pool = [x for x in out["items"] if x["id"] not in skip and not (reviews and x["id"] in reviews["rejected"])]
+    best = tp.solid_ranked(pool, cat, comps, now, lambda x: feed_copies(x, out["items"]), None, checks)
+    shown, cards, calls, looked, names = [], set(), 0, 0, None
+    for score, x, facts in best:
+        if len(shown) >= SOLID_MAX:
+            break
+        ck = tp.check_key(x)
+        if ck in cards:
+            continue
+        if reviews and str(x.get("seller_id") or "").lower() in reviews["banned"]:
+            continue
+        v = cache.get(x["id"])
+        fresh = SOLID_RECHECK_HOURS if x["id"] in was else VERIFY_HOURS
+        if v and v.get("total") == x["total"] and now - v.get("at", 0) < fresh * 3600:
+            verdict, notes = v["verdict"], v.get("notes") or []
+        else:
+            if x["id"] not in was and looked >= SOLID_LOOKS:
+                continue                 # not shown until it has been looked at
+            looked += x["id"] not in was
+            names = names if names is not None else jp_names()
+            verdict, notes, n = verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log)
+            calls += n
+            if verdict == "repriced":
+                log(f"solid value {x['num']} is now A${x['total']:.2f}; judged again next run")
+                continue
+            cache[x["id"]] = {"verdict": verdict, "notes": notes, "total": x["total"], "at": int(now), "photo": x.get("photo")}
+        if verdict == "gone":
+            out["items"] = [i for i in out["items"] if i["id"] != x["id"]]
+            continue
+        if verdict != "ok":
+            log(f"solid value {x['num']} A${x['total']:.2f} out: {verdict}")
+            continue
+        cards.add(ck)
+        p = tp.make_solid(score, x, facts, now, since=(was.get(x["id"]) or {}).get("picked"))
+        p["why"] = p["why"] + notes
+        p.update(seller_id=x.get("seller_id"), seller=x.get("seller"),
+                 photo=(x.get("photo") or (cache.get(x["id"]) or {}).get("photo") or {}).get("verdict"))
+        shown.append(p)
+    return shown, calls
+
+
 def remind_due(last, now):
     """Is it time to remind the owner about picks still waiting? (last = when he was last told, 0 = never recorded)"""
     if now - (last or 0) < REMIND_HOURS * 3600:
@@ -1023,7 +1100,9 @@ def main():
     targets = sold_targets(comps, cat, tg, now, prev_checks)
     sold_qs = sold_queries(targets, int(now // 1800))
     print(f"sold-first: {len(targets)} card(s) with solid sales; searching {sold_qs}")
-    out, calls = run(cid, secret, cat, old, now, sold_qs=sold_qs, comps=comps, checks=prev_checks)
+    au_qs = au_queries(cat, int(now // 1800))
+    print(f"Australian listings: searching {au_qs}")
+    out, calls = run(cid, secret, cat, old, now, sold_qs=sold_qs, comps=comps, checks=prev_checks, au_qs=au_qs)
     if out is None:
         print("::warning::eBay refused the key or the day's limit is used up; nothing written.")
         return 0
@@ -1050,8 +1129,11 @@ def main():
     out["pick"], out["pending"], more = pick_now(cid, secret, out, cat, comps, old.get("pick"), time.time(), checks=checked["checks"],
                                                  reviews=reviews, jpc=jpc, cache=cache, queue=queue)
     out["queue"] = queue
+    # Solid value (15 Dec 2026): the list under the top pick, live without waiting for Lee
+    out["solid"], more_solid = solid_now(cid, secret, out, cat, comps, old.get("solid"), time.time(), checks=checked["checks"],
+                                         reviews=reviews, jpc=jpc, cache=cache, skip={out["pick"]["id"]} if out["pick"] else ())
     checked["verified"] = cache
-    calls += more
+    calls += more + more_solid
     # Our suggested pick (14 Dec 2026, suggest_pick.py): a card, not a deal, posted by Lee like the deal picks
     import suggest_pick as sg
     try:
@@ -1098,6 +1180,10 @@ def main():
         print(f"Suggestion waiting for Lee: {q['num']} {q['name'][:40]} A${q['total']:.2f} vs A${q['worth']:.0f}")
     sg_ = out["suggest"]
     print(f"Our suggested pick: {sg_['num']} {sg_['name'][:40]} A${sg_['total']:.2f}" if sg_ else "Our suggested pick: none posted")
+    for q in out["solid"]:
+        print(f"Solid value: {q['num']} A${q['total']:.2f} vs A${q['worth']:.2f} ({q['pct']:.0f}% under, trust {q['trust']}) {q['title'][:60]}")
+    if not out["solid"]:
+        print("Solid value: none right now")
     print(f"{sold_calls} sold check(s) this run, {checked['used'][1]} today")
     out["counts"] = {"en": sum(1 for x in out["items"] if x["lang"] == "en"), "ja": sum(1 for x in out["items"] if x["lang"] == "ja")}
     print(f"{calls} eBay calls · {out['counts']['en']} English, {out['counts']['ja']} Japanese good-value listings")

@@ -64,24 +64,20 @@ LOOSE_HOURS = 72                    # "Best right now": up to 3 days old (12 Dec
 SOLD_DAYS = 45                      # eBay sold prices older than this aren't used (top pick)
 MIN_SOLD = 5                        # sales needed for a sold-price value (top pick)
 LOOSE_SOLD_DAYS, LOOSE_MIN_SOLD = 90, 3   # "Best right now": 3+ sales in 90 days
-CHECK_DAYS = 3                      # a live sold check is reused for 3 days
+CHECK_DAYS = 3                      # a live sold check is reused for 3 days (top pick)
+KEEP_CHECK_DAYS = 7                 # ...and for 7 by "Solid value" (15 Dec 2026: the checks behind three good listings ran out
+                                    # in one afternoon; the sales window is 90 days, so a week-old check still holds)
 SPREAD = 3.0                        # recent sales whose upper quartile is over 3x the lower one are mixed versions
 CHECKS_FILE = "top_pick_checks.json"
 MIN_ACTIVE_JA = 3                   # other Japanese listings needed as a current-floor check
-# 8 Dec 2026 (a "Boa Hancock OP01-078 SP" listing matched the A$1,658 OP04 SP printing; the number also covers A$1–A$60
-# versions, and nothing but TCGplayer backed the price): when the matched version is worth VERSION_GAP× or more another
-# version with the same number, the listing must be confirmed by eBay sales of that version. Top picks over
-# CONFIRM_OVER (A$) always need eBay sales too.
-VERSION_GAP = 3.0
-CONFIRM_OVER = 500.0
 TIERS = {
     # strict: the top pick
-    1: dict(name="Top pick", min_value=60.0, min_pct=25.0, max_pct=55.0, min_gain=0.0, need_sold=True, max_hours=PICK_HOURS,
+    1: dict(name="Top pick", min_value=60.0, min_pct=25.0, max_pct=55.0, max_hours=PICK_HOURS,
             sold_days=SOLD_DAYS, min_sold=MIN_SOLD, under_p25=True,
             seller_pct=99.0, seller_n=100, seller_pct_jp=99.5, langs=("ebay",), ja_min_n=MIN_ACTIVE_JA, ja_min_pct=25.0, ja_tight=0.65, ja_p25=1.0,
             drop_30=-15.0, drop_7=-8.0, tcg_under=1.0),
     # still good value, when nothing passes the strict set
-    2: dict(name="Best right now", min_value=50.0, min_pct=20.0, max_pct=55.0, min_gain=0.0, need_sold=True, max_hours=LOOSE_HOURS,
+    2: dict(name="Best right now", min_value=50.0, min_pct=20.0, max_pct=55.0, max_hours=LOOSE_HOURS,
             sold_days=LOOSE_SOLD_DAYS, min_sold=LOOSE_MIN_SOLD, under_p25=False,
             seller_pct=98.5, seller_n=100, seller_pct_jp=99.0, langs=("ebay", "title", "seller"), ja_min_n=4, ja_min_pct=30.0, ja_tight=0.5, ja_p25=1.0,
             drop_30=-25.0, drop_7=-12.0, tcg_under=1.0),
@@ -251,15 +247,6 @@ def catalog_rows(cat):
     return out
 
 
-def versions_by_number(cat):
-    """card number -> [(app key, market US$)] for every priced English version (to spot numbers with very different versions)."""
-    out = {}
-    for row in cat.get("cards") or []:
-        if len(row) > 6 and row[2] and row[6] is not None:
-            out.setdefault(str(row[2]).upper(), []).append(("t:" + str(row[0]), float(row[6])))
-    return out
-
-
 def trend(market, points, days):
     """% change of the market price against the closest point at least `days` ago (None if no history)."""
     old = [p for p in points or [] if isinstance(p, list) and len(p) == 2 and p[0] >= days and p[1]]
@@ -267,20 +254,6 @@ def trend(market, points, days):
         return None
     then = min(old, key=lambda p: p[0])[1]
     return round((market - then) / then * 100, 1)
-
-
-def sold_price(comps, key, fx, now):
-    """Median eBay sold price in A$ for an app key, if recent and from 5+ sales; else None."""
-    c = ((comps or {}).get("items") or {}).get(key or "")
-    if not c or (c.get("count") or 0) < MIN_SOLD or not c.get("median"):
-        return None
-    try:
-        at = time.mktime(time.strptime(str(c.get("newest") or c.get("at"))[:10], "%Y-%m-%d"))
-    except ValueError:
-        return None
-    if now - at > SOLD_DAYS * 86400:
-        return None
-    return round(float(c["median"]) * fx, 2), int(c["count"])
 
 
 DEAD_LISTINGS = 10
@@ -383,12 +356,12 @@ def sold_stats(sales, x, q, now, fx=1.5):
     return {"q": q, "at": int(now), "sales": keep[:30], "raw": len(sales or [])}
 
 
-def sold_for(x, tier, comps, checks, fx, now):
+def sold_for(x, tier, comps, checks, fx, now, days=CHECK_DAYS):
     """Recent eBay sales of this exact card, for this tier's window: dict(median, n, p25, p75, src) in A$, or None.
     A live check (same printing, raw only) wins over the daily sweep in ebay_comps.json."""
     t = TIERS[tier]
     c = (checks or {}).get(check_key(x))
-    if c and now - (c.get("at") or 0) < CHECK_DAYS * 86400:
+    if c and now - (c.get("at") or 0) < days * 86400:
         prices = [s[1] for s in c.get("sales") or [] if _days_ago(s[0], now) <= t["sold_days"]]
         if len(prices) < t["min_sold"]:
             return None
@@ -410,7 +383,7 @@ def sold_for(x, tier, comps, checks, fx, now):
                 p25=round(float(p25) * fx, 2) if p25 else None, p75=round(float(p75) * fx, 2) if p75 else None)
 
 
-def assess(x, tier, rows, comps, fx, now, versions=None, supply=None, checks=None, presold=False):
+def assess(x, tier, rows, comps, fx, now, supply=None, checks=None, presold=False):
     """(score, facts) if listing x passes this tier's checks, else (None, the reason it doesn't).
     presold=True: every check except the eBay sales (used to choose which listings get a live sold check)."""
     t = TIERS[tier]
@@ -532,7 +505,7 @@ def needs_check(items, cat, comps, checks, now, supply=None):
     """Listings worth a live sold check, best first: they pass every other "Best right now" check and have no
     fresh check yet."""
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
-    rows, versions = catalog_rows(cat), versions_by_number(cat)
+    rows = catalog_rows(cat)
     out, seen = [], set()
     for x in items or []:
         if x.get("gone"):
@@ -543,10 +516,39 @@ def needs_check(items, cat, comps, checks, now, supply=None):
             continue
         if sold_for(x, 1, comps, None, 1.0, now):      # the daily sweep already has this exact card's sales
             continue
-        score, _ = assess(x, 2, rows, comps, fx, now, versions, supply, checks, presold=True)
+        score, _ = assess(x, 2, rows, comps, fx, now, supply, checks, presold=True)
         if score is not None:
             seen.add(k)
             out.append((score * freshness(age_hours(x, now)), x))
+    out.sort(key=lambda r: -r[0])
+    return [x for _, x in out]
+
+
+def needs_check_solid(items, cat, comps, checks, now, others_of, skip=(), supply=None):
+    """15 Dec 2026: 82% of the feed had no exact-card sales, and needs_check only looks at listings under 3 days old.
+    Listings that would be solid value on the asking side (any age) and have no sales to confirm it, best first."""
+    fx = float((cat.get("meta") or {}).get("fx") or 1.5)
+    rows = catalog_rows(cat)
+    out, seen = [], {check_key(x) for x in skip}
+    for x in items or []:
+        k = check_key(x)
+        c = (checks or {}).get(k)
+        if x.get("gone") or k in seen or (c and now - (c.get("at") or 0) < KEEP_CHECK_DAYS * 86400):
+            continue
+        if sold_for(x, 2, comps, None, 1.0, now):
+            continue
+        score, _ = solid(x, rows, comps, fx, now, others_of(x), supply, checks, presold=True)
+        if score is not None:
+            seen.add(k)
+            # the likeliest to hold up go first, not the cheapest-looking: a matched photo, an established seller and
+            # the language on the listing; anything past 35% under counts as 35 (the far-under ones are mostly wrong)
+            try:
+                est = float(x["seller"][0] or 0) >= 99.0 and int(x["seller"][1] or 0) >= 100
+            except (TypeError, ValueError, IndexError, KeyError):
+                est = False
+            likely = (1.4 if (x.get("pcheck") or {}).get("v") == "match" else 1.0) * (1.25 if est else 1.0) \
+                * (1.1 if x.get("lang_by") == "ebay" else 1.0)
+            out.append((min(score, 35.0) * likely, x))
     out.sort(key=lambda r: -r[0])
     return [x for _, x in out]
 
@@ -586,16 +588,191 @@ def why(x, facts, tier):
     return out
 
 
+
+# ---------------------------------------------------------------- Solid value (15 Dec 2026)
+# Lee: "I just want us to have value picks displayed pretty much all the time". The top pick is one listing, 20%+ under,
+# under 3 days old, and waits for his Post; on most runs nothing passes. "Solid value" is the tier under it: a short
+# list for Pro that goes live without waiting for him, for listings 10%+ under what the exact card sells for.
+#   landed  = card + postage + GST (x["total"])
+#   value   = the LOWEST of: recent eBay sales of the exact card (median); TCGplayer (English) or the cheaper Japanese
+#             asking prices; and the going price (what other established sellers ask for the same card right now)
+#   edge    = (value - landed) / value, in %
+#   trust   = 0..1: how many sales and how tight they are, photo matched, where the language came from, the seller's
+#             history, and how long it has sat unsold (age is a weight here, not a limit)
+#   score   = edge x trust
+# Sales of the exact card are still required: every bad pick so far was valued without them.
+SOLID = dict(name="Solid value", min_pct=10.0, max_pct=55.0, alone_pct=65.0, min_value=30.0, min_save=8.0, min_score=6.0,
+             seller_pct=98.5, seller_n=50, drop_30=-25.0, drop_7=-12.0)
+SOLID_TIER = 3                     # "tier" on a solid value entry (1 Top pick, 2 Best right now)
+LANG_TRUST = {"ebay": 1.0, "title": 0.85, "seller": 0.6}
+
+
+def going_price(others, total):
+    """What established sellers ask for the same card now (others: their delivered prices, cheapest first): the middle
+    of the three cheapest when 2+ have it, or one copy that undercuts this listing. None: nothing to compare."""
+    others = sorted(o for o in others or [] if o)
+    if len(others) >= 2:
+        return float(statistics.median(others[:3]))
+    if others and others[0] < total:
+        return float(others[0])
+    return None
+
+
+def trust(x, sold, sp, sn, hours):
+    """(0..1, the parts) for a listing valued on `sold`."""
+    c_n = min(1.0, math.log10(sold["n"] + 1) / math.log10(31))
+    ratio = sold["p75"] / sold["p25"] if sold.get("p25") and sold.get("p75") else 1.5
+    c_spread = max(0.2, min(1.0, 1 - (ratio - 1) / 2.5))
+    c_photo = 1.0 if (x.get("pcheck") or {}).get("v") == "match" else 0.7
+    c_lang = LANG_TRUST.get(x.get("lang_by"), 0.4)
+    c_seller = 1.0 if sp >= 99.0 and sn >= 100 else 0.85
+    c_age = 1.0 if hours is None or hours < 24 else 0.9 if hours < 72 else 0.75 if hours < 14 * 24 else 0.6
+    parts = dict(sales=round(c_n, 2), spread=round(c_spread, 2), photo=c_photo, lang=c_lang, seller=c_seller, age=c_age)
+    return math.sqrt(c_n * c_spread) * c_photo * c_lang * c_seller * c_age, parts
+
+
+def solid(x, rows, comps, fx, now, others=(), supply=None, checks=None, presold=False):
+    """(score, facts) if listing x is solid value, else (None, why not). others: delivered prices of the other copies
+    of the same card from established sellers (ebay_value.feed_copies). presold=True: everything except the eBay
+    sales, valued on the asking side alone (to choose which listings get a live sold check)."""
+    t = SOLID
+    ja = x.get("lang") == "ja"
+    flag = red_flag(x.get("title"))
+    if flag:
+        return None, f"title says '{flag}'"
+    if x.get("warn"):
+        return None, "too cheap to trust"
+    if x.get("post_guess"):
+        return None, "postage not shown"
+    if x.get("lang_by") not in LANG_TRUST:
+        return None, "language not confirmed"
+    if (x.get("photo") or {}).get("verdict") == "other":
+        return None, "photo shows another version"
+    try:
+        sp, sn = float((x.get("seller") or [0, 0])[0] or 0), int((x.get("seller") or [0, 0])[1] or 0)
+    except (TypeError, ValueError):
+        sp, sn = 0.0, 0
+    if sp < t["seller_pct"] or sn < t["seller_n"]:
+        return None, "seller feedback"
+    total, item = float(x.get("total") or 0), float(x.get("price") or 0)
+    hours = age_hours(x, now)
+    facts = {"seller_pct": sp, "seller_n": sn, "hours": None if hours is None else round(hours, 1)}
+    caps = {}
+    if ja:
+        ref = float((x.get("ask_med") if x.get("ref_kind") == "sold" else x.get("ref")) or 0)
+        p25, n_ask = x.get("ref_p25"), x.get("ref_n") or 0
+        if n_ask >= TIERS[2]["ja_min_n"] and p25 and ref and p25 >= ref * TIERS[2]["ja_tight"]:
+            caps["ja_listings"] = min(ref * 0.85, float(p25))
+            facts.update(ref_n=n_ask, p25=p25)
+    else:
+        row = rows.get(x.get("card") or "")
+        if not row:
+            return None, "card not in the catalog"
+        if not name_ok(x.get("title"), x.get("ref_name")):
+            return None, "card name doesn't match the number"
+        cf = chase_flag(x.get("title"), x.get("ref_name"))
+        if cf:
+            return None, f"'{cf}' differs between the title and {x.get('ref_name')}: a different version"
+        rf = reprint_flag(x.get("title"), x.get("ref_name"), x.get("num"))
+        if rf:
+            return None, rf
+        market, points = row
+        d30, d7 = trend(market, points, 25), trend(market, points, 6)
+        if (d30 is not None and d30 < t["drop_30"]) or (d7 is not None and d7 < t["drop_7"]):
+            return None, "price falling"
+        facts.update(change_30=d30, change_7=d7)
+        if x.get("ref"):
+            caps["tcgplayer"] = float(x["ref"])
+    going = going_price(others, total)
+    if going:
+        caps["going"] = going
+        facts["going"] = round(going, 2)
+    if not_selling(x.get("card") or ja_key(x, comps), comps, supply):
+        return None, "lots listed but nothing selling"
+    if presold:
+        if not caps:
+            return None, "nothing to value it on yet"
+        worth = min(caps.values())
+        pct = round((worth - total) / worth * 100, 1) if worth else 0
+        if worth < t["min_value"] or not t["min_pct"] <= pct < t["max_pct"]:
+            return None, "not a candidate"
+        return pct, dict(facts, worth=worth, pct_under=pct)
+    sold = sold_for(x, 2, comps, checks, fx, now, KEEP_CHECK_DAYS)
+    if not sold:
+        return None, f"needs {LOOSE_MIN_SOLD}+ eBay sales of this exact card in {LOOSE_SOLD_DAYS} days to value it"
+    if sold.get("p25") and sold.get("p75") and sold["p75"] > SPREAD * sold["p25"]:
+        return None, "recent sales too spread out (mixed versions)"
+    caps["sold"] = sold["median"]
+    worth_from = min(caps, key=lambda k: (caps[k], k != "sold"))      # level with the sales: say "sales"
+    worth = caps[worth_from]
+    if worth < t["min_value"]:
+        return None, "card not worth enough"
+    pct = round((worth - total) / worth * 100, 1)
+    if pct >= t["max_pct"]:
+        return None, "too cheap to trust"
+    if item and (worth - item) / worth * 100 >= t["alone_pct"]:
+        return None, f"too cheap to trust (the card alone is {round((worth - item) / worth * 100)}% under before postage)"
+    if pct < t["min_pct"]:
+        return None, "priced at or above what it's worth" if pct <= 0 else "not far enough under what it's worth"
+    if worth - total < t["min_save"]:
+        return None, "saving too small"
+    c, parts = trust(x, sold, sp, sn, hours)
+    score = round(pct * c, 2)
+    if score < t["min_score"]:
+        return None, "not enough to go on (few sales, a new seller or an unmatched photo)"
+    net, roi = resale(worth, total)
+    facts.update(sold=sold["median"], sold_n=sold["n"], sold_p25=sold.get("p25"), sold_src=sold["src"], gain=net, roi=roi,
+                 worth=round(worth, 2), under=round(worth - total, 2), pct_under=pct, base="sold", worth_from=worth_from,
+                 resale=net >= RESALE_MIN and roi >= RESALE_ROI, trust=round(c, 2), parts=parts)
+    return score, facts
+
+
+def why_solid(x, facts):
+    """The checklist for a solid value entry."""
+    out = why(x, dict(facts, worth_from="sold" if facts["worth_from"] == "going" else facts["worth_from"]), 2)
+    if facts["worth_from"] == "going":
+        out[0] = (f"{round(facts['pct_under'])}% under what other established sellers ask for this card "
+                  f"(A${facts['going']:,.0f}), which is below recent eBay sales (median A${facts['sold']:,.0f} "
+                  f"from {facts['sold_n']} sales)")
+        out = [l.replace("below recent sales for your collection", "below that for your collection") for l in out]
+    h = facts.get("hours")
+    if h is not None and h >= 72:
+        out = [l for l in out if not l.startswith("Listed about")] + [f"Listed {round(h / 24)} days ago and still for sale: look closely at the photos"]
+    return out
+
+
+def solid_ranked(items, cat, comps, now, others_of, supply=None, checks=None):
+    """Every solid value listing, best first: [(score, listing, facts)]. others_of(x) -> the other established
+    sellers' prices for x's card."""
+    fx = float((cat.get("meta") or {}).get("fx") or 1.5)
+    rows = catalog_rows(cat)
+    out = []
+    for x in items or []:
+        if x.get("gone"):
+            continue
+        score, facts = solid(x, rows, comps, fx, now, others_of(x), supply, checks)
+        if score is not None:
+            out.append((score, x, facts))
+    out.sort(key=lambda r: -r[0])
+    return out
+
+
+def make_solid(score, x, facts, now, since=None):
+    p = make(SOLID_TIER, score, x, facts, now, since)
+    p.update(label=SOLID["name"], why=why_solid(x, facts), trust=facts["trust"], going=facts.get("going"))
+    return p
+
+
 def ranked(items, cat, comps, now, supply=None, checks=None):
     """Every listing that passes, best first: [(tier, score, listing, facts)]."""
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
-    rows, versions = catalog_rows(cat), versions_by_number(cat)
+    rows = catalog_rows(cat)
     out = []
     for x in items or []:
         if x.get("gone"):
             continue
         for tier in (1, 2):
-            score, facts = assess(x, tier, rows, comps, fx, now, versions, supply, checks)
+            score, facts = assess(x, tier, rows, comps, fx, now, supply, checks)
             if score is not None:
                 out.append((tier, score, x, facts))
                 break
@@ -607,7 +784,7 @@ def make(tier, score, x, facts, now, since=None):
     keep = ("id", "title", "url", "image", "price", "post", "gst", "total", "where", "offers", "lang", "lang_by",
             "num", "card", "ref", "ref_kind", "ref_n", "ref_name", "found")
     p = {k: x.get(k) for k in keep}
-    p.update(tier=tier, label=TIERS[tier]["name"], score=score, gain=facts["gain"], worth=facts["worth"],
+    p.update(tier=tier, label=TIERS[tier]["name"] if tier in TIERS else SOLID["name"], score=score, gain=facts["gain"], worth=facts["worth"],
              change_30=facts.get("change_30"), sold=facts.get("sold"), sold_n=facts.get("sold_n"),
              resale=facts.get("resale"), roi=facts.get("roi"), under=facts.get("under"), pct=facts.get("pct_under"),
              base=facts.get("base"), worth_from=facts.get("worth_from"), listed=x.get("listed") or x.get("found"),

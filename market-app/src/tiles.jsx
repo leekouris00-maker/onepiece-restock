@@ -37,7 +37,9 @@ export function PL({ v, size = 12 }) {
 // One owned item as a quiet list row: picture, name, number and set, value and weekly change.
 // swipe: drag left for −1 / +1 / Sold. Long-press opens the item menu. selecting: tap ticks it.
 // memo: a long collection doesn't redraw every row when you type in its search box or tick one row
-export const OwnedRow = React.memo(function OwnedRow({ o, rank, swipe, actions, selecting, selected, onSelect, onLong, showPL, active }) {
+// bg = the surface the row sits on (it must be solid: the swipe buttons hide behind it); line = a hairline under the row,
+// for rows listed inside a panel (rows are ruled, not boxed: no filled box inside an outlined one)
+export const OwnedRow = React.memo(function OwnedRow({ o, rank, swipe, actions, selecting, selected, onSelect, onLong, showPL, active, bg, line }) {
   const d = useData(), c = useTheme();
   const card = d.card(o.card), q = Number(o.qty) || 1, sold = o.status === 'sold';
   const now = d.unitAt(o, 0), then = d.unitAt(o, 7);
@@ -64,20 +66,20 @@ export const OwnedRow = React.memo(function OwnedRow({ o, rank, swipe, actions, 
   const rv = !sold ? d.ownVal(o) : null;
   const right = sold ? <T size={12} mute>Sold</T> : rv && rv.rawFor && !showPL ? <T size={11.5} style={{ color: c.gold }}>{rv.pending ? `raw · ${rv.rawFor} price coming` : `raw · no ${rv.rawFor} sales yet`}</T> : showPL ? (plOf(d, o) ? <PL v={plOf(d, o)} /> : <T size={12} mute>no price paid</T>) : <Change now={now} then={then} aud={d.aud} size={12} pctOnly />;
   return (
-    <View nativeID={'own-' + o.id} style={{ overflow: 'hidden', borderRadius: 8 }}>
+    <View nativeID={'own-' + o.id} style={[{ overflow: 'hidden' }, line ? { borderTopWidth: 1, borderTopColor: c.line } : { borderRadius: 8 }]}>
       {swipe && !selecting && shown ? <View style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: W, flexDirection: 'row' }}>
         <SwipeBtn icon="remove" label={q > 1 ? '−1' : 'Remove'} bg={c.raise} onPress={act(actions.minus)} />
         <SwipeBtn icon="add" label="+1" bg={c.soft} onPress={act(actions.plus)} />
         {!sold ? <SwipeBtn icon="cash-outline" label="Sold" bg={c.accent} fg={c.onAccent} onPress={act(actions.sold)} /> : null}
       </View> : null}
-      <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: tx }], backgroundColor: active ? c.soft : c.bg, paddingHorizontal: active ? 8 : 0, touchAction: 'pan-y' }}>
+      <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: tx }], backgroundColor: active ? c.soft : bg || c.bg, paddingHorizontal: active ? 8 : 0, touchAction: 'pan-y' }}>
         <Pressable onPress={() => (open.current ? close() : selecting ? onSelect(o) : openItem(o))} onLongPress={onLong ? () => { haptic(); onLong(o); } : undefined} delayLongPress={380} dataSet={onLong ? { nozoom: '' } : undefined}
           accessibilityRole="button" accessibilityLabel={`${clean(o.name)}${selecting ? (selected ? ', selected' : ', not selected') : ''}`}
           accessibilityActions={swipe ? [{ name: 'increment', label: 'Add one' }, { name: 'decrement', label: 'Remove one' }] : undefined}
           onAccessibilityAction={e => (e.nativeEvent.actionName === 'increment' ? actions.plus(o) : actions.minus(o))}
           style={({ pressed }) => ({ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 9, opacity: pressed ? 0.6 : 1 })}>
           {selecting ? <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={selected ? c.accent : c.mute} />
-            : rank ? <T mono size={12} mute style={{ width: 16, textAlign: 'center' }}>{rank}</T> : null}
+            : null}
           <OwnedArt o={o} d={d} card={card} k={o.card} photo={d.ownPhoto(o)} num={card?.num || o.num} width={38} />
           <View style={{ flex: 1, gap: 2 }}>
             <T w="medium" size={15} numberOfLines={1}>{clean(o.name)}</T>

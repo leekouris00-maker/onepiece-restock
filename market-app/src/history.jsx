@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { RAW_BASE, useData } from './data';
 import { useTheme } from './theme';
-import { Chip, T } from './ui';
+import { Chip, Info, T } from './ui';
 import { ChipRow } from './screen';
 import { CardRow } from './rows';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -148,9 +148,11 @@ export function SignalsPanel({ style, max = 6 }) {
   }, [s, d.cat, d.owned, d.favs, max]);
   if (!rows.length) return null;
   return (
-    <View style={[{ borderRadius: 12, padding: 16, gap: 4, borderWidth: 1, borderColor: c.line, marginTop: 14 }, style]}>
-      <T w="bold" size={16}>Price signals</T>
-      <T mute size={12.5}>Cards you own at a high may be worth selling; watched cards at a low may be worth buying.</T>
+    <View style={[{ borderRadius: 12, padding: 16, gap: 4, borderWidth: 1, borderColor: c.hair, backgroundColor: c.panel, marginTop: 14 }, style]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <T w="bold" size={16}>Price signals</T>
+        <Info title="Price signals">Cards you own at a high may be worth selling; watched cards at a low may be worth buying. Highs and lows are over the last 90 days of TCGplayer prices.</Info>
+      </View>
       {rows.map(({ card, sg, why }) => (
         <View key={card.k} style={{ marginHorizontal: -16 }}>
           <CardRow card={card} />

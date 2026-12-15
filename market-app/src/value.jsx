@@ -7,12 +7,13 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { loadJSON } from './data';
+import { loadJSON, useData } from './data';
 import { useTheme } from './theme';
 import { Chip, Empty, Panel, SkelRows, T, ago } from './ui';
 import { ChipRow } from './screen';
 import { usePref } from './prefs';
-import { openBuy } from './earn';
+import { openBuy, usePlan } from './earn';
+import { lockedFor } from './buy';
 import { TcgCredit } from './credit';
 import { MorePicks } from './morepicks';
 import { TopPickCard } from './toppick';
@@ -37,7 +38,8 @@ function Trust({ x }) {
   const tr = x.tr;
   if (!tr) return null;
   const w = tr.w || [], col = tr.g === 'A' ? c.up : tr.g === 'C' ? '#f2c94c' : c.mute;
-  const sold = tr.s != null ? (tr.u > 0.5 ? `Sells for ${whole(tr.s)} (${tr.n} sales): this is ${Math.round(tr.u)}% under`
+  const sold = tr.s != null ? (w.includes('cheap') ? `Recent sales (${whole(tr.s)}) look like another version of this card: check the photos`
+    : tr.u > 0.5 ? `Sells for ${whole(tr.s)} (${tr.n} sales): this is ${Math.round(tr.u)}% under`
     : tr.u < -0.5 ? `Sells for ${whole(tr.s)} (${tr.n} sales): this is ${Math.round(-tr.u)}% over` : `Sells for about this: ${whole(tr.s)} (${tr.n} sales)`)
     : 'No recent sales of this exact card to compare';
   const seller = x.seller && x.seller[0] != null ? `Seller ${Number(x.seller[0]).toFixed(Number(x.seller[0]) % 1 ? 1 : 0)}% (${Number(x.seller[1] || 0).toLocaleString('en-AU')})${w.includes('seller') ? ': not yet established' : ''}` : null;
@@ -92,12 +94,15 @@ function ValueRow({ x }) {
 export function ValueView() {
   const c = useTheme();
   const { data, failed } = useValue();
+  const d = useData(), locked = lockedFor(usePlan(d.session));
   const [lang, setLang] = usePref('valueLang', 'en');
   const [sort, setSort] = usePref('valueSort', 'new');
   // 13 Dec 2026: every listing's photo is compared with the official picture of each version (ebay_value.py photo_pass);
   // listings wait off the list until theirs has been checked, so a plain card titled "alt art" never shows as a deal
   // 15 Dec 2026: a listing that established sellers match or beat is the going price, not a deal: left out
-  const items = data ? (data.items || []).filter(x => (!data.photo_checks || x.pcheck) && !(x.tr && (x.tr.w || []).includes('going'))) : null;
+  // 15 Dec 2026: the top pick and the solid value listings are Pro's; a free account doesn't find them in this list
+  const pros = new Set(locked && data ? [data.pick, ...(data.solid || [])].filter(Boolean).map(p => p.id) : []);
+  const items = data ? (data.items || []).filter(x => (!data.photo_checks || x.pcheck) && !(x.tr && (x.tr.w || []).includes('going')) && !pros.has(x.id)) : null;
   const [only, setOnly] = usePref('valueChecked', false);
   const rank = { A: 0, B: 1, C: 2 };
   const n = { en: 0, ja: 0 };

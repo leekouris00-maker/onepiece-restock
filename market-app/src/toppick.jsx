@@ -52,7 +52,9 @@ export function usePick(quick) {
   // 14 Dec 2026: queue = deal picks waiting for the owner (older files only had one, "pending"); suggest = the posted
   // suggested pick (suggest_pick.py); suggestQueue = suggestions waiting for the owner
   const queue = data ? data.queue || (data.pending ? [data.pending] : []) : [];
+  // 15 Dec 2026: solid = "Solid value", the list under the top pick (ebay_value.py solid_now), live without a Post
   return { ready: !!data, pick: data ? data.pick || null : null, pending: data ? data.pending || null : null, queue,
+    solid: data ? data.solid || [] : [],
     suggest: data ? data.suggest || null : null, suggestQueue: data ? data.suggest_queue || [] : [],
     approval: !!(data && data.approval), updated: data ? data.updated : null, counts: data ? data.counts || null : null, reload: () => load(true) };
 }
@@ -140,7 +142,7 @@ function Stat({ label, value, sub, good }) {
 export function TopPickCard({ style, more }) {
   const d = useData(), c = useTheme(), plan = usePlan(d.session);
   const locked = lockedFor(plan);
-  const { ready, pick: p, suggest, updated, counts } = usePick(!locked && plan.member);   // fresh copy only once we know it's Pro
+  const { ready, pick: p, solid, suggest, updated, counts } = usePick(!locked && plan.member);   // fresh copy only once we know it's Pro
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Ionicons name="trophy" size={15} color={c.gold || c.accent} />
@@ -149,6 +151,8 @@ export function TopPickCard({ style, more }) {
     </View>
   );
   if (!ready) return <Panel style={style}>{head}<Skel h={120} /></Panel>;
+  // 15 Dec 2026: no top pick -> the solid value list; none of those either -> the suggested pick
+  if (!p && solid.length) return <SolidValue style={style} more={more} />;
   if (!p && suggest) return <SuggestedPickCard s={suggest} locked={locked} style={style} more={more} />;
   if (!p) return (
     <Panel style={style}>{head}
@@ -207,6 +211,99 @@ export function TopPickCard({ style, more }) {
       <Why lines={p.why || []} />
       <Button icon="open-outline" onPress={() => { track('pick_open'); openBuy(p.url, 'pick:' + (p.card || p.num)); }}>{`Open on eBay · ${aud(p.total)}`}</Button>
       <T mute size={11.5}>{[`Picked ${since(p.picked)}`, `listing checked ${since(p.checked)}`, p.where ? `from ${p.where}` : null].filter(Boolean).join(' · ')}. Always look at the photos before you buy.</T>
+      {more ? <Pressable onPress={() => router.push('/pick')} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
+        <T size={13} w="medium" style={{ color: c.accent }}>How we pick</T><Ionicons name="chevron-forward" size={14} color={c.accent} />
+      </Pressable> : null}
+    </Panel>
+  );
+}
+
+// Solid value (15 Dec 2026, ebay_value.py solid_now): up to 6 listings 10%+ under what the exact card sells for, each
+// given the same close look as a top pick (still for sale, seller, other copies, photo). They go live on their own, so
+// there's something here on most days; the top pick above them is the one the OneMate team posts by hand.
+// The owner can take one down (and ban its seller) with the same review_pick() the picks use.
+function SolidRow({ p, first, owner, onRemove, gone }) {
+  const c = useTheme();
+  const [open, setOpen] = useState(first);
+  const ja = p.lang === 'ja';
+  const days = p.listed ? Math.floor((Date.now() / 1000 - p.listed) / 86400) : 0;
+  if (gone) return <T mute size={13} style={{ paddingTop: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.edge }}>{gone === 'banned' ? 'Removed, and that seller is out.' : 'Removed.'}</T>;
+  return (
+    <View style={{ gap: 9, paddingTop: first ? 0 : 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.edge }}>
+      <Pressable onPress={() => setOpen(o => !o)} accessibilityRole="button" accessibilityLabel={`${p.title}, ${Math.round(p.pct)}% under. ${open ? 'Hide' : 'Show'} the checks`}
+        style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+        <View style={{ width: 54, height: 75, borderRadius: 6, overflow: 'hidden', backgroundColor: c.raise }}>
+          {p.image ? <Image source={{ uri: p.image.replace('s-l225', 's-l500') }} style={{ width: 54, height: 75 }} contentFit="cover" /> : null}
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, borderWidth: 1, borderColor: c.edge }}><T size={10.5} w="semi">{ja ? 'JP' : 'EN'}</T></View>
+            <T mono size={12} mute>{p.num}</T>
+          </View>
+          <T w="semi" size={13.5} numberOfLines={2}>{p.title}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+            <T w="bold" size={17}>{aud(p.total)}</T>
+            <T w="semi" size={13} style={{ color: c.up }}>{`${Math.round(p.pct)}% under`}</T>
+            <T mute size={12}>{`sells for ${whole(p.worth)}`}</T>
+          </View>
+          {days >= 3 ? <T mute size={11.5}>{`Listed ${days} days ago · still for sale ${since(p.checked)}`}</T> : null}
+        </View>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={c.mute} />
+      </Pressable>
+      {open ? <>
+        <Why lines={p.why || []} />
+        <Button icon="open-outline" onPress={() => { track('solid_open'); openBuy(p.url, 'solid:' + (p.card || p.num)); }}>{`Open on eBay · ${aud(p.total)}`}</Button>
+        {owner ? <View style={{ flexDirection: 'row', gap: 16 }}>
+          <Pressable onPress={() => onRemove(p, 'rejected')} accessibilityRole="button"><T size={12.5} w="medium" style={{ color: c.accent }}>Remove (only you see this)</T></Pressable>
+          <Pressable onPress={() => onRemove(p, 'banned')} accessibilityRole="button"><T size={12.5} w="medium" style={{ color: c.down || c.accent }}>Remove and ban seller</T></Pressable>
+        </View> : null}
+      </> : null}
+    </View>
+  );
+}
+
+export function SolidValue({ style, more }) {
+  const d = useData(), c = useTheme(), plan = usePlan(d.session);
+  const locked = lockedFor(plan);
+  const { solid, reload } = usePick(!locked && plan.member);
+  const [gone, setGone] = useState({});
+  if (!solid.length) return null;
+  const best = Math.round(Math.max(...solid.map(p => p.pct))), n = solid.length;
+  const head = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Ionicons name="pricetags" size={15} color={c.gold || c.accent} />
+      <T size={12} w="semi" mute style={{ letterSpacing: 0.4, flex: 1 }}>{`SOLID VALUE · ${n} LISTING${n === 1 ? '' : 'S'}`}</T>
+      <ProTag />
+    </View>
+  );
+  if (locked) return (
+    <Panel lit style={[{ borderColor: c.brandHair }, style]}>{head}
+      <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+        <LockedArt image={solid[0].image} />
+        <View style={{ flex: 1, gap: 3 }}>
+          <T w="bold" size={19} style={{ color: c.up }}>{`Up to ${best}% under`}</T>
+          <T size={14}>{`${n} eBay listing${n === 1 ? '' : 's'} priced under what the card actually sells for, delivered to Australia.`}</T>
+          <T mute size={12.5}>Each one checked: recent sales of the exact card, the seller, other copies and the photo.</T>
+        </View>
+      </View>
+      <Checked t={solid[0].checked} />
+      <Button onPress={() => { track('solid_locked'); goPro('pick'); }}>See the listings with Pro</Button>
+    </Panel>
+  );
+  const remove = async (p, how) => {
+    if (!supabase) return;
+    const { error } = await supabase.rpc('review_pick', { p_id: p.id, p_decision: 'rejected', p_seller: how === 'banned' ? p.seller_id || null : null,
+      p_card: p.card || p.num, p_title: p.title, p_total: p.total });
+    if (error) { toast(error.message || 'Couldn’t save that'); return; }
+    track('solid_' + how);
+    setGone(m => ({ ...m, [p.id]: how }));
+    setTimeout(() => reload(), 90000);
+  };
+  return (
+    <Panel lit style={style}>{head}
+      <T mute size={13}>10% or more under what the exact card sells for on eBay, checked the same way as our top pick. Tap one for the checks.</T>
+      {solid.map((p, i) => <SolidRow key={p.id} p={p} first={i === 0} owner={plan.owner} onRemove={remove} gone={gone[p.id]} />)}
+      <T mute size={11.5}>A price check, not financial advice. Always look at the photos before you buy.</T>
       {more ? <Pressable onPress={() => router.push('/pick')} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
         <T size={13} w="medium" style={{ color: c.accent }}>How we pick</T><Ionicons name="chevron-forward" size={14} color={c.accent} />
       </Pressable> : null}
@@ -366,9 +463,6 @@ export function ReviewPicks({ style }) {
   );
 }
 
-// kept for anything still importing the old name
-export const PendingPick = ReviewPicks;
-
 // small tile for Home's Today row (src/today.jsx draws the tile; this gives it the words)
 export function pickTile(p, locked) {
   if (!p) return null;
@@ -377,6 +471,7 @@ export function pickTile(p, locked) {
     sub: locked ? `Sells for ~${whole(p.worth)} · join Pro to see it` : `${aud(p.total)} · sells for ${whole(p.worth)}`,
   };
   return {
+    solid: p.tier === 3,
     title: locked ? `${Math.round(p.pct)}% under · ${p.lang === 'ja' ? 'Japanese' : 'English'} card` : p.title,
     sub: locked ? `Worth ~${whole(p.worth)} · join Pro to see it` : `${aud(p.total)} · ${Math.round(p.pct)}% under`,
   };
