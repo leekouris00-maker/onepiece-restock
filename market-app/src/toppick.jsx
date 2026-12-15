@@ -241,7 +241,7 @@ function Landed({ p }) {
 }
 
 // The full card: on the pick page and at the top of Market › eBay deals
-export function TopPickCard({ style, more }) {
+export function TopPickCard({ style, more, quiet }) {
   const d = useData(), c = useTheme(), plan = usePlan(d.session), wide = useWide();
   const locked = lockedFor(plan);
   const { ready, pick: p, board, suggest, updated, counts } = usePick(!locked && plan.member);   // fresh copy only once we know it's Pro
@@ -252,14 +252,17 @@ export function TopPickCard({ style, more }) {
       <ProTag />
     </View>
   );
-  if (!ready) return <Panel style={style}>{head}<Skel h={120} /></Panel>;
+  if (!ready) return quiet ? <Panel style={style}>{head}<Skel h={120} /></Panel> : null;     // no shimmer for a card that may not come
   // 15 Dec 2026: no top pick -> the deals board; nothing on it either -> the suggested pick
   if (!p && board.length) return <DealsBoard style={style} more={more} />;
   if (!p && suggest) return <SuggestedPickCard s={suggest} locked={locked} style={style} more={more} />;
+  // 16 Dec 2026: nothing to show -> no card at all on Home or at the top of Market › eBay deals (an empty Pro card
+  // says Pro is empty). Only the Deals page itself (quiet) says so, plainly and without the Pro badge.
+  if (!p && !quiet) return null;
   if (!p) return (
-    <Panel style={style}>{head}
-      <T w="semi" size={15}>Nothing good enough right now</T>
-      <T mute size={13.5}>We only pick a listing that passes every check, so sometimes there isn’t one. New eBay listings are checked every 30 minutes.</T>
+    <Panel style={style}>
+      <T w="semi" size={15}>No deals on the board right now</T>
+      <T mute size={13.5}>A listing only goes up when it’s under what the exact card sells for and passes every check, so some hours there isn’t one. New eBay listings are checked every 30 minutes.</T>
       <Telemetry updated={updated} counts={counts} />
     </Panel>
   );

@@ -670,6 +670,15 @@ def verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log=pri
     notes.append(f"Next cheapest from an established seller: A${nxt:,.0f}" if nxt else "No other copies from established sellers to compare")
     import pick_photo
     ph = pick_photo.check(x, cat, jpc, full, tp.ja_key(x, comps) if x.get("lang") == "ja" else None, log=log)
+    if x.get("lang") == "ja" and ph.get("scores"):
+        # 16 Dec 2026: a Japanese SP, manga, promo or second-parallel listing has no single "valued as" picture
+        # (tp.ja_key is None), and pick_photo.judge then called ANY clear match "another version": Tashigi OP12-031
+        # Flagship matched its own promo art (625) and was thrown out as "photo looks like Tashigi (Promo)". Six of the
+        # 18 close looks on 15 Dec ended that way. Judge it the way the feed's photo pass does (ja_verdict): the photo
+        # has to show the kind of card the title says.
+        v, best = ja_verdict(x, ph["scores"], ph.get("target"))
+        names, _ = pick_photo.version_images(cat, jpc, x)
+        ph = dict(ph, verdict=v, best=best, best_name=(names.get(best) or (None, None))[1])
     x["photo"] = {k: ph.get(k) for k in ("verdict", "best_name", "why")}
     log(f"  {x['num']} A${x['total']:.2f}: photo {ph['verdict']} {ph.get('scores') or ph.get('why') or ''} · next cheapest {nxt} ({n} copies)")
     if ph["verdict"] == "other":

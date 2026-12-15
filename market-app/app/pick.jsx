@@ -52,7 +52,7 @@ export default function Pick() {
   return (
     <Screen max={720} onRefresh={reload}>
       <ReviewPicks style={{ marginBottom: 16 }} />
-      <TopPickCard />
+      <TopPickCard quiet />
       {pick ? <DealsBoard skipTop style={{ marginTop: 16 }} /> : null}
       <MorePicks style={{ marginTop: 16 }} />
       <Panel style={{ marginTop: 16, gap: 14 }}>

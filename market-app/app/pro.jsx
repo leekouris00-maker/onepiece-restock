@@ -43,7 +43,7 @@ const saving = (month, year) => { const a = dollars(month), b = dollars(year); r
 const GROUPS_BASE = [
   ['Scanning and your collection', ['scan-outline', 'layers-outline', 'images-outline', 'funnel-outline', 'download-outline', 'document-text-outline']],
   ['Binders', ['book-outline', 'grid-outline', 'stats-chart-outline', 'ribbon-outline', 'image-outline', 'albums-outline', 'print-outline']],
-  ['Prices and deals', ['trending-up-outline', 'analytics-outline', 'trophy-outline', 'flame-outline', 'pricetag-outline', 'pricetags-outline']],
+  ['Prices and deals', ['trending-up-outline', 'analytics-outline', 'trophy-outline', 'podium-outline', 'flame-outline', 'pricetag-outline', 'pricetags-outline']],
   [RESTOCKS_LIVE ? 'Points, alerts and restocks' : 'Points and alerts', ['sparkles-outline', 'pulse-outline', 'notifications-outline', 'flash-outline']],
 ];
 const KNOWN = GROUPS_BASE.flatMap(g => g[1]);
