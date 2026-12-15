@@ -60,7 +60,8 @@ export default function Scan() {
   const cool = useRef(0);                                  // a short pause after each card goes in, to swap cards
   const lastAdd = useRef({ code: '', t: 0 });
   const paused = useRef(false);
-  // Photo mode (14 Dec 2026): the camera takes pictures that go into the camera roll; card reading stops meanwhile
+  // Photo mode (14 Dec 2026): the camera takes pictures that go into the camera roll; live card reading stops
+  // meanwhile, and each picture taken is read once (15 Dec)
   const [photoMode, setPhotoMode] = useState(false);
   const [shots, setShots] = useState(0);                   // photos saved this visit
   const [thumb, setThumb] = useState(null);                // a small copy of the last one
@@ -68,6 +69,9 @@ export default function Scan() {
   const [blink, setBlink] = useState(false);               // white flash when the picture is taken
   const [pending, setPending] = useState(null);            // website: a photo waiting for a fresh tap on Save
   const camBusy = useRef(false), sharing = useRef(false), thumbRef = useRef(null);
+  // Each photo is also read (15 Dec 2026): the card found in it shows bottom-left; tap it for versions and prices
+  const [shotCard, setShotCard] = useState(null);          // null | { reading } | { none } | { label, codes, also, x, n }
+  const shotSeq = useRef(0), wl = useRef(true);            // wl: is the website reader set to capitals/digits only
   paused.current = !!found || typing || busyPhoto || review || !!limit || out || pickDest || finish || photoMode;
   const spending = useRef(false), lastSpent = useRef({ code: '', t: 0 });
   const uid = d.session?.user?.id || null;
@@ -147,6 +151,13 @@ export default function Scan() {
     if (await gate(title || [].concat(codes)[0])) show(codes, also, title, auto);
   }, [gate, show]);
 
+  // the website reader: numbers use capitals/digits only, names anything (shared by the read loop and photo mode)
+  const setWl = async (r, on) => {
+    if (on === wl.current) return;
+    await r.setParameters({ tessedit_char_whitelist: on ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-' : '' });
+    wl.current = on;
+  };
+
   // camera on, camera off when leaving
   useEffect(() => {
     if (appCamera) return undefined;                     // the phone app: see the permission effect below
@@ -186,13 +197,9 @@ export default function Scan() {
   // read loop: alternate the card's number corner and the whole outline (for close-ups)
   useEffect(() => {
     if (!reader || cam !== 'on') return undefined;
-    let alive = true, n = 0, lastRead = Date.now(), wl = true;
+    let alive = true, n = 0, lastRead = Date.now();
     const recent = [], texts = [];
-    const setWhitelist = async on => {                // numbers: capitals/digits only; names: anything
-      if (on === wl) return;
-      await reader.setParameters({ tessedit_char_whitelist: on ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-' : '' });
-      wl = on;
-    };
+    const setWhitelist = on => setWl(reader, on);
     const tick = async () => {
       if (!alive) return;
       const v = video.current;
@@ -343,24 +350,98 @@ export default function Scan() {
     }
   };
 
+  // The card in a photo that was just taken. One still picture, so it is read a few ways (the outline first, then
+  // the whole picture) and settled by the same decide() as live scanning; failing that, the number read most often.
+  // src: { width, height } of the picture; read(mode) → text, mode = 'num' | 'name' | 'card' | 'low' | 'all'
+  const readShot = async (src, read) => {
+    const known = byNumRef.current, recent = [], texts = [];
+    const settle = () => {
+      const got = decide(recent, texts, known, namesRef.current);
+      if (got) return got;
+      const read1 = recent.filter(Boolean), uniq = [...new Set(read1)];
+      if (!uniq.length) return null;
+      const top = uniq.map(k => [k, read1.filter(r => r === k).length]).sort((a, b) => b[1] - a[1])[0][0];
+      return { hits: [top], also: uniq.filter(k => k !== top) };
+    };
+    const steps = appCamera ? [['card'], ['all']] : [['num', 'name'], ['card', 'low'], ['all']];
+    for (const step of steps) {
+      for (const mode of step) {
+        const text = await read(mode);
+        const codes = findCodes(text, known);
+        recent.push(...(codes.length ? codes : ['']));
+        if (mode !== 'num') texts.push(text);
+      }
+      if (recent.some(Boolean) && decide(recent, texts, known, namesRef.current)) break;
+    }
+    return settle();
+  };
+  // the outline's place in a picture of this size (the camera is shown "cover")
+  const outlineIn = (pw, ph) => {
+    const { W: cw, H: ch, fx: x, fy: y, fw: w, fh: h } = frame.current;
+    const s = Math.max(cw / pw, ch / ph), ox = (cw - pw * s) / 2, oy = (ch - ph * s) / 2;
+    return [(x - ox) / s, (y - oy) / s, w / s, h / s];
+  };
+  // read a photo-mode picture and show its card bottom-left. done() tidies up the picture afterwards.
+  const scanShot = async (src, read, done) => {
+    const seq = ++shotSeq.current, mine = () => seq === shotSeq.current;
+    try {
+      if (out || !byNumRef.current.size) { if (mine()) setShotCard(null); return; }   // no free scans left: photos still save
+      setShotCard({ reading: true });
+      const got = await readShot(src, read);
+      if (!mine()) return;
+      if (!got) { setShotCard({ none: true }); return; }
+      const list = got.hits.flatMap(k => byNumRef.current.get(k) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1));
+      const label = got.title || got.hits[0];
+      if (!list.length || !(await gate(label))) { if (mine()) setShotCard(list.length ? null : { none: true }); return; }
+      if (!mine()) return;
+      picks.current[label] = got.hits;
+      setHistory(h => [label, ...h.filter(x => x !== label)].slice(0, 12));
+      setShotCard({ label, codes: got.hits, also: got.also || [], n: list.length, x: baseVersion(list, catRef.current) || list[0] });
+      haptic('success'); track('scan_photo_read');
+    } catch { if (mine()) setShotCard({ none: true }); } finally { if (done) done(); }
+  };
+  const openShotCard = () => {
+    const s = shotCard; if (!s || !s.x) return;
+    haptic('light');
+    setFound({ code: s.label, codes: s.codes, also: s.also, list: s.codes.flatMap(k => byNumRef.current.get(k) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1)) });
+  };
+
   const takeShot = async () => {
     if (snapping || cam !== 'on') return;
     setBlink(true);
     if (!appCamera) {
       const v = video.current;
       if (!v || !v.videoWidth) { toast('The camera isn’t ready yet'); return; }
-      try { offerShot(grabShot(v)); } catch (e) { toast(e.message || String(e)); }
+      try {
+        const shot = grabShot(v);
+        offerShot(shot);
+        // read the same picture (after the save was offered, so the share sheet still comes from the tap)
+        const cv = shot.canvas, [vx, vy, vw, vh] = outlineIn(cv.width, cv.height);
+        const part = { num: [vx + vw * 0.45, vy + vh * 0.87, vw * 0.57, vh * 0.13, 300], name: [vx + vw * 0.05, vy + vh * 0.82, vw * 0.9, vh * 0.18, 240],
+          card: [vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06, 1500], low: [vx - vw * 0.04, vy + vh * 0.5, vw * 1.08, vh * 0.53, 700], all: [0, 0, cv.width, cv.height, 2000] };
+        scanShot(cv, async mode => {
+          const r = reader || await getReader(setLoad);
+          await setWl(r, mode === 'num' || mode === 'card' || mode === 'all');
+          return (await r.recognize(grab(cv, ...part[mode]))).data.text;
+        });
+      } catch (e) { toast(e.message || String(e)); }
       return;
     }
     setSnapping(true);
+    let p = null, reading = false;
     try {
       for (let i = 0; camBusy.current && i < 40; i++) await new Promise(r => setTimeout(r, 50));   // let a reader picture finish
-      const p = await appCam.current?.photo();
+      p = await appCam.current?.photo();
       if (!p) return;
-      const r = await saveToPhotos(p);
+      const r = await saveToPhotos(p, true);               // true: keep the picture for the reader below
       if (r.ok) savedShot(r.thumb);
       else { haptic('warn'); toast('Saving photos is off for OneMate. Turn it on in Settings › OneMate › Photos.'); }
-    } catch (e) { toast(e.message || String(e)); } finally { setSnapping(false); }
+      if (canRead) {
+        const pic = p, [vx, vy, vw, vh] = outlineIn(pic.width, pic.height);
+        reading = true;
+        scanShot(pic, mode => (mode === 'card' ? readRegion(pic, vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06) : readRegion(pic, 0, 0, pic.width, pic.height, 1800)), () => forget(pic));
+      }
+    } catch (e) { toast(e.message || String(e)); } finally { setSnapping(false); if (p && !reading) forget(p); }
   };
   const toggleTorch = async () => {
     if (appCamera) { setTorch(!torch); return; }
@@ -381,9 +462,13 @@ export default function Scan() {
   const status = photoMode ? (cam === 'starting' ? 'Starting the camera…'
       : cam === 'blocked' ? (appCamera ? 'Camera access is off. Turn it on in Settings › OneMate › Camera.' : 'Camera access is off. Allow it for this site to take photos.')
       : cam === 'none' ? 'No camera here.'
-      : appCamera ? 'Photo mode: tap the round button. Each picture is saved to your camera roll.'
-      : touch ? 'Photo mode: tap the round button, then Save Image to put the picture in your Photos.'
-      : 'Photo mode: tap the round button to save a picture of what the camera sees.')
+      : shotCard?.reading ? 'Photo saved. Reading the card…'
+      : shotCard?.x ? `${shotCard.label} read. Tap the card on the left for prices or to add it.`
+      : shotCard?.none ? 'Photo saved. No card number read in it: fill the outline with the card and try again.'
+      : out ? 'Photo mode: pictures still save. No free scans left this month, so cards in them aren’t read.'
+      : appCamera ? 'Photo mode: tap the round button. Each picture is saved to your camera roll and the card in it is read.'
+      : touch ? 'Photo mode: tap the round button, then Save Image to put the picture in your Photos. The card in it is read too.'
+      : 'Photo mode: tap the round button to save a picture of what the camera sees. The card in it is read too.')
     : !d.cat ? 'Loading prices…'
     : out ? `No free scans left this month (back on ${resetsText(scans.resets)}). Type the number below, or go Pro for unlimited scanning.`
     : readErr ? readErr
@@ -456,7 +541,20 @@ export default function Scan() {
         {photoMode ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', maxWidth: 360, paddingHorizontal: 6 }}>
           {/* last picture + how many this visit */}
           <View style={{ width: 80, alignItems: 'center' }}>
-            {thumb ? <View accessible accessibilityLabel={`${shots} ${shots === 1 ? 'photo' : 'photos'} ${appCamera ? 'saved to your camera roll' : touch ? 'taken' : 'saved to Downloads'}`}>
+            {shotCard?.x ? <Pressable onPress={openShotCard} accessibilityRole="button" hitSlop={6}
+              accessibilityLabel={`Card read: ${shotCard.label}, ${clean(shotCard.x.n)}${shotCard.n > 1 ? `, ${shotCard.n} versions` : ''}. ${shots} ${shots === 1 ? 'photo' : 'photos'} ${appCamera ? 'saved to your camera roll' : touch ? 'taken' : 'saved to Downloads'}. Show prices`}
+              style={({ pressed }) => ({ alignItems: 'center', gap: 3, opacity: pressed ? 0.75 : 1 })}>
+              <View style={{ borderRadius: 5, borderWidth: 2, borderColor: '#fff', backgroundColor: c.panel }}>
+                <CardArt k={shotCard.x.k} photo={d.photoOf(shotCard.x.k)} num={shotCard.x.num} width={44} noZoom />
+                {shots ? <View style={{ position: 'absolute', right: -9, top: -9, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 11, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+                  <T w="bold" size={12} style={{ color: c.onAccent }}>{shots}</T></View> : null}
+              </View>
+              <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 7, backgroundColor: 'rgba(10,13,11,0.82)', alignItems: 'center' }}>
+                <T w="bold" size={11} numberOfLines={1}>{shotCard.codes.length > 1 ? `${shotCard.codes.length} cards` : shotCard.codes[0]}</T>
+                <T w="semi" size={11} numberOfLines={1} style={{ color: c.accent }}>{shotCard.n > 1 ? `${shotCard.n} versions` : shotCard.x.mine ? 'Your card' : d.money(shotCard.x.m)}</T>
+              </View>
+            </Pressable>
+            : thumb ? <View accessible accessibilityLabel={`${shots} ${shots === 1 ? 'photo' : 'photos'} ${appCamera ? 'saved to your camera roll' : touch ? 'taken' : 'saved to Downloads'}`}>
               <Image source={{ uri: thumb }} style={{ width: 52, height: 52, borderRadius: 10, borderWidth: 2, borderColor: '#fff', backgroundColor: c.panel }} />
               <View style={{ position: 'absolute', right: -8, top: -8, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 11, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
                 <T w="bold" size={12} style={{ color: c.onAccent }}>{shots}</T></View>
@@ -570,7 +668,7 @@ function grabShot(v) {
   t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height);
   const p = n => String(n).padStart(2, '0'), now = new Date();
   const name = `OneMate ${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())} ${p(now.getHours())}.${p(now.getMinutes())}.${p(now.getSeconds())}.jpg`;
-  return { file: new File([bytes], name, { type: 'image/jpeg' }), thumb: t.toDataURL('image/jpeg', 0.8) };
+  return { file: new File([bytes], name, { type: 'image/jpeg' }), thumb: t.toDataURL('image/jpeg', 0.8), canvas: cv };
 }
 
 function Sheet({ children, onClose, ins, tall }) {
