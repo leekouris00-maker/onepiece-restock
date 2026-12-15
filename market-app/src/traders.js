@@ -7,11 +7,12 @@ import { supabase } from './data';
 
 export const STATES = ['VIC', 'NSW', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT', 'NZ'];
 const NEEDS = 'Needs one database step first: run supabase/2026-12-02-traders.sql';
+const SAFETY = 'Report and block isn’t switched on yet. Email hello@onemate.au and we’ll help.';
 const missing = e => e && (e.code === 'PGRST202' || e.code === 'PGRST205' || e.code === '42P01' || e.code === '42883' || /could not find|does not exist|schema cache/i.test(e.message || ''));
 const call = async (fn, args) => {
   if (!supabase) throw new Error('Not available in this build.');
   const r = await supabase.rpc(fn, args);
-  if (r.error) throw new Error(missing(r.error) ? NEEDS : r.error.message);
+  if (r.error) throw new Error(missing(r.error) ? (/report_trader|block/.test(fn) ? SAFETY : NEEDS) : r.error.message);
   return r.data;
 };
 export const placeText = x => [x?.place, x?.state].filter(Boolean).join(', ');
@@ -25,6 +26,10 @@ export const askTrade = (lid, items, msg, cash) => call('ask_trade', { lid, item
 export const answerTrade = (rid, status, reply) => call('answer_trade', { rid, new_status: status, reply: reply || null });
 export const cancelTrade = rid => call('cancel_trade', { rid });
 export const myTrades = () => call('my_trades', {}).then(x => x || { got: [], sent: [] });
+// report (with a reason) and block, or just block: { lid } or { rid }. supabase/2026-12-15c-trade-safety.sql
+export const reportTrader = (target, reason, note) => call('report_trader', { lid: target.lid || null, rid: target.rid || null, reason: reason || null, note: note || null });
+export async function myBlocks() { try { return (await call('my_blocks', {})) || []; } catch { return []; } }
+export const unblockTrader = bid => call('unblock_trader', { bid });
 export async function tradePlace(lid) { try { return await call('trade_place', { lid }); } catch { return null; } }
 
 // every card key / number up for trade by others (Search filter), cached for 5 minutes

@@ -14,6 +14,7 @@ import { useLayout } from '../../src/layout';
 import { versionTag } from '../../src/find';
 import { usePref } from '../../src/prefs';
 import { useTradeList } from '../../src/tradelist';
+import { ReportLink } from '../../src/tradesafety';
 import { toast } from '../../src/toast';
 import { ListPoster } from '../../src/posterview';
 import { ChestLine } from '../../src/bounty';
@@ -137,6 +138,8 @@ export default function TradeList() {
           {!mine ? <Pressable onPress={() => router.push('/tradeqr')} style={{ marginTop: 18, alignItems: 'center' }} accessibilityRole="link">
             <T mute size={13}>Make your own trade QR with <T w="semi" size={13} style={{ color: c.accent }}>OneMate</T></T>
           </Pressable> : null}
+          {!mine ? <ReportLink target={{ lid: String(id) }} name={list.name} session={d.session} style={{ alignSelf: 'center', marginTop: 10 }}
+            onDone={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null}
           <View style={{ height: pickedItems.length ? 140 : 20 }} />
         </>}
       </Screen>
@@ -186,7 +189,7 @@ function AskSheet({ open, onClose, lid, name, items, value, onSent }) {
           placeholder="What you'd offer for them (cards, cash), and where you could meet or post." />
         <Field label="Cash on top, A$ (optional)" value={cash} onChangeText={setCash} keyboardType="decimal-pad" />
       </View>
-      <T mute size={12}>They see your trade list name (or “A OneMate collector”) and your trade list if it’s on, so they can pick from yours too. Your email isn’t shared; swap contact details in your messages if you both agree.</T>
+      <T mute size={12}>They see your trade list name (or “A OneMate collector”) and your trade list if it’s on, so they can pick from yours too. Your email isn’t shared; swap contact details in your messages if you both agree. Abusive messages aren’t allowed; people can report and block.</T>
     </Sheet>
   );
 }
