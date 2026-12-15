@@ -143,6 +143,25 @@ class Run(unittest.TestCase):
         out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None)
         self.assertEqual(out["items"], [])
 
+    def test_language_read_from_the_photo_is_used(self):
+        # 15 Dec 2026: nothing says the language (guessed English). An earlier run read Japanese text on the card:
+        # it's valued against the other Japanese copies, never at the English price; the blank listing details don't undo it
+        others = [item(f"o{i}", "One Piece OP09-004 Shanks SP Japanese", p) for i, p in enumerate([60, 65, 70, 75])]
+        self.searches["*"] = others + [item("p1", "One Piece Card OP09-004 Shanks SP", 35)]
+        out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None)
+        self.assertEqual([(x["lang"], x["lang_by"], x["card"]) for x in out["items"] if x["id"] == "p1"], [("en", "guess", "t:1")])
+        out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None, lang_known={"p1": "ja"})
+        x = next(x for x in out["items"] if x["id"] == "p1")
+        self.assertEqual((x["lang"], x["lang_by"], x["card"], x["ref_kind"]), ("ja", "photo", None, "listings"))
+        # read as English: still English, no longer a guess
+        out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None, lang_known={"p1": "en"})
+        x = next(x for x in out["items"] if x["id"] == "p1")
+        self.assertEqual((x["lang"], x["lang_by"]), ("en", "photo"))
+        # the listing itself says Japanese: that wins over an English read, as before
+        self.items["p1"] = {"localizedAspects": [{"name": "Language", "value": "Japanese"}]}
+        out, _ = ev.run("i", "s", CAT, {}, NOW, log=lambda *a: None, lang_known={"p1": "en"})
+        self.assertNotIn("p1", [x["id"] for x in out["items"]])
+
     def test_gone_listings_drop_off(self):
         old = {"items": [{"id": "x", "lang": "en", "found": NOW - 7200, "seen": NOW - 7200, "total": 50}]}
         self.items["x"] = {"_gone": True}

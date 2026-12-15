@@ -279,7 +279,7 @@ def sold_queries(targets, slot):
     return [q for _, q in (targets[start:] + targets[:start])[:SOLD_PER_RUN]]
 
 
-def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=None, au_qs=()):
+def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=None, au_qs=(), lang_known=None):
     idx = catalog_index(cat)
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
     hour = int(now // 1800)          # half-hour slot: runs are every 30 min, and two runs in one hour searched the same things
@@ -305,6 +305,8 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
                     continue
                 ids.add(b["id"])
                 lang, by = language(b["title"], b["country"])
+                if by == "guess" and (lang_known or {}).get(b["id"]):
+                    lang, by = lang_known[b["id"]], "photo"     # read off the card in its photo on an earlier run (lang_pass)
                 if not lang:
                     continue
                 nums = df.card_numbers(b["title"])
@@ -404,6 +406,8 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
             x["drop"] = True
             continue
         lg, by = language(x["title"], x["country"], full.get("localizedAspects"))
+        if by == "guess" and x.get("lang_by") == "photo":
+            continue                      # the listing still doesn't say: the photo read stands
         if lg != x["lang"]:
             x["drop"] = True
         elif by == "ebay":
@@ -719,7 +723,7 @@ def trust_one(x, others, sold):
     if others:
         tr["o"] = [len(others), others[0]]
     bad = "going" in w or "over" in w or "cheap" in w or ("photo" in w and "lang" in w)
-    good = not w and tr.get("u", 0) >= SOLID_UNDER and x.get("lang_by") == "ebay"
+    good = not w and tr.get("u", 0) >= SOLID_UNDER and x.get("lang_by") in ("ebay", "photo")
     tr["g"] = "C" if bad else "A" if good else "B"
     if w:
         tr["w"] = w
@@ -848,6 +852,67 @@ def photo_pass(out, cat, jpc, comps, old_checks, now, log=print, fetch=None, bud
     out["items"] = items
     out["photo_checks"] = True
     return saved, done, dropped
+
+
+# Lee, 15 Dec 2026: "Are we able to use tesseract to check the language of the eBay listing, it's still producing
+# incorrect listings" (a Japanese Luffy OP01-024 parallel from Australia, nothing said about language, valued as the
+# English card; both languages share the artwork, so the photo check passed it). The main photo of every English-valued
+# listing is read as Japanese and as English (photo_lang.py):
+#   Japanese text on the card -> out of the English list; when a search finds it again it's valued as a Japanese card.
+#   English text, language was a guess -> "English (read from the photo)", no language warning.
+#   Unreadable (glare, sleeve, small photo) -> stays as it was, warning and all.
+LANG_PER_RUN = 20            # photos read per run (two Tesseract reads each, a few seconds)
+LANG_SECONDS = 150           # and at most this long per run
+LANG_KEEP_DAYS = 14          # a "Japanese" read is remembered this long after the listing left the list
+
+
+def lang_pass(out, old_reads, now, log=print, fetch=None, read=None, budget=LANG_PER_RUN, seconds=LANG_SECONDS):
+    """Read the language off the photo of English-valued listings (guessed ones first, newest first), then apply every
+    saved read. Returns (saved reads {listing id: {img, lg, ja, en, at}}, how many read this run, how many moved out).
+    Does nothing, and returns the old reads, when the reader isn't installed."""
+    import photo_lang
+    import pick_photo
+    old_reads = old_reads or {}
+    if read is None:
+        if not photo_lang.available():
+            log("  language read: tesseract isn't installed, skipped")
+            return old_reads, 0, 0
+        read = photo_lang.read
+    fetch = fetch or pick_photo._get
+    ids = {x["id"] for x in out["items"]}
+    saved = {k: v for k, v in old_reads.items()
+             if k in ids or (v.get("lg") == "ja" and now - (v.get("at") or 0) < LANG_KEEP_DAYS * 86400)}
+    todo = [x for x in out["items"] if x.get("lang") == "en" and x.get("image") and (saved.get(x["id"]) or {}).get("img") != x["image"]]
+    todo.sort(key=lambda x: (x.get("lang_by") != "guess", -(x.get("found") or 0)))
+    done, t0 = 0, time.time()
+    for x in todo:
+        if done >= budget or time.time() - t0 > seconds:
+            break
+        try:
+            r = read(fetch(photo_lang.bigger(x["image"])), x.get("ref_name"))
+        except Exception as e:  # noqa: BLE001
+            log(f"  language read {x['num']}: {type(e).__name__}: {e}")
+            continue
+        done += 1
+        saved[x["id"]] = {"img": x["image"], "lg": r.get("lg"), "ja": r.get("ja") or 0, "en": r.get("en") or 0, "at": int(now)}
+        if r.get("lg") != "en":
+            log(f"  language {x['num']} A${x['total']:.2f} ({x.get('lang_by')}): photo reads {r.get('lg') or 'nothing clear'} "
+                f"({r.get('ja')} Japanese / {r.get('en')} English card words) {x['title'][:50]}")
+    items, moved = [], 0
+    for x in out["items"]:
+        x.pop("lread", None)
+        r = saved.get(x["id"])
+        if x.get("lang") == "en" and r and r.get("img") == x.get("image"):
+            if r.get("lg") == "ja":
+                moved += 1
+                continue
+            x["lread"] = r.get("lg") or "unsure"
+            if r.get("lg") == "en" and x.get("lang_by") == "guess":
+                x["lang_by"] = "photo"
+        items.append(x)
+    out["items"] = items
+    out["lang_checks"] = True
+    return saved, done, moved
 
 
 QUEUE_MAX = 3               # 14 Dec 2026: up to 3 deal picks wait for Lee at once (was 1)
@@ -1144,7 +1209,8 @@ def main():
     print(f"sold-first: {len(targets)} card(s) with solid sales; searching {sold_qs}")
     au_qs = au_queries(cat, int(now // 1800))
     print(f"Australian listings: searching {au_qs}")
-    out, calls = run(cid, secret, cat, old, now, sold_qs=sold_qs, comps=comps, checks=prev_checks, au_qs=au_qs)
+    lang_known = {k: v["lg"] for k, v in (old.get("lreads") or {}).items() if v.get("lg")}
+    out, calls = run(cid, secret, cat, old, now, sold_qs=sold_qs, comps=comps, checks=prev_checks, au_qs=au_qs, lang_known=lang_known)
     if out is None:
         print("::warning::eBay refused the key or the day's limit is used up; nothing written.")
         return 0
@@ -1164,6 +1230,9 @@ def main():
     out["pchecks"], pdone, pdropped = photo_pass(out, cat, jpc, comps, old.get("pchecks"), time.time())
     print(f"photo check: {pdone} listing(s) checked this run, {pdropped} shown as another version and left out, "
           f"{sum(1 for x in out['items'] if not x.get('pcheck'))} still to check")
+    out["lreads"], ldone, lmoved = lang_pass(out, old.get("lreads"), time.time())
+    print(f"language read: {ldone} photo(s) read this run, {lmoved} with Japanese text taken out of the English list, "
+          f"{sum(1 for x in out['items'] if x.get('lang') == 'en' and x.get('lang_by') == 'guess')} English still a guess")
     grades = trust_pass(out["items"], cat, comps, checked["checks"], time.time())
     print(f"listing checks: {grades['A']} checked, {grades['B']} fair, {grades['C']} caution")
     cache = {k: v for k, v in (old_checks.get("verified") or {}).items() if time.time() - v.get("at", 0) < 86400}

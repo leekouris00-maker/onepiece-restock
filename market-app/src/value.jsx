@@ -59,7 +59,12 @@ function Trust({ x }) {
 function ValueRow({ x }) {
   const c = useTheme();
   const ja = x.lang === 'ja';
-  const langLine = x.lang_by === 'ebay' ? `✓ ${ja ? 'Japanese' : 'English'} (eBay listing)` : x.lang_by === 'guess' ? '⚠ Language not stated: check the photos'
+  // 15 Dec 2026: the language is read off the card in the photo too (ebay_value.py lang_pass). 'photo' = it was read;
+  // a guess that couldn't be read keeps its warning and its chip says "EN?" (a Japanese Luffy showed as "EN")
+  const guess = x.lang_by === 'guess';
+  const langLine = x.lang_by === 'ebay' ? `✓ ${ja ? 'Japanese' : 'English'} (eBay listing)`
+    : x.lang_by === 'photo' ? `✓ ${ja ? 'Japanese' : 'English'} (read from the photo)`
+    : guess ? (x.lread ? '⚠ Language not stated and the photo couldn’t be read: check the photos' : '⚠ Language not stated: check the photos')
     : `${ja ? 'Japanese' : 'English'} (${x.lang_by === 'seller' ? 'seller in Japan' : 'from the title'})`;
   return (
     <Pressable onPress={() => openBuy(x.url, x.card || x.num)} accessibilityRole="link" accessibilityLabel={`${x.title}, ${aud(x.total)}, ${Math.round(x.pct)} percent under`}
@@ -69,7 +74,7 @@ function ValueRow({ x }) {
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, borderWidth: 1, borderColor: c.edge }}><T size={10.5} w="semi">{ja ? 'JP' : 'EN'}</T></View>
+          <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, borderWidth: 1, borderColor: c.edge }}><T size={10.5} w="semi" style={guess ? { color: '#f2c94c' } : null}>{ja ? 'JP' : guess ? 'EN?' : 'EN'}</T></View>
           <T mono size={12} mute>{x.num}</T>
           <T mute size={12} style={{ marginLeft: 'auto' }}>{since(x.found)}</T>
         </View>
@@ -80,7 +85,7 @@ function ValueRow({ x }) {
         </View>
         <T mute size={12}>{x.ref_kind === 'tcgplayer' ? `TCGplayer ${aud(x.ref)}${x.profit > 0 ? ` · resale ~${aud(x.profit)} after fees` : ''}` : x.ref_kind === 'sold' ? `Recent eBay sales: median ${aud(x.ref)}${x.sold_n ? ` (${x.sold_n})` : ''}` : `Other Japanese listings: median ${aud(x.ref)} (${x.ref_n})`}</T>
         <T mute size={11.5}>{[x.post_guess ? 'postage not shown (A$8 added)' : x.gst ? 'incl. GST' : 'delivered', `from ${x.where}`, x.offers ? 'offers' : null].filter(Boolean).join(' · ')}</T>
-        <T size={11.5} style={{ color: x.lang_by === 'guess' ? '#f2c94c' : c.mute }}>{langLine}</T>
+        <T size={11.5} style={{ color: guess ? '#f2c94c' : c.mute }}>{langLine}</T>
         {x.pcheck ? <T size={11.5} style={{ color: x.pcheck.v === 'match' ? c.mute : '#f2c94c' }}>{x.pcheck.v === 'match'
           ? `✓ Photo matches the official ${x.pcheck.name || 'picture'}${x.pcheck.relabel ? ' (valued as that, not as the title says)' : ''}`
           : `⚠ Photo not matched to the official ${x.pcheck.name || 'picture'}: check it's that version`}</T> : null}
@@ -103,7 +108,7 @@ export function ValueView() {
   // 15 Dec 2026: the deals board's Pro rows (the top pick, solid value and the rest of the top 7) are Pro's; a free
   // account doesn't find them in this list
   const pros = new Set(locked && data ? boardProIds(data) : []);
-  const items = data ? (data.items || []).filter(x => (!data.photo_checks || x.pcheck) && !(x.tr && (x.tr.w || []).includes('going')) && !pros.has(x.id)) : null;
+  const items = data ? (data.items || []).filter(x => (!data.photo_checks || x.pcheck) && !(data.lang_checks && x.lang === 'en' && x.lang_by === 'guess' && !x.lread) && !(x.tr && (x.tr.w || []).includes('going')) && !pros.has(x.id)) : null;
   const [only, setOnly] = usePref('valueChecked', false);
   const rank = { A: 0, B: 1, C: 2 };
   const n = { en: 0, ja: 0 };
@@ -134,7 +139,7 @@ export function ValueView() {
       <T mute size={11.5}>{lang === 'ja'
         ? 'Japanese cards are compared with other Japanese copies listed on eBay (median of 4 or more), never with English prices. '
         : 'English cards are compared with TCGplayer’s market price for the same version. '}
-        Each listing’s photo is compared with the official picture of every version of the card, so a plain card titled “alt art” is left out. 
+        Each listing’s photo is compared with the official picture of every version of the card, so a plain card titled “alt art” is left out. The words on the card are read from the photo as well, so a Japanese card with no language on its listing isn’t priced as the English one. 
         “Checked” means it’s under recent eBay sales of the exact card, the photo matched, the language is on the listing and the seller has 99%+ from 100 or more ratings; listings that established sellers match or beat are left out.
         Prices include postage (and GST from overseas). Buy It Now listings that post to Australia, sellers with 97%+ feedback. Always check the photos.
         {data && data.updated ? ` Checked ${since(data.updated)}.` : ''}</T>

@@ -12,6 +12,10 @@ on:
         description: "Dry run (print what it finds, save nothing)"
         type: boolean
         default: false
+      langtest:
+        description: "Only test the language read on the photos of the listings showing now (saves nothing)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -36,7 +40,17 @@ jobs:
       - name: Photo check and notification tools
         run: pip install --quiet opencv-python-headless numpy pywebpush py-vapid cryptography
 
+      - name: Reader for the language on the card (Tesseract, English + Japanese)
+        # photo_lang.py; if this fails the job carries on and the language is left as it was
+        continue-on-error: true
+        run: sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-jpn >/dev/null && tesseract --list-langs | tr '\n' ' '
+
+      - name: Language read test
+        if: ${{ inputs.langtest }}
+        run: python photo_lang.py --test 60
+
       - name: Look for good value
+        if: ${{ !inputs.langtest }}
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}                 # Lee's approvals (pick_reviews) and his phone notification
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
@@ -46,7 +60,7 @@ jobs:
         run: python ebay_value.py ${{ inputs.dry && '--dry' || '' }}
 
       - name: Save
-        if: ${{ !inputs.dry }}
+        if: ${{ !inputs.dry && !inputs.langtest }}
         run: |
           git config user.name "market-data"
           git config user.email "restock-bot@users.noreply.github.com"
@@ -62,7 +76,7 @@ jobs:
 
       - name: Tell Pro about a new pick
         # after Save, so the notification opens on the saved pick (13 Dec 2026)
-        if: ${{ !inputs.dry }}
+        if: ${{ !inputs.dry && !inputs.langtest }}
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
