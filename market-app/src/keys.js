@@ -54,6 +54,7 @@ export const COMMANDS = [
   { id: 'watchlist', group: 'Prices and alerts', label: 'Watchlist', sub: 'Cards you follow, with your price alerts', icon: 'star-outline', keys: ['g w'], run: page('/watchlist'), tile: true },
   { id: 'movers', group: 'Prices and alerts', label: 'Market movers', sub: 'Biggest risers and fallers this week', icon: 'trending-up-outline', run: page('/movers'), tile: true },
   { id: 'pick', group: 'Prices and alerts', label: 'Deals board', sub: 'The best eBay deals right now, ranked (Pro)', icon: 'podium-outline', run: page('/pick'), tile: true },
+  { id: 'check', group: 'Prices and alerts', label: 'Check a deal', sub: 'Paste an eBay link: good buy, fair or overpriced (Pro)', icon: 'shield-checkmark-outline', run: page('/check'), tile: true },
   { id: 'deals', group: 'Prices and alerts', label: 'eBay deals', sub: 'Listings under the deal prices you set', icon: 'pricetag-outline', keys: ['g e'], run: page('/deals'), need: 'session', tile: true },
   { id: 'alert', group: 'Prices and alerts', label: 'Price alert on a card', sub: 'Get told when it drops or rises past your price', icon: 'notifications-outline', where: 'Any card → Price alert', info: true },
   { id: 'ebay', group: 'Prices and alerts', label: 'eBay sold prices', sub: 'Last 5 sales and the 90-day median for a card', icon: 'pricetags-outline', where: 'Any card → Last sold on eBay', info: true },

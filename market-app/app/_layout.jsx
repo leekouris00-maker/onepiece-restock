@@ -101,6 +101,7 @@ function Nav() {
         <Stack.Screen name="deck" options={{ title: 'Deck price' }} />
         <Stack.Screen name="deals" options={{ title: 'Deal alerts' }} />
         <Stack.Screen name="pick" options={{ title: 'Deals' }} />
+        <Stack.Screen name="check" options={{ title: 'Check a deal' }} />
         <Stack.Screen name="sales" options={{ title: 'Sales report' }} />
         <Stack.Screen name="pnl" options={{ title: 'Profit & loss' }} />
         <Stack.Screen name="report" options={{ title: 'Your week' }} />
