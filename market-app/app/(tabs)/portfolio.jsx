@@ -260,9 +260,9 @@ function Collection() {
         const closed = shut[g] && !q;
         const vis = closed ? items : items.slice(0, Math.max(0, left)); if (!closed) left -= vis.length;
         return (
-          <Panel key={g} style={{ marginTop: 14, gap: closed ? 0 : 4 }}>
+          <Panel key={g} style={{ marginTop: 14, gap: 0 }}>
             <Pressable onPress={() => setShut(s => ({ ...s, [g]: !s[g] }))} accessibilityRole="button" accessibilityState={{ expanded: !closed }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, marginBottom: closed ? 0 : 8 }}>
               <View style={{ flex: 1 }}>
                 <T w="bold" size={15.5} numberOfLines={1}>{g}</T>
                 <T size={12} mute>{items.length} {items.length === 1 ? 'entry' : 'entries'}</T>
@@ -276,7 +276,7 @@ function Collection() {
               <View onLayout={e => { const w = Math.floor(e.nativeEvent.layout.width); if (w > 0 && w !== gridW) setGridW(w); }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap, rowGap: 16, marginTop: 6 }}>
                 {vis.map(o => <OwnedTile key={o.id} o={o} active={hi === o.id} width={tileW} selecting={!!sel} selected={!!sel?.has(o.id)} onSelect={toggle} onLong={sel ? toggle : setMenu} />)}
               </View>
-            ) : vis.map(o => <OwnedRow key={o.id} o={o} {...rowProps(o)} />)}
+            ) : vis.map(o => <OwnedRow key={o.id} o={o} {...rowProps(o)} bg={c.panel} line />)}
           </Panel>
         );
       })}
