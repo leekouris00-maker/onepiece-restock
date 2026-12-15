@@ -66,7 +66,15 @@ const refresh = () => (Date.now() - cacheAt > 15000 ? load(true, true, true) : P
 // { ready, pick } — pick is null when nothing is good enough right now
 export function usePick(quick) {
   const [data, setData] = useState(cache);
-  useEffect(() => { subs.add(setData); load(false, quick); return () => subs.delete(setData); }, [quick]);
+  // 15 Dec 2026: the file could arrive after this component first drew but before it was listening (subs), and then
+  // nothing ever handed it over: the card sat on its loading shimmer until the page was reopened. So take whatever
+  // load() gives back as well.
+  useEffect(() => {
+    let on = true;
+    subs.add(setData);
+    load(false, quick).then(j => { if (on && j) setData(j); });
+    return () => { on = false; subs.delete(setData); };
+  }, [quick]);
   // 15 Dec 2026: for Pro, coming back to the page (or the app) always asks for a new copy, not the one from up to a
   // minute ago; at most once every 15 seconds, so flicking between tabs doesn't download it over and over
   useFocusEffect(useCallback(() => { if (quick) refresh(); }, [quick]));

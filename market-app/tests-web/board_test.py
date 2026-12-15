@@ -35,9 +35,14 @@ async def run(case, member, feed='ebay_value.json', owner=False, width=390, path
             f = RAW + (feed if name == 'ebay_value.json' else name)
             if os.path.isfile(f): return await route.fulfill(path=f, content_type='application/json')
             return await route.fulfill(status=404, body='')
+        # asyncio only keeps a weak reference to a task: without `keep`, a stubbed answer could be thrown away half way
+        # and that request never finished (the page then sat on its loading card, or never learned the plan)
+        keep = set()
+        def later(coro):
+            task = asyncio.ensure_future(coro); keep.add(task); task.add_done_callback(keep.discard)
         await ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url
-                        else (asyncio.ensure_future(sb(r)) and None) if 'supabase.co' in r.request.url
-                        else (asyncio.ensure_future(raw(r)) and None) if 'raw.githubusercontent.com' in r.request.url
+                        else later(sb(r)) if 'supabase.co' in r.request.url
+                        else later(raw(r)) if 'raw.githubusercontent.com' in r.request.url
                         else r.abort())
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('http://localhost:8765' + path)

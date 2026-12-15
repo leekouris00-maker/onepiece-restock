@@ -26,7 +26,9 @@ export function loadSettings(force) {
 }
 export function useSettings() {
   const [s, setS] = useState(settings || {});
-  useEffect(() => { listeners.add(setS); loadSettings(); return () => listeners.delete(setS); }, []);
+  // 15 Dec 2026: the answer could land between this component's first draw and it starting to listen, and then it
+  // never heard (a member's page stayed locked, or a free one open). So take what loadSettings() gives back as well.
+  useEffect(() => { let on = true; listeners.add(setS); loadSettings().then(v => { if (on && v) setS(v); }); return () => { on = false; listeners.delete(setS); }; }, []);
   return s || {};
 }
 export const getSettings = () => settings || {};
@@ -86,7 +88,8 @@ export function usePlan(session) {
   const uid = session?.user?.id || null;
   const s = useSettings();
   const [p, setP] = useState(planUid === uid ? plan : null);
-  useEffect(() => { planListeners.add(setP); loadPlan(uid); return () => planListeners.delete(setP); }, [uid]);
+  // (the same for the plan: see useSettings)
+  useEffect(() => { let on = true; planListeners.add(setP); loadPlan(uid).then(v => { if (on) setP(v); }); return () => { on = false; planListeners.delete(setP); }; }, [uid]);
   const live = !!s.pro_live;
   const member = !!(p && (p.member || p.owner));
   const trial = !!(member && p?.source === 'trial' && !p?.owner);
