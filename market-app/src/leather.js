@@ -2,29 +2,9 @@
 // canvas and used as a repeating background (web). Elsewhere (native) the flat colour is used.
 import { Platform } from 'react-native';
 
-// metals for rings, corners and the ring plate: light edge, body, shadow edge
-export const METALS = {
-  brass: ['#f6e2a6', '#b98d3e', '#6b4a16'],
-  silver: ['#f6f8fa', '#aab1b8', '#5a6066'],
-  gunmetal: ['#a4aab0', '#53585e', '#26292c'],
-  chrome: ['#ffffff', '#c3c8ce', '#4d5258'],
-};
-
-// id, label, leather colour, foil (name plate lettering), thread (stitching), metal, kind
-export const THEMES = [
-  { id: 'noir', label: 'Noir', base: '#1c1b1b', foil: '#d8b56a', thread: '#8d7a55', metal: 'gunmetal' },
-  { id: 'oxblood', label: 'Oxblood', base: '#5c1d1f', foil: '#dcb76c', thread: '#caa56b', metal: 'brass' },
-  { id: 'saddle', label: 'Saddle', base: '#8a5a2c', foil: '#f3dcab', thread: '#efdcbc', metal: 'brass' },
-  { id: 'navy', label: 'Navy', base: '#1d2b46', foil: '#d9dee6', thread: '#c6ccd6', metal: 'silver' },
-  { id: 'forest', label: 'Forest', base: '#1f3c2c', foil: '#dbb86c', thread: '#c8ad78', metal: 'brass' },
-  { id: 'teal', label: 'Deep teal', base: '#154a47', foil: '#e5d19c', thread: '#bfd7ce', metal: 'brass' },
-  { id: 'plum', label: 'Plum', base: '#3d2240', foil: '#e4ca90', thread: '#c9a8cb', metal: 'silver' },
-  { id: 'ivory', label: 'Ivory', base: '#d9cebb', foil: '#6e5432', thread: '#927c5b', metal: 'brass', light: true },
-  { id: 'carbon', label: 'Carbon', base: '#1a1c1e', foil: '#e8eaed', thread: '#5e646a', metal: 'chrome', kind: 'carbon' },
-];
-// colours from before themes (1 Dec 2026) land on the nearest leather
-const LEGACY = { lime: 'forest', red: 'oxblood', blue: 'navy', gold: 'saddle', purple: 'plum', black: 'noir' };
-export const themeOf = id => THEMES.find(t => t.id === (LEGACY[id] || id)) || THEMES[0];
+// 15 Dec 2026: the lists (metals, themes, shop materials) live in src/binderstyle.js, which has no React Native in it.
+import { METALS, THEMES, themeOf } from './binderstyle';
+export { METALS, THEMES, themeOf };
 
 // darker or lighter version of a hex colour: f < 1 darker, f > 1 lighter
 export function tone(hex, f) {
@@ -52,6 +32,23 @@ export function materialTile(t) {
       gr.addColorStop(0, '#2b2f33'); gr.addColorStop(0.5, '#15171a'); gr.addColorStop(1, '#0c0d0f');
       g.fillStyle = gr; g.fillRect(x + 0.5, y + 0.5, h - 1, h - 1);
     });
+  } else if (t.kind === 'canvas' || t.kind === 'matte') {
+    // woven canvas: fine warp and weft lines; matte: only the faintest tooth
+    const a = t.kind === 'canvas' ? 0.09 : 0.025;
+    for (let i = 0; i < S; i += 4) {
+      g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(i, 0, 1, S); g.fillRect(0, i, S, 1);
+      g.fillStyle = `rgba(0,0,0,${a * 1.6})`; g.fillRect(i + 1, 0, 1, S); g.fillRect(0, i + 1, S, 1);
+    }
+  } else if (t.kind === 'scale') {
+    // overlapping scales, each with a lit rim
+    const w = S / 8, h = S / 8;
+    for (let row = -1; row < 9; row++) for (let col = -1; col < 9; col++) {
+      const x = col * w + (row % 2 ? w / 2 : 0), y = row * h;
+      const gr = g.createRadialGradient(x + w / 2, y, 2, x + w / 2, y + h * 0.3, w * 0.8);
+      gr.addColorStop(0, 'rgba(120,230,220,0.22)'); gr.addColorStop(0.7, 'rgba(10,40,60,0.05)'); gr.addColorStop(1, 'rgba(0,0,0,0.38)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x + w / 2, y, w * 0.56, 0, Math.PI); g.fill();
+      g.strokeStyle = 'rgba(190,255,245,0.16)'; g.lineWidth = 1; g.beginPath(); g.arc(x + w / 2, y, w * 0.56, 0.15, Math.PI - 0.15); g.stroke();
+    }
   } else {
     const r = rnd(t.id.split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 2147483646 + 1);
     const dot = (x, y, fn) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) fn(x + dx, y + dy); };
@@ -71,6 +68,15 @@ export function materialTile(t) {
     const id = g.getImageData(0, 0, S, S);
     for (let i = 0; i < id.data.length; i += 4) { const v = (r() - 0.5) * (t.light ? 10 : 14); id.data[i] += v; id.data[i + 1] += v; id.data[i + 2] += v; }
     g.putImageData(id, 0, 0);
+    if (t.kind === 'parchment') {
+      // old paper: a few soft stains (kept away from the tile's edge, so it still repeats cleanly)
+      for (let i = 0; i < 9; i++) {
+        const x = 40 + r() * (S - 80), y = 40 + r() * (S - 80), rad = 14 + r() * 24;
+        const gr = g.createRadialGradient(x, y, 1, x, y, rad);
+        gr.addColorStop(0, 'rgba(110,70,20,0.10)'); gr.addColorStop(1, 'rgba(110,70,20,0)');
+        g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+      }
+    }
   }
   cache[t.id] = cv.toDataURL('image/png');
   return cache[t.id];

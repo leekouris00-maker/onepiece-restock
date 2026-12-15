@@ -9,6 +9,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase, useData } from './data';
 import { usePref } from './prefs';
+// 15 Dec 2026 (supabase/2026-12-15d-looks-quests.sql, bind_v 1): binder looks, bundles, daily quests, binder
+// milestones and the Day 7 crate. Their lists and sums are in src/economy.js (no React in it, so tests can load it).
+import { BINDER_LOOKS } from './economy';
+export * from './economy';
 
 // what someone on `pct` % actually gets for a normal amount (same rounding as the database: nearest, at least 1)
 export const earnAt = (base, pct = 100) => (base > 0 ? Math.max(1, Math.floor((base * pct + 50) / 100)) : base);
@@ -97,6 +101,8 @@ export const SHOP = [
   { id: 'alert1', kind: 'digital', again: true, econV: 1, max: 5, label: '+1 price alert', sub: 'One more price alert, for good. Up to 5', icon: 'notifications-outline', cost: 150 },
   { id: 'pass1', kind: 'digital', again: true, econV: 1, label: '24 hours of Pro', sub: 'Every Pro feature for a day', icon: 'sparkles-outline', cost: 200 },
   { id: 'repair', kind: 'digital', again: true, econV: 1, label: 'Streak repair', sub: 'Fills in one day you missed, so your streak carries on', icon: 'bandage-outline', cost: 200 },
+  // binder looks (bind_v 1): cover materials, hardware, stitching, page backing, sleeves and crests. For everyone.
+  ...BINDER_LOOKS,
   // store rewards
   { id: 'c5', kind: 'credit', pro: true, label: 'A$5 off a store order', sub: 'On orders of A$40 or more', icon: 'pricetag-outline', cost: 3750, aud: 5, minOrder: 40 },
   { id: 'c10', kind: 'credit', pro: true, label: 'A$10 off a store order', sub: 'On orders of A$80 or more', icon: 'pricetag-outline', cost: 7500, aud: 10, minOrder: 80 },
@@ -110,7 +116,8 @@ export const SHOP = [
 // what this account can see in the shop (new looks wait for their database update: looks true = 12d, 2 = 12e)
 const lookLevel = v => (v === true ? 1 : Number(v) || 0);
 export const shopShows = (x, pts) => (!x.looks || (!!pts && (pts.lookLv || (pts.looks ? 1 : 0)) >= lookLevel(x.looks)))
-  && (!x.rankV || (!!pts && (pts.rankV || 0) >= x.rankV)) && (!x.econV || (!!pts && (pts.econV || 0) >= x.econV));
+  && (!x.rankV || (!!pts && (pts.rankV || 0) >= x.rankV)) && (!x.econV || (!!pts && (pts.econV || 0) >= x.econV))
+  && (!x.bindV || (!!pts && (pts.bindV || 0) >= x.bindV));
 export const isPass = x => !!x && (x.id === 'pass7' || x.id === 'pass30' || x.id === 'pass1');
 export const passDays = x => (x && x.id === 'pass30' ? '30 days' : x && x.id === 'pass1' ? '24 hours' : '7 days');
 // The three tiers of poster looks. Own every look in a tier and its bonus unlocks free (it can't be bought).
@@ -333,6 +340,9 @@ export function nextBonus(n) { let k = n + 1; while (!bonusFor(k)) k++; return {
 // friendlier words for the database's refusals
 const nice = e => {
   const m = (e && (e.message || String(e))) || 'Something went wrong';
+  if (/No crate waiting/.test(m)) return 'No crate waiting. The next one comes with your next 7-day streak bonus.';
+  if (/Not one of today/.test(m)) return 'That quest isn’t on today’s list any more.';
+  if (/already have everything/.test(m)) return 'You already have everything in this set.';
   if (/Not done yet/.test(m)) return 'Not done yet on your account. Do it once more, then claim.';
   if (/Not enough points/.test(m)) return 'Not enough points for that yet.';
   if (/Rank not reached/.test(m)) return 'Not there yet: rank-up rewards count the bounty you earn from activity, not set bounty.';
@@ -450,6 +460,18 @@ export function usePoints() {
       voyage: s.voyage ? { month: s.voyage.month, knots: Number(s.voyage.knots) || 0, got: new Set(s.voyage.got || []), done: Number(s.voyage.done) || 0 } : null,
       claimVoyage: async n => { await call('claim_voyage', { stop: n }); return true; },
       claimComeback: async () => { const r = await call('claim_comeback'); return { claimed: !!r.claimed, proDays: r.pro_days || 0 }; },
+      // 15 Dec 2026 (supabase/2026-12-15d-looks-quests.sql): binder looks, bundles, daily quests, binder milestones, crates
+      bindV: Number(s.bind_v) || 0,
+      daily: s.daily ? { day: s.daily.day, all: !!s.daily.all, list: (s.daily.list || []).map(q => ({ ...q, have: Number(q.have) || 0, need: Number(q.need) || 1, claimed: !!q.claimed })) } : null,
+      bms: s.bms || null,
+      crate: s.crate ? { waiting: Number(s.crate.waiting) || 0, opened: Number(s.crate.opened) || 0 } : null,
+      redeemMany: async ids => { const r = await call('redeem_many', { ids }); return { unlocked: r.unlocked || 0, price: r.price || 0 }; },
+      redeemBundle: async b => { const r = await call('redeem_bundle', { bid: b.id }); return { price: r.price || 0, bonus: r.bonus || null, unlocked: r.unlocked || [] }; },
+      claimDaily: async id => { const r = await call('claim_daily', { qid: id }); return { claimed: !!r.claimed, all: !!(r.daily && r.daily.all) }; },
+      claimBinderMs: async id => { const r = await call('claim_binder_ms', { mid: id }); return !!r.claimed; },
+      claimCrate: async () => { const r = await call('claim_crate'); return { item: r.crate_item || null, label: r.crate_label || null, bounty: r.crate_bounty || 0 }; },
+      // every points and bounty movement, newest first, 50 at a time (before = the oldest date already shown)
+      history: async before => { const r = await supabase.rpc('points_history', { before: before || null, lim: 50 }); if (r.error) throw new Error(nice(r.error)); return r.data || []; },
       setRemind: async on => { const r = await supabase.rpc('set_streak_reminder', { onoff: on }); if (r.error) throw new Error(nice(r.error)); publish({ data: { ...cache.data, remind: on } }); },
     };
   }
@@ -466,5 +488,7 @@ export function usePoints() {
     looks: false, lookLv: 0, setPosterLook: async () => null,
     rankV: 0, act: null, scanned: 0, ranks: new Set(), claimRank: async () => false,
     econV: 0, spent: 0, alertsExtra: 0, repairs: 0, comeback: null, voyage: null, claimVoyage: async () => false, claimComeback: async () => ({ claimed: false, proDays: 0 }),
+    bindV: 0, daily: null, bms: null, crate: null, redeemMany: async () => ({ unlocked: 0, price: 0 }), redeemBundle: async () => ({ price: 0, bonus: null, unlocked: [] }),
+    claimDaily: async () => ({ claimed: false, all: false }), claimBinderMs: async () => false, claimCrate: async () => ({ item: null, label: null, bounty: 0 }), history: async () => [],
   };
 }

@@ -5,7 +5,7 @@ import React, { useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { clean, useData, useTrack } from '../src/data';
+import { clean, track, useData, useTrack } from '../src/data';
 import { FRAMES, RANK_FRAME, SLOTS, paintPoster, posterBlob } from '../src/posterart';
 import { PosterCanvas, Swatch, ownsLook, usePoster } from '../src/posterview';
 import { useTheme } from '../src/theme';
@@ -54,6 +54,7 @@ export default function Poster() {
         toast('Shared without the card picture (its server wouldn’t allow it)');
       }
       const file = new File([blob], 'my-bounty.png', { type: 'image/png' });
+      track('share');          // counts for the daily quest "Share your poster or a binder page"
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         // 12 Dec 2026: the shared poster carries your invite link (?ref=), so anyone who joins from it counts as your referral
         const text = myRef && myRef.code ? `My OneMate bounty. Track your One Piece cards: ${refUrl(myRef.code)}` : undefined;

@@ -6,6 +6,9 @@
 //   Pro), each drawn as a real thumbnail, with "Try it on" (your own poster with that look) and a free bonus look per tier.
 //   Pro rewards: store discounts on orders over a minimum, and packs/singles that come with a store order or are posted
 //   for a fee. Free accounts can browse them; swapping opens the Pro page.
+// 15 Dec 2026 (supabase/2026-12-15d-looks-quests.sql, bind_v 1): binder looks (cover, hardware, stitching, pages, sleeves,
+//   crests) with "try it on" your own binder, a rarity tag on every look (a label for its price, nothing is random),
+//   themed bundles at 20% off what you don't own yet, and "Featured this week" at the top.
 import React, { useCallback, useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -14,13 +17,15 @@ import { supabase, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { useWide } from '../src/layout';
 import { Button, CardArt, Chip, Panel, Sheet, T } from '../src/ui';
-import { SHOP, PRICES_SET, isPass, passDays, repairable, SWAP_WAIT_DAYS, TIERS, audOf, nextBonus, niceDay, shopRulesLive, shopShows, shopTerms, swapOpens, tierOf, tierThings, usePoints, withPro } from '../src/points';
+import { BINDER_SLOT_NAME, BUNDLES, BUNDLE_PCT, bundlePrice, dayKey, featured, mondayOf, rarityOf, SHOP, PRICES_SET, isPass, passDays, repairable, SWAP_WAIT_DAYS, TIERS, audOf, nextBonus, niceDay, shopRulesLive, shopShows, shopTerms, swapOpens, tierOf, tierThings, usePoints, withPro } from '../src/points';
 import { slotLooks } from '../src/posterart';
 import { PosterCanvas, Swatch, ownsLook, usePoster } from '../src/posterview';
 import { earnRates, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
 import { toast } from '../src/toast';
 import { ChestLine } from '../src/bounty';
 import { refreshScans, useScans } from '../src/scans';
+import { BinderTry, PartArt, partOfItem, wearOnBinder } from '../src/binderstudio';
+import { useBinders } from '../src/binders';
 
 const slotName = { frame: 'Frame', paper: 'Paper', pin: 'Pin', stamp: 'Stamp', border: 'Card border', ink: 'Lettering', fx: 'Effect', haki: 'Haki' };
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
@@ -37,8 +42,10 @@ export default function Shop() {
   const items = SHOP.filter(x => shopShows(x, pts)).map(x => ({ ...x, card: x.k && d.card ? d.card(x.k) : null }));
   const params = useLocalSearchParams();
   const [justGot, setJustGot] = useState(null);   // a look just unlocked: the sheet offers to put it on
+  const bs = useBinders();
+  const [bun, setBun] = useState(null);           // the bundle whose sheet is open
   useEffect(() => { const x = params.item && items.find(i => i.id === params.item); if (x) setPick(x); }, [params.item, pts.looks]);
-  const tryOn = usePoster(pts, pick && pick.slot ? { slot: pick.slot, val: pick.val } : null);
+  const tryOn = usePoster(pts, pick && pick.slot && !pick.group ? { slot: pick.slot, val: pick.val } : null);
   const member = !plan.live || plan.member || plan.owner;
   const nb = nextBonus(pts.streak);
   const [owner, setOwner] = useState(false);
@@ -78,6 +85,7 @@ export default function Shop() {
       else if (x.id === 'scans10') { toast('10 more scans added for this month'); refreshScans(d.session?.user?.id || null, plan.live && !plan.member); }
       else if (x.id === 'alert1') toast('One more price alert is yours');
       else if (x.id === 'repair') toast('Streak repaired. Keep it going.');
+      else if (x.group === 'binder') toast(`−${x.cost.toLocaleString()} pts · Unlocked: ${x.label}`);
       else if (x.kind === 'digital') toast(isPass(x) ? `Pro is on for ${passDays(x)}. Enjoy it.` : `Unlocked: ${x.label}`, x.slot ? { action: { label: 'See poster', onPress: () => router.push('/poster') } } : undefined);
       else toast(`Swapped ${x.cost.toLocaleString()} points for ${x.label}`, { action: { label: 'Undo', onPress: () => pts.cancel(id).catch(e => toast(e.message || String(e))) } });
       if (isPass(x)) plan.reload();
@@ -90,6 +98,22 @@ export default function Shop() {
       else await pts.setPosterLook(x.slot, x.val);
       setPick(null); setJustGot(null); router.push('/poster');
     } catch (e) { toast(e.message || String(e)); }
+  };
+  // put a binder look on your first binder straight from the shop, then open that binder
+  const wearBinder = async x => {
+    try {
+      const b = await wearOnBinder(bs, x);
+      setPick(null); setJustGot(null);
+      if (b) { toast(`${partOfItem(x).ch.label} is on “${b.name}”`); router.push({ pathname: '/binder/[id]', params: { id: b.id } }); } else router.push('/binders');
+    } catch (e) { toast(e.message || String(e)); }
+  };
+  const buyBundle = async b => {
+    if (busy) return; setBusy(true);
+    try {
+      const r = await pts.redeemBundle(b);
+      setBun(null);
+      toast(`−${r.price.toLocaleString()} pts · ${b.label} unlocked (${r.unlocked.length} looks)`);
+    } catch (e) { toast(e.message || String(e)); } finally { setBusy(false); }
   };
   const payPostage = () => { const u = proCheckout(s.post_link, d.session); if (u) Linking.openURL(u); else toast('We’ll email you a link to pay the postage'); };
 
@@ -120,6 +144,57 @@ export default function Shop() {
           </View>
           <T size={12} style={{ color: enough && !lock ? c.accent : c.mute }}>{lock ? 'Pro members' : enough ? 'You can swap for this' : `${(x.cost - pts.pts).toLocaleString()} more points`}</T>
         </>}
+      </Pressable>
+    );
+  };
+
+  // rarity: a small tag for how much a look costs
+  const RarityTag = ({ x }) => { const r = rarityOf(x); return <View style={{ paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, borderWidth: 1, borderColor: r.color + '88' }}><T size={10} w="medium" style={{ color: r.color, letterSpacing: 0.6 }}>{r.label.toUpperCase()}</T></View>; };
+  // a look's picture: a poster look's real thumbnail, or a binder part
+  const LookArt = ({ x, size }) => { const it = partOfItem(x); return it ? <PartArt part={it.part} ch={it.ch} size={size} /> : <Swatch slot={x.slot} id={x.val} width={Math.round(size * 1.4)} height={size} radius={8} />; };
+  // a binder look, or any look on the featured shelf
+  const SmallLook = ({ x, width: tw }) => {
+    const got = have(x.id), enough = pts.pts >= x.cost, part = Math.min(1, pts.pts / x.cost);
+    return (
+      <Pressable onPress={() => choose(x)} accessibilityRole="button" accessibilityLabel={`${x.label}, ${rarityOf(x).label}, ${x.cost} points${got ? ', unlocked' : ''}`}
+        style={({ pressed, hovered }) => ({ width: tw, padding: 10, gap: 6, borderRadius: 12, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: got ? c.up + '88' : enough ? c.strong : c.line })}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <LookArt x={x} size={46} />
+          <View style={{ flex: 1, alignItems: 'flex-end', gap: 4 }}>
+            <RarityTag x={x} />
+            {got ? <T size={12} w="semi" style={{ color: c.up }}>Yours</T>
+              : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Ionicons name="sparkles" size={12} color={c.accent} /><T w="bold" size={15}>{x.cost.toLocaleString()}</T></View>}
+          </View>
+        </View>
+        <T w="semi" size={13} numberOfLines={2}>{x.label}</T>
+        {got ? null : <>
+          <View style={{ height: 4, borderRadius: 2, backgroundColor: c.soft, overflow: 'hidden' }}><View style={{ width: `${part * 100}%`, height: 4, backgroundColor: enough ? c.brand : c.mute }} /></View>
+          <T size={12} mute>{enough ? 'Tap to try it on' : `${(x.cost - pts.pts).toLocaleString()} to go · try it on`}</T>
+        </>}
+      </Pressable>
+    );
+  };
+  // a themed set of looks, 20% off whatever you don't own yet
+  const BundleTile = ({ b }) => {
+    const bp = bundlePrice(b, SHOP, pts.unlocks), enough = pts.pts >= bp.price;
+    return (
+      <Pressable onPress={() => setBun(b)} accessibilityRole="button" accessibilityLabel={`${b.label}${bp.done ? ', all unlocked' : `, ${bp.price} points, save ${bp.save}`}`}
+        style={({ pressed, hovered }) => ({ flexGrow: 1, flexBasis: 240, padding: 12, gap: 8, borderRadius: 12, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: bp.done ? c.up + '88' : enough ? c.brandHair : c.line })}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <T w="bold" size={15} style={{ flex: 1 }} numberOfLines={1}>{b.label}</T>
+          {bp.done ? <T size={12} w="semi" style={{ color: c.up }}>All yours</T>
+            : <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, backgroundColor: c.brandTint }}><T size={11} w="medium" style={{ color: c.brand }}>{`−${BUNDLE_PCT}%`}</T></View>}
+        </View>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {b.items.map(id => { const x = SHOP.find(i => i.id === id); return x ? <View key={id} style={{ opacity: have(id) ? 0.45 : 1 }}><LookArt x={x} size={40} /></View> : null; })}
+        </View>
+        <T mute size={12} numberOfLines={2}>{b.sub}</T>
+        {bp.done ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Ionicons name="sparkles" size={13} color={c.accent} />
+          <T w="bold" size={15}>{bp.price.toLocaleString()}</T>
+          <T mute size={12} style={{ textDecorationLine: 'line-through' }}>{bp.full.toLocaleString()}</T>
+          <T mute size={12} style={{ flex: 1, textAlign: 'right' }}>{bp.left.length < b.items.length ? `${bp.left.length} of ${b.items.length} left` : `${b.items.length} looks`}</T>
+        </View>}
       </Pressable>
     );
   };
@@ -171,6 +246,7 @@ export default function Shop() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <Ionicons name="sparkles" size={12} color={t.color} />
               <T w="bold" size={14}>{x.cost.toLocaleString()}</T>
+              {pts.bindV >= 1 ? <T size={10} w="medium" style={{ color: rarityOf(x).color, letterSpacing: 0.6 }}>{rarityOf(x).short}</T> : null}
               <T mute size={11.5} style={{ flex: 1, textAlign: 'right' }}>{lock ? 'Pro' : enough ? 'Ready' : `${(x.cost - pts.pts).toLocaleString()} to go`}</T>
             </View>
             <View style={{ height: 4, borderRadius: 2, backgroundColor: c.soft, overflow: 'hidden' }}>
@@ -225,7 +301,10 @@ export default function Shop() {
     );
   };
   const again = items.filter(x => x.again);
-  const digital = items.filter(x => x.kind === 'digital' && !x.tier && !x.again), proItems = items.filter(x => x.kind !== 'digital');
+  const binderLooks = items.filter(x => x.group === 'binder');
+  const feat = pts.bindV >= 1 ? featured(mondayOf(dayKey()), items, pts.unlocks) : [];
+  const bundles = pts.bindV >= 1 ? BUNDLES : [];
+  const digital = items.filter(x => x.kind === 'digital' && !x.tier && !x.again && !x.group), proItems = items.filter(x => x.kind !== 'digital');
   const p = pick, pLock = p && p.pro && (p.kind === 'digital' ? !member : proLocked), pGot = p && p.once && have(p.id), pWait = p && p.kind !== 'digital' && opens;
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 60, gap: 16, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
@@ -269,6 +348,15 @@ export default function Shop() {
         </View>
       </View> : null}
 
+      {/* 15 Dec 2026: four looks you don't own yet, changing every Monday (a highlight: the prices are the usual ones) */}
+      {feat.length ? <>
+        <View style={{ gap: 2, marginTop: 4 }}>
+          <T w="bold" size={20}>Featured this week</T>
+          <T mute size={12.5}>Four looks to try on. New ones every Monday.</T>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{feat.map(x => <SmallLook key={x.id} x={x} width={w} />)}</View>
+      </> : null}
+
       {/* 15 Dec 2026: small things to spend on any week */}
       {again.length ? <>
         <View style={{ gap: 2, marginTop: 4 }}>
@@ -284,6 +372,29 @@ export default function Shop() {
         <T mute size={12.5}>{pts.looks ? `Dress up your wanted poster, from East Blue to the New World${pts.lookLv >= 2 ? ', then give it Haki and a Devil Fruit' : ''}. Each look is yours for good, and every tier has a bonus look you can only get by finishing it. Tap any look to try it on.` : 'Frames and borders for your wanted poster. Each one once, and it’s yours for good.'}</T>
       </View>
       {TIERS.map(t => <TierBlock key={t.id} t={t} />)}
+
+      {/* binder looks: every part of a binder, tried on your own binder before you unlock it */}
+      {binderLooks.length ? <>
+        <View style={{ gap: 2, marginTop: 4 }}>
+          <T w="bold" size={20}>Binder looks</T>
+          <T mute size={12.5}>Cover materials, hardware, stitching, page backing, sleeves and crests. For everyone, and yours for good. Tap one to try it on your binder.</T>
+        </View>
+        {Object.keys(BINDER_SLOT_NAME).map(sl => {
+          const list = binderLooks.filter(x => x.slot === sl);
+          return list.length ? <View key={sl} style={{ gap: 8 }}>
+            <T size={12} w="medium" mute caps>{BINDER_SLOT_NAME[sl]}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{list.map(x => <SmallLook key={x.id} x={x} width={w} />)}</View>
+          </View> : null;
+        })}
+      </> : null}
+
+      {bundles.length ? <>
+        <View style={{ gap: 2, marginTop: 4 }}>
+          <T w="bold" size={20}>Bundles</T>
+          <T mute size={12.5}>{`A matching poster and binder set, ${BUNDLE_PCT}% off the looks you don’t own yet.`}</T>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{bundles.map(b => <BundleTile key={b.id} b={b} />)}</View>
+      </> : null}
 
       {/* handy unlocks */}
       <View style={{ gap: 2, marginTop: 4 }}>
@@ -305,8 +416,8 @@ export default function Shop() {
           <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ flex: 1 }}>
               <T size={13.5}>{x.label}</T>
-              <T mute size={12}>{`${x.cost.toLocaleString()} points · ${x.status === 'requested' ? 'waiting to be sent' : x.status === 'sent' && SHOP.find(y => y.id === x.item)?.kind === 'digital' ? 'unlocked' : x.status}`}</T>
-              {x.terms && x.status !== 'cancelled' && SHOP.find(y => y.id === x.item)?.kind !== 'digital' ? <T mute size={12}>{x.terms}</T> : null}
+              <T mute size={12}>{`${x.cost.toLocaleString()} points · ${x.status === 'requested' ? 'waiting to be sent' : x.status === 'sent' && (SHOP.find(y => y.id === x.item)?.kind === 'digital' || BUNDLES.some(y => y.id === x.item)) ? 'unlocked' : x.status}`}</T>
+              {x.terms && x.status !== 'cancelled' && SHOP.find(y => y.id === x.item)?.kind !== 'digital' && !BUNDLES.some(y => y.id === x.item) ? <T mute size={12}>{x.terms}</T> : null}
               {x.status === 'requested' && x.opt === 'post' && Number(x.fee) > 0 ? <Pressable onPress={payPostage} hitSlop={6}><T w="semi" size={12.5} style={{ color: c.accent }}>{`Pay ${money(x.fee)} postage ›`}</T></Pressable> : null}
             </View>
             {x.status === 'requested' ? <Pressable onPress={() => pts.cancel(x.id).then(() => toast('Swap undone, points back')).catch(e => toast(e.message || String(e)))} hitSlop={8}><T w="semi" size={13} style={{ color: c.accent }}>Undo</T></Pressable> : null}
@@ -327,12 +438,14 @@ export default function Shop() {
 
       <Panel title="How points work">
         <T size={13.5} mute>Earn points with the daily check-in, streak bonuses, milestones and weekly bounties in Rewards. Every reward is fixed: nothing is left to chance. Points can’t be bought, sold or moved to another account, and have no cash value. Pro members earn more points than free accounts (see Rewards).</T>
-        <T size={13.5} mute>{pts.lookLv >= 2 ? 'Poster looks come in tiers. East Blue, Grand Line and Haki are for everyone; New World looks and Devil Fruits are for Pro members, and once unlocked they stay yours even if Pro ends. A poster wears one Devil Fruit (round its edge) and one Haki (round its card) at a time.' : 'Poster looks come in three tiers. East Blue and Grand Line are for everyone; New World looks are for Pro members, and once unlocked they stay yours even if Pro ends.'} {`Own every look in a tier and its bonus look unlocks free. Unlocks are for everyone, straight away, once each.${pts.econV >= 1 ? ' Swaps under “Use them now” (extra scans, a price alert, 24 hours of Pro, a streak repair) can be made again and again.' : ''} Store discounts, packs and singles are for Pro members and open once your account is 30 days old. A store discount comes off one store order of at least the amount shown (before postage), one points discount per order. Packs and singles come with a paid store order (a single pack: an order over A$50), or are posted on their own for A$8.50 tracked postage within Australia; packs posted alone come as a 3-pack. The booster box posts free. On 12 Dec 2026 the shop moved to 750 points = A$1 and every balance held then was multiplied by 7.5. Full rules are in the Terms of use.`}</T>
+        <T size={13.5} mute>{pts.lookLv >= 2 ? 'Poster looks come in tiers. East Blue, Grand Line and Haki are for everyone; New World looks and Devil Fruits are for Pro members, and once unlocked they stay yours even if Pro ends. A poster wears one Devil Fruit (round its edge) and one Haki (round its card) at a time.' : 'Poster looks come in three tiers. East Blue and Grand Line are for everyone; New World looks are for Pro members, and once unlocked they stay yours even if Pro ends.'} {`Own every look in a tier and its bonus look unlocks free. Unlocks are for everyone, straight away, once each.${pts.bindV >= 1 ? ' Binder looks are for everyone too; a look’s tag (Common, Rare, Super Rare, Secret) only says how much it costs. A bundle takes 20% off the looks in it that you don’t own yet.' : ''}${pts.econV >= 1 ? ' Swaps under “Use them now” (extra scans, a price alert, 24 hours of Pro, a streak repair) can be made again and again.' : ''} Store discounts, packs and singles are for Pro members and open once your account is 30 days old. A store discount comes off one store order of at least the amount shown (before postage), one points discount per order. Packs and singles come with a paid store order (a single pack: an order over A$50), or are posted on their own for A$8.50 tracked postage within Australia; packs posted alone come as a 3-pack. The booster box posts free. On 12 Dec 2026 the shop moved to 750 points = A$1 and every balance held then was multiplied by 7.5. Full rules are in the Terms of use.`}</T>
       </Panel>
 
       <Sheet open={!!p} onClose={() => setPick(null)} title={p ? p.label : ''}>
         {p ? <View style={{ gap: 12 }}>
-          {p.slot ? <View style={{ alignItems: 'center', gap: 6 }}>
+          {p.group === 'binder' ? <BinderTry item={p} /> : null}
+          {p.group === 'binder' ? <View style={{ flexDirection: 'row' }}><RarityTag x={p} /></View> : null}
+          {p.slot && !p.group ? <View style={{ alignItems: 'center', gap: 6 }}>
             {Platform.OS === 'web' ? <View style={{ width: '100%', maxWidth: 300 }}>
               <PosterCanvas data={tryOn.data} urls={tryOn.urls} label={`Your poster with ${p.label}`} style={{ borderRadius: 12 }} />
             </View> : <Swatch slot={p.slot} id={p.val} width={260} height={184} radius={12} />}
@@ -344,7 +457,8 @@ export default function Shop() {
           </View> : null}
           {justGot === p.id ? <>
             <T size={15}>{`Unlocked. ${slotLooks(p.slot)[p.val]?.label || p.label} is yours for good.`}</T>
-            <Button icon="brush-outline" onPress={() => wear(p)}>Put it on my poster</Button>
+            {p.group === 'binder' ? <Button icon="book-outline" onPress={() => wearBinder(p)}>{bs.binders[0] ? `Put it on “${bs.binders[0].name}”` : 'Make a binder'}</Button>
+              : <Button icon="brush-outline" onPress={() => wear(p)}>Put it on my poster</Button>}
             <Button ghost onPress={() => { setPick(null); setJustGot(null); }}>Keep shopping</Button>
           </> : <>
           <T size={15}>{p.kind === 'digital' ? `Costs ${p.cost.toLocaleString()} points. You have ${pts.pts.toLocaleString()}.`
@@ -376,9 +490,31 @@ export default function Shop() {
             : pWait ? <Button ghost disabled>{`Swaps open on ${niceDay(opens)}`}</Button>
             : pts.pts >= p.cost ? <Button icon="swap-horizontal" disabled={busy} onPress={() => redeem(p)}>{p.kind === 'digital' && !p.again ? `Unlock for ${p.cost.toLocaleString()} points` : `Swap ${p.cost.toLocaleString()} points`}</Button>
             : <Button ghost disabled>{`${(p.cost - pts.pts).toLocaleString()} more points needed`}</Button>}
-          {pGot && p.slot ? <Button ghost icon="brush-outline" onPress={() => wear(p)}>Put it on my poster</Button> : null}
+          {pGot && p.slot && !p.group ? <Button ghost icon="brush-outline" onPress={() => wear(p)}>Put it on my poster</Button> : null}
+          {pGot && p.group === 'binder' && bs.binders[0] ? <Button ghost icon="book-outline" onPress={() => wearBinder(p)}>{`Put it on “${bs.binders[0].name}”`}</Button> : null}
           </>}
         </View> : null}
+      </Sheet>
+
+      <Sheet open={!!bun} onClose={() => setBun(null)} title={bun ? bun.label : ''}>
+        {bun ? (() => {
+          const bp = bundlePrice(bun, SHOP, pts.unlocks);
+          return <View style={{ gap: 12 }}>
+            <T mute size={13}>{bun.sub}</T>
+            {bun.items.map(id => { const x = SHOP.find(i => i.id === id); if (!x) return null; const got = have(id); return (
+              <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <LookArt x={x} size={40} />
+                <T size={13} style={{ flex: 1 }} numberOfLines={1}>{x.label}</T>
+                {got ? <T size={12} w="semi" style={{ color: c.up }}>Yours</T> : <T size={13} mute>{x.cost.toLocaleString()}</T>}
+              </View>); })}
+            {bp.done ? <Button ghost disabled icon="checkmark-circle">You have every look in this set</Button> : <>
+              <T size={15}>{`${bp.full.toLocaleString()} points of looks for ${bp.price.toLocaleString()} (you save ${bp.save.toLocaleString()}). You have ${pts.pts.toLocaleString()}.`}</T>
+              {!can ? <Button ghost onPress={() => { setBun(null); router.push({ pathname: '/account', params: { back: '1' } }); }}>Sign in to swap</Button>
+                : pts.pts >= bp.price ? <Button icon="swap-horizontal" disabled={busy} onPress={() => buyBundle(bun)}>{`Unlock the set for ${bp.price.toLocaleString()} points`}</Button>
+                : <Button ghost disabled>{`${(bp.price - pts.pts).toLocaleString()} more points needed`}</Button>}
+            </>}
+          </View>;
+        })() : null}
       </Sheet>
     </ScrollView>
   );
