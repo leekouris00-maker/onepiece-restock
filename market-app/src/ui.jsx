@@ -478,6 +478,39 @@ export function Sheet({ open, onClose, title, children, maxWidth = 560, header, 
   );
 }
 
+// Help that used to sit on the page as a grey paragraph: a small (i), or a quiet one-line label with an (i),
+// that opens the explanation in a sheet (15 Dec 2026). The page shows figures; the how-it-works is one tap away.
+export function Info({ title, label, children, style }) {
+  const c = useTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Pressable onPress={() => setOpen(true)} hitSlop={12} accessibilityRole="button" accessibilityLabel={label || title || 'More information'}
+        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', minHeight: label ? 28 : undefined, opacity: pressed ? 0.6 : 1 }, style]}>
+        {label ? <T size={12} mute>{label}</T> : null}
+        <Ionicons name="information-circle-outline" size={label ? 15 : 18} color={c.mute} />
+      </Pressable>
+      <Sheet open={open} onClose={() => setOpen(false)} title={title || label}>
+        <T size={14} mute style={{ lineHeight: 21, paddingBottom: 8 }}>{children}</T>
+      </Sheet>
+    </>
+  );
+}
+
+// An empty page that says what goes here and gives the one thing to do about it
+export function EmptyState({ icon, title, children, action, onAction, actionIcon, style }) {
+  const c = useTheme();
+  return (
+    <View style={[{ alignItems: 'center', gap: 8, paddingVertical: 32, paddingHorizontal: 20 }, style]}>
+      {icon ? <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
+        <Ionicons name={icon} size={22} color={c.mute} /></View> : null}
+      <T w="semi" size={17} style={{ textAlign: 'center' }}>{title}</T>
+      {children ? <T mute size={14} style={{ textAlign: 'center', lineHeight: 20, maxWidth: 420 }}>{children}</T> : null}
+      {action ? <Button icon={actionIcon} onPress={onAction} style={{ alignSelf: 'stretch', marginTop: 12 }}>{action}</Button> : null}
+    </View>
+  );
+}
+
 // One line in a menu sheet
 export function MenuItem({ icon, label, sub, onPress, danger, right }) {
   const c = useTheme();

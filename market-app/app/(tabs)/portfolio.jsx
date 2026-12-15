@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, clean, gated } from '../../src/data';
 import { F, useTheme } from '../../src/theme';
 import { OwnedArt } from '../../src/slab';
-import { Button, CardArt, ChangePill, Change, Choice, Empty, Field, MenuItem, RoundAction, RoundRow, Note, Panel, SearchBar, Select, Sheet, SkelRows, Skel, T } from '../../src/ui';
+import { Button, CardArt, ChangePill, Change, Choice, Empty, Field, MenuItem, RoundAction, RoundRow, Note, Panel, SearchBar, Select, Sheet, SkelRows, Skel, T, Info } from '../../src/ui';
 import { IconBtn, Screen, Title } from '../../src/screen';
 import { OwnedRow, OwnedTile, PL, plOf } from '../../src/tiles';
 import { useLayout } from '../../src/layout';
@@ -280,7 +280,7 @@ function Collection() {
           </Panel>
         );
       })}
-      {!empty ? <T mute size={12} style={{ marginTop: 22 }}>Values use your own estimate first, then the eBay median for cards you track, then your logged sales, then TCGplayer. Japanese cards use Cardmarket’s 30-day average for Japanese copies where it has one.</T> : null}
+      {!empty ? <Info label="How values are worked out" style={{ marginTop: 18 }}>Values use your own estimate first, then the eBay median for cards you track, then your logged sales, then TCGplayer. Japanese cards use Cardmarket’s 30-day average for Japanese copies where it has one.</Info> : null}
       {!empty ? <TcgCredit style={{ marginTop: 4 }} /> : null}
 
       {menu ? <ItemMenu o={menu} onClose={() => setMenu(null)} onSelect={o => startSel(o)} /> : null}

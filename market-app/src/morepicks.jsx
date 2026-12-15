@@ -8,7 +8,7 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, loadJSON, supabase, track, useData } from './data';
 import { useTheme } from './theme';
-import { CardArt, Chip, Panel, T } from './ui';
+import { CardArt, Chip, Info, Panel, T } from './ui';
 import { usePlan } from './earn';
 import { goPro, lockedFor, ProTag } from './buy';
 import { usePref } from './prefs';
@@ -125,7 +125,7 @@ export function MorePicks({ style }) {
       <Pressable onPress={() => router.push('/movers')} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
         <T size={13} w="medium" style={{ color: c.accent }}>All price and meta movers</T><Ionicons name="chevron-forward" size={14} color={c.accent} />
       </Pressable>
-      <T mute size={11.5}>Wanted = buy alerts people set (“tell me if it drops to A$X”, eBay deal alerts). Counts only, never who. Cards listed a lot but not selling on eBay are left out.</T>
+      <Info label="How these are counted">Wanted = buy alerts people set (“tell me if it drops to A$X”, eBay deal alerts). Counts only, never who. Cards listed a lot but not selling on eBay are left out.</Info>
     </Panel>
   );
 }

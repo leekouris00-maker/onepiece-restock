@@ -870,6 +870,8 @@ export function paintPoster(cv, d) {
   if (d.still !== false) {
     if (FRUIT_FX[d.fx]) drawFruit(g, d.fx, posterGeo(1, geo), STILL_T);
     if (HAKI_FX[d.haki]) drawHaki(g, d.haki, posterGeo(1, geo), STILL_T);
+    // the shared picture too: the border goes back on top of the Haki
+    if (HAKI_FX[d.haki] && card && border !== 'none') paintBorder(g, border, card[0], card[1], card[2], card[3], card[4], rng(`border|${d.name}`));
   }
   cv.__omCard = card; cv.__omGeo = geo;
   return cv;
@@ -911,7 +913,7 @@ export function makeFx(d, card, geo) {
       g.save(); g.fillStyle = `rgba(200,225,255,${0.08 * a})`; g.fillRect(0, 0, W, H); g.restore();
     });
   }
-  if (d.border === 'prism' && card) parts.push((g, t) => {
+  const prismRun = (g, t) => {
     const [x, y, w, h, rr] = card, p = (t / 2600) % 1;
     g.save(); g.globalCompositeOperation = 'lighter';
     const gr = g.createLinearGradient(x, y, x + w, y + h);
@@ -920,7 +922,8 @@ export function makeFx(d, card, geo) {
     gr.addColorStop(at(p + 0.05), 'rgba(120,220,255,0.7)'); gr.addColorStop(at(p + 0.25), 'rgba(255,255,255,0)');
     g.lineWidth = 16; g.strokeStyle = gr; g.shadowColor = 'rgba(255,255,255,0.8)'; g.shadowBlur = 20; roundRect(g, x, y, w, h, rr); g.stroke();
     g.restore();
-  });
+  };
+  if (d.border === 'prism' && card) parts.push(prismRun);
   if (d.fx === 'embers') {
     const r = rng(`emb${d.name}`), N = 54;
     const ps = Array.from({ length: N }, () => ({ x: r() * W, y: H * (0.3 + r() * 0.7), v: 30 + r() * 70, s: 2 + r() * 4.5, ph: r() * 6.28, life: 0.5 + r() * 0.5 }));
@@ -949,6 +952,18 @@ export function makeFx(d, card, geo) {
   }
   if (FRUIT_FX[d.fx]) parts.push((g, t) => drawFruit(g, d.fx, posterGeo(g.canvas.width / W, geo), t));
   if (HAKI_FX[d.haki]) parts.push((g, t) => drawHaki(g, d.haki, posterGeo(g.canvas.width / W, geo), t));
+  // A card border worn with Haki (15 Dec 2026): Armament coats the card's edge in black and All Three does the same,
+  // which painted straight over the border, so a Gold Foil or Prism border never showed. The border is drawn again on
+  // top of the Haki (once, onto its own canvas, then copied each frame).
+  const worn = d.border || (d.holo ? 'holo' : 'none');
+  if (HAKI_FX[d.haki] && card && worn !== 'none') {
+    let off = null;
+    parts.push(g => {
+      if (!off) { off = document.createElement('canvas'); off.width = W; off.height = H; paintBorder(off.getContext('2d'), worn, card[0], card[1], card[2], card[3], card[4], rng(`border|${d.name}`)); }
+      g.drawImage(off, 0, 0, W, H);
+    });
+    if (worn === 'prism') parts.push(prismRun);
+  }
   if (!parts.length) return null;
   return (g, t) => { for (const p of parts) p(g, t); };
 }
