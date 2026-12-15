@@ -921,18 +921,24 @@ SOLID_LOOKS = 4             # new ones looked at closely per run (each: getItem 
 SOLID_RECHECK_HOURS = 2     # one already showing is looked at again this often (it may have sold)
 
 
-def solid_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, reviews=None, jpc=None, cache=None, skip=()):
+def solid_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, reviews=None, jpc=None, cache=None, skip=(),
+              rules=None, limit=None, looks=None, cards=()):
     """15 Dec 2026, "Solid value": (the list for Pro, eBay calls). The best listings 10%+ under what the exact card
     sells for (tp.solid), one per card, each given the same close look as a top pick (still for sale, seller, other
     copies on eBay, photo). They go live without Lee's Post; a listing or seller he skipped stays out.
-    prev: the list from the last run. skip: listing ids not to show (the live top pick)."""
+    prev: the list from the last run. skip: listing ids not to show (the live top pick).
+    rules / limit / looks / cards: the deals board fills up through here too (board_now), with its own numbers and
+    the cards already on the board."""
+    limit = SOLID_MAX if limit is None else limit
+    looks = SOLID_LOOKS if looks is None else looks
+    what = (rules or tp.SOLID)["name"].lower()
     cache = cache if cache is not None else {}
     was = {p["id"]: p for p in prev or []}
     pool = [x for x in out["items"] if x["id"] not in skip and not (reviews and x["id"] in reviews["rejected"])]
-    best = tp.solid_ranked(pool, cat, comps, now, lambda x: feed_copies(x, out["items"]), None, checks)
-    shown, cards, calls, looked, names = [], set(), 0, 0, None
+    best = tp.solid_ranked(pool, cat, comps, now, lambda x: feed_copies(x, out["items"]), None, checks, rules=rules)
+    shown, cards, calls, looked, names = [], set(cards), 0, 0, None
     for score, x, facts in best:
-        if len(shown) >= SOLID_MAX:
+        if len(shown) >= limit:
             break
         ck = tp.check_key(x)
         if ck in cards:
@@ -944,21 +950,21 @@ def solid_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, r
         if v and v.get("total") == x["total"] and now - v.get("at", 0) < fresh * 3600:
             verdict, notes = v["verdict"], v.get("notes") or []
         else:
-            if x["id"] not in was and looked >= SOLID_LOOKS:
+            if x["id"] not in was and looked >= looks:
                 continue                 # not shown until it has been looked at
             looked += x["id"] not in was
             names = names if names is not None else jp_names()
             verdict, notes, n = verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log)
             calls += n
             if verdict == "repriced":
-                log(f"solid value {x['num']} is now A${x['total']:.2f}; judged again next run")
+                log(f"{what} {x['num']} is now A${x['total']:.2f}; judged again next run")
                 continue
             cache[x["id"]] = {"verdict": verdict, "notes": notes, "total": x["total"], "at": int(now), "photo": x.get("photo")}
         if verdict == "gone":
             out["items"] = [i for i in out["items"] if i["id"] != x["id"]]
             continue
         if verdict != "ok":
-            log(f"solid value {x['num']} A${x['total']:.2f} out: {verdict}")
+            log(f"{what} {x['num']} A${x['total']:.2f} out: {verdict}")
             continue
         cards.add(ck)
         p = tp.make_solid(score, x, facts, now, since=(was.get(x["id"]) or {}).get("picked"))
@@ -967,6 +973,42 @@ def solid_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, r
                  photo=(x.get("photo") or (cache.get(x["id"]) or {}).get("photo") or {}).get("verdict"))
         shown.append(p)
     return shown, calls
+
+
+# ---------------------------------------------------------------- the deals board (15 Dec 2026)
+# Lee: "Are we able to alter the top feature into something else. I feel like it has no value right now". One perfect
+# pick was empty most days. The board is one ranked list of up to 10 listings, one per card:
+#   "top"     the top pick Lee posted
+#   "solid"   the solid value listings
+#   "checked" / "fair"   the rest of the room, filled with listings that pass the same rules and the same close look
+#             (still for sale, seller, other copies on eBay, photo) with lower numbers: 5%+ under what the exact card
+#             sells for, a card worth A$20+, A$4+ saved. "checked" when the listing's grade is A, else "fair".
+# Nothing gets on without eBay sales of the exact card; a "caution" listing (grade C) never fills it; and a listing or
+# seller Lee removed stays off.
+BOARD_MAX = 10              # rows on the board
+BOARD_LOOKS = 4             # new fill rows looked at closely per run (2 eBay calls each)
+BOARD = dict(tp.SOLID, name="Fair price", min_pct=5.0, min_value=20.0, min_save=4.0, min_score=2.5)
+BOARD_TIER = 4              # "tier" on a fill row (1 Top pick, 2 Best right now, 3 Solid value)
+BOARD_LABELS = {"top": "Top pick", "solid": "Solid value", "checked": "Checked", "fair": "Fair price"}
+
+
+def board_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, reviews=None, jpc=None, cache=None):
+    """(the board, eBay calls). Run after pick_now and solid_now: out["pick"] and out["solid"] lead it."""
+    rows = ([dict(out["pick"], kind="top")] if out.get("pick") else []) + [dict(p, kind="solid") for p in out.get("solid") or []]
+    rows = rows[:BOARD_MAX]
+    by_id = {x["id"]: x for x in out["items"]}
+    cards = {tp.check_key(by_id.get(r["id"]) or r) for r in rows}
+    # a "caution" listing never fills the board: its sales look like another version's ("cheap"), it's priced over
+    # them, or established sellers match it ("going"). On the 15 Dec feed that kept out Boa Hancock ST17-004 (valued
+    # at A$81 on other listings while its "sales" said A$726) and Tashigi EB03-018 (five sellers at the same price).
+    caution = {x["id"] for x in out["items"] if (x.get("tr") or {}).get("g") == "C"}
+    fill, calls = solid_now(cid, secret, out, cat, comps, [p for p in prev or [] if p.get("kind") in ("checked", "fair")], now, log=log,
+                            checks=checks, reviews=reviews, jpc=jpc, cache=cache, skip={r["id"] for r in rows} | caution, rules=BOARD,
+                            limit=BOARD_MAX - len(rows), looks=BOARD_LOOKS, cards=cards)
+    for p in fill:
+        kind = "checked" if ((by_id.get(p["id"]) or {}).get("tr") or {}).get("g") == "A" else "fair"
+        p.update(kind=kind, tier=BOARD_TIER, label=BOARD_LABELS[kind])
+    return rows + fill, calls
 
 
 def remind_due(last, now):
@@ -1132,8 +1174,11 @@ def main():
     # Solid value (15 Dec 2026): the list under the top pick, live without waiting for Lee
     out["solid"], more_solid = solid_now(cid, secret, out, cat, comps, old.get("solid"), time.time(), checks=checked["checks"],
                                          reviews=reviews, jpc=jpc, cache=cache, skip={out["pick"]["id"]} if out["pick"] else ())
+    # The deals board (15 Dec 2026): the pick, the solid value listings, then more that pass with lower numbers
+    out["board"], more_board = board_now(cid, secret, out, cat, comps, old.get("board"), time.time(), checks=checked["checks"],
+                                         reviews=reviews, jpc=jpc, cache=cache)
     checked["verified"] = cache
-    calls += more + more_solid
+    calls += more + more_solid + more_board
     # Our suggested pick (14 Dec 2026, suggest_pick.py): a card, not a deal, posted by Lee like the deal picks
     import suggest_pick as sg
     try:
@@ -1184,6 +1229,7 @@ def main():
         print(f"Solid value: {q['num']} A${q['total']:.2f} vs A${q['worth']:.2f} ({q['pct']:.0f}% under, trust {q['trust']}) {q['title'][:60]}")
     if not out["solid"]:
         print("Solid value: none right now")
+    print(f"Deals board: {len(out['board'])} row(s): " + (", ".join(f"{q['kind']} {q['num']} {q['pct']:.0f}%" for q in out["board"]) or "empty"))
     print(f"{sold_calls} sold check(s) this run, {checked['used'][1]} today")
     out["counts"] = {"en": sum(1 for x in out["items"] if x["lang"] == "en"), "ja": sum(1 for x in out["items"] if x["lang"] == "ja")}
     print(f"{calls} eBay calls · {out['counts']['en']} English, {out['counts']['ja']} Japanese good-value listings")

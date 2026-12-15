@@ -21,7 +21,7 @@ const WHY = {
   history: 'The full price history is part of Pro',
   export: 'Exporting your collection is part of Pro',
   filters: 'Advanced filters are part of Pro',
-  pick: 'Our top pick is part of Pro',
+  pick: 'The full deals board is part of Pro',
   signals: 'Market signals on card pages are part of Pro',
   report: 'The full weekly report is part of Pro',
   binders: 'Unlimited binders are part of Pro',

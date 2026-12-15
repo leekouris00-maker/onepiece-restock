@@ -16,7 +16,7 @@ import { openBuy, usePlan } from './earn';
 import { lockedFor } from './buy';
 import { TcgCredit } from './credit';
 import { MorePicks } from './morepicks';
-import { TopPickCard } from './toppick';
+import { TopPickCard, boardProIds } from './toppick';
 
 const aud = n => 'A$' + Number(n).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const since = t => { const m = Math.max(1, Math.round((Date.now() / 1000 - t) / 60)); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : ago(new Date(t * 1000).toISOString().slice(0, 10)); };
@@ -100,8 +100,9 @@ export function ValueView() {
   // 13 Dec 2026: every listing's photo is compared with the official picture of each version (ebay_value.py photo_pass);
   // listings wait off the list until theirs has been checked, so a plain card titled "alt art" never shows as a deal
   // 15 Dec 2026: a listing that established sellers match or beat is the going price, not a deal: left out
-  // 15 Dec 2026: the top pick and the solid value listings are Pro's; a free account doesn't find them in this list
-  const pros = new Set(locked && data ? [data.pick, ...(data.solid || [])].filter(Boolean).map(p => p.id) : []);
+  // 15 Dec 2026: the deals board's Pro rows (the top pick, solid value and the rest of the top 7) are Pro's; a free
+  // account doesn't find them in this list
+  const pros = new Set(locked && data ? boardProIds(data) : []);
   const items = data ? (data.items || []).filter(x => (!data.photo_checks || x.pcheck) && !(x.tr && (x.tr.w || []).includes('going')) && !pros.has(x.id)) : null;
   const [only, setOnly] = usePref('valueChecked', false);
   const rank = { A: 0, B: 1, C: 2 };
