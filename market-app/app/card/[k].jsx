@@ -382,7 +382,7 @@ function AlertBox({ card, fav, refA, src, run }) {
   const plan = usePlan(d.session), free = plan.live && !plan.pro;
   const dealOk = cols.deal && !free;
   const others = d.favs.filter(f => f.card !== card.k && (f.below != null || f.above != null)).length;
-  const limit = FREE_ALERTS + alertsBonus(pts.unlocks);      // +5 from the points shop (12 Dec 2026)
+  const limit = FREE_ALERTS + alertsBonus(pts.unlocks, pts.alertsExtra);      // +5 from the points shop (12 Dec 2026)
   const full = free && others >= limit && !(fav && (fav.below != null || fav.above != null));
   return (
     <Section title="Price alert" right={<Ionicons name={has ? 'notifications' : 'notifications-outline'} size={18} color={has ? c.accent : c.mute} />}>

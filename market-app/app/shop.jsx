@@ -14,11 +14,13 @@ import { supabase, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { useWide } from '../src/layout';
 import { Button, CardArt, Chip, Panel, Sheet, T } from '../src/ui';
-import { SHOP, PRICES_SET, isPass, SWAP_WAIT_DAYS, TIERS, audOf, nextBonus, niceDay, shopRulesLive, shopShows, shopTerms, swapOpens, tierOf, tierThings, usePoints, withPro } from '../src/points';
+import { SHOP, PRICES_SET, isPass, passDays, repairable, SWAP_WAIT_DAYS, TIERS, audOf, nextBonus, niceDay, shopRulesLive, shopShows, shopTerms, swapOpens, tierOf, tierThings, usePoints, withPro } from '../src/points';
 import { slotLooks } from '../src/posterart';
 import { PosterCanvas, Swatch, ownsLook, usePoster } from '../src/posterview';
 import { earnRates, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
 import { toast } from '../src/toast';
+import { ChestLine } from '../src/bounty';
+import { refreshScans, useScans } from '../src/scans';
 
 const slotName = { frame: 'Frame', paper: 'Paper', pin: 'Pin', stamp: 'Stamp', border: 'Card border', ink: 'Lettering', fx: 'Effect', haki: 'Haki' };
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
@@ -45,6 +47,20 @@ export default function Shop() {
   const rules = shopRulesLive(pts);                                    // new shop rules from 11 Jan 2027 (30 days' notice)
   const proLocked = rules && plan.live && !plan.member && !plan.owner;   // then Pro rewards are for members
   const have = id => pts.unlocks && pts.unlocks.has(id);
+  // 15 Dec 2026: things you can buy again. Why one can't be bought right now (null = it can), and what it does for you.
+  const scans = useScans(d.session, plan);
+  const fix = repairable(pts.days);
+  const againBlock = x => (x.id === 'scans10' && member ? 'You have unlimited scans'
+    : x.id === 'pass1' && member ? 'You have Pro right now'
+    : x.id === 'alert1' && member ? 'You have unlimited alerts'
+    : x.id === 'alert1' && pts.alertsExtra >= x.max ? `All ${x.max} bought`
+    : x.id === 'repair' && pts.repairs >= 2 ? '2 used this month'
+    : x.id === 'repair' && !fix ? 'Your streak is safe'
+    : null);
+  const againNote = x => (x.id === 'scans10' ? (scans && !scans.unlimited && scans.left != null ? `${scans.left} of ${scans.limit} scans left this month` : 'On top of your free scans')
+    : x.id === 'alert1' ? `${pts.alertsExtra} of ${x.max} bought`
+    : x.id === 'repair' ? (fix ? `Brings back your ${fix.streak}-day streak` : `${2 - Math.min(2, pts.repairs)} left this month`)
+    : 'Try everything in Pro for a day');
   const cols = wide ? 3 : 2, gap = 10, w = Math.floor((Math.min(width, 760) - 36 - gap * (cols - 1)) / cols);
   const lw = Math.floor((Math.min(width, 760) - 36 - 26 - gap * (cols - 1)) / cols);   // look tiles sit inside a tier's box
   const choose = x => { setJustGot(null); setOpt(x.kind === 'physical' && !x.withOrder ? 'post' : x.kind === 'physical' && x.withOrder ? 'order' : null); setPick(x); };
@@ -59,7 +75,10 @@ export default function Shop() {
       if (x.slot) setJustGot(x.id); else setPick(null);
       const bt = bonus ? TIERS.find(t => t.bonus.id === bonus) : null;
       if (bt) toast(`${bt.label} complete! Bonus unlocked: ${bt.bonus.label}`, { action: { label: 'See poster', onPress: () => router.push('/poster') } });
-      else if (x.kind === 'digital') toast(isPass(x) ? `Pro is on for ${x.id === 'pass30' ? 30 : 7} days. Enjoy it.` : `Unlocked: ${x.label}`, x.slot ? { action: { label: 'See poster', onPress: () => router.push('/poster') } } : undefined);
+      else if (x.id === 'scans10') { toast('10 more scans added for this month'); refreshScans(d.session?.user?.id || null, plan.live && !plan.member); }
+      else if (x.id === 'alert1') toast('One more price alert is yours');
+      else if (x.id === 'repair') toast('Streak repaired. Keep it going.');
+      else if (x.kind === 'digital') toast(isPass(x) ? `Pro is on for ${passDays(x)}. Enjoy it.` : `Unlocked: ${x.label}`, x.slot ? { action: { label: 'See poster', onPress: () => router.push('/poster') } } : undefined);
       else toast(`Swapped ${x.cost.toLocaleString()} points for ${x.label}`, { action: { label: 'Undo', onPress: () => pts.cancel(id).catch(e => toast(e.message || String(e))) } });
       if (isPass(x)) plan.reload();
     } catch (e) { toast(e.message || String(e)); } finally { setBusy(false); }
@@ -101,6 +120,28 @@ export default function Shop() {
           </View>
           <T size={12} style={{ color: enough && !lock ? c.accent : c.mute }}>{lock ? 'Pro members' : enough ? 'You can swap for this' : `${(x.cost - pts.pts).toLocaleString()} more points`}</T>
         </>}
+      </Pressable>
+    );
+  };
+
+  // something you can buy again: what it does for you right now, and why not if it can't be bought
+  const AgainTile = ({ x }) => {
+    const block = againBlock(x), enough = pts.pts >= x.cost, ok = enough && !block;
+    return (
+      <Pressable onPress={() => choose(x)} accessibilityRole="button" accessibilityLabel={`${x.label}, ${x.cost} points${block ? `, ${block}` : ''}`}
+        style={({ pressed, hovered }) => ({ width: w, padding: 12, gap: 6, borderRadius: 12, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: ok ? c.accent : c.line, opacity: block ? 0.7 : 1 })}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={x.icon} size={19} color={block ? c.mute : c.accent} />
+          </View>
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+            <Ionicons name="sparkles" size={12} color={c.accent} />
+            <T w="bold" size={15}>{x.cost.toLocaleString()}</T>
+          </View>
+        </View>
+        <T w="bold" size={14.5} numberOfLines={2}>{x.label}</T>
+        <T mute size={12} numberOfLines={2}>{againNote(x)}</T>
+        <T size={12} w="semi" style={{ color: ok ? c.accent : c.mute }}>{block || (enough ? 'Ready to swap' : `${(x.cost - pts.pts).toLocaleString()} more points`)}</T>
       </Pressable>
     );
   };
@@ -183,7 +224,8 @@ export default function Shop() {
       </View>
     );
   };
-  const digital = items.filter(x => x.kind === 'digital' && !x.tier), proItems = items.filter(x => x.kind !== 'digital');
+  const again = items.filter(x => x.again);
+  const digital = items.filter(x => x.kind === 'digital' && !x.tier && !x.again), proItems = items.filter(x => x.kind !== 'digital');
   const p = pick, pLock = p && p.pro && (p.kind === 'digital' ? !member : proLocked), pGot = p && p.once && have(p.id), pWait = p && p.kind !== 'digital' && opens;
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 60, gap: 16, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
@@ -214,6 +256,7 @@ export default function Shop() {
           <Ionicons name="time-outline" size={18} color={c.accent} />
           <T size={13} style={{ flex: 1 }}>{`Unlocks are open now. Discounts, packs and singles open on ${niceDay(opens)}: new accounts wait ${SWAP_WAIT_DAYS} days so points stay fair.`}</T>
         </View> : null}
+        {pts.mode === 'server' ? <ChestLine pts={pts} /> : null}
         <Button icon="gift-outline" onPress={() => router.navigate('/rewards')}>{pts.mode === 'signedout' ? 'Sign in to earn points' : 'Earn points'}</Button>
       </Panel>
 
@@ -225,6 +268,15 @@ export default function Shop() {
           <T mute size={12.5}>Store discounts, packs and singles become Pro rewards. Discounts will need a minimum order (A$40 for A$5 off), and items posted on their own will pay A$8.50 tracked postage. Until then the current rules apply, so swap now if you’d like to. Points prices moved to 750 = A$1 on 12 Dec, with every balance multiplied by 7.5.</T>
         </View>
       </View> : null}
+
+      {/* 15 Dec 2026: small things to spend on any week */}
+      {again.length ? <>
+        <View style={{ gap: 2, marginTop: 4 }}>
+          <T w="bold" size={20}>Use them now</T>
+          <T mute size={12.5}>Small swaps you can make again and again. They work straight away.</T>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{again.map(x => <AgainTile key={x.id} x={x} />)}</View>
+      </> : null}
 
       {/* poster looks, in tiers */}
       <View style={{ gap: 2, marginTop: 4 }}>
@@ -275,7 +327,7 @@ export default function Shop() {
 
       <Panel title="How points work">
         <T size={13.5} mute>Earn points with the daily check-in, streak bonuses, milestones and weekly bounties in Rewards. Every reward is fixed: nothing is left to chance. Points can’t be bought, sold or moved to another account, and have no cash value. Pro members earn more points than free accounts (see Rewards).</T>
-        <T size={13.5} mute>{pts.lookLv >= 2 ? 'Poster looks come in tiers. East Blue, Grand Line and Haki are for everyone; New World looks and Devil Fruits are for Pro members, and once unlocked they stay yours even if Pro ends. A poster wears one Devil Fruit (round its edge) and one Haki (round its card) at a time.' : 'Poster looks come in three tiers. East Blue and Grand Line are for everyone; New World looks are for Pro members, and once unlocked they stay yours even if Pro ends.'} Own every look in a tier and its bonus look unlocks free. Unlocks are for everyone, straight away, once each. Store discounts, packs and singles are for Pro members and open once your account is 30 days old. A store discount comes off one store order of at least the amount shown (before postage), one points discount per order. Packs and singles come with a paid store order (a single pack: an order over A$50), or are posted on their own for A$8.50 tracked postage within Australia; packs posted alone come as a 3-pack. The booster box posts free. On 12 Dec 2026 the shop moved to 750 points = A$1 and every balance held then was multiplied by 7.5. Full rules are in the Terms of use.</T>
+        <T size={13.5} mute>{pts.lookLv >= 2 ? 'Poster looks come in tiers. East Blue, Grand Line and Haki are for everyone; New World looks and Devil Fruits are for Pro members, and once unlocked they stay yours even if Pro ends. A poster wears one Devil Fruit (round its edge) and one Haki (round its card) at a time.' : 'Poster looks come in three tiers. East Blue and Grand Line are for everyone; New World looks are for Pro members, and once unlocked they stay yours even if Pro ends.'} {`Own every look in a tier and its bonus look unlocks free. Unlocks are for everyone, straight away, once each.${pts.econV >= 1 ? ' Swaps under “Use them now” (extra scans, a price alert, 24 hours of Pro, a streak repair) can be made again and again.' : ''} Store discounts, packs and singles are for Pro members and open once your account is 30 days old. A store discount comes off one store order of at least the amount shown (before postage), one points discount per order. Packs and singles come with a paid store order (a single pack: an order over A$50), or are posted on their own for A$8.50 tracked postage within Australia; packs posted alone come as a 3-pack. The booster box posts free. On 12 Dec 2026 the shop moved to 750 points = A$1 and every balance held then was multiplied by 7.5. Full rules are in the Terms of use.`}</T>
       </Panel>
 
       <Sheet open={!!p} onClose={() => setPick(null)} title={p ? p.label : ''}>
@@ -298,6 +350,10 @@ export default function Shop() {
           <T size={15}>{p.kind === 'digital' ? `Costs ${p.cost.toLocaleString()} points. You have ${pts.pts.toLocaleString()}.`
             : `Costs ${p.cost.toLocaleString()} points (about A$${p.aud.toFixed(2)} of value). You have ${pts.pts.toLocaleString()}.`}</T>
           <T mute size={13.5}>{p.id === 'pass7' ? 'Every Pro feature for 7 days from the moment you swap. Once per account, and not while you already have Pro.'
+            : p.id === 'pass1' ? 'Every Pro feature for 24 hours from the moment you swap: unlimited scans, bulk scanning, full price history, Our top pick and the rest. Not while you already have Pro. It doesn’t renew and never charges you.'
+            : p.id === 'scans10' ? 'Ten more camera scans on top of your free ones. They last until the month resets, and you can add more whenever you like.'
+            : p.id === 'alert1' ? `One more price alert, kept for good. You can buy up to ${p.max} (you have ${pts.alertsExtra}).`
+            : p.id === 'repair' ? 'Fills in the most recent day you missed (yesterday or the day before) so your streak carries on towards its next bonus. The repaired day pays no points. Your one free cover a month is always used first, and you can repair twice a month.'
             : p.id === 'pass30' ? 'Every Pro feature for 30 days from the moment you swap. Not while you already have Pro (a trial counts); swap again once it has run out. It doesn’t renew by itself and never charges you.'
             : shopTerms(p, opt, rules)}</T>
           {p.kind === 'physical' && !pLock ? <View style={{ gap: 6 }}>
@@ -312,12 +368,13 @@ export default function Shop() {
           {!can ? <Button ghost onPress={() => { setPick(null); router.push({ pathname: '/account', params: { back: '1' } }); }}>Sign in to swap</Button>
             : pGot ? <Button ghost disabled icon="checkmark-circle">Unlocked</Button>
             : isPass(p) && plan.live && plan.member ? <Button ghost disabled icon="checkmark-circle">You have Pro right now</Button>
+            : p.again && againBlock(p) ? <Button ghost disabled>{againBlock(p)}</Button>
             : pLock ? <>
                 <T size={13.5}>{`${p.kind === 'digital' ? `${tierThings(tierOf(p.tier))} are for Pro members, and stay yours for good even if Pro ends.` : 'This one is for Pro members.'} Pro also earns ${timesMore(earnRates(s))} the points on every check-in, streak and bounty.`}</T>
                 <Button icon="sparkles" onPress={() => { setPick(null); router.push('/pro'); }}>See Pro</Button>
               </>
             : pWait ? <Button ghost disabled>{`Swaps open on ${niceDay(opens)}`}</Button>
-            : pts.pts >= p.cost ? <Button icon="swap-horizontal" disabled={busy} onPress={() => redeem(p)}>{p.kind === 'digital' ? `Unlock for ${p.cost.toLocaleString()} points` : `Swap ${p.cost.toLocaleString()} points`}</Button>
+            : pts.pts >= p.cost ? <Button icon="swap-horizontal" disabled={busy} onPress={() => redeem(p)}>{p.kind === 'digital' && !p.again ? `Unlock for ${p.cost.toLocaleString()} points` : `Swap ${p.cost.toLocaleString()} points`}</Button>
             : <Button ghost disabled>{`${(p.cost - pts.pts).toLocaleString()} more points needed`}</Button>}
           {pGot && p.slot ? <Button ghost icon="brush-outline" onPress={() => wear(p)}>Put it on my poster</Button> : null}
           </>}
