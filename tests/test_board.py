@@ -101,5 +101,49 @@ class Board(unittest.TestCase):
         self.assertEqual((len(got), got[0]["kind"]), (ev.BOARD_MAX, "solid"))
 
 
+class PhotoOfAJapaneseSpecial(unittest.TestCase):
+    """16 Dec 2026: the close look called a clear photo match "another version" for every Japanese SP, promo or
+    second-parallel listing (no single valued-as picture), so the best Japanese listings never got through."""
+    JPC = {"j:OP01-016": ["OP01-016", "Nami", ""], "j:OP01-016_p1": ["OP01-016", "Nami", "Parallel"], "j:OP01-016_p2": ["OP01-016", "Nami", "Promo"]}
+
+    def setUp(self):
+        import pick_photo
+        self.pp = pick_photo
+        self._get, self._search, self._photo, self._names = ev.get_item, ev.search, pick_photo.check, ev.jp_names
+        ev.search = lambda *a, **k: []
+        ev.get_item = lambda cid, secret, iid, now: {"price": {"value": "100", "currency": "AUD"}, "seller": {"username": "shop1"},
+                                                     "shippingOptions": [{"shippingCost": {"value": "0", "currency": "AUD"}}], "itemLocation": {"country": "AU"}}
+
+    def tearDown(self):
+        ev.get_item, ev.search, self.pp.check, ev.jp_names = self._get, self._search, self._photo, self._names
+
+    def look(self, title, scores):
+        from tests.test_top_pick import ja
+        best = max(scores, key=scores.get)
+        # what pick_photo.check gives back with no valued-as picture: any clear match is "other"
+        self.pp.check = lambda *a, **k: {"verdict": "other", "scores": scores, "target": None, "best": best, "best_name": "x"}
+        x = ja(title=title)
+        verdict, notes, _ = ev.verify("i", "s", x, CAT, self.JPC, None, None, None, NOW, {}, log=lambda *a: None)
+        return verdict, notes, x
+
+    def test_an_sp_that_matches_a_parallel_picture_passes(self):
+        verdict, notes, x = self.look("One Piece Nami OP01-016 SP Japanese", {"j:OP01-016": 6, "j:OP01-016_p1": 7, "j:OP01-016_p2": 625})
+        self.assertEqual(verdict, "ok")
+        self.assertIn("Photo matches the official picture of this version", notes)
+        self.assertEqual((x["photo"]["verdict"], x["photo"]["best_name"]), ("match", "Nami (Promo)"))
+
+    def test_a_promo_printing_matches_any_official_art_of_it(self):
+        self.assertEqual(self.look("Nami OP01-016 Japanese Flagship Battle promo", {"j:OP01-016": 5, "j:OP01-016_p2": 300})[0], "ok")
+
+    def test_an_sp_title_with_the_plain_card_in_the_photo_is_still_out(self):
+        verdict, _, _ = self.look("One Piece Nami OP01-016 SP Japanese", {"j:OP01-016": 400, "j:OP01-016_p1": 7, "j:OP01-016_p2": 9})
+        self.assertEqual(verdict, "photo looks like Nami")
+
+    def test_no_clear_match_says_check_it_yourself(self):
+        verdict, notes, _ = self.look("One Piece Nami OP01-016 SP Japanese", {"j:OP01-016": 6, "j:OP01-016_p1": 7, "j:OP01-016_p2": 12})
+        self.assertEqual(verdict, "ok")
+        self.assertIn("Photo not matched to the official picture: check it yourself", notes)
+
+
 if __name__ == "__main__":
     unittest.main()

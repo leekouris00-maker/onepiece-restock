@@ -47,11 +47,12 @@ async def run(case, member, feed='ebay_value.json', owner=False, width=390, path
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('http://localhost:8765' + path)
         # wait for what the case is about (the feed and the plan have both loaded), not a fixed time
-        mark = ('Nothing good enough' if feed == 'ebay_value_empty.json' else 'with Pro ·' if not member and not owner and not case.startswith('deals')
+        mark = ('No deals on the board' if feed == 'ebay_value_empty.json' and path == '/pick' else 'Newest' if case == 'empty-deals-tab' else 'Home' if case == 'empty-home' else 'with Pro ·' if not member and not owner and not case.startswith('deals')
                 else 'Deals board')
         try: await pg.get_by_text(mark, exact=False).first.wait_for(timeout=30000)
         except Exception: pass
         await pg.wait_for_timeout(2500)
+        if case.startswith('empty'): await pg.wait_for_timeout(6000)      # nothing to wait for: these check that a card is absent
         if case.startswith('deals'):          # a 500-row list: wait for the board and the plan, not a fixed time
             await pg.get_by_text('See all 10 on the board').wait_for(timeout=30000); await pg.wait_for_timeout(1500)
         t = await pg.evaluate('document.body.innerText')
@@ -71,7 +72,9 @@ async def run(case, member, feed='ebay_value.json', owner=False, width=390, path
         elif case == 'home':
             has('Home tile names the board', 'DEALS BOARD · CHECKED')
         elif feed == 'ebay_value_empty.json':
-            has('nothing to show says so', 'Nothing good enough right now'); hasnt('no board card', 'DEALS BOARD')
+            hasnt('no board card', 'DEALS BOARD'); hasnt('no top pick heading', 'OUR TOP PICK')
+            if path == '/pick': has('the Deals page says so plainly', 'No deals on the board right now'); has('and that the scanner is running', 'Scanner')
+            else: hasnt('no empty card anywhere else', 'No deals on the board'); hasnt('nor the old one', 'Nothing good enough')
         elif feed == 'ebay_value_old.json':
             has('an older file still shows a board', 'DEALS BOARD · 2 WORTH A LOOK'); has('rows are solid value', 'Solid value'); has('first row', board_old[0]['title'][:40])
         elif not member and not owner:
@@ -110,6 +113,7 @@ async def main():
     ok = [await run("pro-phone", True), await run('pro-computer', True, width=1280), await run('free', False),
           await run('free-short', False, feed='ebay_value_short.json'), await run('owner', True, owner=True),
           await run('pro-with-pick', True, feed='ebay_value_pick.json'), await run('pro-empty', True, feed='ebay_value_empty.json'),
+          await run('empty-deals-tab', True, feed='ebay_value_empty.json', path='/market?tab=restocks&part=deals'), await run('empty-home', True, feed='ebay_value_empty.json', path='/'),
           await run('pro-old-file', True, feed='ebay_value_old.json'), await run('home', True, path='/'),
           await run('deals-free', False, path='/market?tab=restocks&part=deals'), await run('deals-pro', True, path='/market?tab=restocks&part=deals')]
     sys.exit(0 if all(ok) else 1)
