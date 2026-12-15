@@ -24,7 +24,7 @@ jobs:
     # Supabase starts this on time (supabase/2026-12-08d-on-time-starts.sql); GitHub's own late schedule then stands down
     if: github.event_name != 'schedule' || vars.ON_TIME_STARTS != 'on'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
 
@@ -32,9 +32,18 @@ jobs:
         with:
           python-version: "3.12"
 
+      # 16 Dec 2026: each sale's photo is compared with our own card pictures (sold_photo.py). Without OpenCV the
+      # photo check is skipped and sales are sorted by their titles, as before.
+      - name: Photo matching tools
+        continue-on-error: true
+        run: pip install --quiet opencv-python-headless numpy
+
       - name: Fetch eBay sold prices for tracked cards
         env:
           COMPSAPI_KEY: ${{ secrets.COMPSAPI_KEY || secrets.COMPSAPI_API }}   # either name works
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}              # optional: eBay's own listing fields for sold sales
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          SOLD_CHECKS: ${{ vars.SOLD_CHECKS || 'on' }}               # set the repo variable to "off" to go back to titles only
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}                  # optional: the iPhone app's database
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}  # optional: its service_role key (secret)
         # COMPS_PER_RUN (Settings > Variables > Actions) overrides; without it the script spreads the month's
@@ -47,6 +56,7 @@ jobs:
           git config user.email "restock-bot@users.noreply.github.com"
           [ -f ebay_comps.json ] && git add ebay_comps.json
           [ -d ebay_sold ] && git add -A ebay_sold
+          [ -f ebay_sold_checks.json ] && git add ebay_sold_checks.json
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git commit -m "Update eBay sold prices"
           for i in 1 2 3 4 5; do
