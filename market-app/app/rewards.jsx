@@ -16,7 +16,7 @@ import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 import { affected, eventsNow, cardsFor, myNums, newsWithin, niceDate, useGame } from '../src/game';
 import { CHECKIN, MILESTONES, MILESTONE_TOTAL, MONTH_BONUS, POINTS_PER_AUD, QUEST_ALL, RANKS, RANK_REWARDS, audOf, berries, QUEST_PTS, WEEK_BONUS, comebackReady, dayKey, msShows, nextBonus, ranksReady, repairable, usePoints, voyageReady, withPro } from '../src/points';
-import { BountyCard, ChestLine, Comeback, Voyage, ProDelta, ProVault, RankRewards, ReleaseBounty, ReminderRow, SetBounties, WeeklyBounties, eventReady } from '../src/bounty';
+import { BinderMilestones, Crate, DailyQuests, StreakLadder, binderMsReady, dailyReady, BountyCard, ChestLine, Comeback, Voyage, ProDelta, ProVault, RankRewards, ReleaseBounty, ReminderRow, SetBounties, WeeklyBounties, eventReady } from '../src/bounty';
 import { earnRates, timesMore, usePlan, useSettings } from '../src/earn';
 import { earnAt } from '../src/points';
 
@@ -108,9 +108,9 @@ export default function Rewards() {
     const r = await pts.checkIn();
     if (!r || r.already) { toast('Already checked in today'); return; }
     haptic('success');
-    toast(r.bonus ? `Checked in: +${e(CHECKIN)} points, and +${e(r.bonus)} for ${r.streak} days in a row${withPro(pts, CHECKIN + r.bonus)}` : `Checked in: +${e(CHECKIN)} points${withPro(pts, CHECKIN)} · ${r.streak}-day streak`);
+    toast(r.bonus ? `+${e(CHECKIN) + e(r.bonus)} pts · Check-in and ${r.streak} days in a row${withPro(pts, CHECKIN + r.bonus)}${pts.bindV >= 1 ? ' · a crate is waiting' : ''}` : `+${e(CHECKIN)} pts · Daily check-in${withPro(pts, CHECKIN)} · ${r.streak}-day streak`);
   });
-  const claim = m => run(async () => { if (await pts.claim(m)) { haptic('success'); toast(`+${e(m.pts)} points${withPro(pts, m.pts)}: ${m.label}`); } });
+  const claim = m => run(async () => { if (await pts.claim(m)) { haptic('success'); toast(`+${e(m.pts)} pts · ${m.label}${withPro(pts, m.pts)}`); } });
   const claimAll = () => run(async () => { let n = 0; for (const m of claimable) { try { if (await pts.claim(m)) n += e(m.pts); } catch {} } toast(n ? `+${n} points from milestones` : 'Nothing new to claim yet'); });
 
   // the last 7 days: checked in / covered by the monthly freeze / missed / today
@@ -138,7 +138,7 @@ export default function Rewards() {
       <BountyCard pts={pts} />
       {pts.mode === 'server' && pts.bounty == null ? <T size={12.5} style={{ color: c.mute }}>Bounties, weekly bounties and set rewards switch on once the database update (supabase/2026-11-27-bounty.sql) has been run.</T> : null}
 
-      <Tabs tab={tab} setTab={setTab} dots={{ today: !pts.checkedIn || comebackReady(pts), bounties: claimable.length > 0 || eventReady(pts) || ranksReady(pts).length > 0 || voyageReady(pts).length > 0 }} />
+      <Tabs tab={tab} setTab={setTab} dots={{ today: !pts.checkedIn || comebackReady(pts) || dailyReady(pts) || (pts.crate && pts.crate.waiting > 0), bounties: binderMsReady(pts) || claimable.length > 0 || eventReady(pts) || ranksReady(pts).length > 0 || voyageReady(pts).length > 0 }} />
 
       {tab === 'today' ? <>
       <Comeback pts={pts} busy={busy} run={run} onPro={plan.reload} />
@@ -165,6 +165,8 @@ export default function Rewards() {
             );
           })}
         </View>
+        {/* 15 Dec 2026: the seven days up to the next streak bonus, and the crate that comes with it */}
+        <StreakLadder pts={pts} />
         {/* free accounts see what the same check-in pays with Pro, right where they earn it (12 Dec 2026: inline) */}
         <T mute size={12.5}>{`+${e(CHECKIN)} a day`}<ProDelta pts={pts} base={CHECKIN} />{` · +${e(nb.pts)} in ${nb.inDays} ${nb.inDays === 1 ? 'day' : 'days'}`}<ProDelta pts={pts} base={nb.pts} /></T>
         {pts.checkedIn ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
@@ -178,8 +180,10 @@ export default function Rewards() {
           <T size={13} style={{ flex: 1 }}>{`You missed a day. A streak repair (200 points) brings back your ${fix.streak}-day streak.`}</T>
           <T w="semi" size={13} style={{ color: c.accent }}>Repair ›</T>
         </Pressable> : null}
+        <Crate pts={pts} busy={busy} run={run} />
         <ReminderRow pts={pts} />
       </Panel>
+      <DailyQuests pts={pts} busy={busy} run={run} />
       <Voyage pts={pts} compact />
       <ProVault pts={pts} />
 
@@ -228,6 +232,7 @@ export default function Rewards() {
       <RankRewards pts={pts} busy={busy} run={run} />
       <ReleaseBounty pts={pts} busy={busy} run={run} />
       <SetBounties pts={pts} busy={busy} run={run} />
+      <BinderMilestones pts={pts} busy={busy} run={run} />
 
       {/* milestones */}
       <Panel title="Milestones" right={<T mute size={12.5}>{`${MS.filter(m => pts.ms[m.id]).length} of ${MS.length} done`}</T>}>
@@ -272,6 +277,7 @@ export default function Rewards() {
             <T w="semi" size={14} style={{ width: 64, textAlign: 'right', color: e.delta >= 0 ? c.up : c.down }}>{e.delta >= 0 ? '+' : '−'}{Math.abs(e.delta).toLocaleString()}</T>
           </View>
         ))}
+        {pts.bindV >= 1 ? <Button ghost small icon="list-outline" onPress={() => router.push('/history')}>Full history</Button> : null}
       </Panel> : <T mute size={13.5}>No points yet. Open today’s Morning Log to earn your first.</T>}
       </> : null}
 
@@ -283,6 +289,7 @@ export default function Rewards() {
         <T w="semi" size={14} mute>How points work</T>
       </Pressable>
       {showHow ? <Panel>
+        {pts.bindV >= 1 ? <T size={13.5} mute>Daily quests: three a day, each pays ฿3M bounty and all three pay ฿6M more (bounty, not points). Binder milestones pay bounty once each. Every 7-day streak bonus (and day 30) also brings a crate: what’s inside is fixed and shown before you open it, a binder look you don’t own yet, or ฿50M bounty once you own them all. Cards added from the scanner count towards scan milestones up to 12 for each scan.</T> : null}
         {pts.econV >= 1 ? <T size={13.5} mute>The monthly voyage counts one knot for each day you check in and each weekly bounty you claim; its five stops pay bounty, not points, and it starts again on the 1st. After 7 or more days away, checking in on 3 days within a week earns a welcome-back bounty (and 3 days of Pro if you don’t have it), once every 60 days. Points you spend fill your treasure chest, which shows on your trade list.</T> : null}
         <T size={13.5} mute>{`Check in once a day for +${CHECKIN}. Every 7th day in a row adds +${WEEK_BONUS}, and day 30 adds +${MONTH_BONUS}. One missed day a month doesn’t break your streak. Milestones pay once each. Weekly bounties: three tasks a week, +${QUEST_PTS} each and +${QUEST_ALL} for all three.`}</T>
         <T size={13.5} mute>{pts.rate.live ? `Those are the full amounts. Pro members earn ${rates.pro}% of them and free accounts ${rates.free}% (rounded, never less than 1 point). Points you already have never change.` : `Those are the amounts for everyone right now. Once Pro membership starts, Pro members will earn ${rates.pro}% of them and free accounts ${rates.free}%, with notice first.`}</T>

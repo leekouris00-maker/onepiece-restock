@@ -10,6 +10,7 @@ import { useTheme } from './theme';
 import { Button, FitT, Panel, T } from './ui';
 import { toast } from './toast';
 import { haptic } from './haptic';
+import { BINDER_MS, DAILY, DAILY_ALL, DAILY_EACH, WEEK_BONUS, dailyState, ladder, nextBonus, nextCrate } from './points';
 import { CHECKIN, QUESTS, QUEST_ALL, QUEST_PTS, CHESTS, RANK_REWARDS, SET_STEPS, VOYAGE, chestOf, comebackReady, voyageReady, SET_STEPS_OLD, SHOP, isPass, niceDay, partsReady, ranksReady, shopShows, audOf, berries, earnAt, proPays, rankOf, setProgress, stepsFor, stepsReady, usePoints, weekEnds, withPro } from './points';
 import { proCheckout, usePlan } from './earn';
 import { celebrate } from './fxkit';
@@ -522,3 +523,128 @@ export function ChestLine({ pts, spent, small }) {
   );
 }
 export { CHESTS };
+
+// ---------- 15 Dec 2026 (bind_v 1, supabase/2026-12-15d-looks-quests.sql) ----------
+// Daily quests: three a day from the database, each with a live progress bar and a one-tap claim. Bounty only (never
+// points), ฿3M each and ฿6M more for all three, so a day can pay ฿15M at most. They start again at midnight.
+export function DailyQuests({ pts, busy, run }) {
+  const c = useTheme();
+  const dq = pts.daily;
+  if (!dq || !dq.list.length) return null;
+  const st = dailyState(dq.list, dq.all);
+  const claim = q => run(async () => {
+    const r = await pts.claimDaily(q.id);
+    if (!r.claimed) return;
+    haptic('success');
+    toast(r.all ? `+${berries(DAILY_EACH + DAILY_ALL, true)} bounty · All three daily quests done` : `+${berries(DAILY_EACH, true)} bounty · ${(DAILY[q.id] || q).label}`);
+  });
+  return (
+    <Panel title="Daily quests" right={<T mute size={12.5}>{`${st.claimed} of ${dq.list.length} done`}</T>}>
+      <T mute size={12.5}>{`${berries(DAILY_EACH, true)} bounty each, ${berries(DAILY_ALL, true)} more for all three. New quests at midnight.`}</T>
+      {dq.list.map(q => {
+        const m = DAILY[q.id] || { icon: 'flag-outline', go: '/rewards', label: q.label }, done = q.have >= q.need;
+        return (
+          <View key={q.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54 }}>
+            <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: q.claimed ? c.accentDim : c.soft, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name={q.claimed ? 'checkmark' : m.icon} size={18} color={q.claimed || done ? c.accent : c.mute} />
+            </View>
+            <View style={{ flex: 1, gap: 5 }}>
+              <T w="semi" size={14} style={q.claimed ? { color: c.mute } : null}>{m.label}</T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ flex: 1 }}><Bar frac={q.claimed ? 1 : q.have / q.need} h={5} color={done || q.claimed ? c.up : undefined} /></View>
+                <T mute size={12}>{q.claimed ? 'Done' : `${Math.min(q.have, q.need)} / ${q.need}`}</T>
+              </View>
+            </View>
+            {q.claimed ? <T w="semi" size={13} mute>{`+${berries(DAILY_EACH, true)}`}</T>
+              : done ? <Claim label={`Claim ${berries(DAILY_EACH, true)}`} disabled={busy} onPress={() => claim(q)} />
+              : <Pressable onPress={() => router.push(m.go)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Go: ${m.label}`}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36 }}>
+                  <T w="semi" size={13.5} style={{ color: c.accent }}>Go</T><Ionicons name="chevron-forward" size={15} color={c.accent} />
+                </Pressable>}
+          </View>
+        );
+      })}
+      {dq.all ? <T size={12.5} style={{ color: c.up }}>{`All three done: +${berries(DAILY_ALL, true)} bounty paid.`}</T> : null}
+    </Panel>
+  );
+}
+export const dailyReady = pts => !!(pts && pts.daily && dailyState(pts.daily.list, pts.daily.all).ready.length);
+
+// The seven days up to the next streak bonus, with what each pays, and the crate that comes with day 7.
+// The amounts are the same as before (a check-in each day, the 7-day bonus on the seventh); this only shows them.
+export function StreakLadder({ pts }) {
+  const c = useTheme();
+  const steps = ladder(pts.streak, pts.checkedIn, CHECKIN, WEEK_BONUS);
+  const crates = pts.bindV >= 1;
+  return (
+    <View style={{ flexDirection: 'row', gap: 4 }} accessibilityLabel={`Seven-day ladder. Day ${steps[6].day} pays the streak bonus${crates ? ' and a crate' : ''}.`}>
+      {steps.map(s => (
+        <View key={s.day} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 7, borderRadius: 8, borderWidth: 1,
+          borderColor: s.today ? c.strong : s.crate ? c.brandHair : c.line, backgroundColor: s.done ? c.accentDim : 'transparent' }}>
+          <T size={11} mute>{`Day ${s.day}`}</T>
+          {s.crate && crates ? <Ionicons name="gift" size={15} color={c.brand} /> : <Ionicons name={s.done ? 'checkmark' : 'ellipse-outline'} size={15} color={s.done ? c.accent : c.off} />}
+          <T size={11} w={s.crate ? 'medium' : undefined} style={{ color: s.crate ? c.brand : s.done ? c.ink : c.mute }}>{`+${pts.e(s.pts)}`}</T>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// The Day 7 crate: one for every streak bonus (each 7th day, and day 30). What it holds is fixed and shown before
+// you open it: the next binder look in a set order that you don't own, or bounty once you own them all.
+export function Crate({ pts, busy, run }) {
+  const c = useTheme();
+  if (!pts.crate) return null;
+  const next = nextCrate(pts.unlocks), n = pts.crate.waiting;
+  const what = next.item ? next.item.label : `${berries(next.bounty, true)} bounty`;
+  const open = () => run(async () => {
+    const r = await pts.claimCrate();
+    haptic('success');
+    toast(r.item ? `Crate opened · ${r.label || what} is yours` : `Crate opened · +${berries(r.bounty, true)} bounty`, r.item ? { action: { label: 'My binders', onPress: () => router.push('/binders') } } : undefined);
+  });
+  const nb = nextBonus(pts.streak);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: n ? c.brandHair : c.line, backgroundColor: n ? c.brandTint : 'transparent' }}>
+      <Ionicons name={n ? 'gift' : 'gift-outline'} size={22} color={n ? c.brand : c.mute} />
+      <View style={{ flex: 1 }}>
+        <T w="semi" size={14}>{n ? `${n === 1 ? 'A crate is' : `${n} crates are`} waiting` : 'Day 7 crate'}</T>
+        <T mute size={12}>{n ? `Inside: ${what}. Fixed, not random.` : `In ${nb.inDays} ${nb.inDays === 1 ? 'day' : 'days'}, with your streak bonus. Inside: ${what}.`}</T>
+      </View>
+      {n ? <Button small disabled={busy} onPress={open}>Open</Button> : null}
+    </View>
+  );
+}
+
+// Binder milestones: once per account, bounty only. The database says which are done.
+export function BinderMilestones({ pts, busy, run }) {
+  const c = useTheme();
+  if (!pts.bms) return null;
+  const by = new Map(pts.bms.map(x => [x.id, x]));
+  const list = BINDER_MS.filter(m => by.has(m.id));
+  if (!list.length) return null;
+  const claim = m => run(async () => { if (await pts.claimBinderMs(m.id)) { haptic('success'); toast(`+${berries(m.amt, true)} bounty · ${m.label}`); } });
+  return (
+    <Panel title="Binder milestones" right={<T mute size={12.5}>{`${list.filter(m => by.get(m.id).claimed).length} of ${list.length} done`}</T>}>
+      {list.map(m => {
+        const s = by.get(m.id), ready = s.done && !s.claimed;
+        return (
+          <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
+            <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: s.claimed ? c.accentDim : c.soft, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name={s.claimed ? 'checkmark' : m.icon} size={18} color={s.claimed || ready ? c.accent : c.mute} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <T w="semi" size={14} style={s.claimed ? { color: c.mute } : null}>{m.label}</T>
+              <T mute size={12}>{s.claimed ? 'Done' : m.sub}</T>
+            </View>
+            {s.claimed ? <T w="semi" size={13} mute>{`+${berries(m.amt, true)}`}</T>
+              : ready ? <Claim label={`Claim ${berries(m.amt, true)}`} disabled={busy} onPress={() => claim(m)} />
+              : <Pressable onPress={() => router.push(m.go)} hitSlop={8} accessibilityRole="button" accessibilityLabel={m.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <T w="semi" size={13} mute>{`+${berries(m.amt, true)}`}</T><Ionicons name="chevron-forward" size={15} color={c.mute} />
+                </Pressable>}
+          </View>
+        );
+      })}
+    </Panel>
+  );
+}
+export const binderMsReady = pts => !!(pts && pts.bms && pts.bms.some(x => x.done && !x.claimed));

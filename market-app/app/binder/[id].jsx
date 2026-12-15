@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { clean, loadJSON, useData } from '../../src/data';
+import { clean, loadJSON, track, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { Button, CardArt, Choice, Field, MenuItem, Panel, SearchBar, Select, Sheet, T } from '../../src/ui';
 import { IconBtn, Screen } from '../../src/screen';
@@ -12,11 +12,11 @@ import { useWide } from '../../src/layout';
 import { useKeys } from '../../src/keys';
 import { toast } from '../../src/toast';
 import { startedSets } from '../../src/sets';
-import { GRIDS, PRO_GRIDS, THEMES, badgeOf, binderPockets, binderStats, hiddenOf, pageTitles, pagesDrop, pagesInsert, pagesMove, slotsWithout, tagKey, tagsOf, themeOf, useBinders } from '../../src/binders';
+import { GRIDS, PRO_GRIDS, badgeOf, binderPockets, binderStats, coverSub, hiddenOf, lookOf, pageTitles, pagesDrop, pagesInsert, pagesMove, slotsWithout, tagKey, tagsOf, useBinders } from '../../src/binders';
+import { BinderStudio, COVER_SUB_MAX } from '../../src/binderstudio';
 import { ProNote, ProTag, goPro, lockedFor } from '../../src/buy';
 import { openBuy, usePlan } from '../../src/earn';
 import { printMissing, saveOrShare, spreadPicture } from '../../src/binderexport';
-import { METALS, materialTile } from '../../src/leather';
 import { BinderMenu } from '../../src/bindermenu';
 import { OwnedArt } from '../../src/slab';
 import { BinderPage, Material, MiddleRings, PAGE, SideRings, Sleeve, Stitch } from '../../src/binderart';
@@ -142,7 +142,7 @@ export default function BinderScreen() {
     toast(`Added ${clean(o.name)}`, { action: { label: 'Undo', onPress: () => update(was) } });
   };
 
-  const theme = themeOf(b.color);
+  const theme = lookOf(b);            // the binder's whole look: material, metal, stitching, page backing, sleeves (src/binderstyle.js)
   const titles = pageTitles(b), tags = tagsOf(b);
   // what the cards on one page are worth (Pro)
   const pageValue = p => pockets.slice(p * per, p * per + per).reduce((s, x) => s + (x && x.have ? (x.price || 0) * (Number(x.own?.qty) || 1) : 0), 0);
@@ -171,6 +171,7 @@ export default function BinderScreen() {
         pages: sides.map(p => ({ num: p + 1, title: titles[p], valueN: pageValue(p), value: showPrices && pageValue(p) ? d.aud(pageValue(p)) : '',
           pockets: Array.from({ length: per }, (_, j) => pockets[p * per + j] || null) })) });
       const how = await saveOrShare(blob, `${b.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'binder'} page ${sides.map(x => x + 1).join('-')}.png`);
+      if (how !== 'cancelled') track('share');
       if (how !== 'cancelled') toast(skipped ? `Picture ${how}. ${skipped} card ${skipped === 1 ? 'picture' : 'pictures'} couldn't be copied in, so ${skipped === 1 ? 'it shows' : 'they show'} as the card number.` : `Picture ${how}`);
     } catch (e) { toast('Couldn’t make the picture: ' + (e.message || String(e))); }
     finally { setBusyPic(false); }
@@ -220,7 +221,7 @@ export default function BinderScreen() {
               {spread ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: frame + pageW, width: ringCol, backgroundColor: 'rgba(0,0,0,0.42)', borderLeftWidth: 1, borderLeftColor: 'rgba(0,0,0,0.5)', borderRightWidth: 1, borderRightColor: 'rgba(0,0,0,0.5)' }} />
                 : <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: frame + 2, borderTopLeftRadius: bleed ? 0 : 10, borderBottomLeftRadius: bleed ? 0 : 10, backgroundColor: 'rgba(0,0,0,0.42)' }} />}
               {sides.map((p, side) => (
-                <BinderPage key={p} holes={spread ? (side === 0 ? 'right' : 'left') : 'left'} num={p < pageCount ? p + 1 : null} pad={pad}
+                <BinderPage key={p} holes={spread ? (side === 0 ? 'right' : 'left') : 'left'} num={p < pageCount ? p + 1 : null} pad={pad} backing={theme.backing}
                   title={p < pageCount ? titles[p] : null} value={p < pageCount && showPrices && !locked && pageValue(p) ? d.aud(pageValue(p)) : null}>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, width: cols * pocketW + gap * (cols - 1) }}>
                     {Array.from({ length: per }, (__, j) => p * per + j).map(i => {
@@ -231,7 +232,7 @@ export default function BinderScreen() {
                       return (
                         <Pressable key={i} nativeID={'pk-' + i} onPress={() => tapPocket(i)} style={drag.from === i ? { opacity: 0.3 } : null} onLongPress={pk && !arrange ? () => { haptic(); setPmenu(i); } : undefined} delayLongPress={380} dataSet={{ nozoom: '' }}
                           disabled={p >= pageCount} accessibilityRole="button" accessibilityLabel={pk ? `${pk.num} ${pk.have ? '' : 'missing'}` : 'Empty pocket'}>
-                          <Sleeve width={pocketW} picked={picked} dim={!pk || !pk.have} sheen={!!pk && pk.have} insert={insert} slab={pk?.own?.cond} badge={pk && !locked ? badgeOf(tags[tagKey(pk)], d.aud) : null}>
+                          <Sleeve width={pocketW} picked={picked} dim={!pk || !pk.have} sheen={!!pk && pk.have} insert={insert} kind={theme.sleeve} light={theme.backing.light} slab={pk?.own?.cond} badge={pk && !locked ? badgeOf(tags[tagKey(pk)], d.aud) : null}>
                             {pk ? <>
                               {/* a card you don't have yet (set binders): its outline in grey, with its number and today's price in the pocket */}
                               <View style={pk.have ? null : Platform.OS === 'web' ? { opacity: 0.5, filter: 'grayscale(1) brightness(0.5) contrast(0.85)' } : { opacity: 0.2 }}>
@@ -247,7 +248,7 @@ export default function BinderScreen() {
                             </> : <View style={{ width: pocketW - sleeveX, aspectRatio: 63 / 88 }} />}
                             {showPrices ? <T size={11} mono={!!pk} mute={!pk || !pk.have} numberOfLines={1} style={{ textAlign: 'center', marginTop: 3, height: 14 }}>{pk ? (!pk.have ? ' ' : pk.price ? d.aud(pk.price) : '–') : ' '}</T> : null}
                             {arrange && pk ? <Pressable onPress={() => removePocket(i)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Take ${pk.num} out of the binder`}
-                              style={{ position: 'absolute', top: 6, left: 4, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.down, borderWidth: 2, borderColor: PAGE }}>
+                              style={{ position: 'absolute', top: 6, left: 4, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.down, borderWidth: 2, borderColor: theme.backing.color || PAGE }}>
                               <Ionicons name="remove" size={15} color="#fff" />
                             </Pressable> : null}
                           </Sleeve>
@@ -290,7 +291,7 @@ export default function BinderScreen() {
         {binderScanOn() ? <Button ghost icon="camera-outline" onPress={() => router.push({ pathname: '/binderscan', params: { binder: b.id } })}>Scan a binder page</Button> : null}
       </Panel> : null}
 
-      <CustomiseSheet open={custom} onClose={() => setCustom(false)} b={b} update={update} />
+      <CustomiseSheet open={custom} onClose={() => setCustom(false)} b={b} update={update} pockets={pockets} pageCount={pageCount} />
       {menu ? <BinderMenu b={b} inside onClose={() => setMenu(false)} onCustomise={() => setCustom(true)} onAdd={() => setAdding(true)}
         onArrange={() => { setArrange(true); setSel(null); }} extra={[
           { icon: 'albums-outline', label: 'Pages and dividers', sub: kind === 'set' ? 'Name pages' : 'Name pages, move whole pages, add a blank page', pro: locked, run: () => (locked ? goPro('binderpages') : setPages(true)) },
@@ -321,9 +322,13 @@ function PocketMenu({ p, onClose, onOpen, onMove, onRemove, onTag, tag, locked }
   );
 }
 
-function CustomiseSheet({ open, onClose, b, update }) {
-  const d = useData(), c = useTheme();
-  const [name, setName] = useState(b.name);
+// a binder's look survives a change of where its cards come from (page names and ribbons belong to the old cards)
+const keepLook = s0 => { const o = {}; if (s0 && s0.style) o.style = s0.style; if (s0 && s0.sub) o.sub = s0.sub; return o; };
+// The everyday settings (the studio's Basics tab). The look itself (cover, metal, pages, sleeves) is in src/binderstudio.jsx.
+function CustomiseSheet({ open, onClose, b, update, pockets, pageCount }) {
+  const d = useData();
+  const [name, setName] = useState(b.name), [sub, setSub] = useState(coverSub(b));
+  const saveSub = () => { const v = sub.trim().slice(0, COVER_SUB_MAX); if (v !== coverSub(b)) set(cur => { const s0 = { ...(cur.source || {}) }; if (v) s0.sub = v; else delete s0.sub; return { source: s0 }; }); };
   const groups = [...new Set((d.owned || []).filter(o => o.status !== 'sold').map(o => o.group || 'Other'))];
   const started = startedSets(d).map(s => s.id);
   const setOpts = (d.cat?.sets || []).filter(s => s.kind === 'booster' || s.kind === 'extra' || s.kind === 'starter' || s.kind === 'premium')
@@ -333,41 +338,21 @@ function CustomiseSheet({ open, onClose, b, update }) {
   const set = patch => update(patch);
   const plan = usePlan(d.session), locked = lockedFor(plan);
   return (
-    <Sheet open={open} onClose={() => { if (name.trim() && name !== b.name) set({ name: name.trim() }); onClose(); }} title="Customise binder">
+    <BinderStudio open={open} onClose={() => { if (name.trim() && name !== b.name) set({ name: name.trim() }); saveSub(); onClose(); }} b={b} update={update} pockets={pockets} pageCount={pageCount} d={d} locked={locked} basics={
       <View style={{ gap: 14 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <Field label="Name" value={name} onChangeText={setName} onBlur={() => name.trim() && set({ name: name.trim() })} returnKeyType="done" />
-        </View>
-        <View style={{ gap: 6 }}>
-          <T size={12.5} mute>Cover</T>
-          <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-            {THEMES.map(t => {
-              const on = themeOf(b.color).id === t.id, tile = materialTile(t), m = METALS[t.metal];
-              return (
-                <Pressable key={t.id} onPress={() => set({ color: t.id })} accessibilityRole="button" accessibilityLabel={`${t.label} cover`} accessibilityState={{ selected: on }} style={{ alignItems: 'center', gap: 4, width: 56 }}>
-                  <View style={{ width: 44, height: 56, borderRadius: 4, borderTopLeftRadius: 2, borderBottomLeftRadius: 2, overflow: 'hidden', backgroundColor: t.base,
-                    borderWidth: 2, borderColor: on ? c.ink : 'transparent' }}>
-                    {tile ? <Image source={{ uri: tile }} resizeMode="repeat" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
-                    <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: 7, backgroundColor: 'rgba(0,0,0,0.4)' }} />
-                    <View style={{ position: 'absolute', top: 4, bottom: 4, left: 10, right: 4, borderRadius: 2, borderWidth: 1, borderStyle: 'dashed', borderColor: t.thread, opacity: 0.7 }} />
-                    <View style={{ position: 'absolute', top: 14, left: 14, right: 8, height: 6, borderRadius: 1, backgroundColor: t.foil, opacity: 0.8 }} />
-                    <View style={{ position: 'absolute', right: 0, top: 0, width: 8, height: 8, backgroundColor: m[1], borderTopRightRadius: 3 }} />
-                  </View>
-                  <T size={11} mute={!on} w={on ? 'semi' : undefined} numberOfLines={1}>{t.label}</T>
-                </Pressable>
-              );
-            })}
-          </View>
+          <Field label="Line under the name (optional)" value={sub} onChangeText={setSub} onBlur={saveSub} maxLength={COVER_SUB_MAX} placeholder="OP-13 Master, Trade only…" returnKeyType="done" />
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           <Choice label="Pockets per page" value={b.grid} onChange={v => (locked && PRO_GRIDS.includes(v) && v !== b.grid ? goPro('bindergrid') : set({ grid: v }))}
             options={[['2x2', locked ? '4 (slabs) · Pro' : '4 (big, slabs)'], ['3x3', '9 (classic)'], ['4x3', locked ? '12 (playsets) · Pro' : '12 (playsets)']]} />
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          <Choice label="Cards come from" value={src.kind} onChange={v => set(cur => { const s0 = cur.source || {}; return { source: v === 'group' ? { kind: 'group', group: s0.group || groups[0] || 'Other' } : v === 'set' ? { kind: 'set', set: s0.set || setOpts[0]?.[0], master: false } : { kind: 'pick' }, sort: v === 'pick' || cur.sort === 'custom' || (v === 'set' && cur.sort === 'added') ? 'number' : cur.sort }; })}
+          <Choice label="Cards come from" value={src.kind} onChange={v => set(cur => { const s0 = cur.source || {}; return { source: { ...keepLook(s0), ...(v === 'group' ? { kind: 'group', group: s0.group || groups[0] || 'Other' } : v === 'set' ? { kind: 'set', set: s0.set || setOpts[0]?.[0], master: false } : { kind: 'pick' }) }, sort: v === 'pick' || cur.sort === 'custom' || (v === 'set' && cur.sort === 'added') ? 'number' : cur.sort }; })}
             options={[['pick', 'Cards I pick'], ['group', 'A collection group'], ['set', 'A whole set']]} />
         </View>
-        {src.kind === 'group' ? <Select label="Group" value={src.group} onChange={v => set({ source: { kind: 'group', group: v } })} options={groups.map(g => [g, g])} /> : null}
+        {src.kind === 'group' ? <Select label="Group" value={src.group} onChange={v => set(cur => ({ source: { ...keepLook(cur.source), kind: 'group', group: v } }))} options={groups.map(g => [g, g])} /> : null}
         {src.kind === 'set' ? <>
           <Select label="Set" value={src.set} onChange={v => set(cur => ({ source: { ...cur.source, set: v } }))} options={setOpts} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -387,8 +372,7 @@ function CustomiseSheet({ open, onClose, b, update }) {
         {hiddenOf(b).length ? <Button ghost icon="refresh" onPress={() => { const was = b.slots || [], n = hiddenOf(b).length; set(cur => ({ slots: (cur.slots || []).filter(k => !(typeof k === 'string' && k.startsWith('x:'))) })); toast(`Brought back ${n} ${n === 1 ? 'card' : 'cards'}`, { action: { label: 'Undo', onPress: () => set({ slots: was }) } }); }}>
           {`Bring back ${hiddenOf(b).length} removed ${hiddenOf(b).length === 1 ? 'card' : 'cards'}`}</Button> : null}
         <T mute size={12}>To delete or copy this binder, use ⋯ next to its name.</T>
-      </View>
-    </Sheet>
+      </View>} />
   );
 }
 

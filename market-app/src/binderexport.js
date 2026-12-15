@@ -37,7 +37,7 @@ export async function spreadPicture({ d, pages, cols, rows, theme, name, showPri
   round(g, 0 + 6, by, W - 12, H - by - 40, 16); g.fillStyle = theme.base; g.fill();
   const tile = await img(materialTile(theme));
   if (tile) { g.save(); round(g, 6, by, W - 12, H - by - 40, 16); g.clip(); g.fillStyle = g.createPattern(tile, 'repeat'); g.fillRect(0, by, W, H); g.restore(); }
-  g.save(); g.setLineDash([7, 5]); g.lineWidth = 2; g.strokeStyle = theme.thread; g.globalAlpha = 0.75; round(g, 18, by + 12, W - 36, H - by - 64, 11); g.stroke(); g.restore();
+  if (theme.thread) { g.save(); g.setLineDash([7, 5]); g.lineWidth = 2; g.strokeStyle = theme.thread; g.globalAlpha = 0.75; round(g, 18, by + 12, W - 36, H - by - 64, 11); g.stroke(); g.restore(); }
   if (ring) { g.fillStyle = 'rgba(0,0,0,0.42)'; g.fillRect(frame + pageW, by, ring, H - by - 40); }
   // pages
   const pics = await Promise.all(pages.flatMap(p => p.pockets).map(pk => (pk ? loadCardPicture(urlsFor(d, pk)) : Promise.resolve(null))));
@@ -45,7 +45,7 @@ export async function spreadPicture({ d, pages, cols, rows, theme, name, showPri
   pages.forEach((pg, side) => {
     const px = frame + side * (pageW + ring), py = by + frame;
     const holesRight = pages.length > 1 && side === 0;
-    g.fillStyle = '#141514'; round(g, px, py, pageW, pageH, 5); g.fill();
+    g.fillStyle = (theme.backing && theme.backing.color) || '#141514'; round(g, px, py, pageW, pageH, 5); g.fill();
     // holes strip + holes
     const hx = holesRight ? px + pageW - holeCol : px;
     g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(hx, py, holeCol, pageH);

@@ -7,6 +7,7 @@ import { Image, Platform, Pressable, TextInput, View, useWindowDimensions } from
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, logScanned, newId, today, track, useData, useTrack } from '../src/data';
+import { spendScan } from '../src/scans';
 import { useTheme, F } from '../src/theme';
 import { Button, CardArt, Choice, Empty, Field, Panel, Sheet, T } from '../src/ui';
 import { Screen } from '../src/screen';
@@ -124,6 +125,8 @@ export default function BinderScan() {
         if (add.length) await bs.update(binder.id, cur => ({ slots: [...(cur.slots || []), ...add] }));
       }
       setPref('lastAdd', { group: g, cond, lang });
+      // one metered scan for the page photo, so its cards count towards scan milestones (the database counts up to 12 a scan)
+      try { await spendScan(d.session?.user?.id || null, false); } catch {}
       track('scan_add'); logScanned(all.length);
       haptic('success');
       const n = all.length;

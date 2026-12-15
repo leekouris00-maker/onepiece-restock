@@ -7,8 +7,8 @@ import { supabase, useData, newId } from './data';
 
 // Matte cover colours, like real binder covers (same names as before, so saved binders keep their colour)
 // Covers are themes now (8 Dec 2026, src/leather.js); `color` keeps the theme id (old colour names still work).
-import { THEMES, themeOf } from './leather';
-export { THEMES, themeOf };
+import { THEMES, themeOf, lookOf, styleOf, coverPocket, coverSub } from './binderstyle';
+export { THEMES, themeOf, lookOf, styleOf, coverPocket, coverSub };
 export const COLORS = THEMES.map(t => [t.id, t.base]);
 export const colorOf = name => themeOf(name).base;
 export const GRIDS = { '2x2': [2, 2], '3x3': [3, 3], '4x3': [4, 3] };   // [columns, rows]
@@ -21,6 +21,8 @@ export const PRO_GRIDS = ['2x2', '4x3'];
 export const pageTitles = b => (b?.source?.pages && typeof b.source.pages === 'object' ? b.source.pages : {});
 export const tagsOf = b => (b?.source?.tags && typeof b.source.tags === 'object' ? b.source.tags : {});
 export const tagKey = p => (p ? p.copyOf || p.key : null);
+// 15 Dec 2026 (src/binderstyle.js): source.style = the look in layers, source.coverCard = the card in the cover's
+// window, source.sub = the line under the name. All optional; a binder without them looks as it always did.
 // the ribbon on a sleeve: "TRADE", "SALE A$85", "HOLD" (short, so it fits a 12-pocket page on a phone)
 export function badgeOf(t, money) {
   if (!t || !t.tag) return null;
@@ -155,6 +157,9 @@ export function stackCopies(list) {
   return out;
 }
 
+// A card you don't own yet, at today's price in A$: the same sum for master-set binders and one-per-number binders
+// (the catalogue's US$ market price times the day's rate; 0 when the catalogue has no price for it).
+export const missingPrice = (x, d) => (Number(x && x.m) || 0) * (d.cat?.meta?.fx || 1.5);
 function pocketsInOrder(d, b) {
   const hidden = new Set(hiddenOf(b).map(k => k.slice(2)));
   const live = (d.owned || []).filter(o => o.status !== 'sold');
@@ -166,9 +171,10 @@ function pocketsInOrder(d, b) {
     const cards = (d.cat?.list || []).filter(x => x.g === src.set && x.t === 'card');
     const mine = new Map();
     for (const o of live) if (o.card) mine.set(o.card, o);
-    if (src.master) list = cards.map(x => (mine.has(x.k) ? ownEntry(mine.get(x.k)) : { key: 'k:' + x.k, card: x, num: x.num, price: (x.m || 0) * (d.cat?.meta?.fx || 1.5), have: false }));
+    if (src.master) list = cards.map(x => (mine.has(x.k) ? ownEntry(mine.get(x.k)) : { key: 'k:' + x.k, card: x, num: x.num, price: missingPrice(x, d), have: false }));
     else {
       // one pocket per card number from the set itself (owned version if you have one, else the cheapest)
+      // 15 Dec 2026: the cheapest version that has a price (a version priced 0 used to win, so the card showed as free)
       const code = d.cat?.byId[src.set]?.code || '';
       const pre = code.split(/[-\s]/).filter(p => /^[A-Z]+\d+$/.test(p)).map(p => p + '-');
       const own = pre.length ? cards.filter(x => pre.some(p => x.num.startsWith(p))) : cards;
@@ -177,7 +183,7 @@ function pocketsInOrder(d, b) {
       for (const [num, vs] of byNum) {
         const got = vs.find(x => mine.has(x.k));
         if (got) list.push(ownEntry(mine.get(got.k)));
-        else { const x = vs.filter(v => v.m != null).sort((p, q) => p.m - q.m)[0] || vs[0]; list.push({ key: 'k:' + x.k, card: x, num, price: (x.m || 0) * (d.cat?.meta?.fx || 1.5), have: false }); }
+        else { const x = vs.filter(v => Number(v.m) > 0).sort((p, q) => p.m - q.m)[0] || vs[0]; list.push({ key: 'k:' + x.k, card: x, num, price: missingPrice(x, d), have: false }); }
       }
     }
   }
