@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { buildIndex } from './find';
+import { donName } from './don';
 
 const RAW = 'https://raw.githubusercontent.com/leekouris00-maker/onepiece-restock/master/';
 const SB_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -212,7 +213,9 @@ export function DataProvider({ children }) {
   const [cur, setCurState] = useState('AUD');
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(!supabase);
-  const [owned, setOwned] = useState([]);
+  const [owned0, setOwned] = useState([]);
+  // things added before DON!! cards said which set they are (src/don.js) show the fuller name too
+  const owned = useMemo(() => (base0 ? owned0.map(o => { const c = o.card && base0.byKey[o.card]; return c && c.n0 && o.name === clean(c.n0) ? { ...o, name: clean(c.n) } : o; }) : owned0), [owned0, base0]);
   // latest collection, for Undo buttons that run long after the screen that offered them
   const ownedRef = useRef(owned); ownedRef.current = owned;
   const [sales, setSales] = useState([]);
@@ -230,8 +233,11 @@ export function DataProvider({ children }) {
   // prices
   const applyCat = useCallback(c => {
     // 'x-…' ids: cards TCGplayer doesn't sell (extra_cards.json, the Nike DON!! cards); priced from eBay sold below
+    const setOf = Object.fromEntries(c.sets.map(s => [s.id, s]));
     const list = c.cards.map(([id, g, num, n, r, t, m, l, h, lang]) => {
       const x = String(id).startsWith('x-');
+      // a set's own DON!! cards all share one bare name: say which set (src/don.js). n0 = the name before that.
+      if (t === 'don' && !x) { const full = donName(n, setOf[g]); if (full !== n) return { k: 't:' + id, g, num, n: full, n0: n, r, t, m, l, h: h || [] }; }
       return x ? { k: 't:' + id, g, num, n, r, t, m: null, l: null, h: [], x: true, lang: lang || 'EN' } : { k: 't:' + id, g, num, n, r, t, m, l, h: h || [] };
     });
     buildArtFallback(list, c.sets);

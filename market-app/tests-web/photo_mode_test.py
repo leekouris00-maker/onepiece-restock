@@ -1,5 +1,6 @@
 # Scanner photo mode (14 Dec 2026): Photo → photo mode, card reading stops, the round button saves the camera's
 # picture (computer: a download; phone: the share sheet with a JPEG file), counter + thumbnail, Scan cards → back.
+# 15 Dec 2026: each photo is also read; the card found shows bottom-left and opens its versions and prices.
 # Run: python3 tests-web/spa.py web-dist &  then  python3 tests-web/photo_mode_test.py   (needs /tmp/cam/cards.y4m from mk.py)
 import asyncio, json, os, re, sys
 from playwright.async_api import async_playwright
@@ -61,6 +62,38 @@ async def main():
         await pg.wait_for_timeout(400)
         chk('counter shows 2', await pg.get_by_label(re.compile(r'^2 photos saved to Downloads')).count() == 1)
         await pg.screenshot(path='/tmp/pm_2_after_shots.png')
+        # each photo is also read (15 Dec 2026): shoot while a card is in the outline → its picture, number and price bottom-left
+        mid = "()=>{const v=document.querySelector('video'),c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const g=c.getContext('2d');g.drawImage(v,0,0);return g.getImageData(c.width>>1,c.height>>1,1,1).data[0]}"
+        async def wait_for(card):
+            for _ in range(160):
+                if (await pg.evaluate(mid) > 200) == card: return True
+                await pg.wait_for_timeout(150)
+            return False
+        await wait_for(False)
+        async with pg.expect_download():
+            await pg.get_by_label('Take a photo', exact=True).click()
+        await pg.wait_for_timeout(6000)
+        t = await pg.evaluate('document.body.innerText')
+        chk('photo of nothing: saved, no card read', ('No card number read' in t and await pg.get_by_label(re.compile(r'^Card read')).count() == 0) or t[-300:])
+        chk('card in view', await wait_for(True)); await pg.wait_for_timeout(400)
+        async with pg.expect_download():
+            await pg.get_by_label('Take a photo', exact=True).click()
+        prev = pg.get_by_label(re.compile(r'^Card read: OP10-0(04|11), .*4 photos saved to Downloads'))
+        try: await prev.wait_for(timeout=20000); ok = True
+        except Exception: ok = (await pg.evaluate('document.body.innerText'))[-300:]
+        chk('photo of a card: card preview bottom-left', ok)
+        if ok is True:
+            box = await prev.bounding_box()
+            chk('preview sits bottom-left', (box['x'] + box['width'] / 2 < 195 and box['y'] > 600) or box)
+            t = await pg.evaluate('document.body.innerText')
+            chk('status says it was read', ' read. Tap the card' in t or t[-300:])
+            await pg.screenshot(path='/tmp/pm_5_card_read.png')
+            await prev.click(); await pg.wait_for_timeout(700)
+            t = await pg.evaluate('document.body.innerText')
+            chk('tapping it opens versions and prices', ('Scan another' in t and 'Prices' in t) or t[-400:])
+            await pg.screenshot(path='/tmp/pm_6_card_sheet.png')
+            await pg.get_by_text('Scan another', exact=True).click(); await pg.wait_for_timeout(400)
+            chk('back in photo mode after the sheet', 'Photo mode' in await pg.evaluate('document.body.innerText'))
         await pg.get_by_label('Leave photo mode and scan cards again').click(); await pg.wait_for_timeout(600)
         t = await pg.evaluate('document.body.innerText')
         chk('back to scanning', 'Scan a card' in t and 'Type it' in t or t[:300])
