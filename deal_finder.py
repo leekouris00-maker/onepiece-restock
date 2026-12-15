@@ -235,10 +235,11 @@ def batch_size(s):
 
 
 # ---------------------------------------------------------------- eBay side
-def _search_newest(token, q, min_price):
+def _search_newest(token, q, min_price, local=False):
+    # local=True (15 Dec 2026): only listings located in Australia (no GST or overseas postage on top)
     params = {"q": q[:100], "limit": "200", "sort": "newlyListed",
               "filter": (f"price:[{min_price:.2f}..],priceCurrency:AUD,buyingOptions:{{FIXED_PRICE}},"
-                         f"deliveryCountry:AU")}
+                         f"deliveryCountry:AU" + (",itemLocationCountry:AU" if local else ""))}
     req = urllib.request.Request(ew.SEARCH_URL + "?" + urllib.parse.urlencode(params), headers={
         "Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": ew.MARKETPLACE,
         "X-EBAY-C-ENDUSERCTX": "contextualLocation=" + urllib.parse.quote("country=AU", safe=""),
@@ -247,15 +248,15 @@ def _search_newest(token, q, min_price):
     return (data.get("itemSummaries") or []) if isinstance(data, dict) else []
 
 
-def fetch(cid, secret, q, min_price, now):
+def fetch(cid, secret, q, min_price, now, local=False):
     try:
-        return _search_newest(ew._get_token(cid, secret, now), q, min_price)
+        return _search_newest(ew._get_token(cid, secret, now), q, min_price, local)
     except ew.EbayError as e:
         if e.kind != "auth":
             raise
         ew._token["value"] = None                  # token went stale early: get a new one, once
         try:
-            return _search_newest(ew._get_token(cid, secret, now), q, min_price)
+            return _search_newest(ew._get_token(cid, secret, now), q, min_price, local)
         except ew.EbayError as e2:
             raise ew.EbayError(ew.KEY_MSG, "key") if e2.kind == "auth" else e2
 

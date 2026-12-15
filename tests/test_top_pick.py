@@ -163,10 +163,10 @@ class Demand(unittest.TestCase):
     def test_listed_a_lot_but_not_selling_is_out(self):
         supply = {"t:1": [[1, 14, 80.0, None]]}
         dead = {"items": {"t:1": {"count": 0, "none": True}}}
-        r = tp.assess(en(), 2, tp.catalog_rows(CAT), dead, 1.5, NOW, None, supply)
+        r = tp.assess(en(), 2, tp.catalog_rows(CAT), dead, 1.5, NOW, supply)
         self.assertEqual(r[1], "lots listed but nothing selling")
-        self.assertIn("needs 3+", tp.assess(en(), 2, tp.catalog_rows(CAT), dead, 1.5, NOW, None, {"t:1": [[1, 4, 80.0]]})[1])   # few listings: just unvalued
-        self.assertIsNotNone(tp.assess(en(), 1, tp.catalog_rows(CAT), SOLD, 1.5, NOW, None, supply)[0])                    # it sells
+        self.assertIn("needs 3+", tp.assess(en(), 2, tp.catalog_rows(CAT), dead, 1.5, NOW, {"t:1": [[1, 4, 80.0]]})[1])   # few listings: just unvalued
+        self.assertIsNotNone(tp.assess(en(), 1, tp.catalog_rows(CAT), SOLD, 1.5, NOW, supply)[0])                    # it sells
 
 
 class HasValue(unittest.TestCase):
@@ -391,7 +391,7 @@ class Versions(unittest.TestCase):
                   name="Boa Hancock (SP)", num="OP01-078", **kw)
 
     def assess(self, x, tier, comps=None):
-        return tp.assess(x, tier, tp.catalog_rows(self.CAT2), comps, 1.5, NOW, tp.versions_by_number(self.CAT2))
+        return tp.assess(x, tier, tp.catalog_rows(self.CAT2), comps, 1.5, NOW)
 
     def test_expensive_version_without_sales_is_out(self):
         for tier in (1, 2):
@@ -411,7 +411,7 @@ class Versions(unittest.TestCase):
     def test_top_pick_always_needs_sales(self):
         cat = {"meta": {"fx": 1.5}, "cards": [["20", "s", "OP05-119", "Monkey.D.Luffy (SP)", "SEC", "card", 600.0, 0, [[30, 590.0], [7, 600.0]]]]}
         x = en(title="One Piece Luffy OP05-119 SP English", total=600.0, ref=900.0, card="t:20", name="Monkey.D.Luffy (SP)", num="OP05-119")
-        r = tp.assess(x, 1, tp.catalog_rows(cat), None, 1.5, NOW, tp.versions_by_number(cat))
+        r = tp.assess(x, 1, tp.catalog_rows(cat), None, 1.5, NOW)
         self.assertIn("needs 5+ eBay sales", r[1])
 
 
@@ -447,22 +447,22 @@ class SoldChecks(unittest.TestCase):
     def test_check_values_the_pick(self):
         x = en(total=95.0)
         c = check(x, [("One Piece Shanks OP09-004 SP", usd, d, False) for usd, d in ((100, 1), (98, 3), (105, 6), (101, 9), (99, 20))])
-        score, facts = why_not(x, 1, comps=None) if False else tp.assess(x, 1, tp.catalog_rows(CAT), None, 1.5, NOW, None, None, c)
+        score, facts = why_not(x, 1, comps=None) if False else tp.assess(x, 1, tp.catalog_rows(CAT), None, 1.5, NOW, None, c)
         self.assertIsNotNone(score, facts)
         self.assertEqual((facts["sold"], facts["sold_n"], facts["sold_src"]), (150.0, 5, "check"))
         # the live check (exact printing) wins over a mixed sweep price
         sweep = sold(median=300.0)
-        self.assertEqual(tp.assess(x, 1, tp.catalog_rows(CAT), sweep, 1.5, NOW, None, None, c)[1]["sold"], 150.0)
+        self.assertEqual(tp.assess(x, 1, tp.catalog_rows(CAT), sweep, 1.5, NOW, None, c)[1]["sold"], 150.0)
 
     def test_spread_out_sales_mean_mixed_versions(self):
         x = en(total=95.0)
         c = check(x, [("One Piece Shanks OP09-004 SP", usd, 2, False) for usd in (68, 70, 72, 100, 220, 230, 240, 250)])
-        self.assertIn("spread out", tp.assess(x, 2, tp.catalog_rows(CAT), None, 1.5, NOW, None, None, c)[1])
+        self.assertIn("spread out", tp.assess(x, 2, tp.catalog_rows(CAT), None, 1.5, NOW, None, c)[1])
 
     def test_top_pick_must_beat_most_recent_sales(self):
         x = en(total=100.0)
         c = check(x, [("One Piece Shanks OP09-004 SP", usd, 2, False) for usd in (60, 62, 140, 141, 142, 143)])
-        r = tp.assess(x, 1, tp.catalog_rows(CAT), None, 1.5, NOW, None, None, c)
+        r = tp.assess(x, 1, tp.catalog_rows(CAT), None, 1.5, NOW, None, c)
         self.assertEqual(r[1], "not under the cheaper recent sales")
 
     def test_candidates_for_a_check(self):
@@ -477,7 +477,7 @@ class SoldChecks(unittest.TestCase):
 
     def test_lots_listed_and_no_sales(self):
         x = ja(n=14)
-        self.assertEqual(tp.assess(x, 2, {}, None, 1.5, NOW, None, None, check(x, []))[1], "lots listed but nothing selling")
+        self.assertEqual(tp.assess(x, 2, {}, None, 1.5, NOW, None, check(x, []))[1], "lots listed but nothing selling")
 
 
 class WrongVersion(unittest.TestCase):
@@ -568,8 +568,8 @@ class SoldFirst(unittest.TestCase):
         x = en(total=115.0)                                       # sells for A$150: 23% under
         c = check(x, [("One Piece Shanks OP09-004 SP", usd, d, False) for usd, d in ((100, 1), (98, 3), (105, 6), (101, 9), (99, 20))])
         rows = tp.catalog_rows(CAT)
-        self.assertIsNotNone(tp.assess(x, 2, rows, None, 1.5, NOW, None, None, c)[0])
-        self.assertIn("not far enough", tp.assess(x, 1, rows, None, 1.5, NOW, None, None, c)[1])
+        self.assertIsNotNone(tp.assess(x, 2, rows, None, 1.5, NOW, None, c)[0])
+        self.assertIn("not far enough", tp.assess(x, 1, rows, None, 1.5, NOW, None, c)[1])
 
 
 class ThinJapaneseMarket(unittest.TestCase):

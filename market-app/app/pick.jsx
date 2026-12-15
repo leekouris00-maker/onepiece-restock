@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { useTrack } from '../src/data';
 import { Button, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
-import { ReviewPicks, TopPickCard, usePick } from '../src/toppick';
+import { ReviewPicks, SolidValue, TopPickCard, usePick } from '../src/toppick';
 import { MorePicks } from '../src/morepicks';
 import { TcgCredit } from '../src/credit';
 
@@ -16,10 +16,18 @@ const RULES = [
   ['20–55% under', '25% or more under recent sales for “Top pick”, 20% for “Best right now”. 55% or more under is usually a fake, a proxy or the wrong version.'],
   ['A card that holds its value', 'Worth A$60 or more for “Top pick” (A$50 for “Best right now”), and its price can’t be falling: no more than 15% down over a month or 8% over a week.'],
   ['Actually selling', 'A card with lots of listings on eBay and no recent sales isn’t a deal, however cheap the listing.'],
-  ['Fresh', 'A deal this good usually sells within the hour, so a listing over 6 hours old can’t be the “Top pick” (3 days for “Best right now”, and we check it’s still for sale at that price first). Newer listings and cards that sell often rank higher.'],
+  ['Fresh', 'A listing over 6 hours old can’t be the “Top pick” (3 days for “Best right now”), and we check it’s still for sale at that price first. Newer listings and cards that sell often rank higher.'],
   ['Honest resale maths', '“Profit if you resold it” is only shown when it’s at least A$30 and a 20% return after eBay’s ~13.5% fees and A$10.50 tracked postage. Otherwise we say how far under recent sales it is, for your collection.'],
   ['Looked at by a person', 'Before a listing goes live we check it’s still for sale at that price, compare its photos with the official picture of that exact version, compare it with the other copies from established sellers (a listing far below every other copy is usually a fake or the wrong card; one that established sellers match or beat is just the going price, not a deal), and check the seller isn’t behind this card’s cheap sales. Then the OneMate team looks at it and posts it by hand.'],
-  ['Clean and safe', 'Language confirmed on the listing, a seller with 99%+ positive feedback from 100+ ratings (99.5% for sellers in Japan; 98.5% for “Best right now”), postage shown, and nothing in the title saying DIY, custom, graded, used, worn, damaged, played, pre-order, comes with a magazine, or a set of cards.'],
+  ['Clean and safe', 'Language confirmed on the listing for “Top pick” (for “Best right now” it can come from the title or a seller in Japan, and the pick says which), a seller with 99%+ positive feedback from 100+ ratings (99.5% for sellers in Japan; 98.5% for “Best right now”), postage shown, and nothing in the title saying DIY, custom, graded, used, worn, damaged, played, pre-order, comes with a magazine, or a set of cards.'],
+];
+
+// Solid value (15 Dec 2026, top_pick.py solid): the list under the top pick
+const SOLID_RULES = [
+  ['10% or more under what it’s worth', 'Worth is the lowest of three numbers: what the exact card recently sold for on eBay (3+ sales in 90 days), TCGplayer or the cheaper Japanese listings, and what other established sellers are asking for the same card right now. The saving has to be at least A$8 on a card worth A$30 or more, and 55% or more under is still treated as a fake or the wrong version.'],
+  ['Enough to go on', 'Each listing gets a trust score from how many sales there are and how closely they agree, whether its photo matched the official picture, where the language came from, the seller’s history (98.5%+ from 50+ ratings at least) and how long it has been listed. A small saving with thin evidence doesn’t make the list.'],
+  ['Older listings count', 'A listing can be days old if it’s still for sale and still under. It ranks lower and says how long it has been up, because a cheap listing nobody has bought deserves a closer look at the photos.'],
+  ['Looked at before it shows', 'Still for sale at that price, photos compared with the official picture, other copies on eBay compared, the seller checked. One listing per card, re-checked every 2 hours while it shows.'],
 ];
 
 // Our suggested pick (14 Dec 2026, suggest_pick.py): shown when there's no deal pick
@@ -38,12 +46,18 @@ export default function Pick() {
     <Screen max={720} onRefresh={reload}>
       <ReviewPicks style={{ marginBottom: 16 }} />
       <TopPickCard />
+      {pick ? <SolidValue style={{ marginTop: 16 }} /> : null}
       <MorePicks style={{ marginTop: 16 }} />
       <Panel style={{ marginTop: 16, gap: 14 }}>
         <T w="semi" size={15}>How we pick</T>
         <T mute size={13.5}>Every 30 minutes we look through new eBay listings that post to Australia. One listing becomes the pick only if it passes all of these:</T>
         {RULES.map(([h, b]) => <View key={h} style={{ gap: 2 }}><T w="semi" size={14}>{h}</T><T mute size={13}>{b}</T></View>)}
-        <T mute size={13}>If nothing passes, we use a slightly looser set and say “Best right now”, still valued on real sales. If nothing passes that either, Pro sees our suggested pick (below) when we’ve posted one. A pick stays until it sells, stops passing, something clearly better turns up or 6 hours pass, and we look at the listing again right before showing it.</T>
+        <T mute size={13}>If nothing passes, we use a slightly looser set and say “Best right now”, still valued on real sales. If nothing passes that either, Pro sees the solid value listings, then our suggested pick (both below). A pick stays while it’s still for sale and still passes, and we look at the listing again before showing it.</T>
+      </Panel>
+      <Panel style={{ marginTop: 16, gap: 14 }}>
+        <T w="semi" size={15}>Solid value</T>
+        <T mute size={13.5}>A short list of listings that are good value without being the single best deal. They go live on their own once they pass these checks, and we can take any of them down:</T>
+        {SOLID_RULES.map(([h, b]) => <View key={h} style={{ gap: 2 }}><T w="semi" size={14}>{h}</T><T mute size={13}>{b}</T></View>)}
       </Panel>
       <Panel style={{ marginTop: 16, gap: 14 }}>
         <T w="semi" size={15}>Our suggested pick</T>
