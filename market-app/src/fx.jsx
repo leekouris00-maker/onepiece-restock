@@ -1,0 +1,184 @@
+// Motion and light for the whole app (15 Dec 2026). Lee: "increased quality of [visual effects], usability".
+// Before this the app had almost no movement outside the wanted poster: pages and sheets popped in, bars and
+// figures jumped to their new value, buttons snapped, and nothing reacted to the mouse on a computer.
+// Everything here is short, quiet and skipped when the phone/computer is set to "reduce motion".
+//   installFxStyle()  website only: smooth presses, hover light, keyboard focus ring, scrollbars, text selection
+//   Rise              a page's content fades up as it opens
+//   useEnter          0 -> 1 when something opens (sheets slide up with it)
+//   useCountUp        a money figure rolls to its new value
+//   Reveal            a chart draws itself in from the left
+//   Pulse             the soft ring round a chart's "now" dot
+//   EdgeSheen         a slow glint along the top edge of the one featured panel
+//   useTilt           the big card picture leans towards the mouse with a foil glare (computer only)
+import React, { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, Platform, View } from 'react-native';
+
+const web = Platform.OS === 'web' && typeof document !== 'undefined';
+
+// "Reduce motion": read once, kept up to date
+let calm = false;
+if (web && window.matchMedia) {
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  calm = mq.matches;
+  mq.addEventListener && mq.addEventListener('change', e => { calm = e.matches; });
+} else if (!web) {
+  AccessibilityInfo.isReduceMotionEnabled().then(v => { calm = !!v; }).catch(() => {});
+  AccessibilityInfo.addEventListener('reduceMotionChanged', v => { calm = !!v; });
+}
+export const reduceMotion = () => calm;
+
+const OUT = Easing.bezier(0.2, 0.8, 0.2, 1);     // quick start, soft landing
+
+export function installFxStyle() {
+  if (!web || document.getElementById('fx-style')) return;
+  const s = document.createElement('style');
+  s.id = 'fx-style';
+  s.textContent = [
+    // presses and colour changes ease instead of snapping (anything dragged opts out with data-nofx)
+    '@media (prefers-reduced-motion: no-preference){[role=button]:not([data-nofx]),[role=link]:not([data-nofx]),[role=tab]{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .16s ease,border-color .16s ease,opacity .16s ease,filter .16s ease}}',
+    // a computer mouse: whatever can be clicked lights up a touch
+    '@media (hover:hover) and (pointer:fine){[role=button]:not([aria-disabled=true]):hover,[role=link]:hover{filter:brightness(1.1)}}',
+    // keyboard: a clear brass ring on the thing in focus (mouse and touch never show it)
+    ':focus-visible{outline:2px solid #e2b23f;outline-offset:2px}',
+    'input:focus-visible,textarea:focus-visible{outline:none}',
+    '::selection{background:rgba(226,178,63,.32);color:#fff}',
+    // computer scrollbars: thin and dark instead of the browser's grey slab
+    '@media (pointer:fine){*{scrollbar-width:thin;scrollbar-color:#33332e transparent}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#33332e;border-radius:8px;border:2px solid #0c0c0d}::-webkit-scrollbar-thumb:hover{background:#46464c}::-webkit-scrollbar-track{background:transparent}}',
+    // the foil glare on a tilted card picture
+    '[data-tilt]{transition:transform .5s cubic-bezier(.2,.8,.2,1);will-change:transform}[data-tilt][data-live]{transition:transform .08s linear}',
+    '[data-glare]{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s ease;mix-blend-mode:screen;border-radius:inherit}',
+  ].join('');
+  document.head.appendChild(s);
+}
+
+// 0 -> 1 once `on` turns true (and back to 0, instantly, when it turns false)
+export function useEnter(on = true, ms = 260, delay = 0) {
+  const v = useRef(new Animated.Value(on && calm ? 1 : 0)).current;
+  useEffect(() => {
+    if (!on) { v.setValue(0); return undefined; }
+    if (calm) { v.setValue(1); return undefined; }
+    const a = Animated.timing(v, { toValue: 1, duration: ms, delay, easing: OUT, useNativeDriver: false });
+    a.start();
+    return () => a.stop();
+  }, [on]);
+  return v;
+}
+
+// A page's content fades up a few pixels as it opens. Once it has landed the wrapper is a plain View again, so it
+// can't get in the way of anything inside that sticks to the top or opens over the page.
+export function Rise({ children, by = 8, ms = 240, style }) {
+  const [done, setDone] = useState(calm);
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (done) return undefined;
+    const a = Animated.timing(v, { toValue: 1, duration: ms, easing: OUT, useNativeDriver: false });
+    a.start(({ finished }) => finished && setDone(true));
+    return () => a.stop();
+  }, []);
+  if (done) return <View style={style}>{children}</View>;
+  return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [by, 0] }) }] }]}>{children}</Animated.View>;
+}
+
+// A number that rolls to its new value (ease-out, ~half a second) when it changes while you are looking at it.
+// The first value shown just appears: a figure that counts up every time the page opens reads as a game, not a balance.
+export function useCountUp(target, ms = 650) {
+  const ok = typeof target === 'number' && isFinite(target);
+  const [shown, setShown] = useState(target);
+  const from = useRef(ok ? target : null), raf = useRef(null);
+  useEffect(() => {
+    if (!ok) { setShown(target); return undefined; }
+    if (from.current == null || calm || typeof requestAnimationFrame === 'undefined') { from.current = target; setShown(target); return undefined; }
+    const a = from.current, t0 = Date.now();
+    if (Math.abs(a - target) < 0.005) { setShown(target); return undefined; }
+    const step = () => {
+      const k = Math.min(1, (Date.now() - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      const now = a + (target - a) * e;
+      from.current = now;
+      setShown(k >= 1 ? target : now);
+      if (k < 1) raf.current = requestAnimationFrame(step);
+    };
+    raf.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf.current);
+  }, [target, ok]);
+  return shown;
+}
+
+// A chart draws itself in from the left the first time it shows
+export function Reveal({ width, height, children, ms = 700, delay = 80 }) {
+  const v = useEnter(true, ms, delay);
+  return (
+    <Animated.View style={{ width: v.interpolate({ inputRange: [0, 1], outputRange: [0, width] }), height, overflow: 'hidden' }}>
+      <View style={{ width, height }}>{children}</View>
+    </Animated.View>
+  );
+}
+
+// The soft ring that breathes round a "this is now" dot
+export function Pulse({ x, y, color, size = 7 }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (calm) return undefined;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 1, duration: 1600, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+      Animated.delay(700)]));
+    loop.start();
+    return () => loop.stop();
+  }, []);
+  if (calm) return null;
+  return <Animated.View pointerEvents="none" style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: size / 2,
+    backgroundColor: color, opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }),
+    transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 4.2] }) }] }} />;
+}
+
+// A slow glint that crosses the top edge of the featured panel every few seconds
+export function EdgeSheen({ color = 'rgba(255,255,255,0.55)', inset = 18 }) {
+  const [w, setW] = useState(0);
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (calm || !w) return undefined;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 1, duration: 2200, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+      Animated.delay(3800)]));
+    loop.start();
+    return () => loop.stop();
+  }, [w]);
+  const seg = 90;
+  return (
+    <View pointerEvents="none" onLayout={e => setW(e.nativeEvent.layout.width)} style={{ position: 'absolute', top: -1, left: inset, right: inset, height: 1, overflow: 'hidden' }}>
+      {w && !calm ? <Animated.View style={{ position: 'absolute', top: 0, width: seg, height: 1, backgroundColor: color, borderRadius: 1,
+        opacity: v.interpolate({ inputRange: [0, 0.15, 0.85, 1], outputRange: [0, 1, 1, 0] }),
+        transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-seg, w] }) }] }} /> : null}
+    </View>
+  );
+}
+
+// The big card picture leans towards the mouse and catches the light like foil (a computer with a mouse only;
+// touch screens keep hold-to-zoom to themselves). Works on the element directly: no re-draws while the mouse moves.
+export function useTilt(ref, enabled) {
+  useEffect(() => {
+    const el = web && enabled && !calm ? ref.current : null;
+    if (!el || !el.addEventListener || !window.matchMedia || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return undefined;
+    el.setAttribute('data-tilt', '');
+    const glare = document.createElement('div');
+    glare.setAttribute('data-glare', '');
+    el.appendChild(glare);
+    let raf = 0;
+    const move = e => {
+      const r = el.getBoundingClientRect();
+      const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        el.setAttribute('data-live', '');
+        el.style.transform = `perspective(900px) rotateX(${((0.5 - py) * 9).toFixed(2)}deg) rotateY(${((px - 0.5) * 11).toFixed(2)}deg) scale(1.02)`;
+        const a = Math.round(px * 100), b = Math.round(py * 100);
+        glare.style.opacity = '1';
+        glare.style.background = `radial-gradient(circle at ${a}% ${b}%, rgba(255,255,255,.32), rgba(255,255,255,0) 46%),`
+          + `linear-gradient(${105 + (px - 0.5) * 50}deg, rgba(255,120,190,0) 20%, rgba(255,120,190,.10) ${28 + b * 0.2}%, rgba(120,210,255,.12) ${44 + a * 0.2}%, rgba(255,230,140,.10) ${60 + b * 0.2}%, rgba(255,230,140,0) 82%)`;
+      });
+    };
+    const leave = () => { cancelAnimationFrame(raf); el.removeAttribute('data-live'); el.style.transform = ''; glare.style.opacity = '0'; };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerleave', leave);
+    return () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave); leave(); el.removeAttribute('data-tilt'); glare.remove(); };
+  }, [enabled]);
+}

@@ -92,6 +92,11 @@ export const SHOP = [
   { id: 'pass7', kind: 'digital', label: '7 days of Pro', sub: 'Every Pro feature for a week. Once per account', icon: 'sparkles-outline', cost: 300, once: true },
   // 14 Dec 2026 (rank_v 1): a month of Pro, again whenever Pro has run out (never while you have it)
   { id: 'pass30', kind: 'digital', label: '30 days of Pro', sub: 'Every Pro feature for 30 days. Again once it runs out', icon: 'sparkles', cost: 3750, rankV: 1 },
+  // 15 Dec 2026 (econ_v 1, supabase/2026-12-15-points-retention.sql): small things you can buy again and again
+  { id: 'scans10', kind: 'digital', again: true, econV: 1, label: '+10 scans this month', sub: 'Ten more camera scans, until the month resets', icon: 'scan-outline', cost: 150 },
+  { id: 'alert1', kind: 'digital', again: true, econV: 1, max: 5, label: '+1 price alert', sub: 'One more price alert, for good. Up to 5', icon: 'notifications-outline', cost: 150 },
+  { id: 'pass1', kind: 'digital', again: true, econV: 1, label: '24 hours of Pro', sub: 'Every Pro feature for a day', icon: 'sparkles-outline', cost: 200 },
+  { id: 'repair', kind: 'digital', again: true, econV: 1, label: 'Streak repair', sub: 'Fills in one day you missed, so your streak carries on', icon: 'bandage-outline', cost: 200 },
   // store rewards
   { id: 'c5', kind: 'credit', pro: true, label: 'A$5 off a store order', sub: 'On orders of A$40 or more', icon: 'pricetag-outline', cost: 3750, aud: 5, minOrder: 40 },
   { id: 'c10', kind: 'credit', pro: true, label: 'A$10 off a store order', sub: 'On orders of A$80 or more', icon: 'pricetag-outline', cost: 7500, aud: 10, minOrder: 80 },
@@ -105,8 +110,9 @@ export const SHOP = [
 // what this account can see in the shop (new looks wait for their database update: looks true = 12d, 2 = 12e)
 const lookLevel = v => (v === true ? 1 : Number(v) || 0);
 export const shopShows = (x, pts) => (!x.looks || (!!pts && (pts.lookLv || (pts.looks ? 1 : 0)) >= lookLevel(x.looks)))
-  && (!x.rankV || (!!pts && (pts.rankV || 0) >= x.rankV));
-export const isPass = x => !!x && (x.id === 'pass7' || x.id === 'pass30');
+  && (!x.rankV || (!!pts && (pts.rankV || 0) >= x.rankV)) && (!x.econV || (!!pts && (pts.econV || 0) >= x.econV));
+export const isPass = x => !!x && (x.id === 'pass7' || x.id === 'pass30' || x.id === 'pass1');
+export const passDays = x => (x && x.id === 'pass30' ? '30 days' : x && x.id === 'pass1' ? '24 hours' : '7 days');
 // The three tiers of poster looks. Own every look in a tier and its bonus unlocks free (it can't be bought).
 export const TIERS = [
   { id: 'east', n: 'I', label: 'East Blue', color: '#c08a4e', blurb: 'Where every crew starts. First looks for your poster.',
@@ -152,7 +158,43 @@ export function shopTerms(x, opt, rules = true) {
   return `Comes with your next paid store order${x.orderOver ? ` over A$${x.orderOver}` : ''}`;
 }
 // extra price alerts bought with points
-export const alertsBonus = unlocks => (unlocks && unlocks.has && unlocks.has('alerts5') ? 5 : 0);
+export const alertsBonus = (unlocks, extra = 0) => (unlocks && unlocks.has && unlocks.has('alerts5') ? 5 : 0) + (Number(extra) || 0);
+
+// ---------- 15 Dec 2026 (econ_v 1): the monthly voyage, welcome back, treasure chests, streak repair ----------
+// Monthly voyage: every day you check in and every weekly bounty you claim this month is one knot. Five stops, bounty
+// only (no points). It starts again on the 1st. The database has the same stops (_voy_steps) and checks every claim.
+export const VOYAGE = [
+  { n: 1, knots: 3, amt: 25, label: 'Set sail' },
+  { n: 2, knots: 7, amt: 50, label: 'Open water' },
+  { n: 3, knots: 12, amt: 100, label: 'Halfway' },
+  { n: 4, knots: 18, amt: 175, label: 'Last island' },
+  { n: 5, knots: 25, amt: 300, label: 'Voyage complete' },
+];
+export const voyageReady = pts => (pts && pts.voyage ? VOYAGE.filter(v => pts.voyage.knots >= v.knots && !pts.voyage.got.has(v.n)) : []);
+export const comebackReady = pts => !!(pts && pts.comeback && !pts.comeback.claimed && pts.comeback.days >= pts.comeback.need);
+// Treasure chests: status for points spent so far (swaps undone don't count). Spending never lowers your bounty.
+export const CHESTS = [
+  { id: 'copper', label: 'Copper Chest', at: 500, color: '#c08a4e' },
+  { id: 'silver', label: 'Silver Chest', at: 2000, color: '#c9ced6' },
+  { id: 'gold', label: 'Gold Chest', at: 6000, color: '#e8b85c' },
+  { id: 'royal', label: 'Royal Hoard', at: 15000, color: '#a978e8' },
+];
+export function chestOf(spent) {
+  const v = Number(spent) || 0;
+  let i = -1;
+  while (i + 1 < CHESTS.length && v >= CHESTS[i + 1].at) i++;
+  const cur = i >= 0 ? CHESTS[i] : null, next = CHESTS[i + 1] || null, from = cur ? cur.at : 0;
+  return { cur, next, spent: v, toNext: next ? next.at - v : 0, frac: next ? (v - from) / (next.at - from) : 1 };
+}
+// Would a streak repair help? It fills the latest missed day from the last 2 days, and only counts when that joins
+// today's run to an older one (the free monthly cover is used first). Same rule as the database (_buy_repair).
+export function repairable(days) {
+  const set = new Set(days || []);
+  const d = [1, 2].map(n => dayKey(back(new Date(), n))).find(k => !set.has(k));
+  if (!d) return null;
+  const before = streakInfo(days).n, after = streakInfo([...(days || []), d]).n;
+  return after > before + 1 ? { day: d, streak: after } : null;
+}
 export const PRICES_SET = 'December 2026';
 
 // Swaps open once an account is 30 days old (earning starts straight away). The database checks this too;
@@ -294,6 +336,7 @@ const nice = e => {
   if (/Not done yet/.test(m)) return 'Not done yet on your account. Do it once more, then claim.';
   if (/Not enough points/.test(m)) return 'Not enough points for that yet.';
   if (/Rank not reached/.test(m)) return 'Not there yet: rank-up rewards count the bounty you earn from activity, not set bounty.';
+  if (/Not that far yet/.test(m)) return 'Not that far yet this month. Check in and claim weekly bounties to sail on.';
   if (/Not there yet/.test(m)) return 'Your account doesn’t have enough of that set yet. Check the card numbers on your items.';
   return m;
 };
@@ -401,6 +444,12 @@ export function usePoints() {
       // 14 Dec 2026 (supabase/2026-12-14-rank-rewards.sql): rank-up rewards, activity bounty, cards scanned
       rankV: Number(s.rank_v) || 0, act: s.act != null ? s.act : null, scanned: Number(s.scanned) || 0, ranks: new Set(s.ranks || []),
       claimRank: async id => { const r = await call('claim_rank', { rid: id }); return !!r.claimed; },
+      // 15 Dec 2026 (supabase/2026-12-15-points-retention.sql): repeat buys, monthly voyage, welcome back, points spent
+      econV: Number(s.econ_v) || 0, spent: Number(s.spent) || 0, alertsExtra: Number(s.alerts_extra) || 0, repairs: Number(s.repairs) || 0,
+      comeback: s.comeback || null,
+      voyage: s.voyage ? { month: s.voyage.month, knots: Number(s.voyage.knots) || 0, got: new Set(s.voyage.got || []), done: Number(s.voyage.done) || 0 } : null,
+      claimVoyage: async n => { await call('claim_voyage', { stop: n }); return true; },
+      claimComeback: async () => { const r = await call('claim_comeback'); return { claimed: !!r.claimed, proDays: r.pro_days || 0 }; },
       setRemind: async on => { const r = await supabase.rpc('set_streak_reminder', { onoff: on }); if (r.error) throw new Error(nice(r.error)); publish({ data: { ...cache.data, remind: on } }); },
     };
   }
@@ -416,5 +465,6 @@ export function usePoints() {
     ppa: POINTS_PER_AUD, unlocks: new Set(), poster: null, month: null, earnedBounty: null, setPoster: async () => null,
     looks: false, lookLv: 0, setPosterLook: async () => null,
     rankV: 0, act: null, scanned: 0, ranks: new Set(), claimRank: async () => false,
+    econV: 0, spent: 0, alertsExtra: 0, repairs: 0, comeback: null, voyage: null, claimVoyage: async () => false, claimComeback: async () => ({ claimed: false, proDays: 0 }),
   };
 }

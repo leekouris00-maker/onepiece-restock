@@ -16,6 +16,7 @@ import { usePref } from '../../src/prefs';
 import { useTradeList } from '../../src/tradelist';
 import { toast } from '../../src/toast';
 import { ListPoster } from '../../src/posterview';
+import { ChestLine } from '../../src/bounty';
 import { haptic } from '../../src/haptic';
 
 const SORTS = [['price', 'Price'], ['num', 'Number'], ['name', 'Name']];
@@ -91,6 +92,8 @@ export default function TradeList() {
           {/* 14 Dec 2026: their wanted poster, with every look they've unlocked and put on */}
           {list.poster ? <View style={{ marginBottom: 14 }}>
             <ListPoster poster={list.poster} name={list.name} items={all} width={inner > 600 ? 300 : 260} />
+            {/* 15 Dec 2026: their treasure chest (points spent in the shop) */}
+            {list.poster.spent != null ? <View style={{ alignSelf: 'center', marginTop: 8 }}><ChestLine spent={list.poster.spent} small /></View> : null}
             {mine ? <Pressable onPress={() => router.push('/poster')} hitSlop={8} style={{ alignSelf: 'center', marginTop: 8 }} accessibilityRole="link">
               <T w="semi" size={13} style={{ color: c.accent }}>Change your poster’s looks ›</T></Pressable> : null}
           </View> : null}

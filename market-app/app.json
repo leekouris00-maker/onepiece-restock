@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0c0c0d"
+      "backgroundColor": "#0a0a09"
     },
     "ios": {
       "bundleIdentifier": "au.onemate.app",
@@ -26,7 +26,7 @@
       "package": "au.onemate.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#0c0c0d"
+        "backgroundColor": "#0a0a09"
       },
       "permissions": [
         "android.permission.CAMERA",
@@ -41,8 +41,8 @@
       "output": "single",
       "name": "OneMate",
       "shortName": "OneMate",
-      "themeColor": "#0c0c0d",
-      "backgroundColor": "#0c0c0d",
+      "themeColor": "#0a0a09",
+      "backgroundColor": "#0a0a09",
       "favicon": "./assets/favicon.png"
     },
     "plugins": [

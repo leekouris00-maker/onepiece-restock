@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, clean } from './data';
 import { useTheme } from './theme';
-import { CardArt, T } from './ui';
+import { CardArt, Delta, T } from './ui';
 import { srcShort } from './find';
 
 // memo: long result lists don't redraw every row on each letter typed (each row still follows data changes)
@@ -27,7 +27,7 @@ export const CardRow = React.memo(function CardRow({ card, showSet, onOpen, acti
       <View style={{ alignItems: 'flex-end', gap: 2 }}>
         <T w="medium" size={15}>{card.mine ? (ebay || '–') : d.money(card.m)}</T>
         {card.jp ? <T size={12} mute>{card.ms === 'cm' ? 'Cardmarket JP' : card.ms === 'ebay' ? 'eBay JP' : card.ms === 'en' ? 'EN guide' : 'no price yet'}</T>
-          : mv != null && Math.abs(mv) >= 0.05 ? <T size={12} mono style={{ color: mv > 0 ? c.up : c.down }}>{mv > 0 ? '▲ ' : '▼ '}{Math.abs(mv).toFixed(2)}%</T>
+          : mv != null && Math.abs(mv) >= 0.05 ? <Delta pct={mv} size={12} />
           : !card.mine && ebay ? <T size={12} mute>eBay {ebay}</T> : null}
       </View>
     </Pressable>

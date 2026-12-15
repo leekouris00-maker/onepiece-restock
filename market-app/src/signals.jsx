@@ -6,6 +6,8 @@
 //   3. AU grading ROI        PSA 9/10 prices, gem rate, Australian middleman fees, expected value, break-even
 //   4. Meta & price driver   top-cut use, leaders, single-leader risk, ban watch, set lifecycle
 // Free accounts (while Pro is on) see each module's shape with the verdicts and numbers hidden.
+// 15 Dec 2026: a lock only shows where this card has the data behind it (lockedParts). A module with nothing to
+// unlock shows what it has, or nothing, and never a lock in front of an empty answer.
 import React, { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -57,17 +59,30 @@ const DRIVER = {
   collector: ['Collector-driven', 'Value is anchored by rarity and collector demand, largely insulated from tournament shifts.'],
   hybrid: ['Playable chase', 'Carries both collector appeal and competitive demand: tends to dip when its deck rotates out.'],
 };
+// What a free account would actually get on this card by joining: the modules with real numbers behind the lock.
+export function lockedParts(e, card, fx) {
+  const worth = (e.sold || card.m || 0) * fx, L = e.land || {};
+  return {
+    liq: !!(e.liq || e.supply),
+    land: worth >= MIN_ARBITRAGE_CARD_AUD && !!(L.au && (L.jp || L.us)),
+    grade: worth >= 20 && !!(e.grade && e.grade.psa10),
+    meta: !!e.meta,
+  };
+}
 const LIFE = { upcoming: 'Not out yet', launch: 'Launch volatility (days 1–10)', settling: 'Settling after launch', dip: 'Typical supply-dip window (days 14–35)', mature: 'Post-print maturity (day 90+)' };
 
 // ---------- the modules ----------
 export function CardSignals({ card }) {
   const d = useData(), c = useTheme(), s = useSignals(card);
   const plan = usePlan(d.session), locked = plan.live && !plan.pro;
+  const parts = s && locked ? lockedParts(s.e, card, s.head.fx || d.fx || 1.5) : null;
+  const anyLock = !!(parts && (parts.liq || parts.land || parts.grade || parts.meta));
+  useEffect(() => { if (anyLock) track('signals_seen'); }, [anyLock, card?.k]);
   if (!s || card.t !== 'card') return null;
   const { e, head } = s, fx = head.fx || d.fx || 1.5;
   const go = why => { track('signals_locked'); goPro(why); };
   return (
-    <Panel title="Market signals" right={locked ? <ProTag /> : <T mute size={12}>{`Updated ${String(head.updated || '').slice(0, 10)}`}</T>} style={{ marginTop: 14 }}>
+    <Panel title="Market signals" right={locked ? (anyLock ? <ProTag /> : null) : <T mute size={12}>{`Updated ${String(head.updated || '').slice(0, 10)}`}</T>} style={{ marginTop: 14 }}>
       <Liquidity e={e} fx={fx} locked={locked} go={go} />
       <Landed e={e} card={card} fx={fx} locked={locked} go={go} head={head} />
       <Grading e={e} card={card} fx={fx} locked={locked} go={go} />
@@ -127,7 +142,7 @@ function Liquidity({ e, fx, locked, go }) {
         </View>
         <T size={13}>{r.label}</T>
       </View> : null}
-      {locked ? <Locked label="Pro market signal" go={go} why="signals" /> : <>
+      {locked ? (l || sp ? <Locked label={l ? 'How fast it sells and how many are listed' : 'How many are listed, and the cheapest'} go={go} why="signals" /> : null) : <>
         {l ? <Row label="Sold on eBay"><T w="semi" size={13.5}>{[l.n7 != null ? `${l.n7} in 7d` : null, `${l.n30} in 30d`, l.n90 != null ? `${l.n90} in 90d` : null].filter(Boolean).join(' · ')}</T></Row> : null}
         {l ? <Pill text={LIQ[l.grade][0]} tone={LIQ[l.grade][1]} /> : null}
         {l && l.grade === 'low' ? <T mute size={12}>Few sales: one odd sale can move the chart.</T> : null}
@@ -156,11 +171,14 @@ function Landed({ e, card, fx, locked, go, head }) {
   const verdict = au && best ? (save >= 10 && save / au >= 0.08 ? ['import', `Import from ${best[1]}: saves ~${A(save, 0)} landed (incl. postage & GST)`]
     : -save >= 10 && -save / best[2] >= 0.08 ? ['local', `Buy locally: saves ~${A(-save, 0)} vs importing from ${best[1]}`] : null) : null;
   const k = head.consts || {};
+  // free accounts: only when there is an Australian price AND an import price to compare for this card
+  if (locked && !(au && best)) return null;
   return (
     <Mod icon="airplane-outline" title="AU local vs import">
       {locked ? <>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><T size={13.5}>Save up to</T><Hidden w={54} /><T size={13.5}>comparing AU vs import</T></View>
-        <Locked label="See the 3-way landed cost" go={go} why="signals" />
+        {verdict ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><T size={13.5}>{verdict[0] === 'import' ? 'Importing saves' : 'Buying locally saves'}</T><Hidden w={54} /><T size={13.5}>on this card</T></View>
+          : <T size={13.5}>Delivered cost bought in Australia vs imported</T>}
+        <Locked label={imports.length > 1 ? 'See the 3-way landed cost' : `See AU vs ${best[1]} landed cost`} go={go} why="signals" />
       </> : <>
         <Row label="Bought in Australia (cheapest listing, delivered)"><T w="semi" size={13.5}>{au ? A(au) : 'No AU listing today'}</T></Row>
         {L.jp ? <Row label="From Japan (sold median + post + GST)"><T w="semi" size={13.5}>{A(L.jp)}</T></Row> : null}
@@ -187,6 +205,7 @@ function Grading({ e, card, fx, locked, go }) {
     <Row label={g && !g.gem_est ? 'PSA 10 gem rate' : 'Est. set gem rate (PSA 10)'}><T w="semi" size={13.5}>{`${Math.round(gem * 100)}%`}</T></Row>
     <Row label="Raw · PSA 9 · PSA 10 (recent sales)"><T w="semi" size={13.5}>{locked ? '' : `${A(raw, 0)} · ${P9 ? A(P9, 0) : '–'} · ${P10 ? A(P10, 0) : '–'}`}</T>{locked ? <Hidden w={120} /> : null}</Row>
   </>;
+  if (locked && !P10) return null;   // nothing behind a lock here: the free calculator in Tools does this with your own numbers
   if (locked) return <Mod icon="ribbon-outline" title="Worth grading? (AU costs)">{head}<Locked label="See the verdict and expected value" go={go} why="signals" /></Mod>;
   if (!P10) return <Mod icon="ribbon-outline" title="Worth grading? (AU costs)">{head}<T mute size={12.5}>No recent PSA 10 sales of this card yet, so no verdict. The free calculator in Tools works with your own numbers.</T></Mod>;
   const nine = P9 ?? raw;
@@ -220,10 +239,11 @@ function Meta({ e, locked, go, head }) {
   const c = useTheme();
   const m = e.meta, drv = e.drv && DRIVER[e.drv], life = e.life;
   if (!m && !drv && !life) return null;
+  if (locked && !m && !drv) return null;
   return (
     <Mod icon="trophy-outline" title="Meta & price driver">
       {drv ? <View style={{ gap: 3 }}><Pill text={drv[0]} tone={e.drv === 'collector' ? null : 'warn'} /><T mute size={12.5}>{drv[1]}</T></View> : null}
-      {locked ? <Locked label="Top-cut use, leaders and ban risk" go={go} why="signals" /> : <>
+      {locked ? (m ? <Locked label="Top-cut use, leaders and ban risk" go={go} why="signals" /> : null) : <>
         {m ? <>
           <T size={13.5}>{`Played in ${m.pct}% of top-cut decks · avg ${m.avg} ${m.avg === 1 ? 'copy' : 'copies'}`}</T>
           {(m.leaders || []).map(([name, share, delta]) => (

@@ -7507,19 +7507,1759 @@
    "q": "one piece OP14-112 Boa Hancock japanese parallel",
    "v": 3,
    "sweep": true
+  },
+  "j:OP15-078_p1": {
+   "median": 15.99,
+   "count": 1,
+   "newest": "2026-11-28",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP15-078 Mamaragan japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP17-040_p1": {
+   "median": 65.75,
+   "count": 1,
+   "newest": "2026-11-30",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP17-040 Edward.Newgate japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP13-113_p2": {
+   "median": 39.0,
+   "count": 7,
+   "newest": "2026-12-11",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP13-113 Lilith japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP03-112_p4": {
+   "median": 50.0,
+   "count": 10,
+   "newest": "2026-11-26",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP03-112 Charlotte Pudding japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP05-093_p2": {
+   "median": 25.86,
+   "count": 7,
+   "newest": "2026-12-12",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP05-093 Rob Lucci japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP09-061_p1": {
+   "median": 38.25,
+   "count": 2,
+   "newest": "2026-10-14",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP09-061 Monkey.D.Luffy japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:ST04-003_p1": {
+   "median": 6.53,
+   "count": 2,
+   "newest": "2026-11-06",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece ST04-003 Kaido japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-062_p1": {
+   "median": 21.8,
+   "count": 7,
+   "newest": "2026-12-07",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP09-062 Nico Robin japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP06-118_p1": {
+   "median": 52.03,
+   "count": 9,
+   "newest": "2026-12-06",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP06-118 Roronoa Zoro japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP04-001_p1": {
+   "median": 69.25,
+   "count": 1,
+   "newest": "2026-10-06",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP04-001 Nefeltari Vivi japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP06-021_p1": {
+   "median": 24.39,
+   "count": 8,
+   "newest": "2026-11-17",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP06-021 Perona japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP15-086_p1": {
+   "median": 102.13,
+   "count": 1,
+   "newest": "2026-10-22",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP15-086 Nami japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP01-031_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP01-031 Kouzuki Oden japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:ST06-006_p2": {
+   "median": 47.34,
+   "count": 8,
+   "newest": "2026-12-09",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece ST06-006 Tashigi japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP08-001_p1": {
+   "median": 26.48,
+   "count": 1,
+   "newest": "2026-12-04",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP08-001 Tony Tony.Chopper japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB01-003_p3": {
+   "median": 42.78,
+   "count": 14,
+   "newest": "2026-12-07",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB01-003 Kid & Killer japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP14-041_p1": {
+   "median": 92.04,
+   "count": 28,
+   "newest": "2026-12-11",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP14-041 Boa Hancock japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP01-051_p2": {
+   "median": 6.95,
+   "count": 1,
+   "newest": "2026-12-03",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP01-051 Eustass\"Captain\"Kid japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP14-001_p1": {
+   "median": 27.8,
+   "count": 2,
+   "newest": "2026-12-07",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP14-001 Trafalgar Law japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP14-084_p1": {
+   "median": 28.8,
+   "count": 1,
+   "newest": "2026-11-06",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP14-084 Ms. All Sunday japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP04-024_p2": {
+   "median": 37.45,
+   "count": 6,
+   "newest": "2026-12-10",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP04-024 Sugar japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP03-114_p2": {
+   "median": 45.28,
+   "count": 1,
+   "newest": "2026-11-30",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP03-114 Charlotte Linlin japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP01-073_p2": {
+   "median": 44.99,
+   "count": 9,
+   "newest": "2026-12-13",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP01-073 Donquixote Doflamingo japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP02-013_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP02-013 Portgas.D.Ace japanese manga",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP13-100_p2": {
+   "median": 15.96,
+   "count": 6,
+   "newest": "2026-12-08",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP13-100 Jewelry Bonney japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP14-120_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP14-120 Crocodile japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP15-022_p1": {
+   "median": 22.02,
+   "count": 11,
+   "newest": "2026-12-14",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP15-022 Brook japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:P-105_p2": {
+   "median": 50.25,
+   "count": 12,
+   "newest": "2026-11-28",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece P-105 Sabo japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:ST34-004_p1": {
+   "median": 40.0,
+   "count": 3,
+   "newest": "2026-12-06",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece ST34-004 Charlotte Linlin japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP18-060_p1": {
+   "median": 40.86,
+   "count": 4,
+   "newest": "2026-12-08",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP18-060 Saint Gunko japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP10-082_p2": {
+   "median": 47.0,
+   "count": 11,
+   "newest": "2026-11-27",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP10-082 Kuzan japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP11-067_p2": {
+   "median": 42.43,
+   "count": 7,
+   "newest": "2026-11-13",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP11-067 Charlotte Katakuri japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP05-098_p1": {
+   "median": 16.8,
+   "count": 3,
+   "newest": "2026-11-08",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP05-098 Enel japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP18-041_p1": {
+   "median": 24.66,
+   "count": 9,
+   "newest": "2026-12-14",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP18-041 Ms. All Sunday japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP12-056_p2": {
+   "median": 53.0,
+   "count": 3,
+   "newest": "2026-12-03",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP12-056 Monkey.D.Garp japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB04-054_p1": {
+   "median": 40.27,
+   "count": 11,
+   "newest": "2026-12-10",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB04-054 Bartholomew Kuma japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP09-009_p2": {
+   "median": 28.14,
+   "count": 3,
+   "newest": "2026-12-13",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP09-009 Benn.Beckman japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP05-074_p3": {
+   "median": 38.28,
+   "count": 3,
+   "newest": "2026-11-27",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP05-074 Eustass\"Captain\"Kid japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP03-092_p2": {
+   "median": 33.26,
+   "count": 8,
+   "newest": "2026-12-10",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP03-092 Rob Lucci japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP07-118_p2": {
+   "median": 40.19,
+   "count": 11,
+   "newest": "2026-12-04",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP07-118 Sabo japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP18-021_p1": {
+   "median": 23.0,
+   "count": 40,
+   "newest": "2026-12-14",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP18-021 Franky japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP06-022_p1": {
+   "median": 35.06,
+   "count": 9,
+   "newest": "2026-11-26",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP06-022 Yamato japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP01-047_p1": {
+   "median": 10.0,
+   "count": 6,
+   "newest": "2026-12-10",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP01-047 Trafalgar Law japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP09-042_p1": {
+   "median": 14.1,
+   "count": 4,
+   "newest": "2026-10-30",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP09-042 Buggy japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:ST12-012_p1": {
+   "median": 29.99,
+   "count": 8,
+   "newest": "2026-11-27",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece ST12-012 Charlotte Pudding japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP07-046_p2": {
+   "median": 38.0,
+   "count": 7,
+   "newest": "2026-11-20",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP07-046 Sengoku japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP14-029_p1": {
+   "median": 42.81,
+   "count": 13,
+   "newest": "2026-12-06",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP14-029 Tashigi japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP13-076_p1": {
+   "median": 36.34,
+   "count": 4,
+   "newest": "2026-10-27",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP13-076 Divine Departure japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP02-036_p1": {
+   "median": 20.06,
+   "count": 7,
+   "newest": "2026-12-02",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP02-036 Nami japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP14-031_p1": {
+   "median": 34.68,
+   "count": 8,
+   "newest": "2026-12-03",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP14-031 Nami japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP11-041_p1": {
+   "median": 60.32,
+   "count": 25,
+   "newest": "2026-12-06",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP11-041 Nami japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB01-001_p1": {
+   "median": 11.51,
+   "count": 1,
+   "newest": "2026-12-07",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB01-001 Kouzuki Oden japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP16-116_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP16-116 Zehahahahaha japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP02-085_p2": {
+   "median": 20.0,
+   "count": 1,
+   "newest": "2026-12-10",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP02-085 Magellan japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP16-119_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP16-119 Marshall.D.Teach japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP02-013_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP02-013 Portgas.D.Ace japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP05-060_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP05-060 Monkey.D.Luffy japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP14-009_p1": {
+   "median": 9.46,
+   "count": 5,
+   "newest": "2026-11-28",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP14-009 Trafalgar Law japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:ST03-004_p2": {
+   "median": 32.8,
+   "count": 11,
+   "newest": "2026-11-23",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece ST03-004 Gecko Moria japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP09-005_p1": {
+   "median": 46.24,
+   "count": 6,
+   "newest": "2026-11-29",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP09-005 Silvers Rayleigh japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP02-049_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP02-049 Emporio.Ivankov japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP04-019_p1": {
+   "median": 32.49,
+   "count": 6,
+   "newest": "2026-11-05",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP04-019 Donquixote Doflamingo japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP10-030_p2": {
+   "median": 31.02,
+   "count": 14,
+   "newest": "2026-12-01",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP10-030 Smoker japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP03-078_p2": {
+   "median": 20.99,
+   "count": 10,
+   "newest": "2026-12-13",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP03-078 Issho japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP04-039_p1": {
+   "median": 30.8,
+   "count": 7,
+   "newest": "2026-12-10",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP04-039 Rebecca japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP02-099_p2": {
+   "median": 40.5,
+   "count": 8,
+   "newest": "2026-12-12",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP02-099 Sakazuki japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP18-119_p1": {
+   "median": 33.75,
+   "count": 4,
+   "newest": "2026-12-10",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP18-119 Saint Shamrock japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP15-039_p3": {
+   "median": 15.84,
+   "count": 17,
+   "newest": "2026-12-10",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP15-039 Rebecca japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-035_p2": {
+   "median": 23.8,
+   "count": 4,
+   "newest": "2026-11-27",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP01-035 Okiku japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP10-019_p1": {
+   "median": 26.6,
+   "count": 4,
+   "newest": "2026-11-07",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP10-019 Divine Departure japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP12-060_p1": {
+   "median": 73.35,
+   "count": 2,
+   "newest": "2026-12-14",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP12-060 Boeuf Burst japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP10-045_p2": {
+   "median": 27.12,
+   "count": 6,
+   "newest": "2026-12-09",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP10-045 Cavendish japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP06-050_p2": {
+   "median": 35.74,
+   "count": 11,
+   "newest": "2026-11-27",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP06-050 Tashigi japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB03-024_p1": {
+   "median": 16.61,
+   "count": 1,
+   "newest": "2026-11-23",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB03-024 Nefeltari Vivi japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP07-111_p2": {
+   "median": 34.68,
+   "count": 14,
+   "newest": "2026-12-11",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP07-111 Lilith japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB01-056_p2": {
+   "median": 25.86,
+   "count": 8,
+   "newest": "2026-11-27",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB01-056 Charlotte Flampe japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP15-098_p1": {
+   "median": 30.56,
+   "count": 2,
+   "newest": "2026-11-30",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP15-098 Monkey.D.Luffy japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP07-019_p1": {
+   "median": 20.86,
+   "count": 2,
+   "newest": "2026-09-26",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP07-019 Jewelry Bonney japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP11-040_p1": {
+   "median": 32.9,
+   "count": 1,
+   "newest": "2026-11-26",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP11-040 Monkey.D.Luffy japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP17-037_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP17-037 Are You That Afraid of the New Era? japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP16-079_p1": {
+   "median": 42.88,
+   "count": 9,
+   "newest": "2026-12-14",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP16-079 Yamato japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP03-003_p1": {
+   "median": 35.46,
+   "count": 2,
+   "newest": "2026-11-27",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP03-003 Izo japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP02-062_p1": {
+   "median": 19.99,
+   "count": 1,
+   "newest": "2026-11-29",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP02-062 Monkey.D.Luffy japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:ST04-005_p3": {
+   "median": 29.99,
+   "count": 6,
+   "newest": "2026-12-04",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece ST04-005 Queen japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP08-058_p1": {
+   "median": 26.88,
+   "count": 8,
+   "newest": "2026-12-04",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP08-058 Charlotte Pudding japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP12-020_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP12-020 Roronoa Zoro japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP15-116_p1": {
+   "median": 57.44,
+   "count": 1,
+   "newest": "2026-10-11",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP15-116 Gum-Gum Golden Rifle japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:ST21-001_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece ST21-001 Monkey.D.Luffy japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP07-097_p1": {
+   "median": 14.07,
+   "count": 8,
+   "newest": "2026-12-08",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP07-097 Vegapunk japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB03-053_p1": {
+   "median": 20.8,
+   "count": 8,
+   "newest": "2026-12-08",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB03-053 Nami japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP14-104_p1": {
+   "median": 7.28,
+   "count": 2,
+   "newest": "2026-12-12",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP14-104 Gecko Moria japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP05-051_p2": {
+   "median": 24.58,
+   "count": 6,
+   "newest": "2026-11-26",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP05-051 Borsalino japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP09-013_p1": {
+   "median": 38.42,
+   "count": 6,
+   "newest": "2026-11-27",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP09-013 Yasopp japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP06-042_p1": {
+   "median": 22.36,
+   "count": 8,
+   "newest": "2026-11-21",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP06-042 Vinsmoke Reiju japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB05-016_p1": {
+   "median": 15.48,
+   "count": 16,
+   "newest": "2026-12-13",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB05-016 Nico Robin japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB03-055_p1": {
+   "median": 16.13,
+   "count": 7,
+   "newest": "2026-12-09",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB03-055 Nico Robin japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP06-001_p1": {
+   "median": 40.29,
+   "count": 4,
+   "newest": "2026-11-16",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP06-001 Uta japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP01-013_p2": {
+   "median": 12.65,
+   "count": 27,
+   "newest": "2026-12-11",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP01-013 Sanji japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP03-022_p1": {
+   "median": 34.9,
+   "count": 1,
+   "newest": "2026-11-21",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP03-022 Arlong japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP11-018_p1": {
+   "median": 43.99,
+   "count": 1,
+   "newest": "2026-10-27",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP11-018 Honesty Impact japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP06-093_p1": {
+   "median": 19.15,
+   "count": 6,
+   "newest": "2026-11-28",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP06-093 Perona japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP11-114_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP11-114 Gum-Gum Fire-Fist Pistol Red Hawk japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP02-071_p1": {
+   "median": 12.91,
+   "count": 1,
+   "newest": "2026-10-14",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP02-071 Magellan japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB02-036_p1": {
+   "median": 10.57,
+   "count": 25,
+   "newest": "2026-12-01",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB02-036 Nico Robin japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP10-003_p1": {
+   "median": 11.49,
+   "count": 10,
+   "newest": "2026-12-05",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP10-003 Sugar japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP02-072_p1": {
+   "median": 15.75,
+   "count": 1,
+   "newest": "2026-11-13",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP02-072 Zephyr japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP02-025_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP02-025 Kin'emon japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB02-035": {
+   "median": 95.22,
+   "count": 10,
+   "newest": "2026-12-05",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB02-035 Sanji & Pudding japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP03-058_p1": {
+   "median": 8.96,
+   "count": 2,
+   "newest": "2026-12-03",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP03-058 Iceburg japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP18-022_p1": {
+   "median": 38.88,
+   "count": 3,
+   "newest": "2026-12-08",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP18-022 Monkey.D.Luffy japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP18-031_p1": {
+   "median": 25.09,
+   "count": 9,
+   "newest": "2026-12-14",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP18-031 Nico Robin japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:ST01-001": {
+   "median": 14.23,
+   "count": 4,
+   "newest": "2026-11-19",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece ST01-001 Monkey.D.Luffy japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP04-058_p1": {
+   "median": 22.72,
+   "count": 6,
+   "newest": "2026-12-11",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP04-058 Crocodile japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP15-078": {
+   "median": 5.98,
+   "count": 27,
+   "newest": "2026-12-08",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP15-078 Mamaragan japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:EB05-046_p1": {
+   "median": 18.8,
+   "count": 21,
+   "newest": "2026-12-13",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB05-046 Yamato japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:P-153": {
+   "median": 0.99,
+   "count": 3,
+   "newest": "2026-10-15",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece P-153 Portgas.D.Ace japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP16-119": {
+   "median": 13.27,
+   "count": 9,
+   "newest": "2026-12-07",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP16-119 Marshall.D.Teach japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-001_p1": {
+   "median": 29.04,
+   "count": 1,
+   "newest": "2026-10-31",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP09-001 Shanks japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB02-006_p1": {
+   "median": 11.66,
+   "count": 4,
+   "newest": "2026-12-07",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB02-006 Yamato japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP09-081_p1": {
+   "median": 40.0,
+   "count": 1,
+   "newest": "2026-09-24",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP09-081 Marshall.D.Teach japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP13-001_p2": {
+   "median": 15.95,
+   "count": 1,
+   "newest": "2026-11-24",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP13-001 Monkey.D.Luffy japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP12-081_p1": {
+   "median": 18.3,
+   "count": 3,
+   "newest": "2026-11-17",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP12-081 Koala japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP13-091_p1": {
+   "median": 72.05,
+   "count": 3,
+   "newest": "2026-11-27",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP13-091 St. Marcus Mars japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP03-077_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP03-077 Charlotte Linlin japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB02-026_p1": {
+   "median": 15.46,
+   "count": 6,
+   "newest": "2026-10-17",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB02-026 Nefeltari Vivi japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP09-037_p2": {
+   "median": 25.98,
+   "count": 6,
+   "newest": "2026-12-14",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP09-037 Lim japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP18-046_p1": {
+   "median": 14.3,
+   "count": 3,
+   "newest": "2026-12-03",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP18-046 Mr.0 & Ms. All Sunday japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP12-061_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP12-061 Donquixote Rosinante japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB04-058": {
+   "median": 12.25,
+   "count": 44,
+   "newest": "2026-12-10",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB04-058 Borsalino japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST30-001_p1": {
+   "median": 280.0,
+   "count": 1,
+   "newest": "2026-09-29",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece ST30-001 Luffy & Ace japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP13-089_p1": {
+   "median": 6.32,
+   "count": 3,
+   "newest": "2026-11-07",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP13-089 St. Topman Warcury japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP11-106_p1": {
+   "median": 21.38,
+   "count": 3,
+   "newest": "2026-12-12",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP11-106 Zeus japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP15-032_p1": {
+   "median": 11.39,
+   "count": 2,
+   "newest": "2026-10-18",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP15-032 Brook japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP02-059_p1": {
+   "median": 13.5,
+   "count": 19,
+   "newest": "2026-12-14",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP02-059 Boa Hancock japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP16-022_p1": {
+   "median": 37.37,
+   "count": 2,
+   "newest": "2026-12-14",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP16-022 Monkey.D.Luffy japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP02-120_p1": {
+   "median": 18.08,
+   "count": 5,
+   "newest": "2026-12-08",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP02-120 Uta japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP17-039_p1": {
+   "median": 33.05,
+   "count": 2,
+   "newest": "2026-10-11",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP17-039 Rocks.D.Xebec japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB05-010_p1": {
+   "median": 35.26,
+   "count": 18,
+   "newest": "2026-12-06",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB05-010 Nico Robin japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP17-118_p1": {
+   "median": 40.39,
+   "count": 3,
+   "newest": "2026-10-11",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP17-118 Rocks.D.Xebec japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP11-054_p1": {
+   "median": 27.79,
+   "count": 1,
+   "newest": "2026-11-24",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP11-054 Nami japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP17-022_p1": {
+   "median": 17.67,
+   "count": 4,
+   "newest": "2026-12-01",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP17-022 Shanks japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP08-007_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP08-007 Tony Tony.Chopper japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP14-013_p1": {
+   "median": 12.31,
+   "count": 1,
+   "newest": "2026-11-28",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP14-013 Monkey.D.Luffy japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP07-051_p1": {
+   "median": 20.6,
+   "count": 4,
+   "newest": "2026-11-22",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP07-051 Boa Hancock japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP05-002_p1": {
+   "median": 17.09,
+   "count": 3,
+   "newest": "2026-11-11",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP05-002 Belo Betty japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP03-076_p1": {
+   "median": 18.95,
+   "count": 1,
+   "newest": "2026-10-02",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP03-076 Rob Lucci japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP01-070_p1": {
+   "median": 15.3,
+   "count": 21,
+   "newest": "2026-12-03",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP01-070 Dracule Mihawk japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP15-058_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP15-058 Enel japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP18-001_p1": {
+   "median": 15.58,
+   "count": 9,
+   "newest": "2026-12-13",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP18-001 Karoo japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB02-003_p1": {
+   "median": 12.29,
+   "count": 3,
+   "newest": "2026-11-26",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB02-003 Tony Tony.Chopper japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:P-144": {
+   "median": 10.23,
+   "count": 3,
+   "newest": "2026-11-27",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece P-144 Ms. All Sunday japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-145": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece P-145 Ms. Wednesday japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:EB05-028_p1": {
+   "median": 26.95,
+   "count": 12,
+   "newest": "2026-12-13",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB05-028 Boa Hancock japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP11-022_p1": {
+   "median": 24.98,
+   "count": 11,
+   "newest": "2026-12-06",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP11-022 Shirahoshi japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP18-079_p1": {
+   "median": 13.32,
+   "count": 2,
+   "newest": "2026-12-12",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP18-079 Spandam japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB01-048_p1": {
+   "median": 2.25,
+   "count": 1,
+   "newest": "2026-11-07",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB01-048 Laboon japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP12-034_p1": {
+   "median": 26.59,
+   "count": 2,
+   "newest": "2026-11-25",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP12-034 Perona japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP12-087_p1": {
+   "median": 15.49,
+   "count": 3,
+   "newest": "2026-11-29",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP12-087 Nico Robin japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP04-064_p1": {
+   "median": 12.14,
+   "count": 3,
+   "newest": "2026-12-06",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP04-064 Ms. All Sunday japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP07-021_p1": {
+   "median": 19.69,
+   "count": 11,
+   "newest": "2026-12-14",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP07-021 Urouge japanese sp",
+   "v": 3,
+   "sweep": true
+  },
+  "j:PRB02-003": {
+   "median": 1.8,
+   "count": 21,
+   "newest": "2026-12-13",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece PRB02-003 Lucky.Roux japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST13-003_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece ST13-003 Monkey.D.Luffy japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP09-107_p1": {
+   "median": 10.25,
+   "count": 10,
+   "newest": "2026-12-12",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP09-107 Nico Robin japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP18-084_p1": {
+   "median": 21.88,
+   "count": 2,
+   "newest": "2026-12-07",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP18-084 Saint Gunko japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP01-094_p1": {
+   "median": 13.57,
+   "count": 11,
+   "newest": "2026-11-08",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP01-094 Kaido japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP05-119": {
+   "median": 8.59,
+   "count": 49,
+   "newest": "2026-12-10",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP05-119 Monkey.D.Luffy japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-119_r1": {
+   "median": 8.59,
+   "count": 49,
+   "newest": "2026-12-10",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP05-119 Monkey.D.Luffy japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-119_r2": {
+   "median": 8.59,
+   "count": 49,
+   "newest": "2026-12-10",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP05-119 Monkey.D.Luffy japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:EB01-021_p1": {
+   "median": 10.1,
+   "count": 2,
+   "newest": "2026-12-12",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB01-021 Hannyabal japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP17-079_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP17-079 Monkey.D.Luffy japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:OP03-122_p1": {
+   "median": 10.61,
+   "count": 7,
+   "newest": "2026-11-19",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece OP03-122 Sogeking japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:EB01-006": {
+   "median": 5.48,
+   "count": 2,
+   "newest": "2026-11-06",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB01-006 Tony Tony.Chopper japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:EB01-006_r1": {
+   "median": 5.48,
+   "count": 2,
+   "newest": "2026-11-06",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB01-006 Tony Tony.Chopper japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:EB02-022_p1": {
+   "median": 9.49,
+   "count": 3,
+   "newest": "2026-11-27",
+   "none": false,
+   "at": "2026-12-14T21:47+00:00",
+   "q": "one piece EB02-022 Usopp japanese parallel",
+   "v": 3,
+   "sweep": true
   }
  },
  "usage": {
   "plan": "starter",
-  "monthly_used": 593,
+  "monthly_used": 775,
   "monthly_quota": 5000,
   "rpm_limit": 120,
-  "day_utc": "2026-12-13",
-  "used": 593,
+  "day_utc": "2026-12-14",
+  "used": 775,
   "daily_cap": null,
   "expires": null,
   "trial_hours": null,
   "trial_started": null
  },
- "updated": "2026-12-13"
+ "updated": "2026-12-14"
 }

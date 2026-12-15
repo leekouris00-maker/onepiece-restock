@@ -43,7 +43,9 @@ export function ToastHost({ inSheet }) {
       setT(x);
       fade.setValue(0);
       Animated.timing(fade, { toValue: 1, duration: 160, useNativeDriver: false }).start();
-      timer.current = setTimeout(() => setT(cur => (cur && cur.id === x.id ? null : cur)), x.ms || (x.action ? 6000 : 2600));
+      // 15 Dec 2026: it fades down and away instead of vanishing
+      timer.current = setTimeout(() => Animated.timing(fade, { toValue: 0, duration: 180, useNativeDriver: false })
+        .start(({ finished }) => finished && setT(cur => (cur && cur.id === x.id ? null : cur))), x.ms || (x.action ? 6000 : 2600));
     };
     hosts.push(push);
     return () => { const i = hosts.indexOf(push); if (i >= 0) hosts.splice(i, 1); clearTimeout(timer.current); };

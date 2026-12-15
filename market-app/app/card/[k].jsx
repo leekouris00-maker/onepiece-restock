@@ -5,7 +5,7 @@ import { pickPhoto } from '../../src/photo';
 import { openZoom } from '../../src/zoom';
 import { clean, cols, jpSoldOk, jpWords, median, today, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
-import { Button, CardArt, Chip, Choice, Confidence, Empty, Field, FitT, Section, Sparkline, Stat, T, ago as agoDay } from '../../src/ui';
+import { Button, CardArt, Chip, Choice, Confidence, Delta, Empty, Field, FitT, Section, Sparkline, Stat, T, ago as agoDay } from '../../src/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ChipRow, Heading, TileRail } from '../../src/screen';
 import { useTiles } from '../../src/layout';
@@ -106,7 +106,7 @@ export default function CardScreen() {
       {/* tap the picture to see it full size (holding it does the same, src/zoom.jsx) */}
       <Pressable onPress={() => openZoom({ k: card.k, photo: d.photoOf(card.k), num: card.num })} accessibilityRole="imagebutton" accessibilityLabel="See the picture full size"
         style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-        <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={artW} big />
+        <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={artW} big tilt />
       </Pressable>
       <Chip onPress={() => pickPhoto(uri => run(() => d.addPhoto({ card: card.k }, uri), 'Photo saved'))}>{d.photoOf(card.k) ? 'Change photo' : 'Add photo'}</Chip>
     </View>
@@ -143,14 +143,17 @@ export default function CardScreen() {
             <Pressable onPress={() => router.navigate({ pathname: '/market', params: { tab: 'decks', card: numU } })} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
               <T size={12.5} w="semi" style={{ color: c.up }}>{`In ${st.decks} of ${s.total} top decks${st.wins ? ` · ${st.wins} win${st.wins === 1 ? '' : 's'}` : ''} ›`}</T>
             </Pressable>) : null; })()}
-          {n ? <T size={13.5} w="semi" style={{ color: c.gold }}>You own {n}</T> : null}
+          {n ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="checkmark-circle" size={14} color={c.mute} /><T size={13.5} w="medium">You own {n}</T></View> : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
-            <Chip on onPress={() => add(card.jp ? 'JP' : 'EN')}>{(n ? '＋ Add another' : '＋ Add to collection') + (wide ? '  · A' : '')}</Chip>
-            <Chip onPress={star} on={!!fav}>{(fav ? '★ On your watchlist' : '☆ Watch this card') + (wide ? '  · W' : '')}</Chip>
+            <Button small onPress={() => add(card.jp ? 'JP' : 'EN')}>{(n ? '＋ Add another' : '＋ Add to collection') + (wide ? '  · A' : '')}</Button>
+            <Button small ghost onPress={star}>{(fav ? '★ On your watchlist' : '☆ Watch this card') + (wide ? '  · W' : '')}</Button>
           </View>
         </View>
       </View>
       {msg ? <T size={14} style={{ marginTop: 12, color: c.down }}>{msg}</T> : null}
+
+      {/* the price is the biggest thing on the page, with the eBay sold figures straight under it (15 Dec 2026) */}
+      {!card.mine && !card.jp && !card.x ? <PriceHero card={card} mv={mv} cp={cp} updated={d.cat?.meta?.updated} /> : null}
 
       {versions.length ? <View style={{ marginTop: 16, gap: 8 }}>
         <T mute size={12.5} w="semi">{`Other versions of ${card.num} (${versions.length})`}{wide ? '  ·  ← → to flip through' : ''}</T>
@@ -170,15 +173,12 @@ export default function CardScreen() {
 
       {card.jp ? <JpPrices card={card} enOf={enOf} cp={cp} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: card.jp ? 10 : 18 }}>
-        {!card.mine && !card.jp && !card.x && <Stat label="TCGplayer market" value={d.money(card.m)} />}
-        {!card.mine && !card.jp && !card.x && <Stat label="Lowest listing" value={d.money(card.l)} />}
-        {!card.mine && !card.jp && !card.x && <Stat label="7-day change" value={mv == null ? '–' : `${mv > 0 ? '▲' : mv < 0 ? '▼' : ''}${Math.abs(mv).toFixed(1)}%`} tone={mv > 0.05 ? c.up : mv < -0.05 ? c.down : null} />}
         {!card.mine && !card.jp && !card.x && jpSame ? <JpStat jp={jpSame} /> : null}
         {card.x ? <Stat label="eBay sold median" value={d.money(card.m)} /> : null}
         {card.x ? <Stat label="Sales (90 days)" value={card.n90 != null ? String(card.n90) : '–'} /> : null}
         {raw.length || card.mine ? <Stat label="Your logged sales, raw median" value={raw.length ? d.money(median(raw)) : '–'} /> : null}
       </View>
-      {!card.mine && !card.jp && !card.x && d.cat ? <TcgCredit k={card.k} style={{ marginTop: 8 }} extra={`updated ${agoDay(d.cat.meta.updated)} (${d.cat.meta.updated}) · US$1 = A$${d.cat.meta.fx}`} /> : null}
+      {!card.mine && !card.jp && !card.x && d.cat ? <TcgCredit k={card.k} style={{ marginTop: 8 }} extra={`updated ${agoDay(d.cat.meta.updated)} · US$1 = A$${d.cat.meta.fx}`} /> : null}
       <BuyBox card={card} search={search} />
       <FeaturedShop place="card" style={{ marginTop: 12 }} />
       <UpForTrade card={card} versions={versions} />
@@ -302,6 +302,7 @@ function LastSold({ card, cp, w, search, onTrack }) {
         {has && cp.median != null ? <T mute size={12.5}>Median {d.money(cp.median)} from {cp.count} sales in the last 90 days · checked {agoDay(String(cp.at).slice(0, 10))}</T> : null}
         {has && cp.median != null ? <View style={{ marginTop: 4 }}><Confidence n={cp.count} /></View> : null}
       </View>
+      {has ? <PriceGuide cp={cp} money={d.money} /> : null}
       {has && !card.jp && cp.median != null && card.m != null && card.m >= 3 && (cp.median < card.m / 4 || cp.median > card.m * 4)
         ? <T size={13} style={{ color: c.down }}>Very different from TCGplayer ({d.money(card.m)}): the eBay search may be catching another version of this card. Adjust it under "eBay sold prices: search settings" below.</T> : null}
       {has ? <>
@@ -327,6 +328,46 @@ function LastSold({ card, cp, w, search, onTrack }) {
   );
 }
 
+// Price guide (15 Dec 2026): what the card's own recent raw sales say a good, fair and high price is, and which way
+// they're heading. Needs 5+ raw sales; the trend needs 3+ in the last 30 days and 3+ before that.
+const midOf = a => { const v = [...a].sort((x, y) => x - y), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+const quart = (a, q) => { const v = [...a].sort((x, y) => x - y), i = (v.length - 1) * q, lo = Math.floor(i); return v[lo] + (v[Math.min(v.length - 1, lo + 1)] - v[lo]) * (i - lo); };
+function priceGuide(cp, now = Date.now()) {
+  const raw = (cp.sales || []).filter(x => x.price != null && (!x.grade || x.grade === 'Raw'));
+  // the daily lookup's own quartiles cover every sale it found (the page only carries the newest few)
+  if (cp.p25 != null && cp.p75 != null && (cp.count || 0) >= 5) {
+    const age0 = x => (now - Date.parse(String(x.sold) + 'T12:00:00')) / 864e5;
+    const r = raw.filter(x => age0(x) <= 30).map(x => x.price), o = raw.filter(x => age0(x) > 30).map(x => x.price);
+    return { n: cp.count, lo: cp.p25, hi: cp.p75, trend: r.length >= 3 && o.length >= 3 ? (midOf(r) - midOf(o)) / midOf(o) * 100 : null, recent: r.length };
+  }
+  if (raw.length < 5) return null;
+  const prices = raw.map(x => x.price);
+  const age = x => (now - Date.parse(String(x.sold) + 'T12:00:00')) / 864e5;
+  const recent = raw.filter(x => age(x) <= 30).map(x => x.price), older = raw.filter(x => age(x) > 30).map(x => x.price);
+  const trend = recent.length >= 3 && older.length >= 3 ? (midOf(recent) - midOf(older)) / midOf(older) * 100 : null;
+  return { n: raw.length, lo: quart(prices, 0.25), hi: quart(prices, 0.75), trend, recent: recent.length };
+}
+function PriceGuide({ cp, money }) {
+  const c = useTheme();
+  const g = priceGuide(cp);
+  if (!g || !(g.hi > g.lo)) return null;
+  const Cell = ({ label, value, tone, first }) => (
+    <View style={{ flex: 1, paddingVertical: 9, paddingLeft: first ? 0 : 12, borderLeftWidth: first ? 0 : 1, borderLeftColor: c.line }}>
+      <T mute size={11.5}>{label}</T><T w="semi" size={14} style={{ marginTop: 2, color: tone || c.ink }}>{value}</T>
+    </View>);
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line }}>
+        <Cell first label="Good buy" value={`under ${money(g.lo)}`} tone={c.up} />
+        <Cell label="Fair" value={`${money(g.lo)}–${money(g.hi)}`} />
+        <Cell label="High" value={`over ${money(g.hi)}`} tone={c.gold} />
+      </View>
+      <T mute size={12}>{`From ${g.n} sales: half of them sold in the fair range.`}{g.trend != null ? <T size={12} style={{ color: Math.abs(g.trend) < 3 ? c.mute : g.trend > 0 ? c.up : c.down }}>
+        {Math.abs(g.trend) < 3 ? ' Steady over the last 30 days.' : ` Last 30 days: ${g.trend > 0 ? '▲' : '▼'} ${Math.abs(g.trend).toFixed(0)}% vs the 60 days before (${g.recent} sales).`}</T> : null}</T>
+    </View>
+  );
+}
+
 // Price alert for this card: tell me when it drops below / rises above an A$ price
 function AlertBox({ card, fav, refA, src, run }) {
   const pts = usePoints();
@@ -341,7 +382,7 @@ function AlertBox({ card, fav, refA, src, run }) {
   const plan = usePlan(d.session), free = plan.live && !plan.pro;
   const dealOk = cols.deal && !free;
   const others = d.favs.filter(f => f.card !== card.k && (f.below != null || f.above != null)).length;
-  const limit = FREE_ALERTS + alertsBonus(pts.unlocks);      // +5 from the points shop (12 Dec 2026)
+  const limit = FREE_ALERTS + alertsBonus(pts.unlocks, pts.alertsExtra);      // +5 from the points shop (12 Dec 2026)
   const full = free && others >= limit && !(fav && (fav.below != null || fav.above != null));
   return (
     <Section title="Price alert" right={<Ionicons name={has ? 'notifications' : 'notifications-outline'} size={18} color={has ? c.accent : c.mute} />}>
@@ -466,6 +507,36 @@ function MoreFromSet({ card }) {
     <Heading onMore={() => router.push({ pathname: '/set/[id]', params: { id: card.g } })}>{`More from ${name.replace(/^[A-Z]{2,4}-?\d{2}:\s*/, '')}`}</Heading>
     <TileRail pad={20}>{list.map(x => <CardTile key={x.k} card={x} width={t.width} />)}</TileRail>
   </View>;
+}
+
+// The price, big, with its 7-day change beside it; under it one ruled strip: what it actually sells for on eBay,
+// the cheapest listing, and how many sales that rests on.
+const shortDay = iso => { const t = new Date(String(iso).slice(0, 10) + 'T12:00:00'); return isNaN(t) ? '' : t.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }); };
+function PriceHero({ card, mv, cp, updated }) {
+  const d = useData(), c = useTheme();
+  const has = !!cp && !cp.none && cp.median != null;
+  const cell = (label, value, first, tone) => (
+    <View style={{ flex: 1, minWidth: 0, paddingVertical: 12, paddingLeft: first ? 0 : 12, paddingRight: 8, borderLeftWidth: first ? 0 : 1, borderLeftColor: c.line }}>
+      <T size={12} mute numberOfLines={1}>{label}</T>
+      <FitT w="medium" size={17} style={[{ marginTop: 2 }, tone ? { color: tone } : null]}>{value}</FitT>
+    </View>
+  );
+  return (
+    <View style={{ marginTop: 20 }}>
+      <T size={12} mute>{`TCGplayer market${updated ? ' · ' + shortDay(updated) : ''}`}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, marginTop: 2, minHeight: 40 }}>
+        <T head size={34} style={{ lineHeight: 40 }} accessibilityLabel={`Price ${d.money(card.m)}`}>{d.money(card.m)}</T>
+        {mv != null && Math.abs(mv) >= 0.05
+          ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Delta pct={mv} size={15} /><T size={13} mute>7 days</T></View>
+          : <T size={13} mute>{mv == null ? '' : 'No change in 7 days'}</T>}
+      </View>
+      <View style={{ flexDirection: 'row', marginTop: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line }}>
+        {cell('eBay sold median', has ? d.money(cp.median) : '–', true)}
+        {cell('Lowest listing', d.money(card.l))}
+        {cell('Sales, 90 days', has ? String(cp.count ?? '–') : '–', false, has && cp.count < 3 ? c.down : null)}
+      </View>
+    </View>
+  );
 }
 
 // A one-line row that opens a section only when someone wants it

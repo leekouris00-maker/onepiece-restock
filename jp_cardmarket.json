@@ -1,4 +1,4 @@
-{"meta": {"source": "Cardmarket price guide (Japanese expansions)", "file_date": "2026-12-11T13:23:24+0100", "updated": "2026-12-13", "currency": "EUR", "eur_usd": 1.082, "fx_src": "frankfurter", "fields": ["avg30", "trend", "low", "avg7", "idProduct"], "items": 3399},
+{"meta": {"source": "Cardmarket price guide (Japanese expansions)", "file_date": "2026-12-14T19:16:18+0100", "updated": "2026-12-14", "currency": "EUR", "eur_usd": 1.0754, "fx_src": "frankfurter", "fields": ["avg30", "trend", "low", "avg7", "idProduct"], "items": 3399},
  "items": {
   "j:EB01-001": [0.1, 0.08, 0.02, 0.06, 754134],
   "j:EB01-001_p1": [13.07, 12.32, 9.0, 12.96, 754135],

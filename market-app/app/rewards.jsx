@@ -15,8 +15,8 @@ import { usePref } from '../src/prefs';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 import { affected, eventsNow, cardsFor, myNums, newsWithin, niceDate, useGame } from '../src/game';
-import { CHECKIN, MILESTONES, MILESTONE_TOTAL, MONTH_BONUS, POINTS_PER_AUD, QUEST_ALL, RANKS, RANK_REWARDS, audOf, berries, QUEST_PTS, WEEK_BONUS, dayKey, msShows, nextBonus, ranksReady, usePoints, withPro } from '../src/points';
-import { BountyCard, ProDelta, ProVault, RankRewards, ReleaseBounty, ReminderRow, SetBounties, WeeklyBounties, eventReady } from '../src/bounty';
+import { CHECKIN, MILESTONES, MILESTONE_TOTAL, MONTH_BONUS, POINTS_PER_AUD, QUEST_ALL, RANKS, RANK_REWARDS, audOf, berries, QUEST_PTS, WEEK_BONUS, comebackReady, dayKey, msShows, nextBonus, ranksReady, repairable, usePoints, voyageReady, withPro } from '../src/points';
+import { BountyCard, ChestLine, Comeback, Voyage, ProDelta, ProVault, RankRewards, ReleaseBounty, ReminderRow, SetBounties, WeeklyBounties, eventReady } from '../src/bounty';
 import { earnRates, timesMore, usePlan, useSettings } from '../src/earn';
 import { earnAt } from '../src/points';
 
@@ -76,7 +76,8 @@ export default function Rewards() {
   const [imported] = usePref('didImport', false);
   const [showCost, setShowCost] = useState(false);
   const [showHow, setShowHow] = useState(false);
-  const isOwner = usePlan(d.session).owner;
+  const plan = usePlan(d.session), isOwner = plan.owner;
+  const fix = pts.econV >= 1 && pts.repairs < 2 ? repairable(pts.days) : null;   // a streak repair would join two runs (15 Dec 2026)
   const nb = nextBonus(pts.streak);
   const live = d.owned.filter(o => o.status !== 'sold');
 
@@ -137,9 +138,10 @@ export default function Rewards() {
       <BountyCard pts={pts} />
       {pts.mode === 'server' && pts.bounty == null ? <T size={12.5} style={{ color: c.mute }}>Bounties, weekly bounties and set rewards switch on once the database update (supabase/2026-11-27-bounty.sql) has been run.</T> : null}
 
-      <Tabs tab={tab} setTab={setTab} dots={{ today: !pts.checkedIn, bounties: claimable.length > 0 || eventReady(pts) || ranksReady(pts).length > 0 }} />
+      <Tabs tab={tab} setTab={setTab} dots={{ today: !pts.checkedIn || comebackReady(pts), bounties: claimable.length > 0 || eventReady(pts) || ranksReady(pts).length > 0 || voyageReady(pts).length > 0 }} />
 
       {tab === 'today' ? <>
+      <Comeback pts={pts} busy={busy} run={run} onPro={plan.reload} />
       {/* daily check-in */}
       <Panel>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -170,8 +172,15 @@ export default function Rewards() {
             <T w="semi" size={14.5}>Done for today. Back tomorrow for +{e(CHECKIN)}.<ProDelta pts={pts} base={CHECKIN} size={13} /></T>
           </View>
           : <Button icon="newspaper-outline" disabled={busy} onPress={checkIn}>{`Open today’s log · +${e(CHECKIN)}`}</Button>}
+        {fix ? <Pressable onPress={() => router.push({ pathname: '/shop', params: { item: 'repair' } })} accessibilityRole="button" accessibilityLabel="Repair your streak in the points shop"
+          style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 10, backgroundColor: pressed || hovered ? c.raise : c.soft })}>
+          <Ionicons name="bandage-outline" size={18} color={c.accent} />
+          <T size={13} style={{ flex: 1 }}>{`You missed a day. A streak repair (200 points) brings back your ${fix.streak}-day streak.`}</T>
+          <T w="semi" size={13} style={{ color: c.accent }}>Repair ›</T>
+        </Pressable> : null}
         <ReminderRow pts={pts} />
       </Panel>
+      <Voyage pts={pts} compact />
       <ProVault pts={pts} />
 
       {/* what the check-in opens */}
@@ -215,6 +224,7 @@ export default function Rewards() {
 
       {tab === 'bounties' ? <>
       <WeeklyBounties pts={pts} busy={busy} run={run} />
+      <Voyage pts={pts} busy={busy} run={run} />
       <RankRewards pts={pts} busy={busy} run={run} />
       <ReleaseBounty pts={pts} busy={busy} run={run} />
       <SetBounties pts={pts} busy={busy} run={run} />
@@ -252,6 +262,7 @@ export default function Rewards() {
 
       {tab === 'points' ? <>
       <PlanNote pts={pts} />
+      {pts.econV >= 1 ? <Panel><ChestLine pts={pts} /></Panel> : null}
       {/* history */}
       {pts.log.length ? <Panel title="Your points">
         {pts.log.slice(0, 10).map((e, i) => (
@@ -272,6 +283,7 @@ export default function Rewards() {
         <T w="semi" size={14} mute>How points work</T>
       </Pressable>
       {showHow ? <Panel>
+        {pts.econV >= 1 ? <T size={13.5} mute>The monthly voyage counts one knot for each day you check in and each weekly bounty you claim; its five stops pay bounty, not points, and it starts again on the 1st. After 7 or more days away, checking in on 3 days within a week earns a welcome-back bounty (and 3 days of Pro if you don’t have it), once every 60 days. Points you spend fill your treasure chest, which shows on your trade list.</T> : null}
         <T size={13.5} mute>{`Check in once a day for +${CHECKIN}. Every 7th day in a row adds +${WEEK_BONUS}, and day 30 adds +${MONTH_BONUS}. One missed day a month doesn’t break your streak. Milestones pay once each. Weekly bounties: three tasks a week, +${QUEST_PTS} each and +${QUEST_ALL} for all three.`}</T>
         <T size={13.5} mute>{pts.rate.live ? `Those are the full amounts. Pro members earn ${rates.pro}% of them and free accounts ${rates.free}% (rounded, never less than 1 point). Points you already have never change.` : `Those are the amounts for everyone right now. Once Pro membership starts, Pro members will earn ${rates.pro}% of them and free accounts ${rates.free}%, with notice first.`}</T>
         <T size={13.5} mute>{'Your bounty is every point you’ve ever earned plus set-completion bounty, shown in berries (1 point = ฿1,000,000). Spending points never lowers it, and it counts the full amounts whatever your plan. Ranks: ' + RANKS.map((r, i) => (i ? `${r.label} (${berries(r.at, true)})` : r.label)).join(', ') + '. Set completion adds bounty only, not points.' + (pts.rankV >= 1 ? ` Reaching a rank pays points once (${RANK_REWARDS.map(r => `${r.label} +${r.reward.toLocaleString()}`).join(', ')}), the same on every plan. Those count only the bounty you earn from activity, and they don’t add to your bounty.` : '')}</T>

@@ -10,7 +10,7 @@ import { useTheme } from './theme';
 import { Button, FitT, Panel, T } from './ui';
 import { toast } from './toast';
 import { haptic } from './haptic';
-import { CHECKIN, QUESTS, QUEST_ALL, QUEST_PTS, RANK_REWARDS, SET_STEPS, SET_STEPS_OLD, SHOP, isPass, niceDay, partsReady, ranksReady, shopShows, audOf, berries, earnAt, proPays, rankOf, setProgress, stepsFor, stepsReady, usePoints, weekEnds, withPro } from './points';
+import { CHECKIN, QUESTS, QUEST_ALL, QUEST_PTS, CHESTS, RANK_REWARDS, SET_STEPS, VOYAGE, chestOf, comebackReady, voyageReady, SET_STEPS_OLD, SHOP, isPass, niceDay, partsReady, ranksReady, shopShows, audOf, berries, earnAt, proPays, rankOf, setProgress, stepsFor, stepsReady, usePoints, weekEnds, withPro } from './points';
 import { proCheckout, usePlan } from './earn';
 import { Linking, Platform } from 'react-native';
 
@@ -20,7 +20,7 @@ export function nextReward(pts, acct) {
   const pro = !acct || !acct.rate || !acct.rate.live || acct.rate.pct >= acct.rate.pro;
   const had = (acct && acct.unlocks) || new Set();
   const member = !!(acct && acct.rate && acct.rate.live && acct.rate.pct >= acct.rate.pro);   // Pro members can't swap for Pro
-  const list = SHOP.filter(x => !(x.once && had.has(x.id)) && (pro || !x.pro) && shopShows(x, acct) && !(member && isPass(x))).sort((a, b) => a.cost - b.cost);
+  const list = SHOP.filter(x => !x.again && !(x.once && had.has(x.id)) && (pro || !x.pro) && shopShows(x, acct) && !(member && isPass(x))).sort((a, b) => a.cost - b.cost);
   const next = list.find(x => x.cost > pts);
   const can = list.filter(x => x.cost <= pts).pop() || null;
   return { next, can, toGo: next ? next.cost - pts : 0, frac: next ? pts / next.cost : 1 };
@@ -92,14 +92,14 @@ export function BountyBreakdown({ pts }) {
   if (pts.bounty == null || pts.earnedBounty == null) return null;
   const act = Math.max(0, Math.min(pts.bounty, pts.earnedBounty)), col = Math.max(0, pts.bounty - act), tot = act + col;
   return (
-    <View style={{ gap: 5 }} accessibilityLabel={`Activity bounty ${berries(act)}, collection bounty ${berries(col)}`}>
+    <View style={{ gap: 5 }} accessibilityLabel={`Activity bounty ${berries(act)}, collection${pts.econV >= 1 ? ' and voyage' : ''} bounty ${berries(col)}`}>
       <View style={{ flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: c.soft }}>
         {tot ? <View style={{ flex: act || 0.0001, backgroundColor: c.accent }} /> : null}
         {tot && col ? <View style={{ flex: col, backgroundColor: c.gold }} /> : null}
       </View>
       <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
         <Key color={c.accent} label={`Activity ${berries(act, true)}`} />
-        <Key color={c.gold} label={`Collection ${berries(col, true)}`} />
+        <Key color={c.gold} label={`${pts.econV >= 1 ? 'Collection and voyages' : 'Collection'} ${berries(col, true)}`} />
       </View>
     </View>
   );
@@ -399,3 +399,125 @@ export function ShieldPill({ left }) {
     </View>
   );
 }
+
+// ---------- 15 Dec 2026 (econ_v 1, supabase/2026-12-15-points-retention.sql) ----------
+// The monthly voyage: one knot for every day you check in and every weekly bounty you claim this month. Five stops pay
+// bounty (never points). Missing a day costs nothing: it's a count, not a streak. Starts again on the 1st.
+const monthName = m => { const [y, mo] = String(m || '').split('-').map(Number); return y ? new Date(y, mo - 1, 1).toLocaleDateString('en-AU', { month: 'long' }) : 'This month'; };
+function daysLeftInMonth() {
+  const t = new Date(new Date().toLocaleString('en-US', { timeZone: 'Australia/Melbourne' }));
+  return new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate() - t.getDate();
+}
+export function Voyage({ pts, busy, run, compact }) {
+  const c = useTheme();
+  const v = pts.voyage;
+  if (!(pts.econV >= 1) || !v) return null;
+  const ready = voyageReady(pts), last = VOYAGE[VOYAGE.length - 1], next = VOYAGE.find(s => v.knots < s.knots) || null;
+  const left = daysLeftInMonth(), total = VOYAGE.reduce((a, s) => a + s.amt, 0);
+  const claim = s => run(async () => { await pts.claimVoyage(s.n); haptic('success'); toast(`${s.label}: +${berries(s.amt, true)} bounty`); });
+  const head = `${monthName(v.month)} voyage`;
+  const sub = next ? `${next.knots - v.knots} more ${next.knots - v.knots === 1 ? 'knot' : 'knots'} to ${next.label} (+${berries(next.amt, true)})` : 'Every stop reached this month';
+  if (compact) return (
+    <Pressable onPress={() => router.push({ pathname: '/rewards', params: { tab: 'bounties' } })} accessibilityRole="button" accessibilityLabel={`${head}: ${v.knots} of ${last.knots} knots. ${sub}`}
+      style={({ pressed, hovered }) => ({ padding: 14, gap: 8, borderRadius: 12, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: ready.length ? c.accent : c.line })}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Ionicons name="compass-outline" size={18} color={c.accent} />
+        <T w="bold" size={15} style={{ flex: 1 }}>{head}</T>
+        <T w="semi" size={13} style={{ color: ready.length ? c.accent : c.mute }}>{ready.length ? 'Bounty to claim ›' : `${v.knots} / ${last.knots} knots`}</T>
+      </View>
+      <Bar frac={v.knots / last.knots} h={6} />
+      <T mute size={12.5}>{sub}</T>
+    </Pressable>
+  );
+  return (
+    <Panel title={head} right={<T mute size={12.5}>{left === 0 ? 'Ends tonight' : `${left} ${left === 1 ? 'day' : 'days'} left`}</T>}>
+      <T mute size={12.5}>{`Every day you check in and every weekly bounty you claim is one knot. Reach all five stops for ${berries(total, true)} of bounty. It counts days, not a streak, so a missed day costs nothing. A new voyage starts on the 1st.`}</T>
+      {/* the route: five stops along one line */}
+      <View style={{ gap: 6 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <T size={13} w="semi">{`${v.knots} ${v.knots === 1 ? 'knot' : 'knots'}`}</T>
+          <T mute size={12.5}>{sub}</T>
+        </View>
+        <Bar frac={v.knots / last.knots} h={6} />
+      </View>
+      {VOYAGE.map(s => {
+        const got = v.got.has(s.n), can = !got && v.knots >= s.knots;
+        return (
+          <View key={s.n} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
+            <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: got || can ? c.accentDim : c.soft, alignItems: 'center', justifyContent: 'center' }}>
+              {got ? <Ionicons name="checkmark" size={18} color={c.accent} /> : <T w="bold" size={13} style={{ color: can ? c.accent : c.mute }}>{s.n}</T>}
+            </View>
+            <View style={{ flex: 1 }}>
+              <T w="semi" size={14} style={got ? { color: c.mute } : null}>{s.label}</T>
+              <T mute size={12}>{got ? 'Claimed' : can ? 'Reached' : `${s.knots} knots · ${s.knots - v.knots} to go`}</T>
+            </View>
+            {can ? <Claim label={`+${berries(s.amt, true)}`} disabled={busy} onPress={() => claim(s)} /> : <T w="semi" size={13.5} mute>{`+${berries(s.amt, true)}`}</T>}
+          </View>
+        );
+      })}
+      {v.done ? <T mute size={12.5}>{`Voyages completed: ${v.done}`}</T> : null}
+    </Panel>
+  );
+}
+
+// Welcome back: shown for a week after someone returns from 7+ days away. Check in on 3 days in that week for bounty,
+// and 3 days of Pro for accounts without it. Once every 60 days.
+export function Comeback({ pts, busy, run, onPro }) {
+  const c = useTheme();
+  const b = pts.comeback;
+  if (!(pts.econV >= 1) || !b || b.claimed) return null;
+  const ready = comebackReady(pts), free = pts.rate && pts.rate.live && pts.rate.pct < pts.rate.pro;
+  const until = new Date(b.until + 'T12:00:00');
+  const claim = () => run(async () => {
+    const r = await pts.claimComeback();
+    if (!r.claimed) return;
+    haptic('success');
+    toast(r.proDays ? `Welcome back: +${berries(100, true)} bounty and Pro is on for ${r.proDays} days` : `Welcome back: +${berries(100, true)} bounty`);
+    if (r.proDays && onPro) onPro();
+  });
+  return (
+    <View style={{ padding: 14, gap: 10, borderRadius: 12, backgroundColor: c.panel, borderWidth: 1, borderColor: c.accent }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Ionicons name="boat-outline" size={20} color={c.accent} />
+        <T w="bold" size={17} style={{ flex: 1 }}>Welcome back</T>
+        <T mute size={12.5}>{`Until ${niceDay(until)}`}</T>
+      </View>
+      <T size={13.5}>{`Check in on 3 days this week for +${berries(100, true)} bounty${free ? ' and 3 days of Pro, free' : ''}.`}</T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {Array.from({ length: b.need }, (_, i) => (
+          <View key={i} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < b.days ? c.accent : c.soft }} />
+        ))}
+      </View>
+      {ready ? <Button icon="gift-outline" disabled={busy} onPress={claim}>Claim your welcome back</Button>
+        : <T mute size={12.5}>{`${b.days} of ${b.need} days done${pts.checkedIn ? '. Next one tomorrow.' : '. Open today’s log to add one.'}`}</T>}
+    </View>
+  );
+}
+
+// Treasure chest: status for points spent so far. Spending never lowers your bounty, and this makes it count for something.
+export function ChestLine({ pts, spent, small }) {
+  const c = useTheme();
+  const v = spent != null ? spent : pts && pts.spent;
+  if (spent == null && !(pts && pts.econV >= 1)) return null;
+  const ch = chestOf(v);
+  if (small) return ch.cur ? (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityLabel={`${ch.cur.label}: ${ch.spent.toLocaleString()} points spent`}>
+      <Ionicons name="cube" size={14} color={ch.cur.color} />
+      <T w="semi" size={12.5} style={{ color: ch.cur.color }}>{ch.cur.label}</T>
+    </View>
+  ) : null;
+  return (
+    <View style={{ gap: 6 }} accessibilityLabel={`${ch.cur ? ch.cur.label : 'No chest yet'}. ${ch.spent.toLocaleString()} points spent`}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Ionicons name={ch.cur ? 'cube' : 'cube-outline'} size={17} color={ch.cur ? ch.cur.color : c.mute} />
+        <T w="semi" size={13.5} style={{ flex: 1, color: ch.cur ? ch.cur.color : c.ink }}>{ch.cur ? ch.cur.label : 'Your treasure chest'}</T>
+        <T mute size={12.5}>{`${ch.spent.toLocaleString()} spent`}</T>
+      </View>
+      {ch.next ? <>
+        <Bar frac={ch.frac} h={5} color={ch.next.color} />
+        <T mute size={12}>{`Spend ${ch.toNext.toLocaleString()} more for the ${ch.next.label}. It shows on your trade list. Spending never lowers your bounty.`}</T>
+      </> : <T mute size={12}>The biggest chest there is. It shows on your trade list.</T>}
+    </View>
+  );
+}
+export { CHESTS };

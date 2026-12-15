@@ -3,19 +3,21 @@ import { ToastHost } from './toast';
 import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, Text, TextInput, View, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import Svg, { Path, Circle, Line, Defs, LinearGradient, RadialGradient, Stop, Rect } from 'react-native-svg';
-import { F, snap, useTheme } from './theme';
+import Svg, { Path, Circle, Line, Defs, LinearGradient, RadialGradient, Stop, Rect, Polygon } from 'react-native-svg';
+import { F, R, snap, useTheme } from './theme';
 import { artFallback, enImage, jpImage, ownImage, tcgImage } from './data';
 import { useModalPause } from './modal';
 import { useHoldToZoom } from './zoom';
+import { EdgeSheen, Pulse, Reveal, useCountUp, useEnter, useTilt } from './fx';
 
 // Text. head = extra-bold for titles and big figures.
 // Sizes snap to the type scale in theme.js (raw = exact size, for text that is fitted to its space).
 // Figures are tabular so prices line up in columns; big text is set a little tighter.
 export function T({ style, serif, head, caps, w, mute, mono, raw, size, children, ...p }) {
   const c = useTheme();
-  const font = mono ? F.mono : head || serif ? F.head : w === 'bold' ? F.bold : w === 'semi' ? F.semi : w === 'medium' ? F.medium : F.text;
   const fs = raw ? (size || 15) : snap(size || 15);
+  // weight rule (15 Dec 2026): SemiBold only from heading size (17) up and for explicit bold; smaller "semi" text is Medium
+  const font = mono ? F.mono : head || serif ? F.head : w === 'bold' ? F.bold : w === 'semi' ? (fs >= 17 ? F.semi : F.medium) : w === 'medium' ? F.medium : F.text;
   return <Text {...p} style={[{ color: mute ? c.mute : c.ink, fontFamily: font, fontSize: fs, fontVariant: ['tabular-nums'] },
     fs >= 20 && !mono ? { letterSpacing: -fs * 0.025 } : null,
     caps ? { textTransform: 'uppercase', letterSpacing: 0.8 } : null, style]}>{children}</Text>;
@@ -26,49 +28,27 @@ export function Chip({ on, onPress, children, style }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!on }}
       hitSlop={4} style={({ pressed }) => [{ minHeight: 36, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', borderWidth: 1,
-        borderColor: on ? c.accent : c.edge, backgroundColor: on ? c.accent : pressed ? c.raise : c.panel }, style]}>
-      <Text style={{ color: on ? c.onAccent : c.ink, fontFamily: F.medium, fontSize: 13 }}>{children}</Text>
+        borderColor: on ? c.strong : c.edge, backgroundColor: on ? c.raise : pressed ? c.soft : 'transparent' }, style]}>
+      <Text style={{ color: on ? c.ink : c.mute, fontFamily: F.medium, fontSize: 13 }}>{children}</Text>
     </Pressable>
   );
 }
 
-// Buttons share the round action buttons' feel (5 Dec 2026): a dark pill with a soft top highlight and a thin edge.
-// The main action gets the brand ring (c.ring, like Scan) with a brand-coloured icon; ghost = plain edge; danger = red ring.
-// disabled: plain grey with grey text, so it reads as "not yet" rather than a faded version of the real button
-let btnN = 0;
-export function Button({ onPress, children, ghost, danger, style, disabled, icon }) {
+// Buttons (15 Dec 2026): an 8px rectangle, not a pill. The main action is solid brass with dark text, and there is
+// one per screen; ghost = a raised grey button with a thin edge; danger = red text and edge.
+// disabled: plain grey with grey text, so it reads as "not yet" rather than a faded version of the real button.
+// small = 36px high, for a button that sits in a row of chips.
+export function Button({ onPress, children, ghost, danger, style, disabled, icon, small }) {
   const c = useTheme();
-  const id = useMemo(() => `bt${++btnN}`, []);
-  const [box, setBox] = useState(null);
   const main = !ghost && !danger && !disabled;
-  const fg = disabled ? c.mute : danger ? c.down : c.ink;
-  const iconCol = disabled ? c.mute : danger ? c.down : main ? c.brand : c.ink;
+  const fg = disabled ? c.faint : danger ? c.down : main ? c.onBrand : c.ink;
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }}
-      onLayout={e => { const { width: w, height: h } = e.nativeEvent.layout; if (!box || Math.abs(box.w - w) > 0.5 || Math.abs(box.h - h) > 0.5) setBox({ w, h }); }}
-      style={({ pressed }) => [{ minHeight: 48, paddingHorizontal: 20, borderRadius: 999, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8,
-        backgroundColor: box ? 'transparent' : disabled ? c.soft : c.panel, borderWidth: box ? 0 : 1, borderColor: c.edge, transform: [{ scale: pressed ? 0.98 : 1 }] }, style]}>
-      {({ pressed }) => <>
-        {box ? <Svg width={box.w} height={box.h} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
-          <Defs>
-            <RadialGradient id={`${id}h`} cx="50%" cy="0%" rx="60%" ry="110%">
-              <Stop offset="0" stopColor="#ffffff" stopOpacity={disabled ? 0 : pressed ? 0.14 : 0.08} />
-              <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-            </RadialGradient>
-            <LinearGradient id={`${id}r`} x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor={c.ring[0]} />
-              <Stop offset="0.55" stopColor={c.ring[1]} />
-              <Stop offset="1" stopColor={c.ring[2]} />
-            </LinearGradient>
-          </Defs>
-          <Rect x={1} y={1} width={box.w - 2} height={box.h - 2} rx={(box.h - 2) / 2} fill={disabled ? c.soft : pressed ? c.raise : c.panel} />
-          <Rect x={1} y={1} width={box.w - 2} height={box.h - 2} rx={(box.h - 2) / 2} fill={`url(#${id}h)`} />
-          {main ? <Rect x={1.25} y={1.25} width={box.w - 2.5} height={box.h - 2.5} rx={(box.h - 2.5) / 2} fill="none" stroke={`url(#${id}r)`} strokeWidth={2} />
-            : <Rect x={0.5} y={0.5} width={box.w - 1} height={box.h - 1} rx={(box.h - 1) / 2} fill="none" stroke={danger ? 'rgba(255,122,107,0.55)' : c.edge} strokeWidth={1} />}
-        </Svg> : null}
-        <Text style={{ color: fg, fontFamily: main ? F.semi : F.medium, fontSize: 15 }}>{children}</Text>
-        {icon ? <Ionicons name={icon} size={17} color={iconCol} /> : null}
-      </>}
+      style={({ pressed, hovered }) => [{ minHeight: small ? 36 : 48, paddingHorizontal: small ? 14 : 20, borderRadius: R.md, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, borderWidth: 1,
+        backgroundColor: disabled ? c.soft : main ? (pressed ? c.brandLo : hovered ? c.brandHi : c.brand) : pressed ? c.raise : hovered ? c.raise : c.soft,
+        borderColor: disabled ? c.soft : main ? 'transparent' : danger ? 'rgba(255,106,92,0.45)' : c.edge }, style]}>
+      <Text style={{ color: fg, fontFamily: main ? F.semi : F.medium, fontSize: small ? 13 : 15 }}>{children}</Text>
+      {icon ? <Ionicons name={icon} size={small ? 15 : 17} color={fg} /> : null}
     </Pressable>
   );
 }
@@ -112,14 +92,14 @@ export function Select({ value, options, onChange, label, style }) {
   return (
     <>
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`${label || 'Choose'}: ${cur?.[1]}`}
-        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.raise : c.panel }, style]}>
+        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.soft : 'transparent' }, style]}>
         <T w="medium" size={13}>{cur?.[1]}</T>
         <Ionicons name="chevron-down" size={14} color={c.mute} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
-          <Pressable style={{ backgroundColor: c.panel, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderWidth: 1, borderBottomWidth: 0, borderColor: c.line, padding: 12, paddingBottom: 34, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
-            <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: c.raise, alignSelf: 'center', marginBottom: 10 }} />
+          <Pressable style={{ backgroundColor: c.panel, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, borderWidth: 1, borderBottomWidth: 0, borderColor: c.edge, padding: 12, paddingBottom: 34, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+            <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: c.strong, alignSelf: 'center', marginBottom: 10 }} />
             {label ? <T mute size={13} style={{ paddingHorizontal: 12, paddingBottom: 6 }}>{label}</T> : null}
             {options.map(([v, l]) => (
               <Pressable key={String(v)} onPress={() => { onChange(v); setOpen(false); }} accessibilityRole="button"
@@ -135,16 +115,31 @@ export function Select({ value, options, onChange, label, style }) {
   );
 }
 
-// "▲ 2.40%" in green, "▼ …" in red
-export function ChangePill({ now, then, size = 13 }) {
+// A small up/down triangle drawn as a shape (the ▲▼ letters sat above the line of the figures beside them)
+export function Tri({ up, color, size = 8 }) {
+  const h = Math.round(size * 0.82);
+  return <Svg width={size} height={h} accessible={false}><Polygon points={up ? `0,${h} ${size / 2},0 ${size},${h}` : `0,0 ${size},0 ${size / 2},${h}`} fill={color} /></Svg>;
+}
+
+// A change: triangle + figure in green (up) or red (down), in the same type as prices (not mono), one decimal.
+// pct = the percentage; text = something else to show after the triangle instead.
+export function Delta({ pct, text, size = 13, w = 'medium', style, label }) {
   const c = useTheme();
+  const up = pct > 0, col = up ? c.up : c.down;
+  return (
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 4 }, style]} accessibilityLabel={label || `${up ? 'up' : 'down'} ${Math.abs(pct).toFixed(1)} percent`}>
+      <Tri up={up} color={col} size={Math.max(7, Math.round(size * 0.6))} />
+      <T w={w} size={size} style={{ color: col }}>{text != null ? text : Math.abs(pct).toFixed(1) + '%'}</T>
+    </View>
+  );
+}
+
+// "▲ 2.4%" in green, "▼ …" in red
+export function ChangePill({ now, then, size = 13 }) {
   if (now == null || !then) return null;
   const p = ((now - then) / then) * 100;
   if (Math.abs(p) < 0.05) return null;
-  const up = p > 0;
-  return (
-    <T mono size={size} style={{ alignSelf: 'center', color: up ? c.up : c.down }}>{(up ? '▲ ' : '▼ ') + Math.abs(p).toFixed(2)}%</T>
-  );
+  return <Delta pct={p} size={size} style={{ alignSelf: 'center' }} />;
 }
 
 // Price as plain bold text (kept under its old name so screens didn't need renaming)
@@ -167,12 +162,14 @@ export function Choice({ label, value, options, onChange, style }) {
 // (Bandai's through the resizer for Japanese cards), else the regular printing's or Bandai's picture when
 // TCGplayer has none yet, else the card number. Each one that won't load moves on to the next;
 // a Japanese picture is tried once more through the resizer's second address.
-export function CardArt({ k, photo, num, label, width, qty, big, noZoom }) {
+// tilt (15 Dec 2026): on a computer the picture leans towards the mouse with a foil glare (the card page's big picture)
+export function CardArt({ k, photo, num, label, width, qty, big, noZoom, tilt }) {
   const c = useTheme();
   // hold the picture to see it big (src/zoom.jsx)
   const box = useRef(null), me = useRef(null);
   me.current = { k, photo, num, label };
   useHoldToZoom(box, me, !noZoom && !!(k || photo));
+  useTilt(box, !!tilt && !!(k || photo));
   const [failed, setFailed] = useState(0);
   const jp = !!k && k.startsWith('j:');
   // English cards with no TCGplayer picture yet: the regular printing's picture, then Bandai's
@@ -203,9 +200,9 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom }) {
   const src = chain[failed] || null;
   const usrc = under ? under[underFailed] || null : null;
   return (
-    <View ref={box} style={[{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.raise,
+    <View ref={box} style={[{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.soft,
       alignItems: 'center', justifyContent: 'center', padding: 6 },
-      big ? { shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } } : null]}>
+      big ? { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 32, shadowOffset: { width: 0, height: 12 } } : null]}>
       {usrc ? <Image source={{ uri: usrc }} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} onError={() => setUnderFailed(f => f + 1)}
           loading="eager" priority="high" accessible={false} /> : null}
       {src ? <Image key={src} source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" transition={big ? 120 : 160} onError={() => setFailed(f => f + 1)}
@@ -222,7 +219,7 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom }) {
       </> : null}
       {/* a faint 1px edge on top of the picture, so a dark card doesn't melt into the page (14 Dec 2026) */}
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: Math.max(4, width / 20), borderWidth: 1, borderColor: c.hair }]} />
-      {qty > 1 ? <View style={{ position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(12,12,13,0.85)', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 }}>
+      {qty > 1 ? <View style={{ position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(10,10,9,0.85)', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 }}>
         <Text style={{ color: c.ink, fontFamily: F.mono, fontSize: 11 }}>×{qty}</Text></View> : null}
     </View>
   );
@@ -232,24 +229,30 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom }) {
 export function BigMoney({ text, size = 42 }) {
   const c = useTheme();
   const m = /^([^\d]*)([\d,]+)(\.\d+)?$/.exec(text || '') || [null, '', text, ''];
+  // 15 Dec 2026: the figure rolls to its new value instead of jumping (and settles into place when the page opens)
+  const dec = m[3] ? m[3].length - 1 : 0;
+  const target = m[0] ? Number(m[2].replace(/,/g, '') + (m[3] || '')) : null;
+  const shown = useCountUp(target);
+  let whole = m[2], cents = m[3];
+  if (m[0] && typeof shown === 'number' && shown !== target) {
+    const [a, b] = Math.max(0, shown).toFixed(dec).split('.');
+    whole = a.replace(/\B(?=(\d{3})+(?!\d))/g, ','); cents = b ? '.' + b : '';
+  }
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start' }} accessibilityLabel={text}>
       <T w="medium" size={Math.round(size * 0.48)} mute style={{ marginTop: Math.round(size * 0.14), marginRight: 3 }}>{m[1]}</T>
-      <T w="medium" size={size} style={{ letterSpacing: -size / 30 }}>{m[2]}</T>
-      {m[3] ? <T w="medium" size={size} style={{ letterSpacing: -size / 30, color: c.dim }}>{m[3]}</T> : null}
+      <T w="medium" size={size} style={{ letterSpacing: -size / 30 }}>{whole}</T>
+      {cents ? <T w="medium" size={size} style={{ letterSpacing: -size / 30, color: c.dim }}>{cents}</T> : null}
     </View>
   );
 }
 
-// ▲ A$0.71 (5.32%) in green, ▼ … in red; nothing when flat
+// ▲ A$0.71 (5.3%) in green, ▼ … in red; nothing when flat
 export function Change({ now, then, aud, size = 14, pctOnly }) {
-  const c = useTheme();
   if (now == null || then == null || !then) return null;
   const d = now - then, p = (d / then) * 100;
   if (Math.abs(p) < 0.05) return null;
-  const col = d > 0 ? c.up : c.down;
-  const ar = d > 0 ? '▲ ' : '▼ ';
-  return <T mono size={size} style={{ color: col }} accessibilityLabel={`${d > 0 ? 'up' : 'down'} ${Math.abs(p).toFixed(2)} percent`}>{pctOnly ? `${ar}${Math.abs(p).toFixed(2)}%` : `${ar}${aud(Math.abs(d))} (${Math.abs(p).toFixed(2)}%)`}</T>;
+  return <Delta pct={p} size={size} text={pctOnly ? null : `${aud(Math.abs(d))} (${Math.abs(p).toFixed(1)}%)`} />;
 }
 
 const DAY = 86400000;
@@ -257,30 +260,42 @@ const shortDate = t => new Date(t).toLocaleDateString('en-AU', { day: 'numeric',
 
 // Value chart: one thin line, green when the period ends up, red when it ends down, with a dotted line
 // at the starting value. Drag across it to read any day. values: oldest first, one per day ending today.
+let chartN = 0;
 export function GlowChart({ values, width, height = 230, fmt }) {
   const c = useTheme();
   const [sel, setSel] = useState(null);
+  const gid = useMemo(() => `gc${++chartN}`, []);
+  const dotIn = useEnter(true, 220, 760);
   if (!width || values.length < 2) return <View style={{ height: height + 26 }} />;
   const n = values.length, i = sel == null ? n - 1 : sel;
   const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || hi * 0.05 || 1;
-  const Tp = 44, B = height - 8, X = k => (k / (n - 1)) * width, Y = v => B - ((B - Tp) * (v - lo)) / span;
+  const Tp = 24, B = height - 8, X = k => (k / (n - 1)) * width, Y = v => B - ((B - Tp) * (v - lo)) / span;
   let d = `M${X(0)},${Y(values[0])}`;
   for (let k = 1; k < n; k++) { const x0 = X(k - 1), x1 = X(k), xm = (x0 + x1) / 2; d += ` C${xm},${Y(values[k - 1])} ${xm},${Y(values[k])} ${x1},${Y(values[k])}`; }
   const col = values[n - 1] >= values[0] ? c.up : c.down;
   const px = X(i), py = Y(values[i]), when = Date.now() - (n - 1 - i) * DAY;
-  const tipW = 124, tipX = Math.min(width - tipW - 4, Math.max(4, px - tipW / 2)), tipY = Math.max(0, py - 64);
+  const tipW = 124, tipX = Math.min(width - tipW - 4, Math.max(4, px - tipW / 2)), tipY = py - 64 < 0 ? Math.min(height - 46, py + 14) : py - 64;   // no room above the point: the note goes below it
   const pick = e => setSel(Math.max(0, Math.min(n - 1, Math.round((e.nativeEvent.locationX / width) * (n - 1)))));
   const ticks = [0, Math.round((n - 1) / 3), Math.round((2 * (n - 1)) / 3), n - 1];
   return (
     <View>
       <View style={{ width, height }} onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true}
         onResponderGrant={pick} onResponderMove={pick} onResponderRelease={() => setSel(null)} onResponderTerminationRequest={() => false} accessibilityLabel="Value chart, drag to read a day">
-        <Svg width={width} height={height}>
-          <Line x1={0} y1={Y(values[0])} x2={width} y2={Y(values[0])} stroke={c.edge} strokeWidth={1} strokeDasharray="2 4" />
-          {sel != null ? <Line x1={px} y1={0} x2={px} y2={height} stroke={c.edge} strokeWidth={1} /> : null}
-          <Path d={d} fill="none" stroke={col} strokeWidth={1.75} strokeLinejoin="round" />
-          <Circle cx={Math.min(width - 4, Math.max(4, px))} cy={py} r={3.5} fill={col} />
-        </Svg>
+        {/* 15 Dec 2026: the line draws itself in, with a soft fade of its colour underneath and a breathing "now" dot */}
+        <Reveal width={width} height={height}>
+          <Svg width={width} height={height}>
+            <Defs><LinearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={col} stopOpacity="0.16" /><Stop offset="1" stopColor={col} stopOpacity="0" />
+            </LinearGradient></Defs>
+            <Line x1={0} y1={Y(values[0])} x2={width} y2={Y(values[0])} stroke={c.edge} strokeWidth={1} strokeDasharray="2 4" />
+            <Path d={`${d} L${width},${height} L0,${height} Z`} fill={`url(#${gid})`} stroke="none" />
+            {sel != null ? <Line x1={px} y1={0} x2={px} y2={height} stroke={c.edge} strokeWidth={1} /> : null}
+            <Path d={d} fill="none" stroke={col} strokeWidth={1.75} strokeLinejoin="round" />
+            <Circle cx={Math.min(width - 4, Math.max(4, px))} cy={py} r={3.5} fill={col} />
+          </Svg>
+        </Reveal>
+        {sel == null ? <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, opacity: dotIn }}>
+          <Pulse x={Math.min(width - 4, Math.max(4, px))} y={py} color={col} /></Animated.View> : null}
         {sel != null ? <View pointerEvents="none" style={{ position: 'absolute', left: tipX, top: tipY, width: tipW, backgroundColor: c.panel, borderWidth: 1, borderColor: c.edge, borderRadius: 8, paddingVertical: 7, paddingHorizontal: 10 }}>
           <T w="semi" size={13}>{fmt(values[i])}</T>
           <T size={11} mute style={{ marginTop: 1 }}>{i === n - 1 ? 'Today' : shortDate(when)}</T>
@@ -296,6 +311,7 @@ export function GlowChart({ values, width, height = 230, fmt }) {
 // 35-day stepped price line for one card
 export function Sparkline({ hist, now, width, height = 150, label }) {
   const c = useTheme();
+  const gid = useMemo(() => `sp${++chartN}`, []);
   const pts = hist.map(([ago, p]) => [35 - ago, p]); if (now != null) pts.push([35, now]);
   if (pts.length < 2 || !width) return <T mute size={13} style={{ paddingVertical: 20 }}>Not enough price history yet.</T>;
   const ys = pts.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * 0.15 || hi * 0.05 || 1;
@@ -304,11 +320,18 @@ export function Sparkline({ hist, now, width, height = 150, label }) {
   const last = pts[pts.length - 1], col = last[1] >= pts[0][1] ? c.up : c.down;
   return (
     <View style={{ width, height }}>
-      <Svg width={width} height={height}>
-        <Line x1={L} y1={Y(pts[0][1])} x2={R} y2={Y(pts[0][1])} stroke={c.edge} strokeWidth={1} strokeDasharray="2 4" />
-        <Path d={d} fill="none" stroke={col} strokeWidth={1.75} />
-        <Circle cx={X(35)} cy={Y(last[1])} r={3.5} fill={col} />
-      </Svg>
+      <Reveal width={width} height={height} ms={600}>
+        <Svg width={width} height={height}>
+          <Defs><LinearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={col} stopOpacity="0.10" /><Stop offset="1" stopColor={col} stopOpacity="0" />
+          </LinearGradient></Defs>
+          <Line x1={L} y1={Y(pts[0][1])} x2={R} y2={Y(pts[0][1])} stroke={c.edge} strokeWidth={1} strokeDasharray="2 4" />
+          <Path d={`${d} V${B + 8} H${X(pts[0][0])} Z`} fill={`url(#${gid})`} stroke="none" />
+          <Path d={d} fill="none" stroke={col} strokeWidth={1.75} />
+          <Circle cx={X(35)} cy={Y(last[1])} r={3.5} fill={col} />
+        </Svg>
+      </Reveal>
+      <Pulse x={X(35)} y={Y(last[1])} color={col} />
       <T size={13} w="medium" style={{ position: 'absolute', left: R + 10, top: Math.min(height - 20, Math.max(0, Y(last[1]) - 9)) }}>{label}</T>
     </View>
   );
@@ -321,7 +344,8 @@ export function Panel({ title, right, children, style, lit }) {
   return (
     <View style={[{ borderRadius: 12, padding: 16, gap: 12, backgroundColor: c.panel, borderWidth: 1, borderColor: c.hair }, style]}>
       {lit ? <View pointerEvents="none" style={{ position: 'absolute', top: -1, left: 18, right: 18, height: 1, backgroundColor: c.lit }} /> : null}
-      {title ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}><T w="semi" size={15}>{title}</T>{right}</View> : null}
+      {lit ? <EdgeSheen color={c.brand} /> : null}
+      {title ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}><T w="bold" size={15}>{title}</T>{right}</View> : null}
       {children}
     </View>
   );
@@ -372,7 +396,7 @@ export function Skel({ w = '100%', h = 14, r = 8, style }) {
   const band = box ? Math.max(60, box.w * 0.6) : 0;
   return (
     <View onLayout={e => { const { width: bw, height: bh } = e.nativeEvent.layout; if (!box || box.w !== bw || box.h !== bh) setBox({ w: bw, h: bh }); }}
-      style={[{ width: w, height: h, borderRadius: r, backgroundColor: c.raise, overflow: 'hidden' }, style]}>
+      style={[{ width: w, height: h, borderRadius: r, backgroundColor: c.soft, overflow: 'hidden' }, style]}>
       {box ? <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, width: band, height: box.h,
         transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-band, box.w] }) }] }}>
         <Svg width={band} height={box.h}>
@@ -415,6 +439,8 @@ export function Sheet({ open, onClose, title, children, maxWidth = 560, header, 
   // ignore touches for a moment after opening, so the finger that long-pressed to open it can't tap an item by lifting
   const [armed, setArmed] = useState(false);
   const drag = useRef(new Animated.Value(0)).current;
+  const enter = useEnter(!!open, 300);          // 15 Dec 2026: the sheet slides up as it opens (it used to just appear)
+  const y = useMemo(() => Animated.add(drag, enter.interpolate({ inputRange: [0, 1], outputRange: [64, 0] })), []);
   useModalPause(!!open);
   useEffect(() => { drag.setValue(0); if (!open) { setArmed(false); return undefined; } const t = setTimeout(() => setArmed(true), 450); return () => clearTimeout(t); }, [open]);
   const closeRef = useRef(onClose); closeRef.current = onClose;
@@ -434,9 +460,9 @@ export function Sheet({ open, onClose, title, children, maxWidth = 560, header, 
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         {/* the dimmed backdrop is its own layer, so it never sits between your finger and the list */}
         <Pressable onPress={() => armed && onClose()} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)' }]} accessibilityLabel="Close" />
-        <Animated.View style={{ backgroundColor: c.panel, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderWidth: 1, borderBottomWidth: 0, borderColor: c.line, paddingBottom: footer ? 0 : 30, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '88%', overflow: 'hidden', transform: [{ translateY: drag }] }}>
+        <Animated.View style={{ backgroundColor: c.panel, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, borderWidth: 1, borderBottomWidth: 0, borderColor: c.edge, paddingBottom: footer ? 0 : 30, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '88%', overflow: 'hidden', transform: [{ translateY: y }] }}>
           <View {...pan.panHandlers} style={{ paddingTop: 10, paddingBottom: title ? 6 : 8, paddingHorizontal: 18, touchAction: 'none', cursor: 'grab' }}>
-            <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: c.raise, alignSelf: 'center', marginBottom: 10 }} />
+            <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: c.strong, alignSelf: 'center', marginBottom: 10 }} />
             {title ? <T w="semi" size={17}>{title}</T> : null}
           </View>
           {header ? <View style={{ paddingHorizontal: 18, paddingBottom: 10, gap: 10 }}>{header}</View> : null}
@@ -488,11 +514,11 @@ export function Note({ tone, title, children, action, onAction, style }) {
 export function Confidence({ n }) {
   const c = useTheme();
   if (n == null) return null;
-  const [label, col] = n >= 10 ? ['Solid', c.up] : n >= 3 ? ['Fair', '#f2c94c'] : ['Few sales', c.down];
+  const [label, col] = n >= 10 ? ['Solid', c.up] : n >= 3 ? ['Fair', c.mute] : ['Few sales', c.down];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: c.soft }}>
       <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: col }} />
-      <T size={11.5} w="semi">{label} · {n} {n === 1 ? 'sale' : 'sales'}</T>
+      <T size={11.5} w="medium">{label} · {n} {n === 1 ? 'sale' : 'sales'}</T>
     </View>
   );
 }
@@ -535,7 +561,7 @@ export function RoundAction({ icon, label, onPress, onLongPress, featured, on, l
             <Circle cx={r} cy={r} r={r - 1} fill={on ? c.ink : pressed ? c.raise : c.panel} fillOpacity={overCamera && !on ? 0.88 : 1} />
             <Circle cx={r} cy={r} r={r - 1} fill={`url(#${id}h)`} />
             {featured
-              ? <Circle cx={r} cy={r} r={r - 1.5} fill="none" stroke={`url(#${id}r)`} strokeWidth={2.5} />
+              ? <Circle cx={r} cy={r} r={r - 1.5} fill="none" stroke={c.brand} strokeWidth={1.5} />
               : <Circle cx={r} cy={r} r={r - 0.5} fill="none" stroke={on ? c.ink : c.edge} strokeWidth={1} />}
           </Svg>
           <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>

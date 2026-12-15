@@ -16,6 +16,7 @@ Try it:  python ebay_value.py --dry      (prints what it finds; writes nothing)
 """
 import argparse
 import calendar
+import datetime
 import json
 import os
 import re
@@ -530,9 +531,30 @@ def own_cheap_sales(x, check):
     return sum(1 for s in sales if len(s) > 2 and str(s[2] or "").lower() == who and s[1] < 0.75 * mid)
 
 
-def next_cheapest(cid, secret, x, now, names):
-    """Delivered price of the cheapest other copy of the same card (number, language, version, printing) from an
-    established seller, and how many such copies there are."""
+def _trusted(seller):
+    try:
+        return float(seller[0] or 0) >= TRUSTED[0] and int(seller[1] or 0) >= TRUSTED[1]
+    except (TypeError, ValueError, IndexError):
+        return False
+
+
+def by_seller(pairs, x):
+    """[(delivered price, seller)] -> each OTHER seller's cheapest price, cheapest first. A seller with five copies
+    of a card up at one price is one asking price, not five, and x's own seller's other copies say nothing."""
+    me = str(x.get("seller_id") or "").lower()
+    best, anon = {}, []
+    for total, who in pairs:
+        who = str(who or "").lower()
+        if not who:
+            anon.append(total)
+        elif who != me:
+            best[who] = min(total, best.get(who, total))
+    return sorted(list(best.values()) + anon)
+
+
+def other_copies(cid, secret, x, now, names):
+    """Delivered prices (cheapest first) of the other copies of the same card (number, language, version, printing)
+    from established sellers, from one eBay search."""
     num, want = x["num"], tp.version_of(x.get("title"), x.get("num"))
     found = search(cid, secret, tp.check_query(x, names), now)
     tots = []
@@ -543,13 +565,50 @@ def next_cheapest(cid, secret, x, now, names):
         lang, _ = language(b["title"], b["country"])
         if lang != x.get("lang") or tp.version_of(b["title"], num) != want:
             continue
-        try:
-            sp, sn = float(b["seller"][0] or 0), int(b["seller"][1] or 0)
-        except (TypeError, ValueError):
-            continue
-        if sp >= TRUSTED[0] and sn >= TRUSTED[1] and not b.get("post_guess"):
-            tots.append(b["total"])
-    return (min(tots) if tots else None), len(tots)
+        if _trusted(b["seller"]) and not b.get("post_guess"):
+            tots.append((b["total"], b.get("seller_id")))
+    return by_seller(tots, x)
+
+
+def next_cheapest(cid, secret, x, now, names):
+    """(cheapest other copy from an established seller, how many such copies)."""
+    tots = other_copies(cid, secret, x, now, names)
+    return (tots[0] if tots else None), len(tots)
+
+
+def same_card(x):
+    """What makes two feed listings the same card: number, language, version and printing words and, once its photo
+    has been matched, the official version it matched (15 Dec 2026: Japanese "parallel" covers several arts)."""
+    pc = x.get("pcheck") or {}
+    return (x.get("num"), x.get("lang"), tp.version_of(x.get("title"), x.get("num")), pc.get("name") if pc.get("v") == "match" else None)
+
+
+def _comparable(i):
+    return (not i.get("post_guess") and _trusted(i.get("seller") or []) and (i.get("photo") or {}).get("verdict") != "other"
+            and not tp.red_flag(i.get("title")))
+
+
+def feed_copies(x, items):
+    """The same thing from the listings already in the feed (no eBay call): other copies of x's card from
+    established sellers (one price per seller), cheapest first. Listings whose photo showed another version don't count."""
+    want = same_card(x)
+    return by_seller([(i["total"], i.get("seller_id")) for i in items
+                      if i["id"] != x["id"] and i.get("num") == x.get("num") and _comparable(i) and same_card(i) == want], x)
+
+
+MUCH_LESS = 0.8             # an established seller has the same card for under 80% of the price: this isn't the deal
+
+
+def not_the_deal(x, tots):
+    """15 Dec 2026: both picks waiting for Lee had "Next cheapest from an established seller" BELOW their own price
+    (Nami EB05-055 parallel A$61 with six copies at A$35-38; Stussy OP17-054 promo A$94, next A$24). The reason a
+    listing is not a deal given what established sellers ask for the same card, or None."""
+    if tots and tots[0] < MUCH_LESS * x["total"]:
+        return f"an established seller has the same card for A${tots[0]:,.2f}"
+    near = [t for t in tots if t <= GOING_PRICE * x["total"]]
+    if len(near) >= 2:
+        return f"{len(near)} established sellers ask about the same (from A${near[0]:,.2f}): that's the going price"
+    return None
 
 
 def verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log=print):
@@ -578,10 +637,14 @@ def verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log=pri
     notes = []
     calls += 1
     try:
-        nxt, n = next_cheapest(cid, secret, x, now, names)
+        tots = other_copies(cid, secret, x, now, names)
     except ew.EbayError as e:
-        nxt, n = None, 0
+        tots = []
         log(f"  next-cheapest search: {e}")
+    nxt, n = (tots[0] if tots else None), len(tots)
+    no = not_the_deal(x, tots)
+    if no:
+        return no, [], calls
     if nxt and x["total"] < ALONE * nxt:
         return f"far cheaper than every other copy (next from an established seller: A${nxt:,.2f})", [], calls
     notes.append(f"Next cheapest from an established seller: A${nxt:,.0f}" if nxt else "No other copies from established sellers to compare")
@@ -594,6 +657,64 @@ def verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log=pri
     notes.append("Photo matches the official picture of this version" if ph["verdict"] == "match"
                  else "Photo not matched to the official picture: check it yourself")
     return "ok", notes, calls
+
+
+# ---------------------------------------------------------------- how far each listing can be trusted (15 Dec 2026)
+# Lee: "upgrades to make listings more reliable". Every listing in the feed gets "tr", worked out from what the run
+# already knows (no eBay calls):
+#   g   "A" checked: under real sales of the exact card, photo matched, language on the listing, established seller
+#       "B" fair: nothing wrong found, but not everything could be confirmed
+#       "C" caution: see w
+#   s/n/u  recent eBay sales of the exact card: median A$, how many, % this listing is under it (negative = over)
+#   o      [other copies from established sellers in the feed, the cheapest of them]
+#   w      why not A: "going" established sellers match or beat the price (the app leaves these out: not a deal),
+#          "over" priced at or above what it sells for, "photo" not matched, "lang" language guessed,
+#          "post" postage guessed, "seller" under 99% / 100 ratings, "nosales" no exact-card sales to go on
+SOLID_UNDER = 10.0           # % under the sales median for "A"
+
+
+def trust_one(x, others, sold):
+    w, tr = [], {}
+    if not_the_deal(x, others):
+        w.append("going")
+    if sold:
+        u = round((sold["median"] - x["total"]) / sold["median"] * 100, 1)
+        tr.update(s=sold["median"], n=sold["n"], u=u)
+        if u <= 0:
+            w.append("over")
+    else:
+        w.append("nosales")
+    if (x.get("pcheck") or {}).get("v") != "match":
+        w.append("photo")
+    if x.get("lang_by") == "guess":
+        w.append("lang")
+    if x.get("post_guess"):
+        w.append("post")
+    if not _trusted(x.get("seller") or []):
+        w.append("seller")
+    if others:
+        tr["o"] = [len(others), others[0]]
+    bad = "going" in w or "over" in w or ("photo" in w and "lang" in w)
+    good = not w and tr.get("u", 0) >= SOLID_UNDER and x.get("lang_by") == "ebay"
+    tr["g"] = "C" if bad else "A" if good else "B"
+    if w:
+        tr["w"] = w
+    return tr
+
+
+def trust_pass(items, cat, comps, checks, now):
+    """Puts "tr" on every listing; returns how many got each grade."""
+    fx = float((cat.get("meta") or {}).get("fx") or 1.5)
+    groups = {}
+    for i in items:
+        if _comparable(i):
+            groups.setdefault(same_card(i), []).append((i["total"], i.get("seller_id"), i["id"]))
+    n = {"A": 0, "B": 0, "C": 0}
+    for x in items:
+        others = by_seller([(t, who) for t, who, iid in groups.get(same_card(x), []) if iid != x["id"]], x)
+        x["tr"] = trust_one(x, others, tp.sold_for(x, 2, comps, checks, fx, now))
+        n[x["tr"]["g"]] += 1
+    return n
 
 
 # ---------------------------------------------------------------- photo check of every listing (13 Dec 2026)
@@ -717,12 +838,17 @@ def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, re
     queue = queue if queue is not None else []
     names = None
     pick = None
-    for _ in range(VERIFY_PER_RUN * 3):
+    for _ in range(VERIFY_PER_RUN * 3 + 40):
         pool = [x for x in out["items"] if x["id"] not in out_ids and not (reviews and x["id"] in reviews["rejected"])]
         best = tp.ranked(pool, cat, comps, now, None, checks)
         if not best:
             break
         tier, score, x, facts = best[0]
+        no = not_the_deal(x, feed_copies(x, out["items"]))
+        if no:                                   # no eBay call needed: the feed already shows it isn't a deal
+            out_ids.add(x["id"])
+            log(f"top pick {x['num']} A${x['total']:.2f} out: {no}")
+            continue
         approved = reviews is None or x["id"] in reviews["approved"]
         v = cache.get(x["id"])
         if v and v.get("total") == x["total"] and now - v.get("at", 0) < VERIFY_HOURS * 3600 and not approved:
@@ -760,6 +886,22 @@ def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, re
         if pick and len(queue) >= QUEUE_MAX:
             break
     return pick, (queue[0] if queue else None), calls
+
+
+REMIND_HOURS = 8            # picks still waiting this long after the last notification: tell the owner again...
+REMIND_AWAKE = (8, 22)      # ...but only between 8am and 10pm Melbourne time
+
+
+def remind_due(last, now):
+    """Is it time to remind the owner about picks still waiting? (last = when he was last told, 0 = never recorded)"""
+    if now - (last or 0) < REMIND_HOURS * 3600:
+        return False
+    try:
+        from zoneinfo import ZoneInfo
+        hour = datetime.datetime.fromtimestamp(now, ZoneInfo("Australia/Melbourne")).hour
+    except Exception:  # noqa: BLE001
+        hour = (int(now // 3600) + 10) % 24
+    return REMIND_AWAKE[0] <= hour < REMIND_AWAKE[1]
 
 
 def review_message(new):
@@ -901,6 +1043,8 @@ def main():
     out["pchecks"], pdone, pdropped = photo_pass(out, cat, jpc, comps, old.get("pchecks"), time.time())
     print(f"photo check: {pdone} listing(s) checked this run, {pdropped} shown as another version and left out, "
           f"{sum(1 for x in out['items'] if not x.get('pcheck'))} still to check")
+    grades = trust_pass(out["items"], cat, comps, checked["checks"], time.time())
+    print(f"listing checks: {grades['A']} checked, {grades['B']} fair, {grades['C']} caution")
     cache = {k: v for k, v in (old_checks.get("verified") or {}).items() if time.time() - v.get("at", 0) < 86400}
     queue = []
     out["pick"], out["pending"], more = pick_now(cid, secret, out, cat, comps, old.get("pick"), time.time(), checks=checked["checks"],
@@ -922,8 +1066,16 @@ def main():
     # Lee hears about each pick waiting for him once (deal picks and suggestions together)
     sent = old.get("review_sent") or ([old["pending_sent"]] if old.get("pending_sent") else [])
     new = [q for q in queue + out["suggest_queue"] if q["id"] not in sent]
+    waiting = queue + out["suggest_queue"]
+    out["review_at"] = old.get("review_at") or 0
     if new and not a.dry:
         notify_owner(new)
+        out["review_at"] = int(time.time())
+    elif waiting and not a.dry and remind_due(out["review_at"], time.time()):
+        # 15 Dec 2026: picks sat unreviewed for a day after one 4am notification, so nothing was live for Pro
+        print(f"reminding Lee: {len(waiting)} pick(s) still waiting")
+        notify_owner(waiting)
+        out["review_at"] = int(time.time())
     out["review_sent"] = (sent + [q["id"] for q in new])[-60:] if not a.dry else sent
     # a new pick goes live (posted, or picked straight away while there's no approval step): tell Pro once.
     # The first run after this went in only notes the pick already showing, so nobody gets an old one.

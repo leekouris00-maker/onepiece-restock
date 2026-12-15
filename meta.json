@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-13T20:41:06+00:00",
+ "updated": "2026-12-14T20:41:08+00:00",
  "source": "Limitless TCG",
  "source_url": "https://play.limitlesstcg.com/tournaments?game=OP",
  "window_days": 14,
@@ -9,165 +9,149 @@
  "events": 36,
  "decks_now": 0,
  "decks_before": 8,
- "finishes_now": 48,
+ "finishes_now": 40,
  "finishes_before": 48,
  "card_basis": "field",
- "field_now": 486,
- "field_before": 588,
+ "field_now": 375,
+ "field_before": 578,
  "lists_now": 12,
  "lists_before": 123,
  "coverage_now": 0.92,
- "coverage_before": 0.935,
+ "coverage_before": 0.933,
  "field_leaders": [
-  {
-   "id": "OP17-039",
-   "name": "Rocks.D.Xebec",
-   "share": 0.136,
-   "prev": 0.156,
-   "players": 66
-  },
   {
    "id": "OP18-021",
    "name": "Franky",
-   "share": 0.126,
-   "prev": 0.037,
-   "players": 61
+   "share": 0.131,
+   "prev": 0.054,
+   "players": 49
+  },
+  {
+   "id": "OP17-039",
+   "name": "Rocks.D.Xebec",
+   "share": 0.12,
+   "prev": 0.161,
+   "players": 45
   },
   {
    "id": "OP09-042",
    "name": "Buggy",
-   "share": 0.105,
-   "prev": 0.121,
-   "players": 51
+   "share": 0.109,
+   "prev": 0.112,
+   "players": 41
   },
   {
    "id": "OP18-060",
    "name": "Saint Gunko",
-   "share": 0.086,
-   "prev": 0.126,
-   "players": 42
-  },
-  {
-   "id": "EB05-010",
-   "name": "Nico Robin",
-   "share": 0.066,
-   "prev": 0.06,
-   "players": 32
+   "share": 0.088,
+   "prev": 0.106,
+   "players": 33
   },
   {
    "id": "ST10-002",
    "name": "Monkey.D.Luffy",
-   "share": 0.066,
-   "prev": 0.058,
-   "players": 32
+   "share": 0.072,
+   "prev": 0.057,
+   "players": 27
   },
   {
    "id": "OP14-001",
    "name": "Trafalgar Law",
-   "share": 0.064,
-   "prev": 0.019,
-   "players": 31
+   "share": 0.069,
+   "prev": 0.024,
+   "players": 26
+  },
+  {
+   "id": "EB05-010",
+   "name": "Nico Robin",
+   "share": 0.067,
+   "prev": 0.062,
+   "players": 25
   },
   {
    "id": "OP15-058",
    "name": "Enel",
-   "share": 0.049,
-   "prev": 0.049,
-   "players": 24
+   "share": 0.053,
+   "prev": 0.054,
+   "players": 20
   },
   {
    "id": "OP18-079",
    "name": "Spandam",
-   "share": 0.049,
-   "prev": 0.034,
-   "players": 24
+   "share": 0.053,
+   "prev": 0.035,
+   "players": 20
   },
   {
    "id": "OP13-001",
    "name": "Monkey.D.Luffy",
-   "share": 0.039,
-   "prev": 0.036,
-   "players": 19
+   "share": 0.032,
+   "prev": 0.047,
+   "players": 12
   },
   {
    "id": "ST30-001",
    "name": "Luffy & Ace",
-   "share": 0.025,
-   "prev": 0.026,
-   "players": 12
-  },
-  {
-   "id": "OP18-022",
-   "name": "Monkey.D.Luffy",
-   "share": 0.023,
-   "prev": 0.027,
-   "players": 11
+   "share": 0.021,
+   "prev": 0.028,
+   "players": 8
   },
   {
    "id": "OP12-081",
    "name": "Koala",
-   "share": 0.016,
+   "share": 0.019,
    "prev": 0.005,
-   "players": 8
+   "players": 7
+  },
+  {
+   "id": "OP18-022",
+   "name": "Monkey.D.Luffy",
+   "share": 0.019,
+   "prev": 0.024,
+   "players": 7
   },
   {
    "id": "OP13-004",
    "name": "Sabo",
-   "share": 0.014,
-   "prev": 0.031,
-   "players": 7
+   "share": 0.016,
+   "prev": 0.028,
+   "players": 6
   },
   {
    "id": "OP12-061",
    "name": "Donquixote Rosinante",
-   "share": 0.01,
-   "prev": 0.024,
+   "share": 0.013,
+   "prev": 0.019,
    "players": 5
   },
   {
-   "id": "OP09-081",
-   "name": "Marshall.D.Teach",
-   "share": 0.01,
-   "prev": 0.005,
-   "players": 5
+   "id": "OP13-079",
+   "name": "Imu",
+   "share": 0.011,
+   "prev": 0.003,
+   "players": 4
   }
  ],
  "leaders": [
   {
-   "name": "Buggy",
-   "share": 0.167,
-   "prev": 0.146,
-   "top8": 8,
-   "wins": 1,
-   "lists": 0
-  },
-  {
    "name": "Rocks.D.Xebec",
-   "share": 0.146,
-   "prev": 0.146,
-   "top8": 7,
-   "wins": 0,
-   "lists": 0
-  },
-  {
-   "name": "Saint Gunko",
-   "share": 0.125,
-   "prev": 0.188,
+   "share": 0.15,
+   "prev": 0.167,
    "top8": 6,
    "wins": 0,
    "lists": 0
   },
   {
-   "name": "Monkey.D.Luffy",
-   "share": 0.104,
-   "prev": 0.229,
+   "name": "Buggy",
+   "share": 0.125,
+   "prev": 0.188,
    "top8": 5,
    "wins": 0,
    "lists": 0
   },
   {
    "name": "Trafalgar Law",
-   "share": 0.083,
+   "share": 0.1,
    "prev": 0,
    "top8": 4,
    "wins": 1,
@@ -175,7 +159,7 @@
   },
   {
    "name": "Nico Robin",
-   "share": 0.083,
+   "share": 0.1,
    "prev": 0.062,
    "top8": 4,
    "wins": 1,
@@ -183,15 +167,31 @@
   },
   {
    "name": "Franky",
-   "share": 0.083,
+   "share": 0.1,
    "prev": 0.042,
    "top8": 4,
    "wins": 1,
    "lists": 0
   },
   {
+   "name": "Saint Gunko",
+   "share": 0.1,
+   "prev": 0.146,
+   "top8": 4,
+   "wins": 0,
+   "lists": 0
+  },
+  {
+   "name": "Monkey.D.Luffy",
+   "share": 0.075,
+   "prev": 0.25,
+   "top8": 3,
+   "wins": 0,
+   "lists": 0
+  },
+  {
    "name": "Spandam",
-   "share": 0.042,
+   "share": 0.05,
    "prev": 0,
    "top8": 2,
    "wins": 0,
@@ -199,7 +199,7 @@
   },
   {
    "name": "Sugar",
-   "share": 0.021,
+   "share": 0.025,
    "prev": 0,
    "top8": 1,
    "wins": 1,
@@ -207,7 +207,7 @@
   },
   {
    "name": "Marshall.D.Teach",
-   "share": 0.021,
+   "share": 0.025,
    "prev": 0,
    "top8": 1,
    "wins": 1,
@@ -215,7 +215,7 @@
   },
   {
    "name": "Boa Hancock",
-   "share": 0.021,
+   "share": 0.025,
    "prev": 0,
    "top8": 1,
    "wins": 0,
@@ -223,7 +223,7 @@
   },
   {
    "name": "Enel",
-   "share": 0.021,
+   "share": 0.025,
    "prev": 0.125,
    "top8": 1,
    "wins": 0,
@@ -231,7 +231,7 @@
   },
   {
    "name": "Donquixote Rosinante",
-   "share": 0.021,
+   "share": 0.025,
    "prev": 0,
    "top8": 1,
    "wins": 0,
@@ -239,7 +239,7 @@
   },
   {
    "name": "Imu",
-   "share": 0.021,
+   "share": 0.025,
    "prev": 0,
    "top8": 1,
    "wins": 0,
@@ -247,7 +247,7 @@
   },
   {
    "name": "Edward.Newgate",
-   "share": 0.021,
+   "share": 0.025,
    "prev": 0,
    "top8": 1,
    "wins": 0,
@@ -255,7 +255,7 @@
   },
   {
    "name": "Shirahoshi",
-   "share": 0.021,
+   "share": 0.025,
    "prev": 0,
    "top8": 1,
    "wins": 0,
@@ -264,171 +264,171 @@
  ],
  "rising": [
   {
-   "num": "OP18-034",
-   "rate": 0.17,
-   "prev": 0.08,
-   "delta": 0.09
-  },
-  {
    "num": "OP18-021",
-   "rate": 0.126,
-   "prev": 0.037,
-   "delta": 0.088
+   "rate": 0.131,
+   "prev": 0.054,
+   "delta": 0.077
   },
   {
    "num": "OP18-061",
-   "rate": 0.126,
-   "prev": 0.037,
-   "delta": 0.088
+   "rate": 0.131,
+   "prev": 0.054,
+   "delta": 0.077
   },
   {
    "num": "OP18-075",
-   "rate": 0.126,
-   "prev": 0.037,
-   "delta": 0.088
+   "rate": 0.131,
+   "prev": 0.054,
+   "delta": 0.077
   },
   {
    "num": "OP18-076",
-   "rate": 0.126,
-   "prev": 0.037,
-   "delta": 0.088
+   "rate": 0.131,
+   "prev": 0.054,
+   "delta": 0.077
   },
   {
    "num": "OP18-077",
-   "rate": 0.126,
-   "prev": 0.037,
-   "delta": 0.088
-  },
-  {
-   "num": "EB02-017",
-   "rate": 0.198,
-   "prev": 0.112,
-   "delta": 0.087
+   "rate": 0.131,
+   "prev": 0.054,
+   "delta": 0.077
   },
   {
    "num": "OP18-078",
-   "rate": 0.126,
-   "prev": 0.045,
-   "delta": 0.081
+   "rate": 0.131,
+   "prev": 0.061,
+   "delta": 0.07
   },
   {
    "num": "EB02-061",
-   "rate": 0.1,
-   "prev": 0.03,
-   "delta": 0.07
+   "rate": 0.105,
+   "prev": 0.043,
+   "delta": 0.062
   },
   {
    "num": "OP18-070",
-   "rate": 0.1,
-   "prev": 0.03,
-   "delta": 0.07
+   "rate": 0.105,
+   "prev": 0.043,
+   "delta": 0.062
   },
   {
    "num": "OP18-072",
-   "rate": 0.1,
-   "prev": 0.03,
-   "delta": 0.07
+   "rate": 0.105,
+   "prev": 0.043,
+   "delta": 0.062
   },
   {
-   "num": "ST18-004",
-   "rate": 0.1,
-   "prev": 0.037,
-   "delta": 0.063
-  },
-  {
-   "num": "OP09-078",
-   "rate": 0.149,
-   "prev": 0.089,
+   "num": "OP18-034",
+   "rate": 0.167,
+   "prev": 0.106,
    "delta": 0.061
   },
   {
-   "num": "OP18-031",
-   "rate": 0.186,
-   "prev": 0.13,
-   "delta": 0.056
+   "num": "EB02-017",
+   "rate": 0.192,
+   "prev": 0.137,
+   "delta": 0.055
+  },
+  {
+   "num": "OP09-078",
+   "rate": 0.156,
+   "prev": 0.101,
+   "delta": 0.054
+  },
+  {
+   "num": "ST18-004",
+   "rate": 0.105,
+   "prev": 0.05,
+   "delta": 0.054
   },
   {
    "num": "OP18-066",
-   "rate": 0.075,
-   "prev": 0.022,
-   "delta": 0.053
+   "rate": 0.078,
+   "prev": 0.032,
+   "delta": 0.046
+  },
+  {
+   "num": "EB05-001",
+   "rate": 0.069,
+   "prev": 0.024,
+   "delta": 0.045
   }
  ],
  "falling": [
   {
-   "num": "OP18-051",
-   "rate": 0.047,
-   "prev": 0.092,
-   "delta": -0.045
-  },
-  {
    "num": "EB05-028",
+   "rate": 0.104,
+   "prev": 0.162,
+   "delta": -0.058
+  },
+  {
+   "num": "OP17-046",
    "rate": 0.121,
-   "prev": 0.165,
-   "delta": -0.043
+   "prev": 0.163,
+   "delta": -0.042
   },
   {
-   "num": "OP16-056",
-   "rate": 0.124,
-   "prev": 0.164,
-   "delta": -0.039
+   "num": "OP17-039",
+   "rate": 0.12,
+   "prev": 0.161,
+   "delta": -0.041
   },
   {
-   "num": "OP18-060",
-   "rate": 0.086,
-   "prev": 0.126,
-   "delta": -0.039
+   "num": "OP17-040",
+   "rate": 0.12,
+   "prev": 0.161,
+   "delta": -0.041
   },
   {
-   "num": "OP18-064",
-   "rate": 0.103,
-   "prev": 0.142,
-   "delta": -0.039
+   "num": "OP17-042",
+   "rate": 0.12,
+   "prev": 0.161,
+   "delta": -0.041
   },
   {
-   "num": "OP18-065",
-   "rate": 0.086,
-   "prev": 0.126,
-   "delta": -0.039
+   "num": "OP17-045",
+   "rate": 0.12,
+   "prev": 0.161,
+   "delta": -0.041
   },
   {
-   "num": "OP18-083",
-   "rate": 0.086,
-   "prev": 0.126,
-   "delta": -0.039
+   "num": "OP17-048",
+   "rate": 0.12,
+   "prev": 0.161,
+   "delta": -0.041
   },
   {
-   "num": "OP18-084",
-   "rate": 0.086,
-   "prev": 0.126,
-   "delta": -0.039
+   "num": "OP17-049",
+   "rate": 0.12,
+   "prev": 0.161,
+   "delta": -0.041
   },
   {
-   "num": "OP18-085",
-   "rate": 0.086,
-   "prev": 0.126,
-   "delta": -0.039
+   "num": "OP17-052",
+   "rate": 0.12,
+   "prev": 0.161,
+   "delta": -0.041
   },
   {
-   "num": "OP18-088",
-   "rate": 0.086,
-   "prev": 0.126,
-   "delta": -0.039
+   "num": "OP17-054",
+   "rate": 0.126,
+   "prev": 0.167,
+   "delta": -0.041
   }
  ],
  "decks": [],
  "matchups": {
   "days": 28,
-  "games": 2058,
+  "games": 1794,
   "min": 5,
   "leaders": [
-   "Buggy",
    "Rocks.D.Xebec",
-   "Saint Gunko",
-   "Monkey.D.Luffy",
+   "Buggy",
    "Trafalgar Law",
    "Nico Robin",
    "Franky",
+   "Saint Gunko",
+   "Monkey.D.Luffy",
    "Spandam"
   ],
   "rows": [
@@ -436,41 +436,41 @@
     "a": "Buggy",
     "b": "Franky",
     "w": 9,
-    "l": 24,
+    "l": 23,
     "t": 0
    },
    {
     "a": "Buggy",
     "b": "Monkey.D.Luffy",
-    "w": 40,
-    "l": 35,
-    "t": 0
-   },
-   {
-    "a": "Buggy",
-    "b": "Nico Robin",
-    "w": 17,
-    "l": 16,
-    "t": 0
-   },
-   {
-    "a": "Buggy",
-    "b": "Rocks.D.Xebec",
-    "w": 43,
-    "l": 31,
-    "t": 0
-   },
-   {
-    "a": "Buggy",
-    "b": "Saint Gunko",
-    "w": 41,
+    "w": 30,
     "l": 32,
     "t": 0
    },
    {
     "a": "Buggy",
+    "b": "Nico Robin",
+    "w": 16,
+    "l": 14,
+    "t": 0
+   },
+   {
+    "a": "Buggy",
+    "b": "Rocks.D.Xebec",
+    "w": 37,
+    "l": 27,
+    "t": 0
+   },
+   {
+    "a": "Buggy",
+    "b": "Saint Gunko",
+    "w": 35,
+    "l": 22,
+    "t": 0
+   },
+   {
+    "a": "Buggy",
     "b": "Spandam",
-    "w": 21,
+    "w": 18,
     "l": 1,
     "t": 0
    },
@@ -478,20 +478,20 @@
     "a": "Buggy",
     "b": "Trafalgar Law",
     "w": 13,
-    "l": 12,
+    "l": 11,
     "t": 0
    },
    {
     "a": "Franky",
     "b": "Buggy",
-    "w": 24,
+    "w": 23,
     "l": 9,
     "t": 0
    },
    {
     "a": "Franky",
     "b": "Monkey.D.Luffy",
-    "w": 21,
+    "w": 20,
     "l": 29,
     "t": 0
    },
@@ -506,14 +506,14 @@
     "a": "Franky",
     "b": "Rocks.D.Xebec",
     "w": 24,
-    "l": 27,
+    "l": 26,
     "t": 0
    },
    {
     "a": "Franky",
     "b": "Saint Gunko",
-    "w": 18,
-    "l": 14,
+    "w": 17,
+    "l": 12,
     "t": 0
    },
    {
@@ -533,57 +533,57 @@
    {
     "a": "Monkey.D.Luffy",
     "b": "Buggy",
-    "w": 35,
-    "l": 40,
+    "w": 32,
+    "l": 30,
     "t": 0
    },
    {
     "a": "Monkey.D.Luffy",
     "b": "Franky",
     "w": 29,
-    "l": 21,
+    "l": 20,
     "t": 0
    },
    {
     "a": "Monkey.D.Luffy",
     "b": "Nico Robin",
-    "w": 25,
-    "l": 16,
+    "w": 23,
+    "l": 15,
     "t": 0
    },
    {
     "a": "Monkey.D.Luffy",
     "b": "Rocks.D.Xebec",
-    "w": 60,
-    "l": 70,
+    "w": 52,
+    "l": 62,
     "t": 0
    },
    {
     "a": "Monkey.D.Luffy",
     "b": "Saint Gunko",
-    "w": 49,
-    "l": 30,
+    "w": 42,
+    "l": 22,
     "t": 0
    },
    {
     "a": "Monkey.D.Luffy",
     "b": "Spandam",
-    "w": 10,
-    "l": 19,
+    "w": 9,
+    "l": 16,
     "t": 0
    },
    {
     "a": "Monkey.D.Luffy",
     "b": "Trafalgar Law",
     "w": 3,
-    "l": 17,
+    "l": 16,
     "t": 0
    },
    {
     "a": "Nico Robin",
     "b": "Buggy",
-    "w": 16,
-    "l": 17,
+    "w": 14,
+    "l": 16,
     "t": 0
    },
    {
@@ -596,28 +596,28 @@
    {
     "a": "Nico Robin",
     "b": "Monkey.D.Luffy",
-    "w": 16,
-    "l": 25,
+    "w": 15,
+    "l": 23,
     "t": 0
    },
    {
     "a": "Nico Robin",
     "b": "Rocks.D.Xebec",
-    "w": 32,
-    "l": 27,
+    "w": 29,
+    "l": 25,
     "t": 0
    },
    {
     "a": "Nico Robin",
     "b": "Saint Gunko",
-    "w": 15,
-    "l": 26,
+    "w": 13,
+    "l": 19,
     "t": 0
    },
    {
     "a": "Nico Robin",
     "b": "Spandam",
-    "w": 11,
+    "w": 9,
     "l": 5,
     "t": 0
    },
@@ -631,98 +631,98 @@
    {
     "a": "Rocks.D.Xebec",
     "b": "Buggy",
-    "w": 31,
-    "l": 43,
+    "w": 27,
+    "l": 37,
     "t": 0
    },
    {
     "a": "Rocks.D.Xebec",
     "b": "Franky",
-    "w": 27,
+    "w": 26,
     "l": 24,
     "t": 0
    },
    {
     "a": "Rocks.D.Xebec",
     "b": "Monkey.D.Luffy",
-    "w": 70,
-    "l": 60,
+    "w": 62,
+    "l": 52,
     "t": 0
    },
    {
     "a": "Rocks.D.Xebec",
     "b": "Nico Robin",
-    "w": 27,
-    "l": 32,
+    "w": 25,
+    "l": 29,
     "t": 0
    },
    {
     "a": "Rocks.D.Xebec",
     "b": "Saint Gunko",
-    "w": 32,
-    "l": 44,
+    "w": 25,
+    "l": 32,
     "t": 0
    },
    {
     "a": "Rocks.D.Xebec",
     "b": "Spandam",
-    "w": 18,
-    "l": 9,
+    "w": 17,
+    "l": 7,
     "t": 0
    },
    {
     "a": "Rocks.D.Xebec",
     "b": "Trafalgar Law",
-    "w": 15,
-    "l": 7,
+    "w": 14,
+    "l": 6,
     "t": 0
    },
    {
     "a": "Saint Gunko",
     "b": "Buggy",
-    "w": 32,
-    "l": 41,
+    "w": 22,
+    "l": 35,
     "t": 0
    },
    {
     "a": "Saint Gunko",
     "b": "Franky",
-    "w": 14,
-    "l": 18,
+    "w": 12,
+    "l": 17,
     "t": 0
    },
    {
     "a": "Saint Gunko",
     "b": "Monkey.D.Luffy",
-    "w": 30,
-    "l": 49,
+    "w": 22,
+    "l": 42,
     "t": 0
    },
    {
     "a": "Saint Gunko",
     "b": "Nico Robin",
-    "w": 26,
-    "l": 15,
+    "w": 19,
+    "l": 13,
     "t": 0
    },
    {
     "a": "Saint Gunko",
     "b": "Rocks.D.Xebec",
-    "w": 44,
-    "l": 32,
+    "w": 32,
+    "l": 25,
     "t": 0
    },
    {
     "a": "Saint Gunko",
     "b": "Spandam",
-    "w": 11,
-    "l": 5,
+    "w": 10,
+    "l": 4,
     "t": 0
    },
    {
     "a": "Saint Gunko",
     "b": "Trafalgar Law",
-    "w": 14,
+    "w": 11,
     "l": 8,
     "t": 0
    },
@@ -730,7 +730,7 @@
     "a": "Spandam",
     "b": "Buggy",
     "w": 1,
-    "l": 21,
+    "l": 18,
     "t": 0
    },
    {
@@ -743,29 +743,29 @@
    {
     "a": "Spandam",
     "b": "Monkey.D.Luffy",
-    "w": 19,
-    "l": 10,
+    "w": 16,
+    "l": 9,
     "t": 0
    },
    {
     "a": "Spandam",
     "b": "Nico Robin",
     "w": 5,
-    "l": 11,
+    "l": 9,
     "t": 0
    },
    {
     "a": "Spandam",
     "b": "Rocks.D.Xebec",
-    "w": 9,
-    "l": 18,
+    "w": 7,
+    "l": 17,
     "t": 0
    },
    {
     "a": "Spandam",
     "b": "Saint Gunko",
-    "w": 5,
-    "l": 11,
+    "w": 4,
+    "l": 10,
     "t": 0
    },
    {
@@ -778,7 +778,7 @@
    {
     "a": "Trafalgar Law",
     "b": "Buggy",
-    "w": 12,
+    "w": 11,
     "l": 13,
     "t": 0
    },
@@ -792,7 +792,7 @@
    {
     "a": "Trafalgar Law",
     "b": "Monkey.D.Luffy",
-    "w": 17,
+    "w": 16,
     "l": 3,
     "t": 0
    },
@@ -806,15 +806,15 @@
    {
     "a": "Trafalgar Law",
     "b": "Rocks.D.Xebec",
-    "w": 7,
-    "l": 15,
+    "w": 6,
+    "l": 14,
     "t": 0
    },
    {
     "a": "Trafalgar Law",
     "b": "Saint Gunko",
     "w": 8,
-    "l": 14,
+    "l": 11,
     "t": 0
    },
    {
@@ -828,50 +828,50 @@
   "overall": [
    {
     "name": "Monkey.D.Luffy",
-    "w": 290,
-    "l": 278,
+    "w": 257,
+    "l": 240,
     "t": 0
    },
    {
     "name": "Buggy",
-    "w": 252,
-    "l": 217,
+    "w": 220,
+    "l": 187,
     "t": 0
    },
    {
     "name": "Rocks.D.Xebec",
-    "w": 315,
-    "l": 302,
+    "w": 279,
+    "l": 259,
     "t": 0
    },
    {
     "name": "Franky",
-    "w": 150,
-    "l": 152,
+    "w": 146,
+    "l": 144,
     "t": 0
    },
    {
     "name": "Trafalgar Law",
-    "w": 90,
-    "l": 85,
+    "w": 84,
+    "l": 80,
     "t": 0
    },
    {
     "name": "Saint Gunko",
-    "w": 241,
-    "l": 224,
+    "w": 177,
+    "l": 189,
     "t": 0
    },
    {
     "name": "Nico Robin",
-    "w": 134,
-    "l": 151,
+    "w": 123,
+    "l": 135,
     "t": 0
    },
    {
     "name": "Spandam",
-    "w": 80,
-    "l": 94,
+    "w": 70,
+    "l": 83,
     "t": 0
    }
   ]

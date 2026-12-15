@@ -111,7 +111,7 @@ PRINTINGS = [
     ("storage_box", r"storage box"),
     ("seven_eleven", r"7 ?eleven|seven ?eleven|7 ?11"),
     ("pcc", r"premium card collection|pcc"),
-    ("event", r"event pack|promotion pack|promo pack|matching battle|standard battle|store battle|event"),
+    ("event", r"event pack|promotion pack|promo pack|matching battle|standard battle|store battle|(?:extra )?grand battle|event"),
     ("tournament", r"tournament|regional|flagship|championship|cs ?20\d\d|treasure cup"),
     ("judge", r"judge"),
     ("mini_case", r"mini case(?: set)?|ryuda"),
@@ -121,6 +121,9 @@ PRINTINGS = [
     ("tin", r"tin|dash pack|double pack"),
     ("reprint", r"prb ?0?[1-9]|the best"),
 ]
+# 15 Dec 2026: a title that only says "promo" (a Stussy OP17-054 "Grand Battle October Promo" was valued and compared
+# as the pack card) is a promo printing too, unless the number itself is a promo (P-001...)
+PROMO = re.compile(r"(?<![a-z0-9])promo(?:tion(?:al)?)?s?(?![a-z0-9])")
 _PRINT_RES = [(t, re.compile(r"(?<![a-z0-9])(?:" + p + r")(?![a-z0-9])")) for t, p in PRINTINGS]
 JA_HINT = re.compile(r"\b(japanese|japan|jpn|jp|jap)\b|[\u3040-\u30ff]")
 EN_HINT = re.compile(r"\b(english|eng)\b")
@@ -152,6 +155,8 @@ def printing_tags(title, num=""):
             t = rx.sub(" ", t)
     if str(num or "").upper().startswith("PRB"):
         found.discard("reprint")                    # the number itself is the PRB printing
+    if not found and PROMO.search(t) and not str(num or "").upper().startswith("P-"):
+        found.add("promo")
     return frozenset(found)
 
 
