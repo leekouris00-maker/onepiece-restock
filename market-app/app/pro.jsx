@@ -8,7 +8,7 @@ import { track, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Button, Note, Panel, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
-import { BINDER_SCAN_LIVE, RESTOCKS_LIVE } from '../src/soon';
+import { BINDER_SCAN_LIVE, RESTOCKS_LIVE, SHOW_SOON } from '../src/soon';
 import { PRO_PERKS, earnRates, leftWords, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
 import { ProTag } from '../src/buy';
 import { scanFree } from '../src/scans';
@@ -128,7 +128,7 @@ export default function Pro() {
         return list.length ? <Panel key={name} title={name} style={{ marginTop: 10, gap: 16 }}>{list.map(p => <Perk key={p[1]} p={p} c={c} />)}</Panel> : null;
       })}
       {/* built but switched off (src/soon.js): kept apart so nobody pays for them; they join the list above when switched on */}
-      {later.length ? <Panel title="Coming to Pro" style={{ marginTop: 16, gap: 16 }}>
+      {SHOW_SOON && later.length ? <Panel title="Coming to Pro" style={{ marginTop: 16, gap: 16 }}>
         <T mute size={12.5}>Not part of Pro yet, and not in the price. Members get them at no extra cost when they’re ready.</T>
         {later.map(p => <Perk key={p[1]} p={p} c={c} dim />)}
       </Panel> : null}
@@ -139,7 +139,7 @@ export default function Pro() {
           <Button ghost onPress={() => plan.reload()}>I’ve paid: check again</Button>
         </> : null}
       </View> : null}
-      <Note title="OneMate is a work in progress" style={{ marginTop: 20 }}>We’re still building it, so features, limits and prices can change as we go. Pro includes what’s listed under what you get today. If we take something away, we’ll tell you first and you can cancel. Details in the terms.</Note>
+      <Note title={SHOW_SOON ? 'OneMate is a work in progress' : 'If Pro changes'} style={{ marginTop: 20 }}>{SHOW_SOON ? 'We’re still building it, so features, limits and prices can change as we go.' : 'Features, limits and prices can change over time.'} Pro includes what’s listed under what you get today. If we take something away, we’ll tell you first and you can cancel. Details in the terms.</Note>
       <T mute size={12} style={{ marginTop: 14, textAlign: 'center' }}>The store and shop prices are the same for everyone. Pro earns points faster; points can’t be bought.</T>
       <Pressable onPress={() => Linking.openURL(siteBase() + 'terms.html')} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'center', marginTop: 6 }}>
         <T mute size={12} style={{ textDecorationLine: 'underline' }}>Terms of use</T>

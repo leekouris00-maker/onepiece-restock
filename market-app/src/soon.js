@@ -10,5 +10,9 @@ export const BINDER_SCAN_LIVE = false;
 // Pro perk is marked coming soon. Set true to bring it all back.
 export const RESTOCKS_LIVE = false;
 
+// "Coming soon" labels are for the website only: the App Store refuses apps that show unfinished parts (guideline 2.1 / 2.2),
+// so the phone app leaves these features out until they're switched on (15 Dec 2026).
+export const SHOW_SOON = Platform.OS === 'web';
+
 // Not in the phone app yet: its reader is the website's (tesseract in the browser)
 export const binderScanOn = () => Platform.OS === 'web' && (BINDER_SCAN_LIVE || ownerNow());

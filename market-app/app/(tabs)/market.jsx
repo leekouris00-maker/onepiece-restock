@@ -18,11 +18,11 @@ import { ValueView } from '../../src/value';
 import { EbayShopView, loadEbayShop } from '../../src/ebayshop';
 import { usePref } from '../../src/prefs';
 import { TcgCredit } from '../../src/credit';
-import { RESTOCKS_LIVE } from '../../src/soon';
+import { RESTOCKS_LIVE, SHOW_SOON } from '../../src/soon';
 import { usePlan } from '../../src/earn';
 import { FeaturedShop } from '../../src/sponsors';
 
-const TABS = [['prices', 'Prices'], ['restocks', 'Restocks'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
+const TABS = [['prices', 'Prices'], ['restocks', RESTOCKS_LIVE || SHOW_SOON ? 'Restocks' : 'Deals'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
 
 // Prices | Restocks | Promos | Decks | Meta at the top of Market
 function Tabs({ tab, setTab }) {
@@ -122,7 +122,7 @@ function Market() {
   const favCards = d.favs.map(f => d.card(f.card)).filter(Boolean);
   return (
     <Screen onRefresh={() => (tab === 'prices' ? Promise.all([d.loadCatalog(true), loadEbayShop(true)]) : d.loadCatalog(true))}>
-      <Title sub={tab === 'prices' ? `TCGplayer prices · ${new Date(String(d.cat.meta.updated).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' ? (RESTOCKS_LIVE ? 'Live retail restocks across Australia' : 'Live retail restocks across Australia: coming soon') : 'eBay listings under what the card is worth') : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
+      <Title sub={tab === 'prices' ? `TCGplayer prices · ${new Date(String(d.cat.meta.updated).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' && (RESTOCKS_LIVE || SHOW_SOON) ? (RESTOCKS_LIVE ? 'Live retail restocks across Australia' : 'Live retail restocks across Australia: coming soon') : 'eBay listings under what the card is worth') : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
       <Tabs tab={tab} setTab={setTab} />
       {tab === 'promos' ? <PromosView q0={promoQ} key={promoQ || 'promos'} /> : tab === 'decks' ? <DecksView cardFilter={cardParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
@@ -152,15 +152,16 @@ function Market() {
   );
 }
 
-function RestockTab({ part, setPart }) {
+function RestockTab({ part: asked, setPart }) {
   const d = useData(), plan = usePlan(d.session);
+  const both = RESTOCKS_LIVE || SHOW_SOON, part = both ? asked : 'deals';   // the phone app shows only eBay deals until restocks are on
   const [test, setTest] = useState(false);
   return (
     <View style={{ gap: 12, marginTop: 10 }}>
-      <ChipRow>
+      {both ? <ChipRow>
         <Chip on={part !== 'live'} onPress={() => setPart('deals')}>eBay deals</Chip>
         <Chip on={part === 'live'} onPress={() => setPart('live')}>{RESTOCKS_LIVE ? 'Store restocks' : 'Store restocks · Soon'}</Chip>
-      </ChipRow>
+      </ChipRow> : null}
       {part !== 'live' ? <FeaturedShop place="deals" /> : null}
       {part !== 'live' ? <ValueView /> : RESTOCKS_LIVE || test ? <RestocksView /> : <RestocksSoon onDeals={() => setPart('deals')} onTest={plan.owner ? () => setTest(true) : null} />}
     </View>
