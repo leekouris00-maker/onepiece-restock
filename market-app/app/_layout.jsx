@@ -123,7 +123,7 @@ function Nav() {
       <FeedbackButton />
       <Tour />
       <KeyHost />
-      <ZoomHost render={(card, w) => <CardArt {...card} width={w} big noZoom />} />
+      <ZoomHost render={(card, w) => <CardArt {...card} width={w} big noZoom tilt="drag" />} />
       <ToastHost />
       <CelebrateHost />
     </View>

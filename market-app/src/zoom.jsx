@@ -4,6 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { haptic } from './haptic';
+import { tiltDrag } from './fx';
 
 const web = Platform.OS === 'web' && typeof document !== 'undefined';
 let listeners = new Set();
@@ -55,12 +56,14 @@ export function ZoomHost({ render }) {
   const [card, setCard] = useState(null);
   const { width, height } = useWindowDimensions();
   useEffect(() => { const f = c => setCard(c); listeners.add(f); return () => listeners.delete(f); }, []);
-  const w = Math.min(width - 48, (height - 120) * 63 / 88, 460);
+  const w = Math.min(width - 64, (height - 140) * 63 / 88, 460);      // room for it to lean and lift
   return (
     <Modal visible={!!card} transparent animationType="fade" onRequestClose={() => setCard(null)}>
-      <Pressable onPress={() => setCard(null)} accessibilityRole="button" accessibilityLabel="Close the big picture"
+      {/* 16 Dec 2026: the big picture leans under your finger as you drag across it (the mouse on a computer); a tap,
+          but not the end of a drag, closes it */}
+      <Pressable onPress={() => { if (Date.now() - tiltDrag.at > 400) setCard(null); }} accessibilityRole="button" accessibilityLabel="Close the big picture"
         style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.88)', alignItems: 'center', justifyContent: 'center' }}>
-        {card ? <View pointerEvents="none">{render(card, w)}</View> : null}
+        {card ? <View>{render(card, w)}</View> : null}
       </Pressable>
     </Modal>
   );
