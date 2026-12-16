@@ -11,6 +11,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp'
 UID = '11111111-1111-1111-1111-111111111111'
 RULES = json.load(open(REPO + 'deal_check.json'))['rules']
 CARDS = {
+    'en|OP01-016|': ['t:454534', 'Nami', 3.85, [4, 6, 3.5, 4.5], None, [['t:706310', 'Nami', 0.71, None, 'ST-31: Starter Deck 31 RED Monkey.D.Luffy'], ['t:523775', 'Nami (Gift Collection 2023)', 84.34, [80, 5, 75, 85], 'One Piece Promotion Cards']], 'OP01: Romance Dawn'],
     'ja|OP05-119|aa': ['j:OP05-119_p1', 'Monkey.D.Luffy', 105, [100, 9, 90, 110], [[98, 'shopa', '111111111111'], [104, 'shopb', '222222222222']]],
     'en|OP05-119|aa': ['t:530122', 'Monkey.D.Luffy (119) (Alternate Art)', 220, None, None],
 }
@@ -119,6 +120,17 @@ async def run(case, member=True, fn='ok', wide=False):
             t = await txt(); check('Language assumed' in t and 'Which language is the card?' in t and 'Can’t tell' in t, 'no language in the title: asks, and makes no call on the English card (no sales)')
             m = len(calls); await press('Japanese'); t = await txt()
             check('Language picked by you' in t and 'Good price' in t and len(calls) == m and m == n + 1, 'picking Japanese re-reads it without a new check')
+            # 16 Dec (Lee's Nami OP01-016): several printings share the number: the set printing first, and a picker
+            n = len(calls)
+            await box.fill('Nami OP01-016 Rare One Piece English'); await pg.get_by_test_id('check-price').fill('60'); await press('Check this deal')
+            t = await txt(); v = await pg.get_by_test_id('verdict').inner_text()
+            check('3 printings share this number' in t and 'OP01: Romance Dawn' in t and 'Overpriced' in v, 'shared number: the OP01 set printing is used, and says so')
+            await pg.get_by_test_id('choose-version').click(); await pg.wait_for_timeout(900)
+            t = await txt(); check('Which OP01-016 is it?' in t and 'Nami (Gift Collection 2023)' in t and 'ST-31' in t, 'shared number: the picker lists every printing with its set')
+            await pg.screenshot(path=f'{OUT}/versions-{case}.png')
+            await pg.get_by_text('Nami (Gift Collection 2023)', exact=True).first.click(); await pg.wait_for_timeout(1200)
+            t = await txt(); v = await pg.get_by_test_id('verdict').inner_text()
+            check('Good price' in v and 'You picked this one' in t and len(calls) == n + 1, 'shared number: picking the gift collection printing re-judges it without a new check')
             await box.fill('Luffy alt art'); await pg.get_by_test_id('check-price').fill('50'); await press('Check this deal')
             t = await txt(); check('Which card?' in t and 'OP05-119' in t, 'no card number: asks for it')
             await pg.screenshot(path=f'{OUT}/check-{case}-text.png', full_page=True)

@@ -171,6 +171,26 @@ export const VERSION_NAMES = { aa: 'Alt art / parallel', saa: 'Super alt art', r
   reprint: 'PRB reprint', promo: 'Promo' };
 export const versionWords = tags => (tags.length ? tags.map(t => VERSION_NAMES[t] || t.replace(/_/g, ' ')).join(' · ') : 'Regular');
 
+// Which printing a row stands for (16 Dec 2026). Nearly half the rows are shared by several products with the same
+// number and version words (the set printing, deck reprints, gift collections, reprints with new art). all[0] is the
+// number's own set printing (deal_check_data.py). A listing that names another product ("Luffy Deck", "PRB01") gets
+// that one; the member can also pick (opts.k). Returns { all: [[k, name, market, sold, set]], at, how }.
+const GENERIC = new Set(['alternate', 'art', 'parallel', 'sp', 'manga', 'the', 'of', 'version', 'english', 'japanese', 'card', 'cards', 'set', 'and', 'vol']);
+const words = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+export function pickVersion(title, row, k, num) {
+  const all = [[row[0], row[1], row[2], row[3], row[6] || ''], ...(row[5] || [])];
+  if (all.length === 1) return { all, at: 0, how: 'only' };
+  if (k) { const i = all.findIndex(a => a[0] === k); if (i >= 0) return { all, at: i, how: 'you' }; }
+  const tw = new Set(words(title)), flat = words(title).join(''), home = String(num || '').split('-')[0].toLowerCase();
+  const named = [];
+  all.forEach((a, i) => {
+    const inBrackets = (String(a[1]).match(/\(([^)]*)\)/g) || []).flatMap(words).filter(w => !GENERIC.has(w) && !/^\d+$/.test(w) && !/^[a-z]{1,3}\d{2}$/.test(w));
+    const code = (String(a[4]).match(/^[A-Za-z]+-?\d+/) || [''])[0].replace(/-/g, '').toLowerCase();
+    if ((inBrackets.length && inBrackets.every(w => tw.has(w))) || (code && code !== home && flat.includes(code))) named.push(i);
+  });
+  return named.length === 1 ? { all, at: named[0], how: 'title' } : { all, at: 0, how: 'home' };
+}
+
 // The verdict. listing: fromEbay() / fromText(). opts.lang: 'en' | 'ja' picked by the member (a pasted title often
 // doesn't say). Returns { v: 'good' | 'fair' | 'over' | 'cant' | 'nocard', sure, ... } with every number it used.
 export function verdict(listing, data, opts = {}) {
@@ -184,7 +204,17 @@ export function verdict(listing, data, opts = {}) {
   const tags = [...new Set([...read.tags, ...read.ptags])].sort();
   const key = keyOf(lang, num, tags);
   let row = data.cards[key] || null, marketOnly = false;
-  if (!row && lang === 'en' && read.ptags.length) { row = data.cards[keyOf('en', num, read.tags)] || null; marketOnly = !!row; }
+  if (!row && lang === 'en' && read.ptags.length) {
+    // printing words we have no row for ("PRB01", "promo"): a product of the plain row that the title names is that card
+    const base = data.cards[keyOf('en', num, read.tags)] || null, v = base && pickVersion(listing.title, base, opts.k, num);
+    if (v && (v.how === 'title' || v.how === 'you')) row = base; else { row = base; marketOnly = !!row; }
+  }
+  if (row && !marketOnly) {
+    const v = pickVersion(listing.title, row, opts.k, num), a = v.all[v.at];
+    out.versions = v.all.map(x => ({ k: x[0], name: x[1], market: x[2], set: x[4] }));
+    out.picked = { k: a[0], how: v.how, set: a[4] };
+    row = [a[0], a[1], a[2], a[3], row[4]];
+  }
   out.card = { num, lang, by, tags, key, k: row ? row[0] : null, name: row ? row[1] : '', known: !!row && !marketOnly };
   // not one clean, raw card: our prices are for raw single cards, so there is nothing to compare it with
   if (read.red || read.junk) {
@@ -194,7 +224,9 @@ export function verdict(listing, data, opts = {}) {
     return out;
   }
   if (row && lang === 'en' && !marketOnly) {
-    const cf = chaseFlag(listing.title, row[1], rules), rf = reprintFlag(listing.title, row[1], num, rules);
+    // a printing chosen by its set ("PRB01") or by the member is already the reprint: only the automatic pick is checked
+    const auto = !out.picked || out.picked.how === 'home' || out.picked.how === 'only';
+    const cf = chaseFlag(listing.title, row[1], rules), rf = auto ? reprintFlag(listing.title, row[1], num, rules) : null;
     if (cf || rf) { out.card.known = false; out.why = 'version'; out.notes.push(cf ? `“${cf}” is in one of the title and ${row[1]} but not the other: this looks like a different version of the card.` : `Looks like a different printing (${rf}).`); return out; }
   }
   if (!row) { out.why = 'unknown'; out.notes.push('We don’t have prices for this exact version yet.'); }

@@ -14,6 +14,8 @@ maths runs in the app. To keep ONE set of rules, this file hands the app the rul
                       "Best right now" window: 3+ raw sales in 90 days, same number, language, version, printing)
               asking  [[delivered A$, seller, eBay item number], ...] the cheapest copies from established sellers in
                       the feed right now, one per seller (up to 6)
+              English rows shared by 2+ products also carry [others, set]: others = [[app key, name, market, sold,
+              set name], ...] (the other printings with the same number and version words), set = the row's own set.
               market  English: TCGplayer market. Japanese: median delivered price of the other Japanese listings.
 
 Which sales count for which card is decided here, in Python, by the same functions the board uses. The app only
@@ -35,6 +37,7 @@ import top_pick as tp
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "deal_check.json")
 ASKING_MAX = 6
+ALTS_MAX = 11                    # other products sharing a row's number + version words (row[5])
 # The verdict lines (the app's dealcheck.js verdict() reads these; change them here only)
 GOOD_PCT = ev.SOLID_UNDER        # % under the exact card's sales for "Good buy" (the feed's grade A line)
 OVER_PCT = 10.0                  # % over the sales median before it says "Overpriced" (inside that it's "Fair")
@@ -104,16 +107,28 @@ def table(cat, comps, checks, feed, names, now):
     """key -> [app key, name, market A$, sold, asking]."""
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
     out = {}
-    # English: every version in the catalogue with a market price (the cheapest when two share number + version words,
-    # as ebay_value.en_value does), valued on the daily sweep of that exact product
+    # English: every version in the catalogue with a market price, valued on the daily sweep of that exact product.
+    # 16 Dec 2026 (Lee: "Got the card wrong"): nearly half the keys are shared by 2+ products (Nami OP01-016 with no
+    # version words is six: the OP01 printing, two reprints with new art, a gift collection, two deck reprints).
+    # The row is the printing from the number's own set (OP01-016 -> the OP01 set) when there is one, else the
+    # cheapest, as before; the others ride along as row[5] so the app can offer them with their pictures.
+    sets = {str(x.get("id")): x for x in (cat.get("sets") or []) if isinstance(x, dict)}
+    group = {"t:" + str(c[0]): str(c[1]) for c in (cat.get("cards") or [])}
+
+    def set_of(k):
+        st = sets.get(group.get(k, "")) or {}
+        return str(st.get("code") or ""), str(st.get("name") or "")
     for num, rows in ev.catalog_index(cat).items():
+        home = str(num).split("-")[0].upper()
         by = {}
         for tags, market, k, name in rows:
-            t = tuple(sorted(tags))
-            if t not in by or (market, k, name) < by[t]:
-                by[t] = (market, k, name)
-        for t, (market, k, name) in by.items():
-            out[key_of("en", num, t)] = [k, name, market, _sold({"lang": "en", "card": k, "num": num, "title": ""}, comps, None, fx, now), None]
+            by.setdefault(tuple(sorted(tags)), []).append((set_of(k)[0].replace("-", "").upper() != home, market, k, name))
+        for t, vs in by.items():
+            vs.sort()
+            full = [[k, name, market, _sold({"lang": "en", "card": k, "num": num, "title": ""}, comps, None, fx, now), set_of(k)[1] or set_of(k)[0]]
+                    for _away, market, k, name in vs]
+            k, name, market, sold, where = full[0]
+            out[key_of("en", num, t)] = [k, name, market, sold, None] + ([full[1:ALTS_MAX + 1], where] if len(full) > 1 else [])
     # Japanese: the plain card and the parallel, from the daily sweep
     for k in (comps.get("items") or {}):
         m = re.fullmatch(r"j:([A-Z0-9-]+?)(_p1)?", str(k))

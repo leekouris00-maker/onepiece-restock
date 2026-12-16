@@ -9,7 +9,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { RAW_BASE, supabase, useData } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, CardArt, Chip, Field, Note, Panel, T } from '../src/ui';
+import { Image } from 'expo-image';
+import { Button, CardArt, Chip, Field, Note, Panel, Sheet, T } from '../src/ui';
 import { Screen } from '../src/screen';
 import { ProNote, goPro, lockedFor } from '../src/buy';
 import { openBuy, usePlan } from '../src/earn';
@@ -54,8 +55,10 @@ function Line({ label, value, sub, tone }) {
 }
 
 // The answer. r: verdict() result, x: the listing it was made from
-export function Result({ r, x, onLang }) {
+export function Result({ r, x, onLang, onPick }) {
   const c = useTheme();
+  const [choose, setChoose] = useState(false);
+  const many = r.versions && r.versions.length > 1;
   const tone = r.v === 'good' ? c.up : r.v === 'over' ? c.down : r.v === 'fair' ? c.ink : c.mute;
   const from = r.worthFrom === 'going' ? 'what established sellers ask' : 'what it sells for';
   const head = r.v === 'nocard' ? (r.why === 'no card number' ? 'We couldn’t find a card number, like OP05-119. Add it to the text and check again.' : 'There’s more than one card number here. Check one card at a time.')
@@ -72,16 +75,49 @@ export function Result({ r, x, onLang }) {
         <T size={15} style={{ marginTop: 4 }}>{head}</T>
       </View>
       {card ? (
-        <Pressable disabled={!card.k || !card.known} onPress={() => router.push({ pathname: '/card/[k]', params: { k: card.k } })} accessibilityRole="link" accessibilityLabel="Card prices"
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.line }}>
-          {card.k && card.known ? <CardArt k={card.k} width={44} noZoom /> : null}
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <T w="semi" size={15} numberOfLines={1}>{card.name ? card.name.replace(/\s*\(.*$/, '') : card.num}</T>
-            <T mute size={12.5} mono>{card.num} · {LANG[card.lang]} · {versionWords(card.tags)}</T>
-            <T mute size={12} style={{ marginTop: 1 }}>{card.by === 'ebay' ? 'Language from the listing’s details' : card.by === 'title' ? 'Language from the title' : card.by === 'seller' ? 'Language from where the seller is' : card.by === 'you' ? 'Language picked by you' : 'Language assumed'}</T>
+        <View style={{ marginTop: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.line, gap: 10 }}>
+          {/* 16 Dec 2026 (Lee: "Got the card wrong"): the listing's photo beside our picture, so a wrong match is seen at once */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            {x && x.image ? <View style={{ alignItems: 'center', gap: 3 }}>
+              <Image source={{ uri: String(x.image).replace('s-l225', 's-l500') }} style={{ width: 64, height: 89, borderRadius: 5, backgroundColor: c.raise }} contentFit="cover" accessibilityLabel="The listing’s photo" />
+              <T mute size={10.5}>Listing</T>
+            </View> : null}
+            {card.k && card.known ? <Pressable onPress={() => router.push({ pathname: '/card/[k]', params: { k: card.k } })} accessibilityRole="link" accessibilityLabel="Card prices" style={{ alignItems: 'center', gap: 3 }}>
+              <CardArt k={card.k} width={64} noZoom />
+              <T mute size={10.5}>Our card</T>
+            </Pressable> : null}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T w="semi" size={15} numberOfLines={2}>{card.name ? card.name.replace(/\s*-\s*[A-Z]+\d*-\d+/, '') : card.num}</T>
+              <T mute size={12.5} mono>{card.num} · {LANG[card.lang]} · {versionWords(card.tags)}</T>
+              {r.picked && r.picked.set ? <T mute size={12} numberOfLines={1}>{r.picked.set}</T> : null}
+              <T mute size={12} style={{ marginTop: 1 }}>{card.by === 'ebay' ? 'Language from the listing’s details' : card.by === 'title' ? 'Language from the title' : card.by === 'seller' ? 'Language from where the seller is' : card.by === 'you' ? 'Language picked by you' : 'Language assumed'}</T>
+            </View>
           </View>
-          {card.k && card.known ? <Ionicons name="chevron-forward" size={16} color={c.mute} /> : null}
-        </Pressable>
+          {many ? (
+            <Pressable onPress={() => setChoose(true)} accessibilityRole="button" accessibilityLabel="Choose the version" testID="choose-version"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 8, backgroundColor: c.raise }}>
+              <Ionicons name="copy-outline" size={17} color={c.brand} />
+              <T size={13} style={{ flex: 1 }}>{`${r.versions.length} printings share this number. ${r.picked.how === 'you' ? 'You picked this one.' : r.picked.how === 'title' ? 'The title names this one.' : 'We used the original set printing.'} `}<T size={13} w="semi" style={{ color: c.brand }}>Not the same picture? Choose</T></T>
+            </Pressable>
+          ) : null}
+          {many ? (
+            <Sheet open={choose} onClose={() => setChoose(false)} title={`Which ${card.num} is it?`}>
+              <T mute size={13} style={{ paddingHorizontal: 18, paddingBottom: 6 }}>Pick the one whose picture matches the listing. The verdict is worked out again for that printing; it doesn’t use another check.</T>
+              {r.versions.map(v => (
+                <Pressable key={v.k} onPress={() => { setChoose(false); onPick(v.k); }} accessibilityRole="button" accessibilityLabel={`${v.name}, ${v.set}`}
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, paddingHorizontal: 18, opacity: pressed ? 0.6 : 1, backgroundColor: v.k === card.k ? c.soft : 'transparent' })}>
+                  <CardArt k={v.k} width={48} noZoom />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T size={14.5} w="medium" numberOfLines={1}>{v.name}</T>
+                    <T mute size={12} numberOfLines={1}>{v.set}</T>
+                  </View>
+                  <T w="semi" size={14}>{A(v.market)}</T>
+                  {v.k === card.k ? <Ionicons name="checkmark" size={17} color={c.brand} /> : null}
+                </Pressable>
+              ))}
+            </Sheet>
+          ) : null}
+        </View>
       ) : null}
       {r.why === 'language' || (card && card.by === 'guess') ? (
         <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.line, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -111,7 +147,7 @@ export function Result({ r, x, onLang }) {
 }
 
 const HOW = [
-  ['The exact card', 'We read the card number, the language and the version words (alt art, manga, SP, promo printings and so on) the same way the deals board does. A different version is a different card and is never compared.'],
+  ['The exact card', 'We read the card number, the language and the version words (alt art, manga, SP, promo printings and so on) the same way the deals board does. A different version is a different card and is never compared. Where several printings share a number, we use the original set printing unless the title names another, show the listing’s photo beside our picture, and let you pick the right one.'],
   ['What it really sells for', 'Recent eBay sales of that exact card: 3 or more raw copies in the last 90 days. No sales, no verdict: we say “Can’t tell” and show what sellers are asking instead.'],
   ['What it costs you', 'The card, the postage to Australia, and the 10% GST eBay adds at checkout on anything posted from overseas.'],
   ['The verdict', 'Good buy: 10% or more under what it sells for (or under what established sellers ask now, if that’s lower). Fair: within 10% either way. Overpriced: 10% or more over. 55% or more under is treated as too cheap to trust.'],
@@ -139,9 +175,9 @@ export default function Check() {
   const isText = !!(parsed && parsed.text);
   const typed = Number(String(price).replace(/[^0-9.]/g, '')) || (isText && parsed.price) || 0;
 
-  const finish = (id, x, lang) => {
-    const r = verdict(x, data, lang ? { lang } : {});
-    last.current = { id, x };
+  const finish = (id, x, opts = {}) => {
+    const r = verdict(x, data, opts);
+    last.current = { id, x, opts };
     setRes({ r, x });
     if (id && supabase) supabase.rpc('deal_check_save', { p_id: id, p_card: r.card ? r.card.key : null, p_verdict: r.v, p_total: x.total, p_value: r.worth }).then(loadMine, () => {});
   };
@@ -178,7 +214,9 @@ export default function Check() {
   const auto = useRef(params.go === '1');
   useEffect(() => { if (auto.current && uid && data && !locked && parsed && (parsed.item || parsed.link)) { auto.current = false; check(); } }, [uid, data, locked]);
   // the same listing read again as the other language (no new check is counted)
-  const relang = lang => { if (last.current && data) finish(last.current.id, last.current.x, lang); };
+  const relang = lang => { if (last.current && data) finish(last.current.id, last.current.x, { ...last.current.opts, lang }); };
+  // the same listing judged as another printing of that number (no new check is counted)
+  const repick = k => { if (last.current && data) finish(last.current.id, last.current.x, { ...last.current.opts, k }); };
   const paste = async () => { try { const t = await navigator.clipboard.readText(); if (t) setText(t.trim()); } catch { /* the browser said no */ } };
 
   return (
@@ -208,7 +246,7 @@ export default function Check() {
         {msg ? <Note tone="warn" style={{ marginTop: 2 }}>{msg}</Note> : null}
         {left != null && !busy ? <T mute size={12}>{left} check{left === 1 ? '' : 's'} left today</T> : null}
       </View>
-      {res ? <Result r={res.r} x={res.x} onLang={relang} /> : null}
+      {res ? <Result r={res.r} x={res.x} onLang={relang} onPick={repick} /> : null}
       {mine.length ? (
         <Panel title="Checked by you" style={{ marginTop: 16, gap: 0 }}>
           {mine.map(m => {

@@ -108,10 +108,32 @@ test('an offer is suggested only where offers are on and it is not already good'
   assert.equal(verdict(ebay({ offers: true }), data).offer, null);
   assert.equal(verdict(ebay({ price: 100 }), data).offer, null);
 });
+test('a number shared by several printings: the set printing unless the title names another, or the member picks', () => {
+  const nami = { 'en|OP01-016|': ['t:454534', 'Nami', 3.85, [4, 6, 3.5, 4.5], null, [['t:706310', 'Nami', 0.71, null, 'ST-31: Starter Deck 31 RED Monkey.D.Luffy'],
+    ['t:656656', 'Nami - OP01-016 (Luffy Deck)', 0.84, null, 'LT01: Learn Together Deck Set'], ['t:523775', 'Nami (Gift Collection 2023)', 84.34, [80, 5, 75, 85], 'One Piece Promotion Cards']], 'OP01: Romance Dawn'],
+    'en|OP05-119|aa': ['t:530122', 'Monkey.D.Luffy (119) (Alternate Art)', 219, [200, 5, 190, 210], null, [['t:586960', 'Monkey.D.Luffy (OP05-119) (Alternate Art)', 308, [300, 5, 290, 310], 'PRB01: Premium Booster -The Best-']], 'OP05: Awakening of the New Era'] };
+  const d2 = { rules, cards: nami };
+  const plain = verdict(fromText('Nami OP01-016 Rare One Piece English', 3, 0, false, rules), d2);
+  assert.equal(plain.card.k, 't:454534'); assert.equal(plain.picked.how, 'home'); assert.equal(plain.versions.length, 4); assert.equal(plain.market, 3.85);
+  assert.equal(plain.sold.median, 4); assert.equal(plain.v, 'good');
+  const deck = verdict(fromText('Nami OP01-016 Luffy Deck English', 3, 0, false, rules), d2);
+  assert.equal(deck.card.k, 't:656656'); assert.equal(deck.picked.how, 'title'); assert.equal(deck.sold, null); assert.equal(deck.v, 'cant');      // not the set printing's sales
+  const gift = verdict(fromText('Nami OP01-016 Gift Collection 2023 English', 60, 0, false, rules), d2);
+  assert.equal(gift.v, 'cant'); assert.equal(gift.why, 'flag');      // the feed reads "gift collection" as a boxed product: no verdict
+  const st = verdict(fromText('Nami OP01-016 ST31 starter deck English', 3, 0, false, rules), d2);
+  assert.equal(st.card.k, 't:706310');
+  const you = verdict(fromText('Nami OP01-016 Rare One Piece English', 60, 0, false, rules), d2, { k: 't:523775' });
+  assert.equal(you.card.k, 't:523775'); assert.equal(you.picked.how, 'you'); assert.equal(you.v, 'good');
+  const prb = verdict(fromText('Luffy OP05-119 alt art PRB01 English', 250, 0, false, rules), d2);
+  assert.equal(prb.card.k, 't:586960'); assert.equal(prb.sold.median, 300); assert.equal(prb.v, 'good');          // the reprint, on its own sales
+  const orig = verdict(fromText('Luffy OP05-119 alt art English', 250, 0, false, rules), d2);
+  assert.equal(orig.card.k, 't:530122'); assert.equal(orig.v, 'over');
+  assert.equal(verdict(ebay(), data).versions.length, 1);
+});
 test('every card in the real table has a readable row', () => {
   let n = 0;
   for (const [k, row] of Object.entries(file.cards)) {
-    assert.match(k, /^(en|ja)\|[^|]+\|[a-z_,0-9]*$/); assert.equal(row.length, 5);
+    assert.match(k, /^(en|ja)\|[^|]+\|[a-z_,0-9]*$/); assert.ok(row.length === 5 || row.length === 7, k);
     if (row[3]) { assert.ok(row[3][0] > 0 && row[3][1] >= rules.min_sold, k); n++; }
   }
   assert.ok(n > 0);
