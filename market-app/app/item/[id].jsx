@@ -10,6 +10,7 @@ import { useOwnedActions } from '../../src/ownact';
 import { SellCalc } from '../../src/money';
 import { PL, plOf } from '../../src/tiles';
 import { haptic } from '../../src/haptic';
+import { tiltDrag } from '../../src/fx';
 import { toast } from '../../src/toast';
 import { searchCards, versionTag } from '../../src/find';
 import { useKeys, mac } from '../../src/keys';
@@ -115,9 +116,10 @@ export default function ItemScreen() {
         </View>
       </View>
       <Sheet open={zoom} onClose={() => setZoom(false)} title={f.cond && parseGrade(f.cond) ? f.cond : f.name} maxWidth={460}>
-        <Pressable onPress={() => setZoom(false)} style={{ alignItems: 'center', paddingVertical: 8 }}>
+        {/* 16 Dec 2026: drag across the big picture and it leans under your finger (the mouse on a computer); a tap still closes */}
+        <Pressable onPress={() => { if (Date.now() - tiltDrag.at > 400) setZoom(false); }} style={{ alignItems: 'center', paddingVertical: 8 }}>
           <OwnedArt o={{ ...(existing || {}), name: f.name, kind: f.kind, lang: existing ? existing.lang : card?.lang || 'EN' }} cond={f.cond} d={d} card={card} k={card?.k} photo={photo}
-            num={card?.num || existing?.num || ''} width={Math.min(320, width - 80)} fit={false} big />
+            num={card?.num || existing?.num || ''} width={Math.min(320, width - 80)} fit={false} big tilt="drag" noZoom />
         </Pressable>
       </Sheet>
       {msg ? <T size={14} style={{ color: c.down }}>{msg}</T> : null}

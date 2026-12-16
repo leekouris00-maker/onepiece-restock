@@ -154,10 +154,16 @@ export function EdgeSheen({ color = 'rgba(255,255,255,0.55)', inset = 18 }) {
 
 // The big card picture leans towards the mouse and catches the light like foil (a computer with a mouse only;
 // touch screens keep hold-to-zoom to themselves). Works on the element directly: no re-draws while the mouse moves.
-export function useTilt(ref, enabled) {
+// touch (16 Dec 2026, the big picture in the Edit item sheet): on a phone the picture leans under your finger as you
+// drag across it, and settles back when you let go. tiltDrag.at = when a drag last ended, so the tap that closes the
+// sheet isn't fired by the end of a drag.
+export const tiltDrag = { at: 0 };
+export function useTilt(ref, enabled, touch) {
   useEffect(() => {
     const el = web && enabled && !calm ? ref.current : null;
-    if (!el || !el.addEventListener || !window.matchMedia || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return undefined;
+    if (!el || !el.addEventListener || !window.matchMedia) return undefined;
+    const mouse = window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+    if (!mouse && !touch) return undefined;
     el.setAttribute('data-tilt', '');
     const glare = document.createElement('div');
     glare.setAttribute('data-glare', '');
@@ -177,8 +183,23 @@ export function useTilt(ref, enabled) {
       });
     };
     const leave = () => { cancelAnimationFrame(raf); el.removeAttribute('data-live'); el.style.transform = ''; glare.style.opacity = '0'; };
+    if (!mouse) {
+      // a finger: the picture follows it from touch to lift (the page doesn't scroll from the picture meanwhile)
+      let id = null, x0 = 0, y0 = 0, far = false;
+      const was = el.style.touchAction;
+      el.style.touchAction = 'none';
+      const down = e => { id = e.pointerId; x0 = e.clientX; y0 = e.clientY; far = false; try { el.setPointerCapture(id); } catch (_) {} move(e); };
+      const drag = e => { if (e.pointerId !== id) return; if (Math.hypot(e.clientX - x0, e.clientY - y0) > 8) far = true; move(e); };
+      const up = e => { if (e.pointerId !== id) return; id = null; if (far) tiltDrag.at = Date.now(); leave(); };
+      el.addEventListener('pointerdown', down);
+      el.addEventListener('pointermove', drag);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+      return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', drag); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+        leave(); el.style.touchAction = was; el.removeAttribute('data-tilt'); glare.remove(); };
+    }
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerleave', leave);
     return () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave); leave(); el.removeAttribute('data-tilt'); glare.remove(); };
-  }, [enabled]);
+  }, [enabled, touch]);
 }
