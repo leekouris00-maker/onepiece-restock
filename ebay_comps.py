@@ -419,6 +419,26 @@ def version_entry(items, t, graded=False, grade=None):
     return {**summarize(keep), **({"grade": grade} if grade else {})}
 
 
+def by_day(keep):
+    """{"from": first day, "p": [[days after it, that day's median price], ...]} oldest first, for the app's sales
+    chart (16 Dec 2026). Only the 10 newest sales are kept in full, and for a card that sells every day those are all
+    from the last day or two, so the chart had nothing older to draw. This is every sale that counts, one short row a
+    day (about 1 KB for a card that sells daily for 90 days). None when there are no dated sales."""
+    days = {}
+    for x in keep:
+        d = str(x.get("sold") or "")[:10]
+        try:
+            day = dt.date.fromisoformat(d)
+        except ValueError:
+            continue
+        if x.get("price") is not None:
+            days.setdefault(day, []).append(float(x["price"]))
+    if not days:
+        return None
+    first = min(days)
+    return {"from": first.isoformat(), "p": [[(d - first).days, round(statistics.median(v), 2)] for d, v in sorted(days.items())]}
+
+
 def summarize(keep):
     """Stats from the sales that count (odd ones over 3x / under a third of the median left out once there are 5+)."""
     keep = sorted(keep, key=lambda x: x.get("sold") or "", reverse=True)
@@ -433,7 +453,7 @@ def summarize(keep):
             "min": prices[0] if prices else None, "max": prices[-1] if prices else None,
             "newest": max((x.get("sold") or "" for x in keep), default=""),
             "sales": [{k: v for k, v in x.items() if k != "units"} for x in keep[:10]], "none": not keep,
-            "v": VERSION_CHECK}
+            **({"days": by_day(keep)} if by_day(keep) else {}), "v": VERSION_CHECK}
 
 
 def clean_old(items, tg):
@@ -471,6 +491,7 @@ def only_grade(r, grade):
     prices = sorted(float(x["price"]) for x in keep)
     n = len(prices)
     med = (prices[n // 2] if n % 2 else (prices[n // 2 - 1] + prices[n // 2]) / 2) if n else None
+    r = {k: v for k, v in r.items() if k != "days"}      # the days are every grade's; the chart falls back to these sales
     return {**r, "grade": grade, "sales": keep, "count": n, "median": round(med, 2) if med is not None else None,
             "p25": prices[n // 4] if n else None, "p75": prices[(3 * n) // 4] if n else None,
             "min": prices[0] if n else None, "max": prices[-1] if n else None,
