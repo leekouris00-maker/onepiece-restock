@@ -169,7 +169,7 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom, tilt })
   const box = useRef(null), me = useRef(null);
   me.current = { k, photo, num, label };
   useHoldToZoom(box, me, !noZoom && !!(k || photo));
-  useTilt(box, !!tilt && !!(k || photo));
+  useTilt(box, !!tilt && !!(k || photo), tilt === 'drag');      // 'drag': also under a finger on a phone
   const [failed, setFailed] = useState(0);
   const jp = !!k && k.startsWith('j:');
   // English cards with no TCGplayer picture yet: the regular printing's picture, then Bandai's

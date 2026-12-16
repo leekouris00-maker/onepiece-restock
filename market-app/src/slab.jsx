@@ -101,12 +101,12 @@ export function Slab({ grade, k, photo, num, top, name, sub, width, fit, qty, bi
 
 // The picture for a collection item: a slab when it's graded (and the slab view is on), else the plain card.
 // Takes the same props as CardArt plus the item (o) for its condition and label text.
-export function OwnedArt({ o, cond, d, card, width, qty, big, k, photo, num, fit = true }) {
+export function OwnedArt({ o, cond, d, card, width, qty, big, k, photo, num, fit = true, tilt, noZoom }) {
   const [on] = usePref('slabs', true);
   // a Japanese copy saved against the English card shows the Japanese card's picture
   if (o?.lang === 'JP' && k && k.startsWith('t:') && d?.jpOf) { const jp = d.jpOf(d.card(k)); if (jp) k = jp.k; }
   const g = parseGrade(cond ?? o?.cond);
-  if (!on || !g || (o?.kind === 'Sealed')) return <CardArt k={k} photo={photo} num={num} width={width} qty={qty} big={big} />;
+  if (!on || !g || (o?.kind === 'Sealed')) return <CardArt k={k} photo={photo} num={num} width={width} qty={qty} big={big} tilt={tilt} noZoom={noZoom} />;
   const lang = o?.lang || 'EN', set = card && d && !card.mine ? d.cat?.byId[card.g] : null;
   const year = set?.date ? set.date.slice(0, 4) : null, code = set?.code && !/^\d+$/.test(set.code) ? set.code : null;
   const top = [year, 'ONE PIECE', lang === 'JP' ? 'JAPANESE' : lang !== 'EN' ? lang : null, code].filter(Boolean).join(' ');
