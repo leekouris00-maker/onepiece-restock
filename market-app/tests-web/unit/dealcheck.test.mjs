@@ -22,7 +22,10 @@ test('what was pasted: eBay links, item numbers, short links, text with a price'
   assert.deepEqual(parseInput('https://www.ebay.com.au/itm/137984628284?hash=abc'), { item: '137984628284' });
   assert.deepEqual(parseInput('Look: https://www.ebay.com/itm/one-piece-luffy/137984628284'), { item: '137984628284' });
   assert.deepEqual(parseInput('137984628284'), { item: '137984628284' });
-  assert.deepEqual(parseInput('https://ebay.us/m/AbCdEf'), { shortLink: true });
+  assert.deepEqual(parseInput('https://ebay.us/m/AbCdEf'), { link: 'https://ebay.us/m/AbCdEf' });
+  assert.deepEqual(parseInput('https://ebay.io/m/Fo95cg'), { link: 'https://ebay.io/m/Fo95cg' });      // what the eBay app's Share gives
+  assert.deepEqual(parseInput('Check out this item on eBay! https://ebay.io/m/Fo95cg'), { link: 'https://ebay.io/m/Fo95cg' });
+  assert.deepEqual(parseInput('ebay.com.au/sch/i.html?_nkw=luffy'), { shortLink: true });
   assert.deepEqual(parseInput('Nami OP02-036 SR Japanese $45'), { text: 'Nami OP02-036 SR Japanese $45', price: 45 });
   assert.equal(parseInput('Luffy OP05-119 manga A$1,570.70 ono').price, 1570.7);
   assert.equal(parseInput('Luffy OP05-119').price, null);       // the card number is never read as a price

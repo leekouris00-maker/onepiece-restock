@@ -4,11 +4,12 @@
 //
 // Deployed in Supabase under the name "smooth-task" (16 Dec 2026, from the dashboard); the app calls that name.
 //
-// Called by a signed-in member with { item: "<eBay item number>" }. It:
+// Called by a signed-in member with { item: "<eBay item number>" }, or { link: "https://ebay.io/m/..." } for the
+// short links the eBay app's Share button gives (16 Dec 2026: followed here, eBay addresses only). It:
 //   1. asks the database whether this member may check (Pro, 30 a day): public.deal_check_start
 //   2. reads the listing from eBay's Browse API (Australian marketplace, delivered to Australia)
 //   3. sends back only what the verdict needs
-// Answers: { ok: true, id, left, listing } or { ok: false, why: 'signin' | 'pro' | 'limit' | 'gone' | 'options' | 'ebay' | 'setup' }
+// Answers: { ok: true, id, left, listing } or { ok: false, why: 'signin' | 'pro' | 'limit' | 'gone' | 'options' | 'short' | 'ebay' | 'setup' }
 //
 // Secrets (Supabase > Edge Functions > Secrets): EBAY_CLIENT_ID, EBAY_CLIENT_SECRET.
 // SUPABASE_URL and SUPABASE_ANON_KEY are there already.
@@ -60,14 +61,38 @@ function trim(it: any) {
   };
 }
 
+// The eBay app's Share button gives a short link (ebay.io/m/..., ebay.us/m/...) with no item number in it. Follow it,
+// one hop at a time and only ever to an eBay address, until the item number shows. null = it didn't lead to a listing.
+const SHORT = /^(www\.)?ebay\.(io|us)$/i, EBAY = /(^|\.)ebay\.(com|com\.au|co\.uk|ca|de|fr|it|es|us|io)$/i;
+const itemIn = (u: string) => { const m = u.match(/\/itm\/(?:[^/?#]+\/)?(\d{9,14})\b/) || u.match(/[?&](?:item|itm|iid|mkrid_item)=(\d{9,14})\b/); return m ? m[1] : null; };
+async function followShort(link: string): Promise<string | null> {
+  let url: URL;
+  try { url = new URL(link); } catch { return null; }
+  if (url.protocol !== "https:" || !SHORT.test(url.hostname)) return null;
+  for (let hop = 0; hop < 5; hop++) {
+    const r = await fetch(url.toString(), { redirect: "manual", headers: { "User-Agent": "Mozilla/5.0 (OneMate deal checker)", Accept: "text/html" } });
+    const next = r.headers.get("location");
+    if (!next) {
+      // no redirect: some short links answer with a small page that carries the listing's address
+      const m = r.ok ? (await r.text()).slice(0, 200000).match(/https?:\/\/[a-z.]*ebay\.[a-z.]+\/itm\/(?:[^/?#"'\s]+\/)?\d{9,14}/i) : null;
+      return m ? itemIn(m[0]) : null;
+    }
+    try { url = new URL(next, url); } catch { return null; }
+    if (url.protocol !== "https:" || !EBAY.test(url.hostname)) return null;
+    const id = itemIn(url.pathname + url.search);
+    if (id) return id;
+  }
+  return null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false, why: "ebay" }, 405);
   const auth = req.headers.get("Authorization") || "";
   if (!auth) return json({ ok: false, why: "signin" }, 401);
-  let item = "";
-  try { item = String((await req.json()).item || "").trim(); } catch { /* empty */ }
-  if (!/^\d{9,14}$/.test(item)) return json({ ok: false, why: "ebay", note: "not an eBay item number" }, 400);
+  let item = "", link = "";
+  try { const b = await req.json(); item = String(b.item || "").trim(); link = String(b.link || "").trim().slice(0, 300); } catch { /* empty */ }
+  if (!link && !/^\d{9,14}$/.test(item)) return json({ ok: false, why: "ebay", note: "not an eBay item number" }, 400);
   const id = Deno.env.get("EBAY_CLIENT_ID"), secret = Deno.env.get("EBAY_CLIENT_SECRET");
   if (!id || !secret) return json({ ok: false, why: "setup" });
 
@@ -77,12 +102,16 @@ Deno.serve(async (req) => {
   const pub = Deno.env.get("SUPABASE_ANON_KEY") || req.headers.get("apikey") || "";
   if (!pub) return json({ ok: false, why: "setup", note: "no public key" });
   const db = createClient(Deno.env.get("SUPABASE_URL")!, pub, { global: { headers: { Authorization: auth } } });
-  const start = await db.rpc("deal_check_start", { p_src: "ebay", p_listing: item });
+  const start = await db.rpc("deal_check_start", { p_src: "ebay", p_listing: item || link });
   if (start.error) return json({ ok: false, why: /sign in/i.test(start.error.message) ? "signin" : "setup", note: start.error.message });
   if (!start.data || !start.data.ok) return json({ ok: false, why: (start.data && start.data.why) || "pro" });
 
   // 2. the listing
   try {
+    if (link) {
+      item = (await followShort(link)) || "";
+      if (!item) return json({ ok: false, why: "short", id: start.data.id, left: start.data.left });
+    }
     const r = await fetch("https://api.ebay.com/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id=" + item, {
       headers: {
         Authorization: "Bearer " + (await ebayToken(id, secret)), "X-EBAY-C-MARKETPLACE-ID": "EBAY_AU",

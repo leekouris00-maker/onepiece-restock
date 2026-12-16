@@ -35,7 +35,8 @@ const SORRY = {
   price: 'That listing isn’t priced in Australian dollars for delivery here, so we can’t work out what it costs you. Paste the title and the price you’d pay instead.',
   ebay: 'We couldn’t read that listing from eBay just now. Try again, or paste its title and price instead.',
   setup: 'Reading eBay links isn’t switched on yet. Paste the listing’s title and price instead.',
-  short: 'That’s a shortened eBay link. Open the listing and copy the full link (it has a long number in it), or paste the title and price.',
+  short: 'We couldn’t follow that short eBay link. Open the listing in your browser and copy its full link (it has a long number in it), or paste the title and price.',
+  page: 'That eBay link isn’t one listing. Open the listing itself and copy its link, or paste the title and price.',
   signin: 'Sign in to check a deal.',
 };
 
@@ -149,15 +150,15 @@ export default function Check() {
     setMsg(null); setRes(null);
     if (locked) return goPro('check');
     if (!uid || !supabase) return setMsg(SORRY.signin);
-    if (parsed.shortLink) return setMsg(SORRY.short);
+    if (parsed.shortLink) return setMsg(SORRY.page);
     setBusy(true);
     try {
       const rules = (data || (await loadCheckData()) || {}).rules;
       if (!rules) { setMsg('The price list didn’t load. Check your connection and try again.'); return; }
       if (!data) setData(await loadCheckData());
-      if (parsed.item) {
-        const { data: a, error } = await supabase.functions.invoke(FUNCTION, { body: { item: parsed.item } });
-        if (error || !a) { setMsg(SORRY.setup); return; }
+      if (parsed.item || parsed.link) {
+        const { data: a, error } = await supabase.functions.invoke(FUNCTION, { body: parsed.item ? { item: parsed.item } : { link: parsed.link } });
+        if (error || !a) { setMsg(parsed.link ? SORRY.short : SORRY.setup); return; }
         if (a.left != null) setLeft(a.left);
         if (!a.ok) { if (a.why === 'pro') return goPro('check'); setMsg(SORRY[a.why] || SORRY.ebay); return; }
         if (a.listing.group) { setMsg(SORRY.options); return; }
@@ -175,7 +176,7 @@ export default function Check() {
     } catch { setMsg(SORRY.ebay); } finally { setBusy(false); }
   };
   const auto = useRef(params.go === '1');
-  useEffect(() => { if (auto.current && uid && data && !locked && parsed && parsed.item) { auto.current = false; check(); } }, [uid, data, locked]);
+  useEffect(() => { if (auto.current && uid && data && !locked && parsed && (parsed.item || parsed.link)) { auto.current = false; check(); } }, [uid, data, locked]);
   // the same listing read again as the other language (no new check is counted)
   const relang = lang => { if (last.current && data) finish(last.current.id, last.current.x, lang); };
   const paste = async () => { try { const t = await navigator.clipboard.readText(); if (t) setText(t.trim()); } catch { /* the browser said no */ } };

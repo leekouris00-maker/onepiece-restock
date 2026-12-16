@@ -131,7 +131,10 @@ export function parseInput(input) {
   const link = s.match(/ebay\.[a-z.]+\/(?:itm|p)\/(?:[^/?#\s]+\/)?(\d{9,14})\b/i) || s.match(/[?&](?:item|itm|iid)=(\d{9,14})\b/i);
   if (link) return { item: link[1] };
   if (/^\d{11,13}$/.test(s)) return { item: s };
-  if (/\bebay\.[a-z.]+\/|\bebay\.us\//i.test(s) && !/\s/.test(s)) return { shortLink: true };
+  // the eBay app's Share button: a short link with no item number in it (ebay.io/m/…, ebay.us/m/…). The server follows it.
+  const short = s.match(/https?:\/\/(?:www\.)?ebay\.(?:io|us)\/[^\s]+/i);
+  if (short) return { link: short[0] };
+  if (/\bebay\.[a-z.]+\//i.test(s) && !/\s/.test(s)) return { shortLink: true };
   const m = s.match(/(?:a\$|au\$|aud\s?\$?|\$)\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/i);
   return { text: s, price: m ? Number(m[1].replace(/,/g, '')) : null };
 }

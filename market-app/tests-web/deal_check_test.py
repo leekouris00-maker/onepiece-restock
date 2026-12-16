@@ -101,6 +101,10 @@ async def run(case, member=True, fn='ok', wide=False):
             check(saved and saved[0] == {'p_id': 7, 'p_card': 'ja|OP05-119|aa', 'p_verdict': 'good', 'p_total': 82.5, 'p_value': 100}, f'the result is saved {saved[:1]}')
             check('Checked by you' in t, 'history shows the check')
             await pg.screenshot(path=f'{OUT}/check-{case}-ebay.png', full_page=True)
+            # the eBay app's Share button gives a short link: it goes to the server as a link and comes back as the listing
+            await box.fill('Check out this item on eBay! https://ebay.io/m/Fo95cg'); await press('Check this deal')
+            v = await pg.get_by_test_id('verdict').inner_text() if await pg.get_by_test_id('verdict').count() else ''
+            check(calls[-1] == {'link': 'https://ebay.io/m/Fo95cg'} and 'Good buy' in v, f'short eBay link: sent to the server to follow {calls[-1]}')
             # a listing from anywhere else: title + price
             await box.fill('Luffy OP05-119 parallel japanese'); await pg.wait_for_timeout(400)
             await pg.get_by_test_id('check-price').fill('70'); await press('Check this deal')
