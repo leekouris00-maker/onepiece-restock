@@ -119,6 +119,18 @@ async def run(case, member=True, fn='ok', wide=False):
             t = await txt(); check('Which card?' in t and 'OP05-119' in t, 'no card number: asks for it')
             await pg.screenshot(path=f'{OUT}/check-{case}-text.png', full_page=True)
             await pg.goto('http://localhost:8765/pick'); await pg.wait_for_timeout(4500)
+            # 16 Dec: "Our price for this card" on a board row: every version of that number with our price, then its card page
+            if await pg.get_by_text('Our price for this card', exact=True).count():
+                board = json.load(open(REPO + 'ebay_value.json')).get('board') or []
+                await press('Our price for this card'); t = await txt()
+                num = board[0]['num'] if board else ''
+                check(f'{num} in OneMate' in t and ('version of this card' in t or 'Tap for the full page' in t), f'Deals board: the sheet lists our versions of {num}')
+                await pg.screenshot(path=f'{OUT}/ourprice-{case}.png')
+                row = pg.get_by_text(num, exact=False).last
+                await row.click(); await pg.wait_for_timeout(2500); check('/card/' in pg.url, 'Deals board: a version opens its card page')
+                await pg.goto('http://localhost:8765/pick'); await pg.wait_for_timeout(4500)
+            else:
+                check(not (json.load(open(REPO + 'ebay_value.json')).get('board') or []), 'Deals board: "Our price for this card" shows on the open row')
             await press('Check a deal you’ve found'); check('/check' in pg.url, 'the Deals page leads here')
             # the ways in (16 Dec, later): Home tile, Market > eBay deals row, a card's Buy box (card filled in), a link pasted in search
             await pg.goto('http://localhost:8765/'); await pg.wait_for_timeout(5000)
