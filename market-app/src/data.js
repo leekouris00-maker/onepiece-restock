@@ -1,6 +1,6 @@
 import 'react-native-url-polyfill/auto';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Platform, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
@@ -199,7 +199,32 @@ export function DataGate({ children }) {
   const d = useContext(Ctx), focused = useIsFocused();
   const held = useRef(d);
   if (focused || !held.current) held.current = d;
+  // website: a tab you aren't on is also skipped by the browser (data-taboff, src/fx.jsx). It used to stay fully drawn
+  // underneath, so every frame of the tab you were on paid for all the others too. Its place and what it shows are kept.
+  if (Platform.OS === 'web') return <Ctx.Provider value={held.current}><TabBox on={focused}>{children}</TabBox></Ctx.Provider>;
   return <Ctx.Provider value={held.current}>{children}</Ctx.Provider>;
+}
+// Keeps your place: how far each list in the tab was scrolled is noted while you're on it and put back when you return,
+// for browsers that forget it while the tab is skipped (Chrome keeps it by itself).
+function TabBox({ on, children }) {
+  const box = useRef(null), at = useRef(new Map()), live = useRef(on);
+  live.current = on;
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !el.addEventListener) return undefined;
+    const note = e => { const t = e.target; if (live.current && t && t.nodeType === 1) at.current.set(t, [t.scrollTop, t.scrollLeft]); };
+    el.addEventListener('scroll', note, { capture: true, passive: true });
+    return () => el.removeEventListener('scroll', note, { capture: true });
+  }, []);
+  useLayoutEffect(() => {
+    if (!on) return;
+    for (const [t, [y, x]] of at.current) {
+      if (!t.isConnected) { at.current.delete(t); continue; }
+      if (Math.abs(t.scrollTop - y) > 1) t.scrollTop = y;
+      if (Math.abs(t.scrollLeft - x) > 1) t.scrollLeft = x;
+    }
+  }, [on]);
+  return <View ref={box} style={{ flex: 1 }} dataSet={{ taboff: on ? undefined : '1' }}>{children}</View>;
 }
 // tab screen -> the same screen behind a DataGate
 export const gated = Screen => { const G = props => <DataGate><Screen {...props} /></DataGate>; G.displayName = 'Gated(' + (Screen.name || 'Screen') + ')'; return G; };

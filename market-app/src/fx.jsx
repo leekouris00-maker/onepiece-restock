@@ -29,11 +29,29 @@ export const reduceMotion = () => calm;
 
 const OUT = Easing.bezier(0.2, 0.8, 0.2, 1);     // quick start, soft landing
 
+// Looping effects on the website are CSS animations (16 Dec 2026). As Animated loops they redrew through React on
+// every frame, for ever, on every tab that had been opened: with the phone doing nothing the page was still busy most
+// of the time, and every tap and scroll queued behind it. The browser runs these itself, off the page's own thread.
+export const KF = { rise: 'omRise', pulse: 'omPulse', sheen: 'omSheen', sheenA: 'omSheenA', live: 'omLive', skel: 'omSkel', breath: { tl: 'omBreathTL', tr: 'omBreathTR', br: 'omBreathBR', bl: 'omBreathBL' }, sweep: 'omSweep', sweepA: 'omSweepA' };
+let fxDone = false;
 export function installFxStyle() {
-  if (!web || document.getElementById('fx-style')) return;
+  if (!web || fxDone) return;
+  fxDone = true;
+  if (document.getElementById('fx-style')) return;
   const s = document.createElement('style');
   s.id = 'fx-style';
   s.textContent = [
+    '@keyframes omRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
+    '@keyframes omPulse{0%{opacity:.45;transform:scale(1);animation-timing-function:cubic-bezier(.25,.46,.45,.94)}69.57%,100%{opacity:0;transform:scale(4.2)}}',
+    '@keyframes omSheen{0%{transform:translateX(-90px);animation-timing-function:cubic-bezier(.45,0,.55,1)}36.67%,100%{transform:translateX(100%)}}',
+    '@keyframes omSheenA{0%{opacity:0}5.5%{opacity:1}31.17%{opacity:1}36.67%,100%{opacity:0}}',
+    '@keyframes omLive{0%,100%{opacity:1}50%{opacity:.3}}',
+    '@keyframes omSkel{0%{transform:translateX(-100%)}100%{transform:translateX(167%)}}',
+    ...[['TL', 4, 4], ['TR', -4, 4], ['BR', -4, -4], ['BL', 4, -4]].map(([n, x, y]) => `@keyframes omBreath${n}{0%,100%{transform:translate(0,0)}50%{transform:translate(${x}px,${y}px)}}`),
+    '@keyframes omSweep{0%{transform:translateY(0)}100%{transform:translateY(100%)}}',
+    '@keyframes omSweepA{0%{opacity:0}8%{opacity:1}88%{opacity:1}100%{opacity:0}}',
+    // a tab you are not on: the browser skips drawing and measuring it (it used to stay fully drawn underneath)
+    '[data-taboff]{content-visibility:hidden}',
     // presses and colour changes ease instead of snapping (anything dragged opts out with data-nofx)
     '@media (prefers-reduced-motion: no-preference){[role=button]:not([data-nofx]),[role=link]:not([data-nofx]),[role=tab]{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .16s ease,border-color .16s ease,opacity .16s ease,filter .16s ease}}',
     // a computer mouse: whatever can be clicked lights up a touch
@@ -71,12 +89,15 @@ export function Rise({ children, by = 8, ms = 240, style }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (done) return undefined;
-    const a = Animated.timing(v, { toValue: 1, duration: ms, easing: OUT, useNativeDriver: false });
+    if (web) { const t = setTimeout(() => setDone(true), ms + 40); return () => clearTimeout(t); }
+    const a = Animated.timing(v, { toValue: 1, duration: ms, easing: OUT, useNativeDriver: true });
     a.start(({ finished }) => finished && setDone(true));
     return () => a.stop();
   }, []);
-  if (done) return <View style={style}>{children}</View>;
-  return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [by, 0] }) }] }]}>{children}</Animated.View>;
+  // The wrapper stays the same kind of box before and after (16 Dec 2026). It used to swap from an animated box to a
+  // plain one when it landed, which made React throw the whole page away and build it a second time on every open.
+  if (web) { installFxStyle(); return <View style={[style, done ? null : { animation: `${KF.rise} ${ms}ms cubic-bezier(.2,.8,.2,1) both` }]}>{children}</View>; }
+  return <Animated.View style={[style, done ? null : { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [by, 0] }) }] }]}>{children}</Animated.View>;
 }
 
 // A number that rolls to its new value (ease-out, ~half a second) when it changes while you are looking at it.
@@ -117,17 +138,18 @@ export function Reveal({ width, height, children, ms = 700, delay = 80 }) {
 export function Pulse({ x, y, color, size = 7 }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (calm) return undefined;
+    if (calm || web) return undefined;
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(v, { toValue: 1, duration: 1600, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+      Animated.timing(v, { toValue: 1, duration: 1600, easing: Easing.out(Easing.quad), useNativeDriver: true }),
       Animated.delay(700)]));
     loop.start();
     return () => loop.stop();
   }, []);
   if (calm) return null;
-  return <Animated.View pointerEvents="none" style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: size / 2,
-    backgroundColor: color, opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }),
-    transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 4.2] }) }] }} />;
+  const box = { position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: size / 2, backgroundColor: color };
+  if (web) { installFxStyle(); return <View pointerEvents="none" style={[box, { opacity: 0, animation: `${KF.pulse} 2300ms infinite` }]} />; }
+  return <Animated.View pointerEvents="none" style={[box, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }),
+    transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 4.2] }) }] }]} />;
 }
 
 // A slow glint that crosses the top edge of the featured panel every few seconds
@@ -135,14 +157,25 @@ export function EdgeSheen({ color = 'rgba(255,255,255,0.55)', inset = 18 }) {
   const [w, setW] = useState(0);
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (calm || !w) return undefined;
+    if (calm || web || !w) return undefined;
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(v, { toValue: 1, duration: 2200, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+      Animated.timing(v, { toValue: 1, duration: 2200, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
       Animated.delay(3800)]));
     loop.start();
     return () => loop.stop();
   }, [w]);
   const seg = 90;
+  if (web) {
+    if (calm) return null;
+    installFxStyle();
+    return (
+      <View pointerEvents="none" style={{ position: 'absolute', top: -1, left: inset, right: inset, height: 1, overflow: 'hidden' }}>
+        <View style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: 1, animation: `${KF.sheen} 6000ms infinite` }}>
+          <View style={{ width: seg, height: 1, backgroundColor: color, borderRadius: 1, opacity: 0, animation: `${KF.sheenA} 6000ms linear infinite` }} />
+        </View>
+      </View>
+    );
+  }
   return (
     <View pointerEvents="none" onLayout={e => setW(e.nativeEvent.layout.width)} style={{ position: 'absolute', top: -1, left: inset, right: inset, height: 1, overflow: 'hidden' }}>
       {w && !calm ? <Animated.View style={{ position: 'absolute', top: 0, width: seg, height: 1, backgroundColor: color, borderRadius: 1,
