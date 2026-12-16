@@ -1,5 +1,5 @@
 // eBay shop (8 Dec 2026): Collectr-style rows of live eBay listings in Market › Shop › eBay.
-// ebay_shop.py (every 15 minutes) saves each row to the ebay_shop table: auctions ending soon (graded, sealed),
+// ebay_shop.py (every 30 minutes) saves each row to the ebay_shop table: auctions ending soon (graded, sealed),
 // Buy It Now (graded, sealed) and new listings from the newest set, all posting to Australia, prices in A$.
 // Auction clocks count down here on the phone and ended auctions drop off, so the 15-minute gap only makes the
 // bid counts a little old. Tapping a listing opens eBay through openBuy (eBay Partner Network link once set).
@@ -148,7 +148,7 @@ export function EbayShopView({ inline = false, style }) {
       {failed ? <Empty>Couldn’t load eBay listings. Pull down to try again.</Empty> : null}
       {rows && !rows.length ? <Panel style={{ marginTop: 14 }}>
         <T w="semi" size={15}>eBay listings are on their way</T>
-        <T mute size={13.5}>Auctions ending soon and the newest Buy It Now listings show up here. They refresh every 15 minutes.</T>
+        <T mute size={13.5}>Auctions ending soon and the newest Buy It Now listings show up here. They refresh every 30 minutes.</T>
       </Panel> : null}
 
       {shown.map(r => (

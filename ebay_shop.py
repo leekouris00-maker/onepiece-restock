@@ -1,6 +1,6 @@
 """eBay shop rows for the OneMate app (Market > Shop > eBay), like Collectr's Shop tab.
 
-Every 15 minutes (.github/workflows/ebay-shop.yml) this asks eBay's official Browse API (eBay Australia,
+Every 30 minutes (.github/workflows/ebay-shop.yml) this asks eBay's official Browse API (eBay Australia,
 listings that post to Australia) for a few fixed rows:
 
     Auctions ending soon - graded     auctions, soonest ending first
@@ -52,7 +52,7 @@ KEEP = 24                    # listings kept per row
 ENDS_AFTER_MIN = 10          # an auction must have at least this long left to be saved (the next run is 15 min away)
 MIN_PCT, MIN_COUNT = 97.0, 10   # seller feedback (no feedback shown = let through)
 MIN_PRICE = 5.0
-NEW_REFS = 12               # eBay searches a run for new price references (about 1,150 a day at most)
+NEW_REFS = 6                # eBay searches a run for new price references (about 290 a day at most; 12 -> 6 on 16 Dec 2026)
 REF_HOURS = 24
 REF_MIN = 3                  # listings needed for a listings reference
 GOOD, HIGH = 0.90, 1.10
@@ -270,7 +270,7 @@ def value_rows(done, cat, cache, lookup, now, budget=NEW_REFS, log=print):
     Returns the keys looked up this run."""
     import ebay_value as ev
     idx = ev.catalog_index(cat or {})
-    fresh, asked = [], 0
+    fresh, asked, limited = [], 0, False
     # first tiles of every row first, so the lookups this run spread over all the rows
     order = sorted(((i, n, row, x) for n, (row, items) in enumerate(done) for i, x in enumerate(items or [])), key=lambda t: (t[0], t[1]))
     for _i, _n, row, x in order:
@@ -290,7 +290,7 @@ def value_rows(done, cat, cache, lookup, now, budget=NEW_REFS, log=print):
             else:
                 key = ref_key(*idn)
                 c = cache.get(key)
-                if (not c or now - c.get("at", 0) > REF_HOURS * 3600) and asked < budget:
+                if (not c or now - c.get("at", 0) > REF_HOURS * 3600) and asked < budget and not limited:
                     asked += 1
                     try:
                         c = cache[key] = {"vals": ref_values(key, lookup(ref_query(num, lang, grade))), "at": now}
@@ -298,6 +298,9 @@ def value_rows(done, cat, cache, lookup, now, budget=NEW_REFS, log=print):
                     except Exception as e:  # noqa: BLE001  a failed lookup just leaves this listing unjudged
                         log(f"   price check failed for {key}: {e}")
                         c = None
+                        if over_limit(e):          # the day's eBay allowance is gone: asking again only wastes calls
+                            limited = True
+                            log("   eBay's daily limit is used up: no more price checks this run")
                 vals = [v for i, v in (c or {}).get("vals", []) if i != x["id"]]
                 if len(vals) >= REF_MIN:
                     vals.sort()
@@ -343,16 +346,29 @@ def search(tok, row):
 
 
 # ---------------------------------------------------------------- one run
+def over_limit(e):
+    """True when eBay answered 429: the key's daily allowance (shared by every eBay job) is used up."""
+    return isinstance(e, urllib.error.HTTPError) and e.code == 429
+
+
 def run(fetch, cat, now, today=None, log=print):
-    """[(row, items or None if the search failed)]"""
+    """[(row, items or None if the search failed)]. After a 429 the rest of the rows are skipped, not asked."""
     out = []
+    limited = False
     for row in rows(cat, today):
+        if limited:
+            out.append((row, None))
+            continue
         try:
             items = pick(row, fetch(row), now)
             log(f"{row['title']}: {len(items)}")
         except Exception as e:  # noqa: BLE001  one bad row never stops the others
-            detail = e.read().decode()[:200] if isinstance(e, urllib.error.HTTPError) else ""
-            log(f"::warning::{row['title']}: eBay search failed ({e}) {detail}")
+            if over_limit(e):
+                limited = True
+                log("::notice::eBay's daily limit for the key is used up. The rows keep their last listings until it resets.")
+            else:
+                detail = e.read().decode()[:200] if isinstance(e, urllib.error.HTTPError) else ""
+                log(f"::warning::{row['title']}: eBay search failed ({e}) {detail}")
             items = None
         out.append((row, items))
     return out
@@ -411,7 +427,15 @@ def main(argv=None):
     except (OSError, ValueError):
         cat = {}
     now = datetime.datetime.now(datetime.timezone.utc).timestamp()
-    done = run(lambda row: search(tok, row), cat, now)
+    hit = []
+    def fetch(row):
+        try:
+            return search(tok, row)
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                hit.append(1)
+            raise
+    done = run(fetch, cat, now)
     cache = {} if dry else load_refs(now)
     fresh = value_rows(done, cat, {} if cache is None else cache, lambda q: search_ref(tok, q), now, NEW_REFS if cache is not None else 4)
     if dry:
@@ -428,6 +452,9 @@ def main(argv=None):
     body = [{"id": row["id"], "title": row["title"], "sort": row["sort_order"], "kind": row["kind"], "items": items, "updated_at": stamp}
             for row, items in done if items is not None]
     if not body:
+        if hit:                       # out of eBay calls for the day is not a broken job: skip quietly, old rows stay
+            print("nothing saved this run (eBay daily limit)")
+            return 0
         print("::warning::every eBay search failed: nothing saved")
         return 1
     try:

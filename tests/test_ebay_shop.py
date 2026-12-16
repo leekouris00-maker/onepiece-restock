@@ -235,6 +235,35 @@ class Run(unittest.TestCase):
         self.assertEqual([x["id"] for x in done["latest_set"]], ["6"])
         self.assertTrue(any("failed" in m for m in logs))
 
+    def test_daily_limit_stops_asking_and_is_not_a_failure(self):
+        import io
+        import urllib.error
+        asked = []
+
+        def fetch(r):
+            asked.append(r["id"])
+            raise urllib.error.HTTPError("https://api.ebay.com/x", 429, "Too Many Requests", {}, io.BytesIO(b"{}"))
+        logs = []
+        done = es.run(fetch, CAT, NOW, "2026-12-08", logs.append)
+        self.assertEqual(len(asked), 1)                               # one refusal is enough: the other rows aren't asked
+        self.assertTrue(all(items is None for _r, items in done))
+        self.assertFalse(any("::warning::" in m for m in logs))
+        self.assertTrue(any("daily limit" in m for m in logs))
+
+    def test_price_checks_stop_after_the_limit(self):
+        import io
+        import urllib.error
+        asked = []
+
+        def lookup(q):
+            asked.append(q)
+            raise urllib.error.HTTPError("https://api.ebay.com/x", 429, "Too Many Requests", {}, io.BytesIO(b"{}"))
+        row = {"id": "bin_graded", "kind": "bin", "need": "graded"}
+        items = [{"id": str(i), "t": f"One Piece PSA 10 Luffy OP05-{100 + i} japanese", "p": 50.0, "post": 5.0, "loc": "JP", "kind": "bin"}
+                 for i in range(5)]
+        es.value_rows([(row, items)], CAT, {}, lookup, NOW, log=lambda m: None)
+        self.assertEqual(len(asked), 1)
+
     def test_no_keys_does_nothing(self):
         old = {k: os.environ.pop(k, None) for k in ("EBAY_CLIENT_ID", "EBAY_CLIENT_SECRET")}
         try:
