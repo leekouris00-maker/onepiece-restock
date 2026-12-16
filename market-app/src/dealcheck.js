@@ -177,10 +177,10 @@ export const versionWords = tags => (tags.length ? tags.map(t => VERSION_NAMES[t
 // that one; the member can also pick (opts.k). Returns { all: [[k, name, market, sold, set]], at, how }.
 const GENERIC = new Set(['alternate', 'art', 'parallel', 'sp', 'manga', 'the', 'of', 'version', 'english', 'japanese', 'card', 'cards', 'set', 'and', 'vol']);
 const words = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
-export function pickVersion(title, row, k, num) {
+export function pickVersion(title, row, k, num, how) {
   const all = [[row[0], row[1], row[2], row[3], row[6] || ''], ...(row[5] || [])];
   if (all.length === 1) return { all, at: 0, how: 'only' };
-  if (k) { const i = all.findIndex(a => a[0] === k); if (i >= 0) return { all, at: i, how: 'you' }; }
+  if (k) { const i = all.findIndex(a => a[0] === k); if (i >= 0) return { all, at: i, how: how || 'you' }; }
   const tw = new Set(words(title)), flat = words(title).join(''), home = String(num || '').split('-')[0].toLowerCase();
   const named = [];
   all.forEach((a, i) => {
@@ -206,11 +206,11 @@ export function verdict(listing, data, opts = {}) {
   let row = data.cards[key] || null, marketOnly = false;
   if (!row && lang === 'en' && read.ptags.length) {
     // printing words we have no row for ("PRB01", "promo"): a product of the plain row that the title names is that card
-    const base = data.cards[keyOf('en', num, read.tags)] || null, v = base && pickVersion(listing.title, base, opts.k, num);
-    if (v && (v.how === 'title' || v.how === 'you')) row = base; else { row = base; marketOnly = !!row; }
+    const base = data.cards[keyOf('en', num, read.tags)] || null, v = base && pickVersion(listing.title, base, opts.k, num, opts.how);
+    if (v && v.how !== 'home' && v.how !== 'only') row = base; else { row = base; marketOnly = !!row; }
   }
   if (row && !marketOnly) {
-    const v = pickVersion(listing.title, row, opts.k, num), a = v.all[v.at];
+    const v = pickVersion(listing.title, row, opts.k, num, opts.how), a = v.all[v.at];
     out.versions = v.all.map(x => ({ k: x[0], name: x[1], market: x[2], set: x[4] }));
     out.picked = { k: a[0], how: v.how, set: a[4] };
     row = [a[0], a[1], a[2], a[3], row[4]];
@@ -228,6 +228,17 @@ export function verdict(listing, data, opts = {}) {
     const auto = !out.picked || out.picked.how === 'home' || out.picked.how === 'only';
     const cf = chaseFlag(listing.title, row[1], rules), rf = auto ? reprintFlag(listing.title, row[1], num, rules) : null;
     if (cf || rf) { out.card.known = false; out.why = 'version'; out.notes.push(cf ? `“${cf}” is in one of the title and ${row[1]} but not the other: this looks like a different version of the card.` : `Looks like a different printing (${rf}).`); return out; }
+  }
+  // 16 Dec 2026: picture matching (src/artmatch.js, run by the page). opts.photo = { ok: true, shared } when the
+  // listing's photo shows this card; { other: 'name of the version it shows' } when it shows a different version
+  // than the title says: then the price isn't judged at all, because it would be judged against the wrong card.
+  if (opts.photo && opts.photo.ok) out.photo = { ok: true, shared: opts.photo.shared || 0 };
+  if (opts.photo && opts.photo.other) {
+    out.photo = { ok: false, other: opts.photo.other };
+    out.card.known = !!row && !marketOnly; out.why = 'photo';
+    out.flags.push(`The photo shows ${opts.photo.other}, not the card the title describes`);
+    out.notes.push('The price can’t be judged until it’s clear which card this is. Open the listing and look at the photos.');
+    return out;
   }
   if (!row) { out.why = 'unknown'; out.notes.push('We don’t have prices for this exact version yet.'); }
   // the seller (eBay only)

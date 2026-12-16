@@ -15,6 +15,9 @@ import { Screen } from '../src/screen';
 import { ProNote, goPro, lockedFor } from '../src/buy';
 import { openBuy, usePlan } from '../src/earn';
 import { fromEbay, fromText, parseInput, verdict, verdictWord, versionWords } from '../src/dealcheck';
+import { canMatch, matchCard } from '../src/artmatchweb';
+import { versionTag } from '../src/find';
+import { clean } from '../src/data';
 
 export const DAILY = 30;
 // The function's name in Supabase. Lee deployed it from the dashboard on 16 Dec 2026 and Supabase named it
@@ -55,7 +58,7 @@ function Line({ label, value, sub, tone }) {
 }
 
 // The answer. r: verdict() result, x: the listing it was made from
-export function Result({ r, x, onLang, onPick }) {
+export function Result({ r, x, onLang, onPick, pic }) {
   const c = useTheme();
   const [choose, setChoose] = useState(false);
   const many = r.versions && r.versions.length > 1;
@@ -93,11 +96,17 @@ export function Result({ r, x, onLang, onPick }) {
               <T mute size={12} style={{ marginTop: 1 }}>{card.by === 'ebay' ? 'Language from the listing’s details' : card.by === 'title' ? 'Language from the title' : card.by === 'seller' ? 'Language from where the seller is' : card.by === 'you' ? 'Language picked by you' : 'Language assumed'}</T>
             </View>
           </View>
+          {/* 16 Dec 2026: picture matching (src/artmatch.js): the listing's photo against every printing of this number */}
+          {pic && pic.status === 'busy' ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} testID="pic-busy"><ActivityIndicator size="small" color={c.mute} /><T mute size={12.5}>Comparing the listing’s photo with our pictures…</T></View>
+            : r.photo && r.photo.ok ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} testID="pic-ok"><Ionicons name="checkmark-circle" size={17} color={c.up} /><T size={13} style={{ flex: 1 }}>{`The photo matches our picture of this card${r.photo.shared > 1 ? ` (${r.photo.shared} printings share this artwork)` : ''}`}</T></View>
+            : r.photo && r.photo.other ? null
+            : pic && (pic.status === 'unsure' || pic.status === 'none') ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} testID="pic-unsure"><Ionicons name="help-circle-outline" size={17} color={c.mute} /><T mute size={12.5} style={{ flex: 1 }}>We couldn’t match the photo to our pictures. Compare them yourself before you buy.</T></View>
+            : null}
           {many ? (
             <Pressable onPress={() => setChoose(true)} accessibilityRole="button" accessibilityLabel="Choose the version" testID="choose-version"
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 8, backgroundColor: c.raise }}>
               <Ionicons name="copy-outline" size={17} color={c.brand} />
-              <T size={13} style={{ flex: 1 }}>{`${r.versions.length} printings share this number. ${r.picked.how === 'you' ? 'You picked this one.' : r.picked.how === 'title' ? 'The title names this one.' : 'We used the original set printing.'} `}<T size={13} w="semi" style={{ color: c.brand }}>Not the same picture? Choose</T></T>
+              <T size={13} style={{ flex: 1 }}>{`${r.versions.length} printings share this number. ${r.picked.how === 'you' ? 'You picked this one.' : r.picked.how === 'photo' ? 'The photo matches this one.' : r.picked.how === 'title' ? 'The title names this one.' : 'We used the original set printing.'} `}<T size={13} w="semi" style={{ color: c.brand }}>Not the same picture? Choose</T></T>
             </Pressable>
           ) : null}
           {many ? (
@@ -141,7 +150,7 @@ export function Result({ r, x, onLang, onPick }) {
       {r.notes.map(n => <T key={n} mute size={13} style={{ marginTop: 8 }}>{n}</T>)}
       {r.v === 'good' && !r.sure && !r.flags.length ? <T mute size={13} style={{ marginTop: 8 }}>The price is good. We couldn’t check the seller or the photos for a listing pasted as text, so check those yourself.</T> : null}
       {x && x.url ? <Button ghost icon="open-outline" style={{ marginTop: 14 }} onPress={() => openBuy(x.url, card ? card.num : undefined)}>Open on eBay</Button> : null}
-      <T mute size={12} style={{ marginTop: 12 }}>We don’t see the photos: check they show this exact version and its condition. A price check, not financial advice.</T>
+      <T mute size={12} style={{ marginTop: 12 }}>{r.photo && r.photo.ok ? 'Only the main photo is compared, and not the card’s condition: look at every photo yourself.' : 'Check the photos show this exact version and its condition.'} A price check, not financial advice.</T>
     </Panel>
   );
 }
@@ -151,6 +160,7 @@ const HOW = [
   ['What it really sells for', 'Recent eBay sales of that exact card: 3 or more raw copies in the last 90 days. No sales, no verdict: we say “Can’t tell” and show what sellers are asking instead.'],
   ['What it costs you', 'The card, the postage to Australia, and the 10% GST eBay adds at checkout on anything posted from overseas.'],
   ['The verdict', 'Good buy: 10% or more under what it sells for (or under what established sellers ask now, if that’s lower). Fair: within 10% either way. Overpriced: 10% or more over. 55% or more under is treated as too cheap to trust.'],
+  ['The photo', 'On the website we compare the listing’s main photo with our picture of every printing of that card: hundreds of points on the artwork have to line up, then the shapes and colours have to agree. It confirms the card, switches to the printing the photo shows, or stops the verdict if the photo shows a different version from the title.'],
   ['Red flags', 'Graded, damaged, played, proxy, lots, pre-orders and magazine bundles can’t be compared with raw card prices, and sellers under 99% from 100 ratings are called out.'],
 ];
 
@@ -160,6 +170,8 @@ export default function Check() {
   const [text, setText] = useState(typeof params.q === 'string' ? params.q : ''), [price, setPrice] = useState(''), [post, setPost] = useState(''), [abroad, setAbroad] = useState(false);
   const [data, setData] = useState(null), [busy, setBusy] = useState(false), [msg, setMsg] = useState(null);
   const [res, setRes] = useState(null);       // { r, x }
+  const [pic, setPic] = useState(null);       // the picture match: null, { status: 'busy' } or matchCard()'s answer
+  const picRun = useRef(0);
   const [left, setLeft] = useState(null), [mine, setMine] = useState([]);
   const last = useRef(null);
   useEffect(() => { let on = true; loadCheckData().then(j => { if (on) setData(j); }); return () => { on = false; }; }, []);
@@ -175,15 +187,43 @@ export default function Check() {
   const isText = !!(parsed && parsed.text);
   const typed = Number(String(price).replace(/[^0-9.]/g, '')) || (isText && parsed.price) || 0;
 
-  const finish = (id, x, opts = {}) => {
+  // The listing's photo against our picture of every printing of that number (website only). It can confirm the
+  // card, switch to the printing the photo shows, or stop the verdict when the photo shows another version.
+  const lookAtPhoto = async (id, x, r, opts) => {
+    if (!x.image || !canMatch() || !r.card || r.v === 'nocard' || !d.cat) { setPic(null); return; }
+    const run = ++picRun.current;
+    setPic({ status: 'busy' });
+    const num = r.card.num, ja = r.card.lang === 'ja';
+    const all = ((ja ? d.cat.jpList : d.cat.list) || []).filter(cd => String(cd.num || '').toUpperCase() === num && /^[tj]:/.test(cd.k) && !cd.k.startsWith('t:x-'));
+    const row = (r.versions || []).map(v => v.k).filter(Boolean);
+    // which of our cards the title means: the row's card, or for a Japanese row with no card the plain / parallel one
+    const meant = r.card.k || (ja ? (r.card.tags.length === 0 ? 'j:' + num : r.card.tags.join() === 'aa' ? `j:${num}_p1` : null) : null);
+    const keys = [...new Set([meant, ...row, ...all.map(cd => cd.k)].filter(Boolean))];
+    const m = await matchCard({ url: x.image }, keys);
+    if (run !== picRun.current) return;
+    setPic(m);
+    if (m.status !== 'match') return;
+    const shared = m.group.length;
+    if (m.group.includes(meant)) return finish(id, x, { ...opts, photo: { ok: true, shared } }, true);
+    const inRow = m.group.find(k => row.includes(k));
+    if (inRow) return finish(id, x, { ...opts, k: inRow, how: 'photo', photo: { ok: true, shared } }, true);
+    const cd = d.cat.byKey[m.k];
+    // a Japanese parallel when the title says parallel: several parallels share those words, any of them is "this card"
+    if (ja && cd && /^parallel/i.test(cd.ver || '') && r.card.tags.join() === 'aa') return finish(id, x, { ...opts, photo: { ok: true, shared } }, true);
+    if (!meant) return;                                   // we can't say which card the title means, so nothing to contradict
+    const what = cd ? [clean(cd.n).replace(/\s*\(.*$/, ''), versionTag(d.cat, cd)].filter(Boolean).join(', ') : 'another version';
+    return finish(id, x, { ...opts, photo: { other: what } }, true);
+  };
+  const finish = (id, x, opts = {}, fromPhoto = false) => {
     const r = verdict(x, data, opts);
     last.current = { id, x, opts };
     setRes({ r, x });
     if (id && supabase) supabase.rpc('deal_check_save', { p_id: id, p_card: r.card ? r.card.key : null, p_verdict: r.v, p_total: x.total, p_value: r.worth }).then(loadMine, () => {});
+    if (!fromPhoto) lookAtPhoto(id, x, r, opts);
   };
   const check = async () => {
     if (busy || !parsed) return;
-    setMsg(null); setRes(null);
+    setMsg(null); setRes(null); setPic(null); picRun.current++;
     if (locked) return goPro('check');
     if (!uid || !supabase) return setMsg(SORRY.signin);
     if (parsed.shortLink) return setMsg(SORRY.page);
@@ -214,9 +254,9 @@ export default function Check() {
   const auto = useRef(params.go === '1');
   useEffect(() => { if (auto.current && uid && data && !locked && parsed && (parsed.item || parsed.link)) { auto.current = false; check(); } }, [uid, data, locked]);
   // the same listing read again as the other language (no new check is counted)
-  const relang = lang => { if (last.current && data) finish(last.current.id, last.current.x, { ...last.current.opts, lang }); };
+  const relang = lang => { if (last.current && data) finish(last.current.id, last.current.x, { lang }); };
   // the same listing judged as another printing of that number (no new check is counted)
-  const repick = k => { if (last.current && data) finish(last.current.id, last.current.x, { ...last.current.opts, k }); };
+  const repick = k => { if (last.current && data) { picRun.current++; setPic(null); finish(last.current.id, last.current.x, { lang: last.current.opts.lang, k }, true); } };
   const paste = async () => { try { const t = await navigator.clipboard.readText(); if (t) setText(t.trim()); } catch { /* the browser said no */ } };
 
   return (
@@ -246,7 +286,7 @@ export default function Check() {
         {msg ? <Note tone="warn" style={{ marginTop: 2 }}>{msg}</Note> : null}
         {left != null && !busy ? <T mute size={12}>{left} check{left === 1 ? '' : 's'} left today</T> : null}
       </View>
-      {res ? <Result r={res.r} x={res.x} onLang={relang} onPick={repick} /> : null}
+      {res ? <Result r={res.r} x={res.x} onLang={relang} onPick={repick} pic={pic} /> : null}
       {mine.length ? (
         <Panel title="Checked by you" style={{ marginTop: 16, gap: 0 }}>
           {mine.map(m => {

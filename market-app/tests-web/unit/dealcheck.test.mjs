@@ -130,6 +130,15 @@ test('a number shared by several printings: the set printing unless the title na
   assert.equal(orig.card.k, 't:530122'); assert.equal(orig.v, 'over');
   assert.equal(verdict(ebay(), data).versions.length, 1);
 });
+test('picture matching: the photo picks the printing, and a photo of another version stops the verdict', () => {
+  const cards2 = { ...cards, 'en|OP01-016|': ['t:454534', 'Nami', 3.85, [4, 6, 3.5, 4.5], null, [['t:706310', 'Nami', 0.71, [1, 5, 0.8, 1.2], 'ST-31: Starter Deck 31']], 'OP01: Romance Dawn'] };
+  const x = fromText('Nami OP01-016 Rare One Piece English', 0.5, 0, false, rules), d2 = { rules, cards: cards2 };
+  const byPhoto = verdict(x, d2, { k: 't:706310', how: 'photo', photo: { ok: true } });
+  assert.equal(byPhoto.card.k, 't:706310'); assert.equal(byPhoto.picked.how, 'photo'); assert.equal(byPhoto.photo.ok, true); assert.equal(byPhoto.sold.median, 1); assert.equal(byPhoto.v, 'good');
+  const other = verdict(ebay(), data, { photo: { other: 'Monkey.D.Luffy (Manga)' } });
+  assert.equal(other.v, 'cant'); assert.equal(other.why, 'photo'); assert.equal(other.worth, null); assert.match(other.flags[0], /photo shows Monkey\.D\.Luffy \(Manga\)/);
+  assert.equal(verdict(ebay(), data, { photo: { ok: true, shared: 2 } }).v, 'good');
+});
 test('every card in the real table has a readable row', () => {
   let n = 0;
   for (const [k, row] of Object.entries(file.cards)) {

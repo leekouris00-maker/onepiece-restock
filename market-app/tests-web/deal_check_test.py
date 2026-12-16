@@ -11,12 +11,16 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp'
 UID = '11111111-1111-1111-1111-111111111111'
 RULES = json.load(open(REPO + 'deal_check.json'))['rules']
 CARDS = {
-    'en|OP01-016|': ['t:454534', 'Nami', 3.85, [4, 6, 3.5, 4.5], None, [['t:706310', 'Nami', 0.71, None, 'ST-31: Starter Deck 31 RED Monkey.D.Luffy'], ['t:523775', 'Nami (Gift Collection 2023)', 84.34, [80, 5, 75, 85], 'One Piece Promotion Cards']], 'OP01: Romance Dawn'],
+    'en|OP01-016|': ['t:454534', 'Nami', 3.85, [4, 6, 3.5, 4.5], None, [['t:706310', 'Nami', 0.71, [1, 5, 0.9, 1.1], 'ST-31: Starter Deck 31 RED Monkey.D.Luffy'], ['t:523775', 'Nami (Gift Collection 2023)', 84.34, [80, 5, 75, 85], 'One Piece Promotion Cards']], 'OP01: Romance Dawn'],
     'ja|OP05-119|aa': ['j:OP05-119_p1', 'Monkey.D.Luffy', 105, [100, 9, 90, 110], [[98, 'shopa', '111111111111'], [104, 'shopb', '222222222222']]],
     'en|OP05-119|aa': ['t:530122', 'Monkey.D.Luffy (119) (Alternate Art)', 220, None, None],
 }
 LISTING = {'id': '999999999999', 'title': 'One Piece Luffy OP05-119 SEC Parallel Japanese', 'url': 'https://www.ebay.com.au/itm/999999999999', 'image': None, 'price': 70, 'currency': 'AUD', 'post': 5,
            'country': 'JP', 'aspects': [{'name': 'Language', 'value': 'Japanese'}], 'offers': False, 'auction': False, 'seller': ['99.8', 2500], 'sellerId': 'tokyo_cards', 'ended': False, 'group': False}
+# 16 Dec: picture matching. Test-drawn cards (tests-web/artmatch/): ref_a = the set printing, ref_b = a reprint with
+# new art, ref_c = the same drawing in other colours; photo_* = those cards photographed on a desk.
+ART = os.path.join(os.path.dirname(__file__), 'artmatch') + '/'
+PICS = {'454534': 'ref_a.jpg', '706310': 'ref_b.jpg', '523775': 'ref_c.jpg', 'PHOTO_A': 'photo_a.jpg', 'PHOTO_B': 'photo_b.jpg', 'PHOTO_X': 'photo_x.jpg'}
 fails = []
 def check(ok, what):
     print('  ok  ' if ok else '  FAIL', what)
@@ -60,7 +64,12 @@ async def run(case, member=True, fn='ok', wide=False):
             f = REPO + path
             if os.path.isfile(f): return await route.fulfill(path=f, content_type='application/json')
             return await route.fulfill(status=404, body='')
-        await ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url else (asyncio.ensure_future(sb(r)) and None) if 'supabase.co' in r.request.url else (asyncio.ensure_future(raw(r)) and None) if 'raw.githubusercontent.com' in r.request.url else r.abort())
+        async def pic(route):
+            u = route.request.url
+            name = next((f for k, f in PICS.items() if k in u), None)
+            if not name: return await route.abort()
+            await route.fulfill(path=ART + name, content_type='image/jpeg', headers={'Access-Control-Allow-Origin': '*'})
+        await ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url else (asyncio.ensure_future(pic(r)) and None) if any(k in r.request.url for k in PICS) else (asyncio.ensure_future(sb(r)) and None) if 'supabase.co' in r.request.url else (asyncio.ensure_future(raw(r)) and None) if 'raw.githubusercontent.com' in r.request.url else r.abort())
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         txt = lambda: pg.evaluate('document.body.innerText')
         async def press(name): await pg.get_by_text(name, exact=True).first.click(); await pg.wait_for_timeout(1500)
@@ -80,6 +89,19 @@ async def run(case, member=True, fn='ok', wide=False):
             t = await txt()
             want = {'missing': 'isn’t switched on yet', 'limit': '30 checks in the last day', 'options': 'menu of cards'}[fn]
             check(want in t and 'Verdict' not in t, f'{fn}: says why in plain words, no verdict')
+        elif isinstance(fn, dict) and 'image' in fn:
+            # the listing's photo decides the printing: "Nami OP01-016" could be the set printing (ref_a) or the reprint (ref_b)
+            await box.fill('https://www.ebay.com.au/itm/999999999999'); await press('Check this deal')
+            await pg.wait_for_function("!document.querySelector('[data-testid=\"pic-busy\"]')", timeout=60000); await pg.wait_for_timeout(600)
+            t = await txt(); v = await pg.get_by_test_id('verdict').inner_text()
+            if 'PHOTO_B' in fn['image']:
+                check('The photo matches this one' in t and 'ST-31' in t and await pg.get_by_test_id('pic-ok').count() == 1, 'photo of the reprint: the checker switches to the reprint and says the photo matches')
+                check(saved and saved[-1]['p_value'] == 1, f'photo of the reprint: judged on the reprint\'s own sales {saved[-1:]}')
+            elif 'PHOTO_A' in fn['image']:
+                check('We used the original set printing' in t and await pg.get_by_test_id('pic-ok').count() == 1 and 'The photo matches our picture' in t, 'photo of the set printing: stays on it, photo confirmed')
+            else:
+                check(await pg.get_by_test_id('pic-ok').count() == 0 and 'couldn’t match the photo' in t and 'We used the original set printing' in t, 'photo of another card: not confirmed, nothing switched')
+            await pg.screenshot(path=f'{OUT}/photo-{case}.png', full_page=True)
         elif isinstance(fn, dict):
             await box.fill('https://www.ebay.com.au/itm/999999999999'); await press('Check this deal')
             t = await txt()
@@ -149,6 +171,7 @@ async def run(case, member=True, fn='ok', wide=False):
             else:
                 check(not (json.load(open(REPO + 'ebay_value.json')).get('board') or []), 'Deals board: "Our price for this card" shows on the open row')
             await press('Check a deal you’ve found'); check('/check' in pg.url, 'the Deals page leads here')
+            await pg.goto('http://localhost:8765/scan'); await pg.wait_for_timeout(4000); check(not errs, f'the scanner page still opens with picture matching in it {errs[:1]}')
             # the ways in (16 Dec, later): Home tile, Market > eBay deals row, a card's Buy box (card filled in), a link pasted in search
             await pg.goto('http://localhost:8765/'); await pg.wait_for_timeout(5000)
             t = await txt(); check('deal checker' in t.lower() and 'Found a card on eBay?' in t, 'Home: the Deal Checker tile shows'); await pg.screenshot(path=f'{OUT}/home-{case}.png')
@@ -181,6 +204,8 @@ async def main():
     await run('member'); await run('member-wide', wide=True)
     await run('free', member=False)
     await run('not-set-up', fn='missing'); await run('limit', fn='limit'); await run('options', fn='options')
+    for which in 'BAX':
+        await run('photo-' + which, fn={'title': 'Nami OP01-016 Rare One Piece English', 'aspects': [{'name': 'Language', 'value': 'English'}], 'price': 2, 'post': 0, 'country': 'AU', 'image': f'https://i.ebayimg.com/images/g/PHOTO_{which}/s-l1600.jpg'})
     await run('graded', fn={'title': 'One Piece Luffy OP05-119 SEC Parallel Japanese PSA 10'}); await run('weak-seller', fn={'seller': ['97.5', 40]})
     print('\nFAILED: %d' % len(fails) if fails else '\nALL OK'); sys.exit(1 if fails else 0)
 asyncio.run(main())
