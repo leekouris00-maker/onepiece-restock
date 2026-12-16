@@ -161,12 +161,17 @@ function refreshLater(name) {
   if (pending[name]) return;
   pending[name] = fetch(RAW + name + '?h=' + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.text() : null))
     .then(async t => {
-      if (!t) return;
+      if (!t) return [null, true];
       const old = await AsyncStorage.getItem('cache:' + name).catch(() => null);
-      if (t === old) return;                            // same prices as the saved copy: nothing to redo
-      AsyncStorage.setItem('cache:' + name, t); onFresh && onFresh(name, t);
-    }).catch(() => {});
+      if (t === old) return [null, false];              // same prices as the saved copy: nothing to redo
+      const j = JSON.parse(t);                          // a broken download never replaces the saved copy
+      AsyncStorage.setItem('cache:' + name, t).catch(() => {}); onFresh && onFresh(name, t);
+      return [j, false];
+    }).catch(() => [null, true]);
 }
+// What the fetch behind a saved copy brought: [newer data or null when nothing changed, failed].
+// null when loadJSON didn't use a saved copy (its own answer is already the fresh one).
+export const freshCopy = name => pending[name] || null;
 
 const isOnline = () => (typeof navigator === 'undefined' || navigator.onLine !== false);
 

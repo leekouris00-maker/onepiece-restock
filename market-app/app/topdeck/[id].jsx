@@ -24,11 +24,11 @@ export default function TopDeck() {
   useTrack('topdeck');
   const { id } = useLocalSearchParams();
   const d = useData(), c = useTheme();
-  const { meta, game, ready } = useGame();
+  const { meta, game, ready, checking } = useGame();
   const [busy, setBusy] = useState(false);
   const ds = useDecks();
   const dk = deckDecks(meta).find(x => x.id === id);
-  if (!ready || !d.cat) return <Screen><T mute>Loading…</T></Screen>;
+  if (!ready || !d.cat || (!dk && checking)) return <Screen><T mute>Loading…</T></Screen>;
   if (!dk) return <Screen><Empty>This decklist has rolled off the list (we keep the last four weeks).</Empty>
     <Button ghost icon="layers-outline" onPress={() => router.replace({ pathname: '/market', params: { tab: 'decks' } })} style={{ marginTop: 12 }}>See the current top decks</Button></Screen>;
 

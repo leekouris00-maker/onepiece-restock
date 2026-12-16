@@ -6,9 +6,9 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from './data';
 import { useTheme } from './theme';
-import { CardArt, Chip, Empty, Panel, T } from './ui';
+import { CardArt, Chip, Empty, EmptyState, Panel, T } from './ui';
 import { ChipRow } from './screen';
-import { cardsFor, deckDecks, deckRows, deckWon, nameFor, placeText, useGame, watchedNum } from './game';
+import { cardsFor, deckDecks, deckRows, deckWon, nameFor, placeText, retryMeta, useGame, watchedNum } from './game';
 
 const pct = v => `${Math.round((v || 0) * 100)}%`;
 const shortDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
@@ -17,7 +17,7 @@ export const eventName = s => String(s || '').replace(/^\s*\[[^\]]*\]\s*/, '').r
 
 export function DecksView({ cardFilter, clearCard, leadFilter }) {
   const d = useData(), c = useTheme();
-  const { meta, metaError, ready } = useGame();
+  const { meta, metaFailed, checking, ready } = useGame();
   useTrack('decks');
   const [lead, setLead] = useState(leadFilter ? String(leadFilter) : '');
   useEffect(() => { if (leadFilter) { setLead(String(leadFilter)); setShow('all'); } }, [leadFilter]);
@@ -35,10 +35,11 @@ export function DecksView({ cardFilter, clearCard, leadFilter }) {
   const [more, setMore] = useState(40);
   const priced = useMemo(() => new Map(all.map(x => [x.id, deckRows(d, x)])), [all, d.cat, d.owned]);
 
-  if (!ready) return <T mute style={{ marginTop: 14 }}>Loading…</T>;
+  if (!ready || (!all.length && checking)) return <T mute style={{ marginTop: 14 }}>Loading…</T>;
   if (!all.length) return (
     <View style={{ gap: 12, marginTop: 14 }}>
-      <Empty>{metaError ? 'Tournament data isn’t available right now.' : 'The first decklists arrive with the next daily update (about 7:40am).'}</Empty>
+      {metaFailed ? <EmptyState icon="cloud-offline-outline" title="Decklists didn’t load" action="Try again" actionIcon="refresh" onAction={retryMeta}>Check your connection and try again.</EmptyState>
+        : <EmptyState icon="layers-outline" title="No decklists right now">No online tournament has published a decklist in the last four weeks. We check every morning.</EmptyState>}
     </View>
   );
 

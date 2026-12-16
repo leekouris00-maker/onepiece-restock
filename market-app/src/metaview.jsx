@@ -6,19 +6,19 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from './data';
 import { useTheme } from './theme';
-import { CardArt, Chip, Panel, T } from './ui';
+import { Button, CardArt, Chip, Panel, T } from './ui';
 import { ChipRow } from './screen';
 import { usePlan } from './earn';
 import { ProNote, ProTag, lockedFor } from './buy';
 import { usePref } from './prefs';
-import { affected, banText, basisText, beforeSpike, cardsFor, deckWord, fieldBasis, foundIn, leaderIdFor, matchupsFor, myNums, nameFor, newsWithin, niceDate, profilesOf, shortLeader, todayIso, useGame } from './game';
+import { affected, banText, basisText, beforeSpike, cardsFor, deckWord, fieldBasis, foundIn, leaderIdFor, matchupsFor, myNums, nameFor, newsWithin, niceDate, profilesOf, retryMeta, shortLeader, todayIso, useGame } from './game';
 import { useMetaSheet } from './metasheets';
 
 const pct = v => `${Math.round((v || 0) * 100)}%`;
 
 export function MetaView() {
   const d = useData(), c = useTheme();
-  const { game, meta, metaError, ready } = useGame();
+  const { game, meta, metaFailed, checking, ready } = useGame();
   const [deckText] = usePref('deckText', '');
   useTrack('meta');
   const { own, deck } = useMemo(() => myNums(d, deckText), [d.owned, d.cat, deckText]);
@@ -89,7 +89,10 @@ export function MetaView() {
 
       {/* meta */}
       <Panel title="What’s winning" right={meta ? <T mute size={12}>{`last ${meta.window_days} days · ${meta.finishes_now ?? meta.decks_now} top-${meta.top} finishes`}</T> : null}>
-        {!meta ? <T mute size={13.5}>{metaError ? 'Tournament data isn’t available yet (the data source needs an access key).' : 'Tournament results arrive with the weekly update.'}</T> : <>
+        {!meta ? (checking ? <T mute size={13.5}>Loading…</T> : <>
+          <T mute size={13.5}>{metaFailed ? 'Tournament results didn’t load. Check your connection and try again.' : 'Tournament results aren’t available right now. We check every morning.'}</T>
+          {metaFailed ? <Button ghost icon="refresh" onPress={retryMeta}>Try again</Button> : null}
+        </>) : <>
           <T mute size={12.5}>Leaders in the top 8 of online tournaments, and how that changed from the two weeks before. Tap a leader to see what its decks run.</T>
           {meta.leaders.slice(0, 8).map(l => { const fl = fieldOf(l.name), g = fl ? (fl.w || 0) + (fl.l || 0) + (fl.t || 0) : 0; return (
             <Pressable key={l.name} onPress={() => sheet.leader(leaderIdFor(meta, l.name))} accessibilityRole="button" accessibilityLabel={`${l.name}: what its decks run`}

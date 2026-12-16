@@ -23,3 +23,8 @@
   leader (sheet: share, record, core cards) → back; leader from the What's winning table → its decklists in
   Market › Decks; the card page's "Found in … decks ›" line. RAW needs a meta.json with `profiles`, `played` and
   `decks` (with `top`), i.e. one written by meta_radar.py from 15 Dec 2026 on.
+
+## Fresh decks behind an old saved copy (16 Dec 2026)
+
+- `decks_fresh_test.py`: Market › Decks, Meta and a deck link when the phone's saved meta.json is old, empty or missing,
+  and the download is slow, fails or works.
