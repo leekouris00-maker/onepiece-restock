@@ -11,4 +11,9 @@ export const BINDER_SCAN_LIVE = false;
 // Pro perk is marked coming soon. Set true to bring it all back.
 export const RESTOCKS_LIVE = false;
 
+// Card shops on a deck's "Buy the cards" (16 Dec 2026): off. Only one shop can be read (Elemental Arcade), only from
+// Lee's PC, the PC bot isn't running day to day, and the shop hasn't been asked. Everyone gets the eBay searches;
+// the owner also sees the shop block, to test. Set true once fresh prices arrive every day and the shop is happy.
+export const DECK_SHOPS_LIVE = false;
+
 export const binderScanOn = () => BINDER_SCAN_LIVE || ownerNow();

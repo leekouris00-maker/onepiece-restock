@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 RAW = os.environ.get('RAW', '/tmp/raw/')
 UID = '11111111-1111-1111-1111-111111111111'
 
-async def run(case, pro_live, member, checks, width=390):
+async def run(case, pro_live, member, checks, width=390, owner=False):
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': width, 'height': 900})
@@ -16,7 +16,7 @@ async def run(case, pro_live, member, checks, width=390):
         async def sb(route):
             u = route.request.url
             if '/rest/v1/app_settings' in u: return await route.fulfill(json=settings)
-            if '/rpc/my_plan' in u: return await route.fulfill(json={'live': pro_live, 'owner': False, 'member': member})
+            if '/rpc/my_plan' in u: return await route.fulfill(json={'live': pro_live, 'owner': owner, 'member': member})
             if '/rpc/' in u: return await route.fulfill(json=None)
             if '/auth/v1/user' in u: return await route.fulfill(json=sess['user'])
             if '/rest/v1/' in u: return await route.fulfill(json=[])
