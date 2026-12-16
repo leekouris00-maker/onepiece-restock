@@ -310,7 +310,7 @@ function LastSold({ card, cp, w, search, onTrack }) {
     <View style={{ marginTop: 16, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 10 }}>
       <View style={{ gap: 2 }}>
         <T w="bold" size={16}>Last sold on eBay</T>
-        {has && cp.median != null ? <T mute size={12.5}>Median {d.money(cp.median)} from {cp.count} sales in the last 90 days · checked {agoDay(String(cp.at).slice(0, 10))}</T> : null}
+        {has && cp.median != null ? <T mute size={12.5}>Median {d.money(cp.median)} over the last 90 days · checked {agoDay(String(cp.at).slice(0, 10))}</T> : null}
         {has && cp.median != null ? <View style={{ marginTop: 4 }}><Confidence n={cp.count} /></View> : null}
       </View>
       {has ? <PriceGuide cp={cp} money={d.money} /> : null}
