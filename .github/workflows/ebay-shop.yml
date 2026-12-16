@@ -1,11 +1,11 @@
 # eBay shop rows (ebay_shop.py): auctions ending soon and Buy It Now listings (graded, sealed, newest set) from
 # eBay Australia, saved to the ebay_shop table for the OneMate app (Market > Shop > eBay). Nothing is committed.
-# Uses EBAY_CLIENT_ID / EBAY_CLIENT_SECRET and SUPABASE_URL / SUPABASE_SERVICE_KEY. About 5 eBay searches a run, plus up to 12 for the price check (references cached a day).
+# Uses EBAY_CLIENT_ID / EBAY_CLIENT_SECRET and SUPABASE_URL / SUPABASE_SERVICE_KEY. About 5 eBay searches a run, plus up to 6 for the price check (references cached a day).
 name: eBay shop
 
 on:
   schedule:
-    - cron: "4,19,34,49 * * * *"    # every 15 minutes (GitHub often runs these a few minutes late; the app counts down itself)
+    - cron: "4,34 * * * *"    # every 30 minutes (16 Dec 2026, was 15: the eBay key's 5,000 calls a day ran out; the app counts down itself)
   workflow_dispatch:
     inputs:
       dry:

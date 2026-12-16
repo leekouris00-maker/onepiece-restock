@@ -28,7 +28,7 @@ Settings (all optional) in config.json under "deal_finder":
   "enabled": true, "min_pct": 25 (% under market), "min_profit": 10 (A$ after fees), "min_market": 30 (A$),
   "sell_fee_pct": 13 (what eBay/TCGplayer take when you resell), "assume_postage": 3 (A$, when a listing
   hides postage), "push_min_profit": 25 (phone push at this profit), "every_minutes": 15,
-  "searches_per_hour": 40 (shares the eBay key's 5,000 a day with the eBay watch),
+  "searches_per_hour": 10 (shares the eBay key's 5,000 a day with the eBay watch),
   "extra_searches": [...] (typed into eBay as well as one search per valuable set).
 
 Try it by hand (prints what it finds; posts and saves nothing):
@@ -60,7 +60,7 @@ DEFAULTS = {
     "warn_pct": 40.0,
     "push_min_profit": 25.0,
     "every_minutes": 15,
-    "searches_per_hour": 40,
+    "searches_per_hour": 10,      # 40 -> 10 (16 Dec 2026): the key's 5,000 a day is shared with the app's jobs
     "min_cards_per_set": 3,
     "min_feedback_pct": 98.0,
     "min_feedback_count": 20,
