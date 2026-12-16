@@ -16,11 +16,8 @@ import { banInfo, deckDecks, deckRows, deckStats, deckText, deckWon, placeText, 
 import { eventName } from '../../src/decksview';
 import { useDecks } from '../../src/decks';
 import { TcgCredit } from '../../src/credit';
-<<<<<<< HEAD
 import { copyText } from '../../src/device';
-=======
 import { DeckShops } from '../../src/deckshops';
->>>>>>> origin/master
 
 const pct = v => `${Math.round((v || 0) * 100)}%`;
 

@@ -7,19 +7,11 @@ import React from 'react';
 import { Image, Platform, Text, View } from 'react-native';
 import { Asset } from 'expo-asset';
 import { T } from './ui';
-<<<<<<< HEAD
-import { METALS, materialTile, sheenImage, tone } from './leather';
-// 8 Dec 2026: covers and the open binder are leather (or carbon) with stitching, a foil-stamped name plate,
-// metal corners and metal rings in the theme's metal (src/leather.js).
-const SERIF = Platform.OS === 'web' ? '"PosterSC", "IM FELL English SC", Georgia, serif' : 'PosterSC';   // the app loads it in app/_layout.jsx
-const WEB = Platform.OS === 'web';
-=======
 import { setTileUri, tone } from './leather';
 import { BA, META } from './binderassets';
->>>>>>> origin/master
 
 const WEB = Platform.OS === 'web';
-const SERIF = WEB ? '"PosterSC", "IM FELL English SC", Georgia, serif' : undefined;
+const SERIF = WEB ? '"PosterSC", "IM FELL English SC", Georgia, serif' : 'PosterSC';   // the app loads it in app/_layout.jsx
 const FIGS = WEB ? 'Georgia, "Times New Roman", serif' : undefined;      // figures that stand full height ("OP05", not "OPo5")
 const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
 const uris = {};
