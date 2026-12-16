@@ -14,6 +14,7 @@ import { Progress } from '../src/progress';
 
 import { parseDeck } from '../src/deckparse';
 import { TcgCredit } from '../src/credit';
+import { DeckShops } from '../src/deckshops';
 export { parseDeck };
 
 export default function Deck() {
@@ -74,6 +75,7 @@ export default function Deck() {
             </Pressable>
           ))}
         </Panel>
+        <DeckShops rows={rows} signedIn={!!d.session} />
         {finish > 0 && Platform.OS === 'web' ? <Button ghost icon="copy-outline" onPress={copy} style={{ marginTop: 14 }}>Copy what I still need</Button> : null}
         <T mute size={11.5} style={{ marginTop: 12 }}>Priced at the cheapest English version of each card (TCGplayer market). Cards count as yours if any version of that number is in your collection.</T>
         <TcgCredit />

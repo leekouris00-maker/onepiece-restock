@@ -16,6 +16,7 @@ import { banInfo, deckDecks, deckRows, deckStats, deckText, deckWon, placeText, 
 import { eventName } from '../../src/decksview';
 import { useDecks } from '../../src/decks';
 import { TcgCredit } from '../../src/credit';
+import { DeckShops } from '../../src/deckshops';
 
 const pct = v => `${Math.round((v || 0) * 100)}%`;
 
@@ -114,6 +115,8 @@ export default function TopDeck() {
           );
         })}
       </Panel>
+
+      <DeckShops rows={p.rows} signedIn={!!d.session} />
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
         <Button ghost icon="add-circle-outline" onPress={async () => { try { const x = await ds.create({ name: `${dk.leader} (${eventName(dk.event)})`.slice(0, 60), cards: dk.cards }); toast('Saved to your decks', { action: { label: 'Open', onPress: () => router.push({ pathname: '/mydeck/[id]', params: { id: x.id } }) } }); } catch (e) { toast(e.message || String(e)); } }} style={{ flexGrow: 1 }}>Save to my decks</Button>
