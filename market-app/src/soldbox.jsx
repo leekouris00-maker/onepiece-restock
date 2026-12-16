@@ -55,7 +55,7 @@ export function EbaySoldBox({ card, cond, lang }) {
           <T size={13} mute>{[`sold ${ago(last.sold)}`, last.grade && last.grade !== 'Raw' ? last.grade : null, last.offer ? 'best offer' : null].filter(Boolean).join(' · ')}</T>
         </View>
         <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ marginTop: 16 }}>
-          <SalesChart sales={sales} median={cp.median} width={w} fmt={d.money} />
+          <SalesChart sales={sales} days={cp.days} median={cp.median} width={w} fmt={d.money} />
         </View>
         <View style={{ marginTop: 14, borderTopWidth: 1, borderColor: c.line }} />
         {cp.at && Date.now() - Date.parse(cp.at) > 2 * 864e5 ? <T size={12} mute style={{ marginTop: 8 }}>
@@ -91,9 +91,18 @@ export function byDay(sales) {
 
 // Each day with a sale since the first one shown as a point on one thin line (green when the latest is at or above the first,
 // red below), the median dotted across, the latest sale marked. Like the Home value chart.
-function SalesChart({ sales, median, width, fmt, height = 120 }) {
+// cp.days (ebay_comps.py by_day, 16 Dec 2026): { from: first day, p: [[days after it, that day's median], ...] } for
+// every sale in the 90 days. Without it (an entry not looked up again yet) only the 10 newest sales are known, which
+// for a busy card is a day or two.
+export const dayPoints = days => {
+  const t0 = days && days.from ? Date.parse(String(days.from) + 'T12:00:00') : NaN;
+  if (isNaN(t0) || !Array.isArray(days.p)) return [];
+  return days.p.map(x => [t0 + Number(x[0]) * 864e5, Number(x[1])]).filter(p => !isNaN(p[0]) && !isNaN(p[1])).sort((a, b) => a[0] - b[0]);
+};
+
+function SalesChart({ sales, days, median, width, fmt, height = 120 }) {
   const c = useTheme();
-  const pts = byDay(sales);
+  const full = dayPoints(days), pts = full.length >= 2 ? full : byDay(sales);
   if (!width || pts.length < 2) return null;
   const now = Math.max(Date.now(), pts[pts.length - 1][0]), t0 = pts[0][0];     // from the first sale shown to today: no empty week in front of it
   const ys = pts.map(p => p[1]).concat(median != null ? [median] : []), lo = Math.min(...ys), hi = Math.max(...ys), span = hi - lo || hi * 0.1 || 1;

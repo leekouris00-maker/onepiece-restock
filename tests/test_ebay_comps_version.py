@@ -152,5 +152,24 @@ def dt_today():
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
 
 
+class ByDay(unittest.TestCase):
+    """The sales chart's history: every sale that counts, one row a day (not just the 10 newest sales)."""
+    def test_one_row_a_day_oldest_first(self):
+        keep = [{"sold": "2026-12-15", "price": 12.4}, {"sold": "2026-12-15", "price": 10.0}, {"sold": "2026-12-15", "price": 12.0},
+                {"sold": "2026-10-01", "price": 20}, {"sold": "2026-10-04", "price": 18}, {"sold": "", "price": 5}, {"sold": "2026-12-14", "price": None}]
+        self.assertEqual(e.by_day(keep), {"from": "2026-10-01", "p": [[0, 20.0], [3, 18.0], [75, 12.0]]})
+
+    def test_summary_has_days_beyond_the_ten_kept_sales(self):
+        keep = [{"sold": f"2026-11-{d:02d}", "price": 10 + d, "title": "t", "url": "", "offer": False, "grade": "Raw"} for d in range(1, 31)]
+        r = e.summarize(keep)
+        self.assertEqual(len(r["sales"]), 10)
+        self.assertEqual(len(r["days"]["p"]), 30)
+        self.assertNotIn("days", e.summarize([]))
+
+    def test_one_grade_drops_all_grade_days(self):
+        r = e.summarize([{"sold": "2026-11-01", "price": 10, "grade": "PSA 10"}, {"sold": "2026-11-02", "price": 5, "grade": "PSA 9"}])
+        self.assertNotIn("days", e.only_grade(r, "PSA 10"))
+
+
 if __name__ == "__main__":
     unittest.main()
