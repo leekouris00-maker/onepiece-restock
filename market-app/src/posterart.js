@@ -8,6 +8,7 @@
 // border, lettering and effect. Rank frames come with your bounty; the rest are unlocked in the points shop or as a
 // tier's completion bonus. Every look is our own drawing (sea, ships, maps, wax and foil), nothing copied.
 import { siteBase } from './ocr';
+import { frameArtUrl } from './posterassets';
 import { bolt, rng, roundRect } from './posterkit';
 import { FRUIT_FX, HAKI_FX, STILL_T, drawFruit, drawHaki, posterGeo } from './posterfx';
 
@@ -217,10 +218,36 @@ const LOOK = {
   black: { base: '#1d1b19', stops: ['#2e2a26', '#201e1b', '#131211'], fiber: ['#c9a65a', '#000000'], fox: '201,166,90', foxA: 0.035, edge: '0,0,0', edgeDark: '0,0,0', ink: '#d9b664', red: '#c4402f', behind: '#252220', grain: 0.1, amp: 9, dark: true },
 };
 
+// 16 Dec 2026: rendered frame pictures (src/posterassets.js). loadFrameArt(id) fetches one (once); paintFrame uses
+// it when it's there. The picture is the whole poster's frame at 1080 × 1560, its band 42 px wide.
+const frameArt = {};
+export function loadFrameArt(id) {
+  if (!id || typeof Image === 'undefined') return Promise.resolve(null);
+  if (frameArt[id] !== undefined) return Promise.resolve(frameArt[id] && frameArt[id].then ? frameArt[id] : frameArt[id]);
+  const url = frameArtUrl(id);
+  if (!url) { frameArt[id] = null; return Promise.resolve(null); }
+  const p = new Promise(res => { const im = new Image(); im.onload = () => { frameArt[id] = im; res(im); }; im.onerror = () => { frameArt[id] = null; res(null); }; im.src = url; });
+  frameArt[id] = p; return p;
+}
+// lay the frame picture round a W × H area whose band is M wide: corners as they are, edges cut (not stretched) to fit
+function drawFrameArt(g, im, W, H, M) {
+  const k = M / 34, SW = im.naturalWidth || im.width, SH = im.naturalHeight || im.height;
+  if (Math.abs(k - 1) < 0.01 && Math.abs(W - SW) < 2 && Math.abs(H - SH) < 2) { g.drawImage(im, 0, 0, W, H); return; }
+  // a smaller area (the shop's swatches): the frame's bottom-right corner at the band's own scale, mirrored into the other
+  // three quarters, so the light runs evenly round it
+  const hw = W / 2, hh = H / 2, sw = Math.min(SW / 2, hw / k), sh = Math.min(SH / 2, hh / k);
+  for (const [fx, fy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.save(); g.translate(hw, hh); g.scale(fx, fy); g.drawImage(im, SW - sw, SH - sh, sw, sh, -0.5, -0.5, hw + 0.5, hh + 0.5); g.restore(); }
+}
+
 // the band around the paper (inside the canvas edge, M px wide) in the frame's material
 function paintFrame(g, id, W, H, M, r) {
   const f = FRAMES[id];
   if (!f || id === 'parchment') return;
+  const art = frameArt[id];
+  if (art && !art.then) {
+    g.save(); g.fillStyle = f.trim; g.beginPath(); g.rect(0, 0, W, H); g.rect(M, M, W - 2 * M, H - 2 * M); g.fill('evenodd');
+    drawFrameArt(g, art, W, H, M); g.restore(); return;
+  }
   const s = M / 34;
   g.save();
   g.beginPath(); g.rect(0, 0, W, H); g.rect(M - 4 * s, M + 2 * s, W - 2 * M + 8 * s, H - 2 * M - 4 * s); g.clip('evenodd');

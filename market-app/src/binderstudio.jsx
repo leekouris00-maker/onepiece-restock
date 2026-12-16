@@ -11,8 +11,8 @@ import { useWide } from './layout';
 import { Button, CardArt, Chip, Field, Sheet, T } from './ui';
 import { toast } from './toast';
 import { haptic } from './haptic';
-import { BinderCover, BinderPage, Material, SideRings, Sleeve, Stitch } from './binderart';
-import { METALS, materialTile } from './leather';
+import { BinderCover, BinderPage, Material, SideRings, Sleeve, Stitch, Tile, coverCardW } from './binderart';
+import { BA } from './binderassets';
 import { COVER_SUB_MAX, MATERIALS, PARTS, PART_NAME, coverPocket, lockedIn, lookOf, partChoice, partOf, stripLocked, styleOf, themeOf, withPart } from './binderstyle';
 import { GRIDS, binderPockets, pageTitles, useBinders } from './binders';
 import { useData } from './data';
@@ -29,31 +29,31 @@ export function BinderPreview({ b, style, cards, d, mode, width }) {
   const draft = { ...b, source: { ...(b.source || {}), style } };
   const look = lookOf(draft, style);
   if (mode === 'closed') {
-    const cw = Math.min(width, 190), cp = coverPocket(draft, cards);
+    const cw = Math.min(width, 230), cp = coverPocket(draft, cards);
     const p = cp.pocket;
     return (
       <View style={{ alignItems: 'center', paddingVertical: 6 }}>
         <BinderCover theme={look} name={b.name} width={cw}
-          window={cp.none ? null : p ? <CardArt k={p.card?.k || p.own?.card} photo={p.own && d.ownPhoto ? d.ownPhoto(p.own) : null} num={p.num} width={Math.round(cw * 0.34)} noZoom />
-            : <View style={{ width: Math.round(cw * 0.34), aspectRatio: 63 / 88 }} />} />
+          window={cp.none ? null : p ? <CardArt k={p.card?.k || p.own?.card} photo={p.own && d.ownPhoto ? d.ownPhoto(p.own) : null} num={p.num} width={coverCardW(cw)} noZoom />
+            : <View style={{ width: coverCardW(cw), aspectRatio: 63 / 88 }} />} />
       </View>
     );
   }
   const [cols, rows] = GRIDS[b.grid] || GRIDS['3x3'];
-  const frame = 9, pad = 6, gap = 3, holeCol = 18;
-  const pw = Math.max(26, Math.floor((Math.min(width, 300) - frame * 2 - holeCol - pad * 2 - 2 - gap * (cols - 1)) / cols));
+  const frame = 10, pad = 6, gap = 3, holeCol = 18, spineW = 16;
+  const pw = Math.max(26, Math.floor((Math.min(width, 330) - frame * 2 - spineW - holeCol - pad * 2 - gap * (cols - 1)) / cols)), unit = pw / 0.715;
   return (
     <View style={{ alignItems: 'center', paddingVertical: 6 }}>
-      <View style={{ padding: frame, borderRadius: 8, backgroundColor: look.base }}>
+      <View style={{ padding: frame, paddingLeft: frame + spineW, borderRadius: 8, backgroundColor: look.base }}>
         <Material theme={look} radius={8} />
         <Stitch theme={look} inset={4} radius={6} />
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: frame + 2, borderTopLeftRadius: 8, borderBottomLeftRadius: 8, backgroundColor: 'rgba(0,0,0,0.42)' }} />
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: frame + spineW, borderTopLeftRadius: 8, borderBottomLeftRadius: 8, backgroundColor: 'rgba(0,0,0,0.42)' }} />
         <BinderPage holes="left" pad={pad} backing={look.backing} num={1} title={pageTitles(b)[0]}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, width: cols * pw + gap * (cols - 1) }}>
             {Array.from({ length: cols * rows }, (_, i) => {
               const p = cards[i];
               return (
-                <Sleeve key={i} width={pw} dim={!p} kind={look.sleeve} light={look.backing.light} slab={p?.own?.cond}>
+                <Sleeve key={i} width={pw} dim={!p} empty={!p} v={i} kind={look.sleeve} light={look.backing.light} slab={p?.own?.cond}>
                   {p ? <CardArt k={p.card?.k || p.own?.card} photo={p.own && d.ownPhoto ? d.ownPhoto(p.own) : null} num={p.num} width={pw - 10} noZoom qty={0} />
                     : <View style={{ width: pw - 10, aspectRatio: 63 / 88 }} />}
                 </Sleeve>
@@ -61,7 +61,7 @@ export function BinderPreview({ b, style, cards, d, mode, width }) {
             })}
           </View>
         </BinderPage>
-        <SideRings left={0} metal={look.metal} />
+        <SideRings left={frame + spineW + holeCol / 2 - 0.172 * unit} metal={look.metal} u={unit} />
       </View>
     </View>
   );
@@ -69,29 +69,41 @@ export function BinderPreview({ b, style, cards, d, mode, width }) {
 
 // a small picture of one choice of one part (cover material, metal, stitching, page backing, sleeve, crest).
 // b = the binder it's for (for "as the cover" metal and thread); on = ringed as the one in use.
-export function PartArt({ part, ch, on, b, size = 46 }) {
+export function PartArt({ part, ch, on, b, size = 58 }) {
   const c = useTheme();
-  const box = { width: size, height: size, borderRadius: 8, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: on ? c.ink : 'transparent', backgroundColor: c.soft };
-  const k = size / 46;
+  const box = { width: size, height: size, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: on ? c.ink : 'transparent', backgroundColor: c.inset };
+  const k = size / 58, fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
+  const look = lookOf(b || { color: 'noir' }, {});
   if (part === 'material') {
-    const m = MATERIALS.find(x => x.id === ch.id), tile = materialTile(m);
-    return <View style={[box, { backgroundColor: m.base }]}>
-      {tile ? <Image source={{ uri: tile }} resizeMode="repeat" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
-      <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: 7 * k, backgroundColor: 'rgba(0,0,0,0.4)' }} />
-      <View style={{ position: 'absolute', top: 12 * k, left: 13 * k, right: 7 * k, height: 6 * k, borderRadius: 1, backgroundColor: m.foil, opacity: 0.8 }} />
-    </View>;
+    // the closed cover in this material, small
+    return <View style={box}><Image source={BA['thumb_' + ch.id] || BA.thumb_noir} style={{ width: size * 0.82, height: size }} resizeMode="contain" /></View>;
   }
   if (part === 'metal') {
-    const m = METALS[ch.id === 'match' ? lookOf(b, {}).metal : ch.id] || METALS.silver;
-    return <View style={box}><View style={{ width: 26 * k, height: 26 * k, borderRadius: 13 * k, borderWidth: 5 * k, borderColor: m[1], borderTopColor: m[0], borderBottomColor: m[2] }} /></View>;
+    // one ring on its plate
+    const m = ch.id === 'match' ? look.metal : ch.id, w = size * 1.9;
+    return <View style={[box, { backgroundColor: '#161716' }]}>
+      <Image source={BA['pmid_' + m]} resizeMode="stretch" style={{ position: 'absolute', top: 0, bottom: 0, left: (size - 4 - w) / 2, width: w, height: size }} />
+      <Image source={BA['ring_' + m]} resizeMode="stretch" style={{ width: w, height: w * 82 / 270 }} />
+    </View>;
   }
   if (part === 'stitch') {
-    const col = ch.id === 'none' ? null : ch.color || lookOf(b, {}).thread;
-    return <View style={box}>{col ? <View style={{ width: 30 * k, height: 30 * k, borderRadius: 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: col }} /> : <Ionicons name="remove" size={18 * k} color={c.faint} />}</View>;
+    // a corner of the cover with this thread
+    const key = ch.id === 'none' ? null : ch.id === 'match' ? look.id : ch.id;
+    return <View style={box}>
+      <Material theme={look} sheen={false} scale={0.8} />
+      {key && BA['stitch_' + key] ? <Image source={BA['stitch_' + key]} style={{ position: 'absolute', right: -size * 0.62, top: -size * 0.3, width: size * 4.4, height: size * 4.4 * 1.22 }} /> : null}
+    </View>;
   }
-  if (part === 'backing') return <View style={[box, { backgroundColor: ch.color }]}><View style={{ width: 16 * k, height: 22 * k, borderRadius: 2, borderWidth: 1, borderColor: ch.light ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.14)' }} /></View>;
-  if (part === 'sleeve') return <View style={box}><Sleeve width={Math.round(24 * k)} kind={ch.id}><View style={{ width: Math.round(14 * k), aspectRatio: 63 / 88, backgroundColor: c.raise, borderRadius: 1 }} /></Sleeve></View>;
-  return <View style={box}><Ionicons name={ch.icon || 'close'} size={22 * k} color={ch.icon ? c.gold : c.faint} /></View>;
+  if (part === 'backing') return <View style={[box, { backgroundColor: ch.color }]}>
+    <Tile k={'back_' + ch.id} units={0.9} />
+    <View style={{ width: 22 * k, height: 30 * k, borderRadius: 2, backgroundColor: ch.light ? 'rgba(60,48,28,0.5)' : '#070807', borderWidth: 1, borderColor: ch.light ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.12)' }} />
+  </View>;
+  if (part === 'sleeve') return <View style={[box, { backgroundColor: '#141514' }]}>
+    <Sleeve width={Math.round(40 * k)} kind={ch.id} v={1}><View style={{ width: Math.round(40 * k) - 10, aspectRatio: 63 / 88, backgroundColor: '#2c4a66', borderRadius: 2 }} /></Sleeve>
+  </View>;
+  if (!ch.icon) return <View style={box}><Ionicons name="close" size={22 * k} color={c.faint} /></View>;
+  return <View style={[box, { backgroundColor: '#1b1a1a' }]}><Material theme={{ id: 'noir', base: '#1c1b1b' }} sheen={false} scale={0.7} />
+    <Image source={BA['crest_' + ch.id]} style={{ width: size * 0.74, height: size * 0.74, tintColor: '#e9c463' }} /></View>;
 }
 // a shop item for a binder look -> its part and choice ({ part: 'material', ch: {…} }), or null
 export function partOfItem(x) {
@@ -106,7 +118,7 @@ function Swatch({ part, ch, on, locked, cost, onPress, b }) {
   const rar = locked ? rarityOf({ cost }) : null;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }}
-      accessibilityLabel={`${ch.label}${locked ? `, locked, ${cost} points, tap to try it on` : ''}`} style={{ width: 66, alignItems: 'center', gap: 4 }}>
+      accessibilityLabel={`${ch.label}${locked ? `, locked, ${cost} points, tap to try it on` : ''}`} style={{ width: 74, alignItems: 'center', gap: 4 }}>
       <View>
         <PartArt part={part} ch={ch} on={on} b={b} />
         {locked ? <View style={{ position: 'absolute', right: -4, top: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: c.bg, borderWidth: 1, borderColor: rar.color, alignItems: 'center', justifyContent: 'center' }}>
@@ -172,8 +184,8 @@ export function BinderStudio({ open, onClose, b, update, pockets, pageCount, d, 
 
   const preview = (
     <View onLayout={e => setPw(e.nativeEvent.layout.width)} style={{ gap: 6 }}>
-      <View style={{ height: wide ? 300 : 196, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: c.inset, overflow: 'hidden' }}>
-        <View style={wide ? null : { transform: [{ scale: 0.72 }] }}>
+      <View style={{ height: wide ? 330 : 236, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: c.inset, overflow: 'hidden' }}>
+        <View style={wide ? null : { transform: [{ scale: mode === 'closed' ? 0.78 : 0.62 }] }}>
           <BinderPreview b={b} style={draft} cards={cards} d={d} mode={mode} width={pw} />
         </View>
       </View>

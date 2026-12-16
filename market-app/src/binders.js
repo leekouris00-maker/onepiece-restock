@@ -125,7 +125,11 @@ export function slotsWithout(b, key) {
 export function binderPockets(d, b, opts) {
   const out = pocketsInOrder(d, b);
   // raw: one entry per collection row (qty as it is), for lists like Trade
-  return opts && opts.raw ? out : opts && opts.stack ? stackCopies(out) : spreadCopies(out);
+  if (opts && opts.raw) return out;
+  // 16 Dec 2026: a set binder has one pocket per card whatever you own of it (three copies used to take three pockets,
+  // so a 154-card set read "42 of 156"); the pocket shows the count
+  if ((b.source && b.source.kind) === 'set') return out;
+  return opts && opts.stack ? stackCopies(out) : spreadCopies(out);
 }
 // One pocket per copy: a row with qty 3 fills three pockets in a row. The extra pockets are copies
 // (copyOf = the real key) and each pocket counts qty 1, so the binder's value isn't counted twice.
@@ -162,16 +166,26 @@ export function stackCopies(list) {
 export const missingPrice = (x, d) => (Number(x && x.m) || 0) * (d.cat?.meta?.fx || 1.5);
 function pocketsInOrder(d, b) {
   const hidden = new Set(hiddenOf(b).map(k => k.slice(2)));
+  const ready = d.ownedReady !== false && (d.owned || []).length > 0;      // never blank a binder while the collection is still loading
   const live = (d.owned || []).filter(o => o.status !== 'sold');
-  const ownEntry = o => { const card = o.card ? d.card(o.card) : null; return { key: 'o:' + o.id, own: o, card, num: o.num || card?.num || '', price: d.unitAt(o, 0), added: o.added || '', have: true }; };
+  // est: a graded card with no sales at its grade yet is shown at the raw card's price, and says so
+  const ownEntry = o => { const card = o.card ? d.card(o.card) : null; const v = d.ownVal ? d.ownVal(o) : null; return { key: 'o:' + o.id, own: o, card, num: o.num || card?.num || '', price: d.unitAt(o, 0), added: o.added || '', have: true, ...(v && v.rawFor ? { est: 'raw' } : null) }; };
+  // every row you own of one card, in one pocket (set binders): the dearest copy shows, the count and value are all of them
+  const q = r => Math.max(1, Number(r.qty) || 1);
+  const setEntry = rows => {
+    if (rows.length === 1) return ownEntry(rows[0]);
+    const es = rows.map(ownEntry).sort((x, y) => (y.price || 0) - (x.price || 0));
+    const tq = rows.reduce((t, r) => t + q(r), 0), tv = es.reduce((t, e) => t + (e.price || 0) * q(e.own), 0);
+    return { ...es[0], own: { ...es[0].own, qty: tq }, price: tq ? tv / tq : es[0].price, rows: es.map(e => e.own), keys: es.map(e => e.key), est: es.some(e => e.est) ? 'raw' : undefined };
+  };
   let list = [];
   const src = b.source || { kind: 'pick' };
   if (src.kind === 'group') list = live.filter(o => (o.group || 'Other') === src.group).map(ownEntry);
   else if (src.kind === 'set') {
     const cards = (d.cat?.list || []).filter(x => x.g === src.set && x.t === 'card');
     const mine = new Map();
-    for (const o of live) if (o.card) mine.set(o.card, o);
-    if (src.master) list = cards.map(x => (mine.has(x.k) ? ownEntry(mine.get(x.k)) : { key: 'k:' + x.k, card: x, num: x.num, price: missingPrice(x, d), have: false }));
+    for (const o of live) if (o.card) (mine.get(o.card) || mine.set(o.card, []).get(o.card)).push(o);
+    if (src.master) list = cards.map(x => (mine.has(x.k) ? setEntry(mine.get(x.k)) : { key: 'k:' + x.k, card: x, num: x.num, price: missingPrice(x, d), have: false }));
     else {
       // one pocket per card number from the set itself (owned version if you have one, else the cheapest)
       // 15 Dec 2026: the cheapest version that has a price (a version priced 0 used to win, so the card showed as free)
@@ -182,7 +196,7 @@ function pocketsInOrder(d, b) {
       for (const x of own.length ? own : cards) (byNum.get(x.num) || byNum.set(x.num, []).get(x.num)).push(x);
       for (const [num, vs] of byNum) {
         const got = vs.find(x => mine.has(x.k));
-        if (got) list.push(ownEntry(mine.get(got.k)));
+        if (got) list.push(setEntry(mine.get(got.k)));
         else { const x = vs.filter(v => Number(v.m) > 0).sort((p, q) => p.m - q.m)[0] || vs[0]; list.push({ key: 'k:' + x.k, card: x, num, price: missingPrice(x, d), have: false }); }
       }
     }
@@ -196,7 +210,7 @@ function pocketsInOrder(d, b) {
       if (o) { list.push(ownEntry(o)); inList.add(k); }
     }
   }
-  list = list.filter(e => !hidden.has(e.key));
+  list = list.filter(e => !(e.keys || [e.key]).some(k => hidden.has(k)));
   if (src.kind === 'pick' || b.sort === 'custom') {
     // custom order: the saved slots first (null = empty pocket), then anything new at the end
     const byKey = new Map(list.map(e => [e.key, e]));
@@ -207,6 +221,9 @@ function pocketsInOrder(d, b) {
       let e = byKey.get(k);
       if (!e && k.startsWith('o:')) { const o = live.find(x => 'o:' + x.id === k); if (o) e = ownEntry(o); }
       if (e) { out.push(e); byKey.delete(k); }
+      // 16 Dec 2026: a card that has been sold or deleted leaves its pocket empty, like taking it out of a real binder
+      // (the cards after it used to slide up, off their pages and away from their page names)
+      else if (k.startsWith('o:') && ready) out.push(null);
     }
     if (src.kind !== 'pick') for (const e of byKey.values()) out.push(e);
     while (out.length && out[out.length - 1] == null) out.pop();
@@ -225,7 +242,7 @@ export function binderStats(pockets, d) {
   const qty = p => Number(p.own?.qty) || 1;
   const value = have.reduce((s, p) => s + (p.price || 0) * qty(p), 0);
   const missing = filled.filter(p => !p.have);
-  const missingCost = missing.reduce((s, p) => s + (p.price || 0), 0);
+  const missingCost = missing.reduce((s, p) => s + (p.price || 0), 0), unpriced = missing.filter(p => !p.price).length;
   let paid = 0, paidValue = 0, paidCount = 0, week = 0, weekBase = 0, mover = null;
   for (const p of have) {
     const o = p.own; if (!o) continue;
@@ -245,7 +262,7 @@ export function binderStats(pockets, d) {
       } else if (then) weekBase += then * qty(p);
     }
   }
-  return { total: filled.length, have: have.length, value, missingCost, missingKeys: missing.map(p => p.card?.k).filter(Boolean),
+  return { total: filled.length, have: have.length, value, missingCost, unpriced, missingKeys: missing.map(p => p.card?.k).filter(Boolean),
     paid, paidValue, paidCount, gain: paidValue - paid, week, weekPct: weekBase ? (week / weekBase) * 100 : null, mover };
 }
 

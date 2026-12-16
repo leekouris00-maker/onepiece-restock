@@ -6,7 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Button, CardArt, Chip, Panel, T } from '../src/ui';
-import { BinderCover } from '../src/binderart';
+import { BinderCover, coverCardW } from '../src/binderart';
 import { Screen } from '../src/screen';
 import { useWide } from '../src/layout';
 import { FREE_BINDERS, binderPockets, binderStats, coverPocket, lookOf, useBinders } from '../src/binders';
@@ -25,8 +25,9 @@ export default function Binders() {
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(null);       // binder whose options menu is open
   const [w, setW] = useState(0);
-  const across = w >= 900 ? 5 : w >= 640 ? 4 : w >= 470 ? 3 : 2;
-  const coverW = w ? Math.floor((w - 16 * (across - 1)) / across) : 160;
+  const across = w >= 900 ? 4 : w >= 560 ? 3 : 2;
+  const coverW = w ? Math.floor((w - 12 * (across - 1)) / across) : 160;
+  const [hover, setHover] = useState(null);     // the cover under the mouse lifts a little
   const groups = [...new Set((d.owned || []).filter(o => o.status !== 'sold').map(o => o.group || 'Other'))];
   const plan = usePlan(d.session), locked = lockedFor(plan);
   const full = locked && b.binders.length >= FREE_BINDERS;          // free accounts: FREE_BINDERS binders (Pro: unlimited)
@@ -43,7 +44,7 @@ export default function Binders() {
       {!b.ready ? <T mute>Loading…</T> : null}
       {full ? <ProNote style={{ marginBottom: 14 }}>{`Free accounts keep ${FREE_BINDERS} binders. Pro makes as many as you like.`}</ProNote> : null}
       {/* a shelf of binder covers: two across on a phone, more on a computer */}
-      <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 22 }}>
+      <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 22 }}>
         {b.binders.map(x => {
           const pockets = binderPockets(d, x, { stack: x.stack === true }), st = binderStats(pockets, d), theme = lookOf(x);
           // the card in the cover's window: the one picked in Customise, else the first card; none = an emblem cover
@@ -51,14 +52,16 @@ export default function Binders() {
           return (
             <View key={x.id} style={{ width: coverW }}>
               <Pressable onPress={() => router.push({ pathname: '/binder/[id]', params: { id: x.id } })} onLongPress={() => { haptic(); setMenu(x); }} delayLongPress={380} dataSet={{ nozoom: '' }}
-                accessibilityRole="button" accessibilityLabel={x.name} accessibilityHint="Long-press for options" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+                accessibilityRole="button" accessibilityLabel={x.name} accessibilityHint="Long-press for options" onHoverIn={() => setHover(x.id)} onHoverOut={() => setHover(h => (h === x.id ? null : h))}
+                style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1, transform: [{ translateY: hover === x.id && !pressed ? -5 : 0 }, { scale: pressed ? 0.98 : 1 }], transitionProperty: 'transform', transitionDuration: '150ms' })}>
                 <BinderCover theme={theme} name={x.name} width={coverW}
-                  window={cp.none ? null : first ? <CardArt k={first.card?.k || first.own?.card} photo={first.own ? d.ownPhoto(first.own) : null} num={first.num} width={Math.round(coverW * 0.34)} />
-                    : <View style={{ width: Math.round(coverW * 0.34), aspectRatio: 63 / 88, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={18} color="rgba(255,255,255,0.5)" /></View>} />
+                  window={cp.none ? null : first ? <CardArt k={first.card?.k || first.own?.card} photo={first.own ? d.ownPhoto(first.own) : null} num={first.num} width={coverCardW(coverW)} noZoom />
+                    : <View style={{ width: coverCardW(coverW), aspectRatio: 63 / 88, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="add" size={18} color="rgba(255,255,255,0.5)" /></View>} />
               </Pressable>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2, paddingLeft: 6 }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <T size={12} mute numberOfLines={1}>{x.source?.kind === 'set' ? `${st.have} of ${st.total}` : `${st.total} ${st.total === 1 ? 'card' : 'cards'}`}{st.value ? ` · ${d.aud(st.value)}` : ''}</T>
+                  <T size={13} w="medium" numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>{st.value ? d.aud(st.value) : 'Empty'}</T>
+                  <T size={12} mute numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>{x.source?.kind === 'set' ? `${st.have} of ${st.total}${st.total ? ` · ${Math.floor((st.have / st.total) * 100)}%` : ''}` : `${st.total} ${st.total === 1 ? 'card' : 'cards'}`}</T>
                 </View>
                 <Pressable onPress={() => setMenu(x)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Options for ${x.name}`}
                   style={({ pressed }) => ({ width: 32, height: 28, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.soft : 'transparent' })}>
