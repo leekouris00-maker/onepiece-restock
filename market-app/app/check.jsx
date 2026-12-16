@@ -5,7 +5,7 @@
 // in the app; each check is counted by supabase/2026-12-16-deal-checks.sql (Pro, 30 a day).
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { RAW_BASE, supabase, useData } from '../src/data';
 import { useTheme } from '../src/theme';
@@ -119,7 +119,8 @@ const HOW = [
 
 export default function Check() {
   const d = useData(), c = useTheme(), plan = usePlan(d.session), locked = lockedFor(plan);
-  const [text, setText] = useState(''), [price, setPrice] = useState(''), [post, setPost] = useState(''), [abroad, setAbroad] = useState(false);
+  const params = useLocalSearchParams();
+  const [text, setText] = useState(typeof params.q === 'string' ? params.q : ''), [price, setPrice] = useState(''), [post, setPost] = useState(''), [abroad, setAbroad] = useState(false);
   const [data, setData] = useState(null), [busy, setBusy] = useState(false), [msg, setMsg] = useState(null);
   const [res, setRes] = useState(null);       // { r, x }
   const [left, setLeft] = useState(null), [mine, setMine] = useState([]);
@@ -173,6 +174,8 @@ export default function Check() {
       }
     } catch { setMsg(SORRY.ebay); } finally { setBusy(false); }
   };
+  const auto = useRef(params.go === '1');
+  useEffect(() => { if (auto.current && uid && data && !locked && parsed && parsed.item) { auto.current = false; check(); } }, [uid, data, locked]);
   // the same listing read again as the other language (no new check is counted)
   const relang = lang => { if (last.current && data) finish(last.current.id, last.current.x, lang); };
   const paste = async () => { try { const t = await navigator.clipboard.readText(); if (t) setText(t.trim()); } catch { /* the browser said no */ } };
