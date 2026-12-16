@@ -117,9 +117,9 @@ export default function ItemScreen() {
       </View>
       <Sheet open={zoom} onClose={() => setZoom(false)} title={f.cond && parseGrade(f.cond) ? f.cond : f.name} maxWidth={460}>
         {/* 16 Dec 2026: drag across the big picture and it leans under your finger (the mouse on a computer); a tap still closes */}
-        <Pressable onPress={() => { if (Date.now() - tiltDrag.at > 400) setZoom(false); }} style={{ alignItems: 'center', paddingVertical: 8 }}>
+        <Pressable onPress={() => { if (Date.now() - tiltDrag.at > 400) setZoom(false); }} style={{ alignItems: 'center', paddingTop: 22, paddingBottom: 34 }}>{/* room for the picture to lean and lift without being cut off */}
           <OwnedArt o={{ ...(existing || {}), name: f.name, kind: f.kind, lang: existing ? existing.lang : card?.lang || 'EN' }} cond={f.cond} d={d} card={card} k={card?.k} photo={photo}
-            num={card?.num || existing?.num || ''} width={Math.min(320, width - 80)} fit={false} big tilt="drag" noZoom />
+            num={card?.num || existing?.num || ''} width={Math.min(320, width - 96)} fit={false} big tilt="drag" noZoom />
         </Pressable>
       </Sheet>
       {msg ? <T size={14} style={{ color: c.down }}>{msg}</T> : null}

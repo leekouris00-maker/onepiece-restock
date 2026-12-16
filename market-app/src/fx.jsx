@@ -45,7 +45,7 @@ export function installFxStyle() {
     // computer scrollbars: thin and dark instead of the browser's grey slab
     '@media (pointer:fine){*{scrollbar-width:thin;scrollbar-color:#33332e transparent}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#33332e;border-radius:8px;border:2px solid #0c0c0d}::-webkit-scrollbar-thumb:hover{background:#46464c}::-webkit-scrollbar-track{background:transparent}}',
     // the foil glare on a tilted card picture
-    '[data-tilt]{transition:transform .5s cubic-bezier(.2,.8,.2,1);will-change:transform}[data-tilt][data-live]{transition:transform .08s linear}',
+    '[data-tilt]{transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s ease;will-change:transform}[data-tilt][data-live]{transition:transform .08s linear,box-shadow .08s linear}',
     '[data-glare]{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s ease;mix-blend-mode:screen;border-radius:inherit}',
   ].join('');
   document.head.appendChild(s);
@@ -169,20 +169,24 @@ export function useTilt(ref, enabled, touch) {
     glare.setAttribute('data-glare', '');
     el.appendChild(glare);
     let raf = 0;
+    // 16 Dec 2026: the sheet's big picture (touch) leans about twice as far, from closer up, lifts off the sheet with a
+    // shadow that falls away from the raised edge, and catches more light. The card page's picture keeps the gentle lean.
+    const S = touch ? { rx: 20, ry: 24, far: 620, up: 1.06, light: 0.5, foil: 1.7 } : { rx: 9, ry: 11, far: 900, up: 1.02, light: 0.32, foil: 1 };
     const move = e => {
       const r = el.getBoundingClientRect();
       const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         el.setAttribute('data-live', '');
-        el.style.transform = `perspective(900px) rotateX(${((0.5 - py) * 9).toFixed(2)}deg) rotateY(${((px - 0.5) * 11).toFixed(2)}deg) scale(1.02)`;
+        el.style.transform = `perspective(${S.far}px) rotateX(${((0.5 - py) * S.rx).toFixed(2)}deg) rotateY(${((px - 0.5) * S.ry).toFixed(2)}deg) scale(${S.up})`;
+        if (touch) el.style.boxShadow = `${((0.5 - px) * 44).toFixed(1)}px ${(18 + (0.5 - py) * 36).toFixed(1)}px 46px rgba(0,0,0,.6)`;
         const a = Math.round(px * 100), b = Math.round(py * 100);
         glare.style.opacity = '1';
-        glare.style.background = `radial-gradient(circle at ${a}% ${b}%, rgba(255,255,255,.32), rgba(255,255,255,0) 46%),`
-          + `linear-gradient(${105 + (px - 0.5) * 50}deg, rgba(255,120,190,0) 20%, rgba(255,120,190,.10) ${28 + b * 0.2}%, rgba(120,210,255,.12) ${44 + a * 0.2}%, rgba(255,230,140,.10) ${60 + b * 0.2}%, rgba(255,230,140,0) 82%)`;
+        glare.style.background = `radial-gradient(circle at ${a}% ${b}%, rgba(255,255,255,${S.light}), rgba(255,255,255,0) 46%),`
+          + `linear-gradient(${105 + (px - 0.5) * 50}deg, rgba(255,120,190,0) 20%, rgba(255,120,190,${0.10 * S.foil}) ${28 + b * 0.2}%, rgba(120,210,255,${0.12 * S.foil}) ${44 + a * 0.2}%, rgba(255,230,140,${0.10 * S.foil}) ${60 + b * 0.2}%, rgba(255,230,140,0) 82%)`;
       });
     };
-    const leave = () => { cancelAnimationFrame(raf); el.removeAttribute('data-live'); el.style.transform = ''; glare.style.opacity = '0'; };
+    const leave = () => { cancelAnimationFrame(raf); el.removeAttribute('data-live'); el.style.transform = ''; if (touch) el.style.boxShadow = ''; glare.style.opacity = '0'; };
     if (!mouse) {
       // a finger: the picture follows it from touch to lift (the page doesn't scroll from the picture meanwhile)
       let id = null, x0 = 0, y0 = 0, far = false;
