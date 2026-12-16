@@ -41,7 +41,11 @@ export function EbaySoldBox({ card, cond, lang }) {
     <Pressable onPress={onPress} accessibilityRole="link" hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>{children}</Pressable>);
   return (
     <View style={{ marginTop: 6 }}>
-      <T size={13} mute>{`Last sold on eBay${label ? ' · ' + label : ''}`}</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+        <T size={13} mute>{`Last sold on eBay${label ? ' · ' + label : ''}`}</T>
+        {/* 16 Dec 2026: the count once, here (was repeated in a median | sales row under the chart; the median is on the chart) */}
+        {last && cp.count ? <T size={12} style={{ color: cp.count >= 10 ? c.up : cp.count >= 3 ? c.mute : '#f2c94c' }}>{`${cp.count} ${cp.count === 1 ? 'sale' : 'sales'} in 90 days${cp.count < 3 ? ' · few' : ''}`}</T> : null}
+      </View>
       {last ? <>
         <Pressable onPress={() => last.url && openBuy(last.url, card.k)} accessibilityRole="link" accessibilityLabel={`Last sold for ${d.money(last.price)}, ${ago(last.sold)}`} style={{ marginTop: 4, alignSelf: 'flex-start' }}>
           <BigMoney text={d.money(last.price)} />
@@ -53,13 +57,7 @@ export function EbaySoldBox({ card, cond, lang }) {
         <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ marginTop: 16 }}>
           <SalesChart sales={sales} median={cp.median} width={w} fmt={d.money} />
         </View>
-        <View style={{ flexDirection: 'row', marginTop: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line }}>
-          <View style={{ flex: 1, paddingVertical: 11 }}><T size={12} mute>90-day median</T><T w="medium" size={15} style={{ marginTop: 3 }}>{d.money(cp.median)}</T></View>
-          <View style={{ flex: 1, paddingVertical: 11, paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: c.line }}>
-            <T size={12} mute>Sold in 90 days</T>
-            <T w="medium" size={15} style={{ marginTop: 3, color: cp.count >= 10 ? c.up : cp.count >= 3 ? c.ink : '#f2c94c' }}>{`${cp.count} · ${cp.count >= 10 ? 'solid' : cp.count >= 3 ? 'fair' : 'few'}`}</T>
-          </View>
-        </View>
+        <View style={{ marginTop: 14, borderTopWidth: 1, borderColor: c.line }} />
         {cp.at && Date.now() - Date.parse(cp.at) > 2 * 864e5 ? <T size={12} mute style={{ marginTop: 8 }}>
           {`eBay last checked ${ago(cp.at)}, so newer sales aren't in yet. Cards you own are re-checked every few days.`}</T> : null}
         {sales.slice(1, 5).map((x, i) => (
@@ -79,15 +77,27 @@ export function EbaySoldBox({ card, cond, lang }) {
   );
 }
 
-// Each sale since the first one shown as a point on one thin line (green when the latest is at or above the first,
+// One point per day: several sales on the same day are that day's median (16 Dec 2026: they used to be drawn one
+// above the other, a vertical spike that read as a crash).
+export function byDay(sales) {
+  const days = new Map();
+  for (const x of sales) {
+    const t = Date.parse(String(x.sold).slice(0, 10) + 'T12:00:00');
+    if (isNaN(t) || x.price == null) continue;
+    (days.get(t) || days.set(t, []).get(t)).push(Number(x.price));
+  }
+  return [...days].sort((a, b) => a[0] - b[0]).map(([t, v]) => { v.sort((a, b) => a - b); const m = v.length >> 1; return [t, v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2]; });
+}
+
+// Each day with a sale since the first one shown as a point on one thin line (green when the latest is at or above the first,
 // red below), the median dotted across, the latest sale marked. Like the Home value chart.
 function SalesChart({ sales, median, width, fmt, height = 120 }) {
   const c = useTheme();
-  const pts = sales.map(x => [Date.parse(String(x.sold) + 'T12:00:00'), x.price]).filter(p => !isNaN(p[0])).sort((a, b) => a[0] - b[0]);
+  const pts = byDay(sales);
   if (!width || pts.length < 2) return null;
-  const now = Date.now(), t0 = Math.min(pts[0][0], now - 7 * 864e5) - 864e5;     // from the first sale (at least a week) to today
+  const now = Math.max(Date.now(), pts[pts.length - 1][0]), t0 = pts[0][0];     // from the first sale shown to today: no empty week in front of it
   const ys = pts.map(p => p[1]).concat(median != null ? [median] : []), lo = Math.min(...ys), hi = Math.max(...ys), span = hi - lo || hi * 0.1 || 1;
-  const Tp = 10, B = height - 10, X = t => 4 + ((width - 8) * (t - t0)) / (now - t0), Y = v => B - ((B - Tp) * (v - lo)) / span;
+  const Tp = 10, B = height - 10, X = t => 4 + ((width - 8) * (t - t0)) / (now - t0 || 1), Y = v => B - ((B - Tp) * (v - lo)) / span;
   let p = `M${X(pts[0][0])},${Y(pts[0][1])}`;
   for (let k = 1; k < pts.length; k++) p += ` L${X(pts[k][0])},${Y(pts[k][1])}`;      // straight between sales: they're days apart, a curve would invent prices
   const last = pts[pts.length - 1], col = last[1] >= pts[0][1] ? c.up : c.down;
@@ -101,7 +111,7 @@ function SalesChart({ sales, median, width, fmt, height = 120 }) {
         <Circle cx={X(last[0])} cy={Y(last[1])} r={3.5} fill={col} />
       </Svg>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-        <T size={11} mute>{day(t0)}</T><T size={11} mute>{`median ${fmt(median)}`}</T><T size={11} mute>Today</T>
+        <T size={11} mute>{day(t0)}</T><T size={11} mute>{`90-day median ${fmt(median)}`}</T><T size={11} mute>Today</T>
       </View>
     </View>
   );

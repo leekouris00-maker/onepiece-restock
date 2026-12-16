@@ -4,7 +4,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { clean, newId, today, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { pickPhoto } from '../../src/photo';
-import { Button, CardArt, Chip, Choice, Confidence, Empty, Field, Note, Sheet, T } from '../../src/ui';
+import { Button, CardArt, Chip, Choice, Confidence, Empty, Field, Note, Sheet, T, ago } from '../../src/ui';
 import { getPref, setPref } from '../../src/prefs';
 import { useOwnedActions } from '../../src/ownact';
 import { SellCalc } from '../../src/money';
@@ -109,10 +109,11 @@ export default function ItemScreen() {
           {card ? <T size={12.5} mute>{[card.num, versionTag(d.cat, card)].filter(Boolean).join(' · ')}</T> : null}
           <T size={13.5} mute>Worth <T w="semi" size={13.5}>{d.aud(v.a)}</T> each · {v.src}</T>
           {existing ? <Confidence n={d.valCount(draft)} /> : null}
+          <T size={13} mute>{['×' + (Math.max(1, parseInt(f.qty, 10) || 1)), f.cond, f.lang, f.group.trim() || null].filter(Boolean).join(' · ')}</T>
+          {existing?.added ? <T size={12.5} mute>{`Added ${ago(existing.added)}`}</T> : null}
           {existing && plOf(d, existing) ? <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><T size={13} mute>Since you bought it</T><PL v={plOf(d, existing)} size={13} /></View> : null}
         </View>
       </View>
-      {card ? <EbaySoldBox card={card} cond={f.cond} lang={f.lang} /> : null}
       <Sheet open={zoom} onClose={() => setZoom(false)} title={f.cond && parseGrade(f.cond) ? f.cond : f.name} maxWidth={460}>
         <Pressable onPress={() => setZoom(false)} style={{ alignItems: 'center', paddingVertical: 8 }}>
           <OwnedArt o={{ ...(existing || {}), name: f.name, kind: f.kind, lang: existing ? existing.lang : card?.lang || 'EN' }} cond={f.cond} d={d} card={card} k={card?.k} photo={photo}
@@ -166,11 +167,13 @@ export default function ItemScreen() {
         ? <Note tone="info" title="Sign in to save this" action="Sign in" onAction={() => router.push({ pathname: '/account', params: { back: '1' } })}>Your collection is saved to your account so it’s on your phone and computer. Your details here stay filled in.</Note>
         : <Button onPress={save}>{(existing ? 'Save' : 'Add to my collection') + (width >= 1000 ? (mac ? '  ⌘S' : '  Ctrl S') : '')}</Button>}
       {existing && existing.status !== 'sold' && existing.card && /^[tj]:/.test(existing.card) ? <PosterToggle id={existing.id} /> : null}
-      {existing ? <Button ghost onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/portfolio'); act.remove(existing); }}>Remove from collection</Button> : null}
       {existing && existing.status !== 'sold' && plan.owner ? (listed
         ? <Note tone="info" title={`${listed.status === 'live' ? 'On sale' : 'Draft'} in your store · ${listingPrice(listed.price)}`} action="Edit" onAction={() => router.push({ pathname: '/sell', params: { id: listed.id } })} />
         : <Button ghost icon="storefront-outline" onPress={() => router.push({ pathname: '/sell', params: { id: 'new', owned: existing.id } })}>Sell this in your store</Button>) : null}
+      {/* 16 Dec 2026: the eBay sales sit under the fields and Save (they were above, so "Edit item" opened on a screen with nothing to edit) */}
+      {card ? <EbaySoldBox card={card} cond={f.cond} lang={f.lang} /> : null}
       {existing && existing.status !== 'sold' && v.a != null ? <SellCalc value={v.a} paid={existing.paid} qty={existing.qty} /> : null}
+      {existing ? <Button ghost onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/portfolio'); act.remove(existing); }}>Remove from collection</Button> : null}
     </ScrollView>
   );
 }
