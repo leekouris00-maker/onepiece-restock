@@ -8,6 +8,11 @@ English cards (market_catalog.json): TCGplayer's 400-wide picture.
 Japanese cards (jp_catalog.json): Bandai's own picture from its official card list; if Bandai refuses
 the request, the same picture through the wsrv.nl resizer at full size.
 
+Extra cards (extra_cards.json, 'x-…' ids TCGplayer doesn't sell, e.g. the Nike DON!! cards): the picture
+address in the card's "img" (Bandai's own picture of the card), asked for directly and then through the
+wsrv.nl resizer. Only kept if it is card-shaped, so a banner or a broken address never shows as a card.
+These are tried every run until they're copied (never parked in "miss" for a week).
+
 Each picture is saved twice as WebP: small (200 wide, lists) and large (Japanese 600, English 400,
 card pages). Keys:  en/<TCGplayer product id>-s.webp  en/<id>-l.webp  jp/<Bandai id>-s.webp  jp/<id>-l.webp
 Pictures never change, so they're stored with a one-year immutable cache.
@@ -80,8 +85,38 @@ def get(url, referer=None, timeout=40):
         return r.read()
 
 
+EXTRA = {}          # picture key ('en/x-…') -> the card's own picture address, from extra_cards.json
+CARD_SHAPE = (0.66, 0.76)   # width / height of a card picture (a card is 63 x 88 mm = 0.716)
+
+
+def extra_sources(extra):
+    """{'en/<id>': picture address} for the extra cards that have one ("img")."""
+    return {"en/" + x["id"]: x["img"] for x in (extra or {}).get("cards") or []
+            if str(x.get("id", "")).startswith("x-") and str(x.get("img") or "").startswith("https://")}
+
+
+def card_shaped(raw):
+    from PIL import Image
+    im = Image.open(io.BytesIO(raw))
+    return im.height > 0 and CARD_SHAPE[0] <= im.width / im.height <= CARD_SHAPE[1]
+
+
+def download_extra(url, fetch=get, shaped=card_shaped):
+    bare = url.split("://", 1)[1]
+    host = bare.split("/", 1)[0]
+    try:
+        raw = fetch(url, referer=f"https://{host}/")
+    except Exception:
+        raw = fetch(WSRV.format(urllib.parse.quote(bare, safe="")))
+    if not shaped(raw):
+        raise ValueError("picture isn't card-shaped")
+    return raw
+
+
 def download(key, fetch=get):
     lang, ident = key.split("/", 1)
+    if key in EXTRA:
+        return download_extra(EXTRA[key], fetch)
     if lang == "en":
         return fetch(TCG.format(ident))
     try:
@@ -166,7 +201,7 @@ def run(all_keys, have, old_miss, put, limit, today, fetch=get, convert=to_webp,
     """Copies up to `limit` missing pictures. Returns (have, miss)."""
     have = set(have)
     cutoff = (dt.date.fromisoformat(today) - dt.timedelta(days=RETRY_MISS_DAYS)).isoformat()
-    miss = {k: d for k, d in old_miss.items() if d > cutoff and k not in have}
+    miss = {k: d for k, d in old_miss.items() if d > cutoff and k not in have and k not in EXTRA}
     todo = [k for k in all_keys if k not in have and k not in miss][:limit]
     log(f"{len(have)} pictures in the bucket, copying {len(todo)} now")
     done = bytes_ = 0
@@ -192,10 +227,18 @@ def main(argv=None):
     ap.add_argument("--market", default="market_catalog.json")
     ap.add_argument("--jp", default="jp_catalog.json")
     ap.add_argument("--out", default="card_images.json")
+    ap.add_argument("--extra", default="extra_cards.json")
     a = ap.parse_args(argv)
     today = dt.date.today().isoformat()
     market, jp = json.load(open(a.market, encoding="utf-8")), json.load(open(a.jp, encoding="utf-8"))
     keys = todo_keys(market, jp)
+    try:
+        EXTRA.clear()
+        EXTRA.update(extra_sources(json.load(open(a.extra, encoding="utf-8"))))
+    except (OSError, ValueError):
+        pass
+    # extra cards first: there are only a handful, and they're the ones someone asked for
+    keys = [k for k in keys if k in EXTRA] + [k for k in keys if k not in EXTRA]
     print(f"{len(keys)} pictures in the catalogues")
 
     if a.dry_run:

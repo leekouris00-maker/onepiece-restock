@@ -14,11 +14,14 @@ export function tone(hex, f) {
 }
 
 const cache = {};
+let tileUri = null;
+export const setTileUri = f => { tileUri = f; };
 function rnd(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 
 // a seamless 256px tile of the theme's material, as a data URL (null off the web)
 export function materialTile(t) {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
+  if (tileUri) { const u = tileUri(t.id); if (u) return u; }      // 16 Dec 2026: the rendered material (src/binderart.jsx sets this)
   if (cache[t.id]) return cache[t.id];
   const S = t.kind === 'carbon' ? 32 : 256, cv = document.createElement('canvas');
   cv.width = S; cv.height = S;

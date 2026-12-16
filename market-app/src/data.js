@@ -12,13 +12,8 @@ const RAW = 'https://raw.githubusercontent.com/leekouris00-maker/onepiece-restoc
 const SB_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const SB_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
-// 12 Dec 2026: eBay sold entries only count once ebay_comps.py has checked every sale is this exact printing
-// ("v"): before that, a search for a card also counted its Alt Art / SP sales. An older copy (cached file) is ignored.
-export const checkedComps = items => {
-  const out = {};
-  for (const k in items || {}) if (items[k] && items[k].v) out[k] = items[k];
-  return out;
-};
+export { checkedComps, mergeComps } from './comps';
+import { checkedComps, mergeComps } from './comps';
 export const RAW_BASE = RAW;
 // A Japanese card's version words for eBay, from its English printing's name (same as ebay_comps.py jp_words):
 // 'manga', 'sp gold' / 'sp silver' / 'sp', 'super', 'parallel', or '' for the plain card.
@@ -166,12 +161,17 @@ function refreshLater(name) {
   if (pending[name]) return;
   pending[name] = fetch(RAW + name + '?h=' + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.text() : null))
     .then(async t => {
-      if (!t) return;
+      if (!t) return [null, true];
       const old = await AsyncStorage.getItem('cache:' + name).catch(() => null);
-      if (t === old) return;                            // same prices as the saved copy: nothing to redo
-      AsyncStorage.setItem('cache:' + name, t); onFresh && onFresh(name, t);
-    }).catch(() => {});
+      if (t === old) return [null, false];              // same prices as the saved copy: nothing to redo
+      const j = JSON.parse(t);                          // a broken download never replaces the saved copy
+      AsyncStorage.setItem('cache:' + name, t).catch(() => {}); onFresh && onFresh(name, t);
+      return [j, false];
+    }).catch(() => [null, true]);
 }
+// What the fetch behind a saved copy brought: [newer data or null when nothing changed, failed].
+// null when loadJSON didn't use a saved copy (its own answer is already the fresh one).
+export const freshCopy = name => pending[name] || null;
 
 const isOnline = () => (typeof navigator === 'undefined' || navigator.onLine !== false);
 
@@ -209,6 +209,8 @@ export function DataProvider({ children }) {
   const [jpRaw, setJpRaw] = useState(null);            // Japanese cards (jp_catalog.json), priced below
   const [jpCm, setJpCm] = useState(null);              // Japanese prices from Cardmarket (jp_cardmarket.json)
   const [comps, setComps] = useState({});
+  const compsRaw = useRef({}), extraRaw = useRef({});        // ebay_comps.json items, ebay_checked_sold.json items
+  const putComps = () => setComps(mergeComps(compsRaw.current, extraRaw.current));
   const [catError, setCatError] = useState(null);
   const [cur, setCurState] = useState('AUD');
   const [session, setSession] = useState(null);
@@ -254,7 +256,8 @@ export function DataProvider({ children }) {
     setCatError(null);
     if (isNew('market_catalog.json', ct)) applyCat(c);
     if (j && j.cards && isNew('jp_catalog.json', jt)) setJpRaw(j);
-    if (isNew('ebay_comps.json', et)) setComps(checkedComps((e && e.items) || {}));
+    if (isNew('ebay_comps.json', et)) { compsRaw.current = (e && e.items) || {}; putComps(); }
+    loadJSON('ebay_checked_sold.json', fresh).then(([x, , xt]) => { if (x && x.items && isNew('ebay_checked_sold.json', xt)) { extraRaw.current = x.items; putComps(); } }).catch(() => {});
     loadJSON('jp_cardmarket.json', fresh).then(([m, , mt]) => { if (m && m.items && isNew('jp_cardmarket.json', mt)) setJpCm(m); }).catch(() => {});
     // own picture copies: not needed to show prices, so loaded after and never an error
     loadJSON('card_images.json', fresh).then(([im]) => setOwnImages(im)).catch(() => {});
@@ -268,7 +271,8 @@ export function DataProvider({ children }) {
         if (name === 'market_catalog.json') { shown.current[name] = t; applyCat(j); }
         else if (name === 'jp_catalog.json') { shown.current[name] = t; setJpRaw(j); }
         else if (name === 'jp_cardmarket.json') { shown.current[name] = t; setJpCm(j); }
-        else if (name === 'ebay_comps.json') { shown.current[name] = t; setComps(checkedComps(j.items || {})); }
+        else if (name === 'ebay_comps.json') { shown.current[name] = t; compsRaw.current = j.items || {}; putComps(); }
+        else if (name === 'ebay_checked_sold.json') { shown.current[name] = t; extraRaw.current = j.items || {}; putComps(); return; }
         else if (name === 'card_images.json') { setOwnImages(j); return; }
         else return;
         setStale(false);

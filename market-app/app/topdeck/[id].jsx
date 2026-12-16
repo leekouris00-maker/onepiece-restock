@@ -16,7 +16,11 @@ import { banInfo, deckDecks, deckRows, deckStats, deckText, deckWon, placeText, 
 import { eventName } from '../../src/decksview';
 import { useDecks } from '../../src/decks';
 import { TcgCredit } from '../../src/credit';
+<<<<<<< HEAD
 import { copyText } from '../../src/device';
+=======
+import { DeckShops } from '../../src/deckshops';
+>>>>>>> origin/master
 
 const pct = v => `${Math.round((v || 0) * 100)}%`;
 
@@ -24,11 +28,11 @@ export default function TopDeck() {
   useTrack('topdeck');
   const { id } = useLocalSearchParams();
   const d = useData(), c = useTheme();
-  const { meta, game, ready } = useGame();
+  const { meta, game, ready, checking } = useGame();
   const [busy, setBusy] = useState(false);
   const ds = useDecks();
   const dk = deckDecks(meta).find(x => x.id === id);
-  if (!ready || !d.cat) return <Screen><T mute>Loading…</T></Screen>;
+  if (!ready || !d.cat || (!dk && checking)) return <Screen><T mute>Loading…</T></Screen>;
   if (!dk) return <Screen><Empty>This decklist has rolled off the list (we keep the last four weeks).</Empty>
     <Button ghost icon="layers-outline" onPress={() => router.replace({ pathname: '/market', params: { tab: 'decks' } })} style={{ marginTop: 12 }}>See the current top decks</Button></Screen>;
 
@@ -115,6 +119,8 @@ export default function TopDeck() {
           );
         })}
       </Panel>
+
+      <DeckShops rows={p.rows} signedIn={!!d.session} />
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
         <Button ghost icon="add-circle-outline" onPress={async () => { try { const x = await ds.create({ name: `${dk.leader} (${eventName(dk.event)})`.slice(0, 60), cards: dk.cards }); toast('Saved to your decks', { action: { label: 'Open', onPress: () => router.push({ pathname: '/mydeck/[id]', params: { id: x.id } }) } }); } catch (e) { toast(e.message || String(e)); } }} style={{ flexGrow: 1 }}>Save to my decks</Button>

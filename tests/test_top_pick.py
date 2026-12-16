@@ -526,12 +526,27 @@ class LiveChecksInTheJob(unittest.TestCase):
         self.assertEqual((p["tier"], p["sold_n"]), (1, 5))
         # nothing new to check: no calls; another day resets the count
         self.assertEqual(ev.sold_checks("k", out, CAT, None, got, NOW + 60, log=lambda *_: None, call=call)[1], 0)
-        ja_items = [ja(str(i), title=f"Nami OP0{i}-016 Japanese", num=f"OP0{i}-016") for i in range(1, 9)]
+        ja_items = [ja(str(i), title=f"Nami OP0{i}-016 SP Japanese", num=f"OP0{i}-016") for i in range(1, 9)]
         got2, n = ev.sold_checks("k", {"items": ja_items}, CAT, None, {"used": [time.strftime("%Y-%m-%d", time.gmtime(NOW)), ev.CHECKS_PER_DAY - 2]},
                                  NOW, log=lambda *_: None, call=call)
         self.assertEqual((n, got2["used"][1]), (2, ev.CHECKS_PER_DAY))   # the daily cap
         self.assertEqual(asked[-1]["lang"], "ja")
         self.assertEqual(ev.sold_checks("", {"items": ja_items}, CAT, None, {}, NOW, call=call)[1], 0)   # no key: no calls
+
+    def test_a_plain_japanese_card_gets_no_live_check_and_uses_none(self):
+        # 16 Dec 2026: titles that leave the version out pool dearer printings' sales (plain Nami EB05-055 at US$71)
+        plain = [ja(str(i), title=f"Nami OP0{i}-016 SR Japanese", num=f"OP0{i}-016") for i in range(1, 5)]
+        asked = []
+        got, n = ev.sold_checks("k", {"items": plain}, CAT, None, {}, NOW, log=lambda *_: None, call=lambda *a, **p: asked.append(p) or {"items": []})
+        self.assertEqual((n, asked), (0, []))
+        x = plain[0]
+        self.assertTrue(tp.plain_ja(x))
+        self.assertFalse(tp.plain_ja(ja()))                       # "SP" in the title: a version, checked as before
+        self.assertFalse(tp.plain_ja(en("e", title="Shanks OP09-004")))
+        old = {tp.check_key(x): {"q": "q", "at": NOW, "sales": [[DAY, 70.0]] * 9}}        # a check saved before this rule
+        self.assertIsNone(tp.sold_for(x, 2, None, old, 1.5, NOW, tp.KEEP_CHECK_DAYS))
+        sweep = {"items": {"j:OP01-016": {"v": 3, "median": 20.0, "count": 6, "newest": DAY}}}
+        self.assertEqual(tp.sold_for(x, 2, sweep, old, 1.5, NOW, tp.KEEP_CHECK_DAYS)["median"], 30.0)   # the exact card's sweep still counts
 
 
 class PostageHidesTooCheap(unittest.TestCase):

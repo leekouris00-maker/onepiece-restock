@@ -51,6 +51,9 @@ export function BuyBox({ card, search }) {
       {tcg ? <BuyRow icon="cart-outline" label="TCGplayer" sub={card.l != null ? `Listings from ${d.money(card.l)} · ships from the US` : 'Ships from the US'}
         onPress={() => openBuy(tcg)} /> : null}
       <BuyRow icon="pricetag-outline" label="eBay Australia" sub="Buy It Now, cheapest first" onPress={() => openBuy(ebaySearch(q), card.k)} />
+      {/* 16 Dec 2026: found one? the Deal Checker starts with this card filled in (app/check.jsx) */}
+      {card.num ? <BuyRow icon="shield-checkmark-outline" label="Found one? Check the price" sub="Good buy, fair or overpriced, delivered to Australia"
+        onPress={() => router.push({ pathname: '/check', params: { q: checkText(card) } })} /> : null}
       {earns(s) ? <T mute size={11.5} style={{ paddingVertical: 8 }}>Buying through these links can earn OneMate a small commission, at no extra cost to you.</T> : null}
     </View>
   );
@@ -89,6 +92,9 @@ export function ListingTile({ x, width = 150 }) {
     </Pressable>
   );
 }
+
+// the text the Deal Checker starts with for one of our cards: its name, number, language and version words
+export const checkText = card => { const ja = String(card.k || '').startsWith('j:'); return [String(card.n || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim(), card.num, ja && /_p\d+$/.test(card.k) ? 'parallel' : '', ja ? 'Japanese' : 'English'].filter(Boolean).join(' '); };
 
 // "Pro" label and a one-line prompt that opens the Pro page
 // open the Pro page, saying which locked feature sent them there (see WHY in app/pro.jsx)

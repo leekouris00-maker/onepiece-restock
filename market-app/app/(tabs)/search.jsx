@@ -16,6 +16,7 @@ import { BAR_SPACE, ChipRow, Heading, IconBtn, Title, useTop } from '../../src/s
 import { router } from 'expo-router';
 import { useWide } from '../../src/layout';
 import { useKeys, web } from '../../src/keys';
+import { CheckDealRow } from '../../src/checkrow';
 
 const WIDE_CELL = { flex: 1, maxWidth: '50%' };
 const ORDER = ['all', 'booster', 'extra', 'premium', 'starter', 'promo', 'event', 'pre-release', 'other', 'jp', 'mine'];
@@ -140,6 +141,8 @@ function Search() {
           <FilterButton f={filt} onPress={() => setFiltOpen(true)} />
           {chips.map(([v, l]) => <Chip key={v} on={kind === v} onPress={() => setKind(v)}>{searching ? `${l} ${counts[v] || 0}` : l}</Chip>)}
         </ChipRow> : null}
+        {/* 16 Dec 2026: an eBay link pasted into Search can only mean one thing: check that deal */}
+        {/\bebay\.[a-z.]+\//i.test(q) ? <View style={{ paddingHorizontal: px }}><CheckDealRow q={q.trim()} title="Check this eBay listing" sub="Good buy, fair or overpriced, delivered to Australia" /></View> : null}
         <T mute size={13} style={{ paddingHorizontal: px }}>
           {searching
             ? (!results.length ? 'No matches' : `${results.length >= 300 ? 'First 300' : results.length} ${browsing ? (results.length === 1 ? 'card' : 'cards') : results.length === 1 ? 'match' : 'matches'}${kind === 'all' ? '' : ' in ' + label}${results.length > 1 ? (filt.sort === 'low' ? ', cheapest first' : filt.sort === 'played' ? ', most played first' : filt.sort === 'high' || browsing ? ', priciest first' : ', best match first') : ''}${wide ? ' · ↓ ↑ and Enter to open' : ''}`)

@@ -53,6 +53,8 @@ export default function Pick() {
     <Screen max={720} onRefresh={reload}>
       <ReviewPicks style={{ marginBottom: 16 }} />
       <TopPickCard quiet />
+      {/* 16 Dec 2026: the Deal Checker (app/check.jsx) */}
+      <Button ghost icon="shield-checkmark-outline" style={{ marginTop: 14 }} onPress={() => router.push('/check')}>Check a deal you’ve found</Button>
       {pick ? <DealsBoard skipTop style={{ marginTop: 16 }} /> : null}
       <MorePicks style={{ marginTop: 16 }} />
       <Panel style={{ marginTop: 16, gap: 14 }}>

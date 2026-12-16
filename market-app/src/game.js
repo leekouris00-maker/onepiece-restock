@@ -1,19 +1,33 @@
 // Game news for the app: Bandai's ban list, ban news and prize events (game.json, kept by hand from Bandai's site)
-// and the weekly Meta Radar from Limitless TCG tournaments (meta.json, written by meta_radar.py).
+// and the daily Meta Radar from Limitless TCG tournaments (meta.json, written by meta_radar.py).
 // Both are files in the repo, fetched like the price files, so they update without a new app build.
 import { useEffect, useState } from 'react';
-import { clean, loadJSON } from './data';
+import { clean, freshCopy, loadJSON } from './data';
 import { parseDeck } from './deckparse';
 
-let cache = { game: null, meta: null, metaError: null, ready: false };
+// checking: a newer meta.json is still on its way behind the saved copy. metaFailed: it couldn't be downloaded.
+let cache = { game: null, meta: null, metaError: null, metaFailed: false, checking: false, ready: false };
 const subs = new Set();
 let started = false;
+const put = x => { cache = { ...cache, ...x }; subs.forEach(f => f(cache)); };
+const metaOf = m => ({ meta: m && !m.error && m.leaders ? m : null, metaError: m && m.error ? m.error : null });
 async function start() {
   if (started) return;
   started = true;
-  const [[g], [m]] = await Promise.all([loadJSON('game.json'), loadJSON('meta.json')]);
-  cache = { game: g || null, meta: m && !m.error && m.leaders ? m : null, metaError: m && m.error ? m.error : null, ready: true };
-  subs.forEach(f => f(cache));
+  const [[g], [m, failed]] = await Promise.all([loadJSON('game.json'), loadJSON('meta.json')]);
+  const g2 = freshCopy('game.json'), m2 = freshCopy('meta.json');
+  put({ game: g || null, ...metaOf(m), metaFailed: failed, checking: !!m2, ready: true });
+  // 16 Dec 2026: the saved copy shows first; when the newer file lands, show it without a reload (the Decks tab
+  // stayed empty all day on phones whose saved copy was from a day with no decklists)
+  if (g2) g2.then(([j]) => { if (j) put({ game: j }); });
+  if (m2) m2.then(([j, bad]) => put({ ...(j ? metaOf(j) : {}), metaFailed: bad, checking: false }));
+}
+// "Try again" after a failed download
+export async function retryMeta() {
+  if (cache.checking) return;
+  put({ checking: true });
+  const [m, failed] = await loadJSON('meta.json', true, 15000);
+  put({ ...(m ? metaOf(m) : {}), metaFailed: failed, checking: false });
 }
 export function useGame() {
   const [c, setC] = useState(cache);

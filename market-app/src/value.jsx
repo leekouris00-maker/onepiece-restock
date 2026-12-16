@@ -17,6 +17,7 @@ import { lockedFor } from './buy';
 import { TcgCredit } from './credit';
 import { MorePicks } from './morepicks';
 import { TopPickCard, boardProIds } from './toppick';
+import { CheckDealRow } from './checkrow';
 
 const aud = n => 'A$' + Number(n).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const since = t => { const m = Math.max(1, Math.round((Date.now() / 1000 - t) / 60)); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : ago(new Date(t * 1000).toISOString().slice(0, 10)); };
@@ -119,6 +120,8 @@ export function ValueView() {
   return (
     <View style={{ gap: 12 }}>
       <TopPickCard more />
+      {/* 16 Dec 2026: a listing found anywhere else goes through the Deal Checker */}
+      <CheckDealRow />
       <MorePicks />
       <ChipRow>
         <Chip on={lang === 'en'} onPress={() => setLang('en')}>{`English ${n.en}`}</Chip>

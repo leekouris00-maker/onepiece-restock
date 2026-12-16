@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, ownImage, tcgImage, useData } from './data';
-import { DEFAULTS, FRAMES, RANK_FRAME, loadCardPicture, loadPosterFonts, makeFx, paintPoster, paintSwatch } from './posterart';
+import { DEFAULTS, FRAMES, RANK_FRAME, loadCardPicture, loadFrameArt, loadPosterFonts, makeFx, paintPoster, paintSwatch } from './posterart';
 import { RANKS, berries, rankOf, unlockFor } from './points';
 import { T } from './ui';
 import { usePref } from './prefs';
@@ -114,12 +114,15 @@ export function PosterCanvas({ data, urls, canvasRef, cleanRef, picRef, label, s
     return () => { alive = false; };
   }, [key]);
   const sig = JSON.stringify(data);
+  // the frame's rendered picture: drawn the old way until it has loaded, then once more with it
+  const [art, setArt] = useState(0);
+  useEffect(() => { let alive = true; loadFrameArt(data.frame).then(im => { if (alive && im) setArt(n => n + 1); }); return () => { alive = false; }; }, [data.frame]);
   useEffect(() => {
     if (!ready || !cv.current) return;
     paintPoster(cv.current, { ...data, pic, still });
     setCard(cv.current.__omCard ? [...cv.current.__omCard] : null);
     setGeo(cv.current.__omGeo || null);
-  }, [ready, pic, sig]);
+  }, [ready, pic, sig, art]);
   const moving = !still && (FRAMES[data.frame]?.moving === 'shimmer');
   return (
     <View accessibilityRole="image" accessibilityLabel={label} style={[{ width: '100%', aspectRatio: 1080 / 1560, borderRadius: 10, overflow: 'hidden', backgroundColor: '#0b0908' }, style]}>
@@ -177,7 +180,9 @@ export function Swatch({ slot, id, width = 120, height = 85, radius = 8, color =
   const ref = useRef(null);
   const [ready, setReady] = useState(false);
   useEffect(() => { let alive = true; loadPosterFonts().then(() => alive && setReady(true)); return () => { alive = false; }; }, []);
-  useEffect(() => { if (ready && ref.current) paintSwatch(ref.current, slot, id); }, [ready, slot, id]);
+  const [art, setArt] = useState(0);
+  useEffect(() => { let alive = true; if (slot === 'frame') loadFrameArt(id).then(im => { if (alive && im) setArt(n => n + 1); }); return () => { alive = false; }; }, [slot, id]);
+  useEffect(() => { if (ready && ref.current) paintSwatch(ref.current, slot, id); }, [ready, slot, id, art]);
   if (Platform.OS !== 'web' && THUMBS[`${slot}-${id}`]) return (
     <View style={{ width, height, borderRadius: radius, overflow: 'hidden', backgroundColor: '#0d0b09', opacity: dim ? 0.55 : 1 }}>
       <Image source={THUMBS[`${slot}-${id}`]} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />

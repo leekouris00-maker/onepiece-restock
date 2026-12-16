@@ -1,0 +1,211 @@
+# Browser check (16 Dec 2026): Check a deal (app/check.jsx), Pro only.
+#   member: an eBay link (the check-deal function stubbed) -> Good buy with every number, the check saved, the history row;
+#           a pasted title + price -> Good price, +10% GST from overseas; language chips; red flags; limit; function not set up
+#   free:   the page shows the Pro note, no check is sent, the button leads to the Pro page with its reason
+#   also:   the Deals page button, the Pro page perk
+# Usage: python tests-web/spa.py web-dist &  then  python tests-web/deal_check_test.py OUTDIR
+import asyncio, json, os, sys
+from playwright.async_api import async_playwright
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')) + '/'
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp'
+UID = '11111111-1111-1111-1111-111111111111'
+RULES = json.load(open(REPO + 'deal_check.json'))['rules']
+CARDS = {
+    'en|OP01-016|': ['t:454534', 'Nami', 3.85, [4, 6, 3.5, 4.5], None, [['t:706310', 'Nami', 0.71, [1, 5, 0.9, 1.1], 'ST-31: Starter Deck 31 RED Monkey.D.Luffy'], ['t:523775', 'Nami (Gift Collection 2023)', 84.34, [80, 5, 75, 85], 'One Piece Promotion Cards']], 'OP01: Romance Dawn'],
+    'ja|OP05-119|aa': ['j:OP05-119_p1', 'Monkey.D.Luffy', 105, [100, 9, 90, 110], [[98, 'shopa', '111111111111'], [104, 'shopb', '222222222222']]],
+    'en|OP05-119|aa': ['t:530122', 'Monkey.D.Luffy (119) (Alternate Art)', 220, None, None],
+}
+LISTING = {'id': '999999999999', 'title': 'One Piece Luffy OP05-119 SEC Parallel Japanese', 'url': 'https://www.ebay.com.au/itm/999999999999', 'image': None, 'price': 70, 'currency': 'AUD', 'post': 5,
+           'country': 'JP', 'aspects': [{'name': 'Language', 'value': 'Japanese'}], 'offers': False, 'auction': False, 'seller': ['99.8', 2500], 'sellerId': 'tokyo_cards', 'ended': False, 'group': False}
+# 16 Dec: picture matching. Test-drawn cards (tests-web/artmatch/): ref_a = the set printing, ref_b = a reprint with
+# new art, ref_c = the same drawing in other colours; photo_* = those cards photographed on a desk.
+ART = os.path.join(os.path.dirname(__file__), 'artmatch') + '/'
+PICS = {'454534': 'ref_a.jpg', '706310': 'ref_b.jpg', '523775': 'ref_c.jpg', 'PHOTO_A': 'photo_a.jpg', 'PHOTO_B': 'photo_b.jpg', 'PHOTO_X': 'photo_x.jpg'}
+fails = []
+def check(ok, what):
+    print('  ok  ' if ok else '  FAIL', what)
+    if not ok: fails.append(what)
+
+async def run(case, member=True, fn='ok', wide=False):
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        ctx = await b.new_context(viewport={'width': 1280 if wide else 390, 'height': 1900}, device_scale_factor=1)
+        sess = {'access_token': 'x', 'token_type': 'bearer', 'expires_in': 999999, 'expires_at': 4102444800, 'refresh_token': 'r',
+                'user': {'id': UID, 'email': 'lee@x', 'aud': 'authenticated', 'role': 'authenticated', 'created_at': '2026-11-20T00:00:00Z'}}
+        await ctx.add_init_script(f"localStorage.setItem('sb-drcrswtieglukyfgotgj-auth-token', {json.dumps(json.dumps(sess))}); localStorage.setItem('pref:toured', '1');")
+        settings = [{'key': 'pro_live', 'value': True}, {'key': 'pro_link', 'value': 'https://buy.stripe.com/m'}, {'key': 'pro_price', 'value': 'A$4.99 a month'}]
+        calls, saved, rows = [], [], []
+        async def sb(route):
+            u = route.request.url
+            body = json.loads(route.request.post_data or '{}') if route.request.method == 'POST' and route.request.post_data else {}
+            if route.request.method == 'OPTIONS': return await route.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*'}, body='ok')
+            if '/functions/v1/smooth-task' in u:
+                calls.append(body)
+                if fn == 'missing': return await route.fulfill(status=404, json={'code': 'NOT_FOUND'})
+                if fn == 'limit': return await route.fulfill(json={'ok': False, 'why': 'limit'})
+                if fn == 'options': return await route.fulfill(json={'ok': False, 'why': 'options', 'id': 7, 'left': 20})
+                return await route.fulfill(json={'ok': True, 'id': 7, 'left': 29, 'listing': dict(LISTING, **(fn if isinstance(fn, dict) else {}))})
+            if '/rest/v1/app_settings' in u: return await route.fulfill(json=settings)
+            if '/rpc/my_plan' in u: return await route.fulfill(json={'live': True, 'owner': False, 'member': member, 'source': 'stripe' if member else None})
+            if '/rpc/deal_check_start' in u: calls.append(body); return await route.fulfill(json={'ok': True, 'id': 8, 'left': 28} if member else {'ok': False, 'why': 'pro'})
+            if '/rpc/deal_check_save' in u:
+                saved.append(body)
+                rows.insert(0, {'id': body['p_id'], 'at': '2026-12-16T00:00:00Z', 'src': 'ebay' if body['p_id'] == 7 else 'text', 'listing': '999999999999' if body['p_id'] == 7 else 'Luffy OP05-119 parallel japanese',
+                                'card': body['p_card'], 'verdict': body['p_verdict'], 'total': body['p_total'], 'value': body['p_value']})
+                return await route.fulfill(json=None)
+            if '/rest/v1/deal_checks' in u: return await route.fulfill(json=rows)
+            if '/rpc/' in u: return await route.fulfill(json=None)
+            if '/auth/v1/user' in u: return await route.fulfill(json=sess['user'])
+            if '/rest/v1/' in u: return await route.fulfill(json=[])
+            return await route.fulfill(status=404, body='')
+        async def raw(route):
+            path = route.request.url.split('/master/', 1)[1].split('?')[0]
+            if path == 'deal_check.json': return await route.fulfill(json={'updated': 1, 'rules': RULES, 'cards': CARDS})
+            f = REPO + path
+            if os.path.isfile(f): return await route.fulfill(path=f, content_type='application/json')
+            return await route.fulfill(status=404, body='')
+        async def pic(route):
+            u = route.request.url
+            name = next((f for k, f in PICS.items() if k in u), None)
+            if not name: return await route.abort()
+            await route.fulfill(path=ART + name, content_type='image/jpeg', headers={'Access-Control-Allow-Origin': '*'})
+        await ctx.route('**/*', lambda r: r.continue_() if 'localhost' in r.request.url else (asyncio.ensure_future(pic(r)) and None) if any(k in r.request.url for k in PICS) else (asyncio.ensure_future(sb(r)) and None) if 'supabase.co' in r.request.url else (asyncio.ensure_future(raw(r)) and None) if 'raw.githubusercontent.com' in r.request.url else r.abort())
+        pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        txt = lambda: pg.evaluate('document.body.innerText')
+        async def press(name): await pg.get_by_text(name, exact=True).first.click(); await pg.wait_for_timeout(1500)
+        print(case)
+        await pg.goto('http://localhost:8765/check'); await pg.wait_for_timeout(5000)
+        t = await txt()
+        check('Paste an eBay link' in t and 'How a deal is checked' in t, 'the page opens with what it does and how')
+        box = pg.get_by_test_id('check-input')
+        if case == 'free':
+            check('Checking a deal is part of Pro' in t, 'free: the Pro note shows')
+            await box.fill('https://www.ebay.com.au/itm/999999999999'); await press('Check this deal with Pro')
+            check(not calls, 'free: nothing is sent to the server')
+            t = await txt(); check('/pro' in pg.url and 'Checking a deal is part of Pro' in t, 'free: the button leads to the Pro page with its reason')
+            check('Deal Checker' in t and '30 checks a day' in t, 'the Pro page lists the Deal Checker')
+        elif fn in ('missing', 'limit', 'options'):
+            await box.fill('https://www.ebay.com.au/itm/999999999999'); await press('Check this deal')
+            t = await txt()
+            want = {'missing': 'isn’t switched on yet', 'limit': '30 checks in the last day', 'options': 'menu of cards'}[fn]
+            check(want in t and 'Verdict' not in t, f'{fn}: says why in plain words, no verdict')
+        elif isinstance(fn, dict) and 'image' in fn:
+            # the listing's photo decides the printing: "Nami OP01-016" could be the set printing (ref_a) or the reprint (ref_b)
+            await box.fill('https://www.ebay.com.au/itm/999999999999'); await press('Check this deal')
+            await pg.wait_for_function("!document.querySelector('[data-testid=\"pic-busy\"]')", timeout=60000); await pg.wait_for_timeout(600)
+            t = await txt(); v = await pg.get_by_test_id('verdict').inner_text()
+            if 'PHOTO_B' in fn['image']:
+                check('The photo matches this one' in t and 'ST-31' in t and await pg.get_by_test_id('pic-ok').count() == 1, 'photo of the reprint: the checker switches to the reprint and says the photo matches')
+                check(saved and saved[-1]['p_value'] == 1, f'photo of the reprint: judged on the reprint\'s own sales {saved[-1:]}')
+            elif 'PHOTO_A' in fn['image']:
+                check('We used the original set printing' in t and await pg.get_by_test_id('pic-ok').count() == 1 and 'The photo matches our picture' in t, 'photo of the set printing: stays on it, photo confirmed')
+            else:
+                check(await pg.get_by_test_id('pic-ok').count() == 0 and 'couldn’t match the photo' in t and 'We used the original set printing' in t, 'photo of another card: not confirmed, nothing switched')
+            await pg.screenshot(path=f'{OUT}/photo-{case}.png', full_page=True)
+        elif isinstance(fn, dict):
+            await box.fill('https://www.ebay.com.au/itm/999999999999'); await press('Check this deal')
+            t = await txt()
+            if 'title' in fn:
+                check('Can’t tell' in t and 'Not one clean, raw card' in t and 'psa' in t.lower(), 'graded: no verdict, the word that ruled it out is shown')
+                check('Sells for' not in t, 'graded: no sold price is put beside it')
+            else:
+                v = await pg.get_by_test_id('verdict').inner_text()
+                check('Good price' in v and 'Good buy' not in v and '97.5% positive from 40' in t, 'weak seller: good price, with the seller called out')
+        else:
+            await box.fill('https://www.ebay.com.au/itm/999999999999?hash=x'); await press('Check this deal')
+            t = await txt()
+            check(calls and calls[0] == {'item': '999999999999'}, f'the item number goes to the server {calls[:1]}')
+            check('Good buy' in t and 'A$17.50 under what it sells for (18% under)' in t, 'verdict: Good buy, 18% under')
+            check('A$82.50' in t and 'card A$70.00 · postage A$5.00 · GST A$7.50 · from Japan' in t, 'landed cost: card + postage + GST from Japan')
+            check('Sells for' in t and '9 recent eBay sales of this exact card' in t, 'what it sells for, and how many sales')
+            check('Established sellers ask from' in t and 'A$98.00' in t, 'what other sellers ask')
+            check('OP05-119 · Japanese · Alt art / parallel' in t and 'Language from the listing’s details' in t, 'the card it was read as')
+            check('29 checks left today' in t, 'checks left')
+            check(saved and saved[0] == {'p_id': 7, 'p_card': 'ja|OP05-119|aa', 'p_verdict': 'good', 'p_total': 82.5, 'p_value': 100}, f'the result is saved {saved[:1]}')
+            check('Checked by you' in t, 'history shows the check')
+            await pg.screenshot(path=f'{OUT}/check-{case}-ebay.png', full_page=True)
+            # the eBay app's Share button gives a short link: it goes to the server as a link and comes back as the listing
+            await box.fill('Check out this item on eBay! https://ebay.io/m/Fo95cg'); await press('Check this deal')
+            v = await pg.get_by_test_id('verdict').inner_text() if await pg.get_by_test_id('verdict').count() else ''
+            check(calls[-1] == {'link': 'https://ebay.io/m/Fo95cg'} and 'Good buy' in v, f'short eBay link: sent to the server to follow {calls[-1]}')
+            # a listing from anywhere else: title + price
+            await box.fill('Luffy OP05-119 parallel japanese'); await pg.wait_for_timeout(400)
+            await pg.get_by_test_id('check-price').fill('70'); await press('Check this deal')
+            t = await txt()
+            check('Good price' in t and 'A$30 under what it sells for (30% under)' in t and 'check those yourself' in t, 'pasted title: good price, seller and photos not checked')
+            check(calls[-1] == {'p_src': 'text', 'p_listing': 'Luffy OP05-119 parallel japanese'}, 'pasted title: counted by the database')
+            await pg.get_by_text('Posted from overseas (+10% GST)').click(); await pg.get_by_test_id('check-post').fill('10'); await press('Check this deal')
+            t = await txt(); check('A$88.00' in t and 'GST A$8.00' in t and 'A$12 under what it sells for' in t, 'from overseas: postage and GST added')
+            # no language in the title: English assumed, one tap to say Japanese (no new check)
+            n = len(calls)
+            await box.fill('Luffy OP05-119 parallel $70'); await pg.wait_for_timeout(400); await pg.get_by_test_id('check-post').fill(''); await pg.get_by_text('In Australia').click(); await press('Check this deal')
+            t = await txt(); check('Language assumed' in t and 'Which language is the card?' in t and 'Can’t tell' in t, 'no language in the title: asks, and makes no call on the English card (no sales)')
+            m = len(calls); await press('Japanese'); t = await txt()
+            check('Language picked by you' in t and 'Good price' in t and len(calls) == m and m == n + 1, 'picking Japanese re-reads it without a new check')
+            # 16 Dec (Lee's Nami OP01-016): several printings share the number: the set printing first, and a picker
+            n = len(calls)
+            await box.fill('Nami OP01-016 Rare One Piece English'); await pg.get_by_test_id('check-price').fill('60'); await press('Check this deal')
+            t = await txt(); v = await pg.get_by_test_id('verdict').inner_text()
+            check('3 printings share this number' in t and 'OP01: Romance Dawn' in t and 'Overpriced' in v, 'shared number: the OP01 set printing is used, and says so')
+            await pg.get_by_test_id('choose-version').click(); await pg.wait_for_timeout(900)
+            t = await txt(); check('Which OP01-016 is it?' in t and 'Nami (Gift Collection 2023)' in t and 'ST-31' in t, 'shared number: the picker lists every printing with its set')
+            await pg.screenshot(path=f'{OUT}/versions-{case}.png')
+            await pg.get_by_text('Nami (Gift Collection 2023)', exact=True).first.click(); await pg.wait_for_timeout(1200)
+            t = await txt(); v = await pg.get_by_test_id('verdict').inner_text()
+            check('Good price' in v and 'You picked this one' in t and len(calls) == n + 1, 'shared number: picking the gift collection printing re-judges it without a new check')
+            await box.fill('Luffy alt art'); await pg.get_by_test_id('check-price').fill('50'); await press('Check this deal')
+            t = await txt(); check('Which card?' in t and 'OP05-119' in t, 'no card number: asks for it')
+            await pg.screenshot(path=f'{OUT}/check-{case}-text.png', full_page=True)
+            await pg.goto('http://localhost:8765/pick'); await pg.wait_for_timeout(4500)
+            # 16 Dec: "Our price for this card" on a board row: every version of that number with our price, then its card page
+            if await pg.get_by_text('Our price for this card', exact=True).count():
+                board = json.load(open(REPO + 'ebay_value.json')).get('board') or []
+                await press('Our price for this card'); t = await txt()
+                num = board[0]['num'] if board else ''
+                check(f'{num} in OneMate' in t and ('version of this card' in t or 'Tap for the full page' in t), f'Deals board: the sheet lists our versions of {num}')
+                await pg.screenshot(path=f'{OUT}/ourprice-{case}.png')
+                if num == 'OP12-031': check('no price yet' not in t and 'Flagship' in t, 'Deals board: the Flagship Battle Tashigi has a price (the board’s own sold check)')
+                row = pg.get_by_text(num, exact=False).last
+                await row.click(); await pg.wait_for_timeout(2500); check('/card/' in pg.url, 'Deals board: a version opens its card page')
+                await pg.goto('http://localhost:8765/pick'); await pg.wait_for_timeout(4500)
+            else:
+                check(not (json.load(open(REPO + 'ebay_value.json')).get('board') or []), 'Deals board: "Our price for this card" shows on the open row')
+            await press('Check a deal you’ve found'); check('/check' in pg.url, 'the Deals page leads here')
+            await pg.goto('http://localhost:8765/scan'); await pg.wait_for_timeout(4000); check(not errs, f'the scanner page still opens with picture matching in it {errs[:1]}')
+            # the ways in (16 Dec, later): Home tile, Market > eBay deals row, a card's Buy box (card filled in), a link pasted in search
+            await pg.goto('http://localhost:8765/'); await pg.wait_for_timeout(5000)
+            t = await txt(); check('deal checker' in t.lower() and 'Found a card on eBay?' in t, 'Home: the Deal Checker tile shows'); await pg.screenshot(path=f'{OUT}/home-{case}.png')
+            await press('Found a card on eBay?'); check('/check' in pg.url, 'Home: the tile opens the checker')
+            await pg.goto('http://localhost:8765/market?tab=restocks'); await pg.wait_for_timeout(5000)
+            row = pg.get_by_test_id('check-row')
+            if await row.count() == 0:
+                await pg.get_by_text('eBay deals', exact=False).first.click(); await pg.wait_for_timeout(2500)
+            check(await row.count() > 0, 'Market, eBay deals: the "Found a listing?" row shows')
+            if await row.count(): await row.first.click(); await pg.wait_for_timeout(1500); check('/check' in pg.url, 'Market: the row opens the checker')
+            await pg.goto('http://localhost:8765/card/t:530122'); await pg.wait_for_timeout(6000)
+            link = pg.get_by_text('Found one? Check the price', exact=True)
+            check(await link.count() > 0, 'card page: the Buy box has "Found one? Check the price"')
+            if await link.count():
+                await link.first.click(); await pg.wait_for_timeout(2000)
+                v = await pg.get_by_test_id('check-input').input_value()
+                check('/check' in pg.url and 'OP05-119' in v and 'English' in v, f'card page: the checker opens with the card filled in ({v!r})')
+            await pg.goto('http://localhost:8765/search'); await pg.wait_for_timeout(4000)
+            await pg.get_by_role('textbox').first.fill('https://www.ebay.com.au/itm/999999999999'); await pg.wait_for_timeout(1200)
+            t = await txt(); check('Check this eBay listing' in t, 'Search: a pasted eBay link offers the checker')
+            n = len(calls)
+            await pg.goto('http://localhost:8765/check?q=' + 'https%3A%2F%2Fwww.ebay.com.au%2Fitm%2F999999999999' + '&go=1'); await pg.wait_for_timeout(6000)
+            v = await pg.get_by_test_id('verdict').inner_text() if await pg.get_by_test_id('verdict').count() else ''
+            check('Good buy' in v and len(calls) == n + 1, 'opened with a link from search: checks it straight away, once')
+        check(not errs, f'no page errors {errs[:1]}')
+        await pg.screenshot(path=f'{OUT}/check-{case}.png', full_page=True)
+        await b.close()
+
+async def main():
+    await run('member'); await run('member-wide', wide=True)
+    await run('free', member=False)
+    await run('not-set-up', fn='missing'); await run('limit', fn='limit'); await run('options', fn='options')
+    for which in 'BAX':
+        await run('photo-' + which, fn={'title': 'Nami OP01-016 Rare One Piece English', 'aspects': [{'name': 'Language', 'value': 'English'}], 'price': 2, 'post': 0, 'country': 'AU', 'image': f'https://i.ebayimg.com/images/g/PHOTO_{which}/s-l1600.jpg'})
+    await run('graded', fn={'title': 'One Piece Luffy OP05-119 SEC Parallel Japanese PSA 10'}); await run('weak-seller', fn={'seller': ['97.5', 40]})
+    print('\nFAILED: %d' % len(fails) if fails else '\nALL OK'); sys.exit(1 if fails else 0)
+asyncio.run(main())

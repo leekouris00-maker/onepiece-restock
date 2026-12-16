@@ -132,6 +132,8 @@ export const PRO_PERKS = [
   // 16 Dec 2026: the deals board is off this list while it's often empty (Lee: don't promise what Pro can't show).
   // Put it back once the board holds 3+ rows most of the day for a week:
   // ['podium-outline', 'The deals board', 'The best eBay listings right now, ranked: our top pick first, each one under recent sales of the exact card and checked every 30 minutes'],
+  // 16 Dec 2026: app/check.jsx. Pro only (Lee): free accounts get no checks.
+  ['shield-checkmark-outline', 'Deal Checker', 'Paste any eBay link, or a listing’s title and price from anywhere else: good buy, fair or overpriced against what that exact card sells for, delivered to Australia. 30 checks a day'],
   ['flame-outline', 'Before it spikes', 'Every card climbing the meta while its price is still flat (free accounts see 2)'],
   ['sparkles-outline', 'More points on everything', 'Check-ins, streaks, milestones and weekly bounties all pay more'],
   ['pricetag-outline', 'eBay deal alerts', 'Live eBay listings under the price you set, checked every 2 hours'],

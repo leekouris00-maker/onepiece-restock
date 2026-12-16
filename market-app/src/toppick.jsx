@@ -11,7 +11,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { loadJSON, supabase, track, useData } from './data';
 import { toast } from './toast';
 import { useTheme } from './theme';
-import { Button, LiveDot, Panel, Skel, T } from './ui';
+import { Button, LiveDot, Panel, Sheet, Skel, T } from './ui';
+import { CardRow } from './rows';
 import { Pulse } from './fx';
 import { openBuy, usePlan } from './earn';
 import { useWide } from './layout';
@@ -316,11 +317,40 @@ export function TopPickCard({ style, more, quiet }) {
       <Landed p={p} />
       <Why lines={p.why || []} />
       <Button icon="open-outline" onPress={() => { track('pick_open'); openBuy(p.url, 'pick:' + (p.card || p.num)); }}>{`Open on eBay · ${aud(p.total)}`}</Button>
+      <OurPrice p={p} />
       <T mute size={11.5}>{[`Picked ${since(p.picked)}`, `listed ${since(p.listed || p.picked)}`].filter(Boolean).join(' · ')}. {margin ? 'Margin is after eBay fees and tracked postage. ' : ''}Always look at the photos before you buy.</T>
       {more ? <Pressable onPress={() => router.push('/pick')} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
         <T size={13} w="medium" style={{ color: c.accent }}>How we pick</T><Ionicons name="chevron-forward" size={14} color={c.accent} />
       </Pressable> : null}
     </Panel>
+  );
+}
+
+// "Our price for this card" (16 Dec 2026, Lee: preview the card page from a deal to check our price). A sheet over
+// the deal with every version of that card number in the listing's language, each with our price; tap one for its
+// full page. A listing only knows its number and language for sure, so all versions are shown rather than guessing.
+export function OurPrice({ p }) {
+  const d = useData();
+  const [open, setOpen] = useState(false);
+  const ja = p.lang === 'ja', num = String(p.num || '').toUpperCase();
+  const exact = p.card && d.cat ? d.cat.byKey[p.card] : null;
+  const pool = l => (l || []).filter(x => String(x.num || '').toUpperCase() === num && x.k !== (exact && exact.k));
+  const same = d.cat && num ? pool(ja ? d.cat.jpList : d.cat.list) : [];
+  const other = d.cat && num && !same.length && !exact ? pool(ja ? d.cat.list : d.cat.jpList) : [];
+  const rows = [...(exact ? [exact] : []), ...same, ...other];
+  if (!rows.length || (ja && !exact && !d.cat.jpMeta)) return null;       // the Japanese list is still loading: don't offer the English card by mistake
+  return (
+    <>
+      <Button ghost icon="pricetag-outline" onPress={() => { track('pick_ourprice'); setOpen(true); }}>Our price for this card</Button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={`${num} in OneMate`}>
+        <T mute size={13} style={{ paddingHorizontal: 18, paddingBottom: 6 }}>
+          {other.length ? `We don’t have the ${ja ? 'Japanese' : 'English'} card yet. Here’s the ${ja ? 'English' : 'Japanese'} one.`
+            : rows.length === 1 ? `Our ${ja ? 'Japanese' : 'English'} price. Tap for the full page: sold prices, history and listings.`
+            : `Every ${ja ? 'Japanese' : 'English'} version of this card, with our price. Check which one the listing is, then tap it for the full page.`}
+        </T>
+        {rows.map(x => <CardRow key={x.k} card={x} active={!!exact && x.k === exact.k} onOpen={() => setOpen(false)} />)}
+      </Sheet>
+    </>
   );
 }
 
@@ -372,6 +402,7 @@ function SolidRow({ p, first, owner, onRemove, gone, rank }) {
       {open ? <>
         <Why lines={p.why || []} />
         <Button icon="open-outline" onPress={() => { track('solid_open'); openBuy(p.url, 'solid:' + (p.card || p.num)); }}>{`Open on eBay · ${aud(p.total)}`}</Button>
+        <OurPrice p={p} />
         {owner ? <View style={{ flexDirection: 'row', gap: 16 }}>
           <Pressable onPress={() => onRemove(p, 'rejected')} accessibilityRole="button"><T size={12.5} w="medium" style={{ color: c.accent }}>Remove (only you see this)</T></Pressable>
           <Pressable onPress={() => onRemove(p, 'banned')} accessibilityRole="button"><T size={12.5} w="medium" style={{ color: c.down || c.accent }}>Remove and ban seller</T></Pressable>

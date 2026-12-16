@@ -162,6 +162,13 @@ export function TodayStrip({ style }) {
     );
   }
 
+  // Deal Checker (16 Dec 2026): always there, next to the deals it belongs with
+  tiles.push(
+    <Tile key="check" icon="shield-checkmark-outline" kicker="Deal Checker" title="Found a card on eBay?" wide={wide} art={locked ? <ProTag /> : null}
+      a11y="Deal Checker: paste a listing and see if it's a good buy" onPress={() => router.push('/check')}>
+      <T mute size={12.5} numberOfLines={1}>Paste the link: good buy or overpriced</T>
+    </Tile>);
+
   if (d.alerts.length) {
     const { f, c: card, a, dir } = d.alerts[0], more = d.alerts.length - 1;
     tiles.push(

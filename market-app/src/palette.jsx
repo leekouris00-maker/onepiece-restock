@@ -78,6 +78,9 @@ function Palette({ open, onClose }) {
       const rest = cmds.filter(x => !x.info && !rec.includes(x) && x.group !== 'Go to').slice(0, 12);
       return [...rec.map(x => ({ ...asItem(x), head: rec[0] === x ? 'Recent' : null })), ...rest.map((x, i) => ({ ...asItem(x), head: i === 0 ? 'Things you can do' : null }))];
     }
+    // a pasted eBay link (16 Dec 2026): the one useful thing to do with it is check the deal
+    if (/\bebay\.[a-z.]+\/|^\d{11,13}$/.test(s)) return [{ key: 'check-link', kind: 'cmd', icon: 'shield-checkmark-outline', label: 'Check this deal', sub: 'Good buy, fair or overpriced (Pro)', head: 'eBay listing',
+      run: () => router.push({ pathname: '/check', params: { q: q.trim(), go: '1' } }) }];
     const toks = s.split(/\s+/);
     const scored = [];
     for (const x of cmds) {

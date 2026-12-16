@@ -1,0 +1,202 @@
+"""Deal Checker data (16 Dec 2026): everything the OneMate app needs to judge one listing on the spot.
+
+Lee: "I like the deal checker". A Pro member pastes an eBay link (or the title and price of a listing anywhere else)
+and gets a verdict: Good buy / Fair / Overpriced / Can't tell. The verdict has to come back in a second or two, so the
+maths runs in the app. To keep ONE set of rules, this file hands the app the rules themselves and a ready-made table:
+
+  deal_check.json
+    rules   the patterns and numbers the deals feed uses to read a title (card number, version words, printing
+            words, language, red flags), copied from deal_finder.py / top_pick.py / ebay_value.py / ebay_watch.py
+            as they stand when this runs. The app applies them (market-app/src/dealcheck.js); tests/test_deal_check.py
+            checks the app reads every title in the feed exactly as read_title() below does.
+    cards   "en|OP05-119|aa" / "ja|OP05-119|aa,manga" -> [app key, name, market A$, sold, asking]
+              sold    [median A$, sales, lower quartile, upper quartile] of that exact card (top_pick.sold_for, the
+                      "Best right now" window: 3+ raw sales in 90 days, same number, language, version, printing)
+              asking  [[delivered A$, seller, eBay item number], ...] the cheapest copies from established sellers in
+                      the feed right now, one per seller (up to 6)
+              English rows shared by 2+ products also carry [others, set]: others = [[app key, name, market, sold,
+              set name], ...] (the other printings with the same number and version words), set = the row's own set.
+              market  English: TCGplayer market. Japanese: median delivered price of the other Japanese listings.
+
+Which sales count for which card is decided here, in Python, by the same functions the board uses. The app only
+looks a row up.
+
+Run:  python deal_check_data.py          (after ebay_value.py; writes deal_check.json)
+"""
+import json
+import os
+import re
+import sys
+import time
+
+import deal_finder as df
+import ebay_value as ev
+import ebay_watch as ew
+import top_pick as tp
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "deal_check.json")
+ASKING_MAX = 6
+ALTS_MAX = 11                    # other products sharing a row's number + version words (row[5])
+# The verdict lines (the app's dealcheck.js verdict() reads these; change them here only)
+GOOD_PCT = ev.SOLID_UNDER        # % under the exact card's sales for "Good buy" (the feed's grade A line)
+OVER_PCT = 10.0                  # % over the sales median before it says "Overpriced" (inside that it's "Fair")
+OFFER_PCT = 10.0                 # "try offering": the price that lands this far under the sales median
+
+
+def _rx(r):
+    """A compiled pattern as [source, flags] for JavaScript ('i' is the only flag the rules use)."""
+    return [r.pattern, "i" if r.flags & re.I else ""]
+
+
+def rules(fx):
+    return {
+        "v": 1,
+        "fx": fx,
+        "num": _rx(df.NUM_RE),
+        "tags": [[t, r.pattern] for t, r in df._TAG_RES],
+        "imply_aa": sorted(df.IMPLY_AA),
+        "printings": [[t, r.pattern] for t, r in tp._PRINT_RES],
+        "promo": _rx(tp.PROMO),
+        "red": _rx(tp.RED_FLAGS), "grade_num": _rx(tp.GRADE_NUM), "bundle": _rx(tp.BUNDLE), "card_only": _rx(tp.CARD_ONLY),
+        "chase": _rx(tp.CHASE), "reprint": _rx(tp.REPRINT),
+        "junk": [_rx(r) for r in (df.GRADED, df.LOTS, df.DAMAGED, df.FAKES, ev.MORE_JUNK)],
+        "skip_all": list(ew.SKIP_ALL), "half": _rx(ew._HALF),
+        "lang": {"kana": _rx(ev.KANA), "kanji": _rx(ev.KANJI), "hangul": _rx(ev.HANGUL), "ja": _rx(ev.JA_WORDS),
+                 "en": _rx(ev.EN_WORDS), "other": _rx(ev.OTHER_WORDS), "ja_only": _rx(ev.JA_ONLY),
+                 "en_anniv": _rx(ev.EN_ANNIV), "asia": sorted(ev.ASIA)},
+        "gst": ew.GST_RATE, "post_guess": 8.0, "countries": ew.COUNTRY,
+        "trusted": list(ev.TRUSTED), "seller_min": [ev.SELLER["min_pct"], ev.SELLER["min_n"]],
+        "good_pct": GOOD_PCT, "over_pct": OVER_PCT, "offer_pct": OFFER_PCT,
+        "max_pct": tp.SOLID["max_pct"], "spread": tp.SPREAD, "much_less": ev.MUCH_LESS, "going": ev.GOING_PRICE,
+        "sold_days": tp.LOOSE_SOLD_DAYS, "min_sold": tp.LOOSE_MIN_SOLD,
+    }
+
+
+def read_title(title, country="", aspects=None, ref_name=None):
+    """How the deals feed reads one listing title. The app's readTitle() must return exactly this.
+    ref_name: the English version it would be valued as (adds the "different version" checks)."""
+    nums = sorted(df.card_numbers(title))
+    num = nums[0] if len(nums) == 1 else ""
+    lang, by = ev.language(title, country, aspects)
+    out = {"nums": nums, "tags": sorted(df.tags_of(title)), "ptags": sorted(tp.printing_tags(title, num)),
+           "lang": lang, "by": by, "red": tp.red_flag(title), "junk": bool(ev.junk(title))}
+    if ref_name is not None:
+        out["chase"] = tp.chase_flag(title, ref_name)
+        out["reprint"] = tp.reprint_flag(title, ref_name, num)
+    return out
+
+
+def key_of(lang, num, tags):
+    return f"{lang}|{str(num or '').upper()}|{','.join(sorted(tags))}"
+
+
+def _sold(x, comps, checks, fx, now):
+    s = tp.sold_for(x, 2, comps, checks, fx, now, tp.KEEP_CHECK_DAYS)
+    if not s:
+        return None
+    return [s["median"], s["n"], s.get("p25"), s.get("p75")]
+
+
+def _item_no(iid):
+    m = re.match(r"v1\|(\d+)\|", str(iid or ""))
+    return m.group(1) if m else ""
+
+
+def table(cat, comps, checks, feed, names, now):
+    """key -> [app key, name, market A$, sold, asking]."""
+    fx = float((cat.get("meta") or {}).get("fx") or 1.5)
+    out = {}
+    # English: every version in the catalogue with a market price, valued on the daily sweep of that exact product.
+    # 16 Dec 2026 (Lee: "Got the card wrong"): nearly half the keys are shared by 2+ products (Nami OP01-016 with no
+    # version words is six: the OP01 printing, two reprints with new art, a gift collection, two deck reprints).
+    # The row is the printing from the number's own set (OP01-016 -> the OP01 set) when there is one, else the
+    # cheapest, as before; the others ride along as row[5] so the app can offer them with their pictures.
+    sets = {str(x.get("id")): x for x in (cat.get("sets") or []) if isinstance(x, dict)}
+    group = {"t:" + str(c[0]): str(c[1]) for c in (cat.get("cards") or [])}
+
+    def set_of(k):
+        st = sets.get(group.get(k, "")) or {}
+        return str(st.get("code") or ""), str(st.get("name") or "")
+    for num, rows in ev.catalog_index(cat).items():
+        home = str(num).split("-")[0].upper()
+        by = {}
+        for tags, market, k, name in rows:
+            by.setdefault(tuple(sorted(tags)), []).append((set_of(k)[0].replace("-", "").upper() != home, market, k, name))
+        for t, vs in by.items():
+            vs.sort()
+            full = [[k, name, market, _sold({"lang": "en", "card": k, "num": num, "title": ""}, comps, None, fx, now), set_of(k)[1] or set_of(k)[0]]
+                    for _away, market, k, name in vs]
+            k, name, market, sold, where = full[0]
+            out[key_of("en", num, t)] = [k, name, market, sold, None] + ([full[1:ALTS_MAX + 1], where] if len(full) > 1 else [])
+    # Japanese: the plain card and the parallel, from the daily sweep
+    for k in (comps.get("items") or {}):
+        m = re.fullmatch(r"j:([A-Z0-9-]+?)(_p1)?", str(k))
+        if not m:
+            continue
+        num, tags = m.group(1), (["aa"] if m.group(2) else [])
+        s = _sold({"lang": "ja", "num": num, "vtags": tags}, comps, None, fx, now)
+        if s:
+            out[key_of("ja", num, tags)] = [k, names.get(num) or "", None, s, None]
+    # Japanese asking prices kept by the feed (median of the other Japanese listings of that number + version)
+    for rk, ref in (feed.get("refs") or {}).items():
+        num, _, tg = rk.partition("|")
+        row = out.setdefault(key_of("ja", num, [t for t in tg.split(",") if t]), [None, names.get(num.upper()) or "", None, None, None])
+        if ref and ref[0] and (ref[1] or 0) >= tp.MIN_ACTIVE_JA:
+            row[2] = ref[0]
+    # Every card with a listing in the feed: its live sold check (if one was made) and what established sellers ask
+    groups = {}
+    for x in feed.get("items") or []:
+        if x.get("gone") or not x.get("num") or x.get("lang") not in ("en", "ja"):
+            continue
+        groups.setdefault(key_of(x["lang"], x["num"], tp.version_of(x.get("title"), x.get("num"))), []).append(x)
+    for key, xs in groups.items():
+        x = xs[0]
+        row = out.setdefault(key, [x.get("card") or (tp.ja_key(x, comps) if x["lang"] == "ja" else None),
+                                   x.get("ref_name") or names.get(str(x["num"]).upper()) or "", None, None, None])
+        s = _sold(x, comps, checks, fx, now)      # a plain Japanese listing never uses its live check (top_pick.plain_ja)
+        if s:
+            row[3] = s
+        best = {}
+        for i in xs:
+            if not ev._comparable(i):
+                continue
+            who = str(i.get("seller_id") or "").lower()
+            if who and (who not in best or i["total"] < best[who][0]):
+                best[who] = [i["total"], who, _item_no(i.get("id"))]
+        if best:
+            row[4] = sorted(best.values())[:ASKING_MAX]
+    return out
+
+
+def build(here=HERE, now=None):
+    now = now or time.time()
+
+    def load(name):
+        try:
+            return json.load(open(os.path.join(here, name), encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+    cat, feed = load("market_catalog.json"), load("ebay_value.json")
+    fx = float((cat.get("meta") or {}).get("fx") or 1.5)
+    cards = table(cat, tp.load_comps(here), tp.load_checks(here), feed, ev.jp_names(os.path.join(here, "jp_catalog.json")), now)
+    return {"updated": int(now), "feed": feed.get("updated"), "rules": rules(fx), "cards": cards}
+
+
+def main():
+    out = build()
+    n = len(out["cards"])
+    if not n:
+        print("::warning::Deal Checker: no cards to write (no catalogue?); the old file is kept.")
+        return 0
+    with open(OUT, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    sold = sum(1 for r in out["cards"].values() if r[3])
+    ask = sum(1 for r in out["cards"].values() if r[4])
+    print(f"Deal Checker: {n} cards ({sold} with recent sales of the exact card, {ask} with other sellers' prices), "
+          f"{os.path.getsize(OUT) // 1024} KB")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

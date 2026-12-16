@@ -1,14 +1,14 @@
 {
- "_about": "Cards that TCGplayer and Bandai's card list don't have, added to the OneMate catalogue by market_catalog.py. Their price is the eBay sold median (ebay_comps.py looks every one up, query q, lang ja = Japanese listings only). Keys in the app: t:<id>.",
+ "_about": "Cards that TCGplayer and Bandai's card list don't have, added to the OneMate catalogue by market_catalog.py. Their price is the eBay sold median (ebay_comps.py looks every one up, query q, lang ja = Japanese listings only). Keys in the app: t:<id>. img: the address of the card's own picture (card_images.py copies it to img.onemate.au as en/<id>). The Nike pictures are Bandai's English sample pictures from its Nike tournament page (en.onepiece-cardgame.com/events/02_573.html); the Japanese cards show the same picture (same artwork) until a Japanese one is found.",
  "sets": [
   {"id": "x-nike", "code": "NIKE", "name": "Nike x One Piece DON!! cards", "date": "", "kind": "promo"}
  ],
  "cards": [
-  {"id": "x-nike-gomu-en", "set": "x-nike", "name": "Gomu Gomu DON!! (Nike x One Piece) (English)", "rarity": "DON", "kind": "don", "lang": "EN", "q": "nike one piece gomu gomu don card english"},
-  {"id": "x-nike-gomu-ja", "set": "x-nike", "name": "Gomu Gomu DON!! (Nike x One Piece) (Japanese)", "rarity": "DON", "kind": "don", "lang": "JP", "q": "nike one piece gomu gomu don card", "ebay_lang": "ja"},
-  {"id": "x-nike-mera-en", "set": "x-nike", "name": "Mera Mera DON!! (Nike x One Piece) (English)", "rarity": "DON", "kind": "don", "lang": "EN", "q": "nike one piece mera mera don card english"},
-  {"id": "x-nike-mera-ja", "set": "x-nike", "name": "Mera Mera DON!! (Nike x One Piece) (Japanese)", "rarity": "DON", "kind": "don", "lang": "JP", "q": "nike one piece mera mera don card", "ebay_lang": "ja"},
-  {"id": "x-nike-ope-en", "set": "x-nike", "name": "Ope Ope DON!! (Nike x One Piece) (English)", "rarity": "DON", "kind": "don", "lang": "EN", "q": "nike one piece ope ope don card english"},
-  {"id": "x-nike-ope-ja", "set": "x-nike", "name": "Ope Ope DON!! (Nike x One Piece) (Japanese)", "rarity": "DON", "kind": "don", "lang": "JP", "q": "nike one piece ope ope don card", "ebay_lang": "ja"}
+  {"id": "x-nike-gomu-en", "set": "x-nike", "name": "Gomu Gomu DON!! (Nike x One Piece) (English)", "rarity": "DON", "kind": "don", "lang": "EN", "q": "nike one piece gomu gomu don card english", "img": "https://en.onepiece-cardgame.com/onepiececg/bccard/en/news/2026/11/10/hoysTlcFblE60mir/batch_OPCG_NIKE_D_EN_luffy_dummy_ol.webp"},
+  {"id": "x-nike-gomu-ja", "set": "x-nike", "name": "Gomu Gomu DON!! (Nike x One Piece) (Japanese)", "rarity": "DON", "kind": "don", "lang": "JP", "q": "nike one piece gomu gomu don card", "ebay_lang": "ja", "img": "https://en.onepiece-cardgame.com/onepiececg/bccard/en/news/2026/11/10/hoysTlcFblE60mir/batch_OPCG_NIKE_D_EN_luffy_dummy_ol.webp"},
+  {"id": "x-nike-mera-en", "set": "x-nike", "name": "Mera Mera DON!! (Nike x One Piece) (English)", "rarity": "DON", "kind": "don", "lang": "EN", "q": "nike one piece mera mera don card english", "img": "https://en.onepiece-cardgame.com/onepiececg/bccard/en/news/2026/11/10/cw7xglj7bw0xwe6n/batch_OPCG_NIKE_D_EN_ace_dummy_ol.webp"},
+  {"id": "x-nike-mera-ja", "set": "x-nike", "name": "Mera Mera DON!! (Nike x One Piece) (Japanese)", "rarity": "DON", "kind": "don", "lang": "JP", "q": "nike one piece mera mera don card", "ebay_lang": "ja", "img": "https://en.onepiece-cardgame.com/onepiececg/bccard/en/news/2026/11/10/cw7xglj7bw0xwe6n/batch_OPCG_NIKE_D_EN_ace_dummy_ol.webp"},
+  {"id": "x-nike-ope-en", "set": "x-nike", "name": "Ope Ope DON!! (Nike x One Piece) (English)", "rarity": "DON", "kind": "don", "lang": "EN", "q": "nike one piece ope ope don card english", "img": "https://en.onepiece-cardgame.com/onepiececg/bccard/en/news/2026/11/10/xZfvPzj8vjBYfa6F/batch_OPCG_NIKE_D_EN_law_dummy_ol.webp"},
+  {"id": "x-nike-ope-ja", "set": "x-nike", "name": "Ope Ope DON!! (Nike x One Piece) (Japanese)", "rarity": "DON", "kind": "don", "lang": "JP", "q": "nike one piece ope ope don card", "ebay_lang": "ja", "img": "https://en.onepiece-cardgame.com/onepiececg/bccard/en/news/2026/11/10/xZfvPzj8vjBYfa6F/batch_OPCG_NIKE_D_EN_law_dummy_ol.webp"}
  ]
 }

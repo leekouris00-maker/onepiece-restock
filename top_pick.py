@@ -356,11 +356,21 @@ def sold_stats(sales, x, q, now, fx=1.5):
     return {"q": q, "at": int(now), "sales": keep[:30], "raw": len(sales or [])}
 
 
+def plain_ja(x):
+    """A Japanese listing whose title has no version words at all (no parallel, SP, promo...).
+    16 Dec 2026: a live sold check for one of these pools every sale whose title leaves the version out, and sellers
+    leave "parallel" out all the time, so the pool mixes in dearer printings: the plain Nami EB05-055 "sold" for
+    US$71 (it is a US$15-25 card), the plain Boa Hancock ST17-004 for US$471. Lee's rule (12 Dec): a card's sold
+    price must never include another printing's sales. So these get no live check and use none: only the daily
+    sweep of the exact card (ebay_comps.py, which also has the price rule and the photo check) can price them."""
+    return x.get("lang") == "ja" and not version_of(x.get("title"), x.get("num"))
+
+
 def sold_for(x, tier, comps, checks, fx, now, days=CHECK_DAYS):
     """Recent eBay sales of this exact card, for this tier's window: dict(median, n, p25, p75, src) in A$, or None.
     A live check (same printing, raw only) wins over the daily sweep in ebay_comps.json."""
     t = TIERS[tier]
-    c = (checks or {}).get(check_key(x))
+    c = None if plain_ja(x) else (checks or {}).get(check_key(x))
     if c and now - (c.get("at") or 0) < days * 86400:
         prices = [s[1] for s in c.get("sales") or [] if _days_ago(s[0], now) <= t["sold_days"]]
         if len(prices) < t["min_sold"]:
@@ -508,7 +518,7 @@ def needs_check(items, cat, comps, checks, now, supply=None):
     rows = catalog_rows(cat)
     out, seen = [], set()
     for x in items or []:
-        if x.get("gone"):
+        if x.get("gone") or plain_ja(x):               # 16 Dec 2026: no live check for a plain Japanese card (see plain_ja)
             continue
         k = check_key(x)
         c = (checks or {}).get(k)
@@ -533,7 +543,7 @@ def needs_check_solid(items, cat, comps, checks, now, others_of, skip=(), supply
     for x in items or []:
         k = check_key(x)
         c = (checks or {}).get(k)
-        if x.get("gone") or k in seen or (c and now - (c.get("at") or 0) < KEEP_CHECK_DAYS * 86400):
+        if x.get("gone") or plain_ja(x) or k in seen or (c and now - (c.get("at") or 0) < KEEP_CHECK_DAYS * 86400):
             continue
         if sold_for(x, 2, comps, None, 1.0, now):
             continue

@@ -12,6 +12,7 @@ import { clean, logScanned, newId, today, track, useData } from '../src/data';
 import { F, useTheme } from '../src/theme';
 import { CardArt, Choice, Field, T, RoundAction } from '../src/ui';
 import { decide, findCodes, getReader, grab, nameIndex } from '../src/ocr';
+import { canMatch, matchCard } from '../src/artmatchweb';
 import { versionTag } from '../src/find';
 import { haptic } from '../src/haptic';
 import { usePref, getPref, setPref } from '../src/prefs';
@@ -142,7 +143,19 @@ export default function Scan() {
       if (one) { if (directRef.current) autoAdd(one); else addToTray(one); setSeen(''); return; }
     }
     haptic(auto ? 'success' : 'light');
-    setFound({ code: label, codes, list, also });
+    // 16 Dec 2026: the camera's view of the card, kept so the results can say which version's artwork it is
+    let snap = null;
+    if (list.length > 1 && canMatch()) try {
+      const v = video.current;
+      if (v && v.videoWidth) {
+        const [vx, vy, vw, vh] = outlineIn(v.videoWidth, v.videoHeight), pad = 0.06;
+        const sx = Math.max(0, vx - vw * pad), sy = Math.max(0, vy - vh * pad), sw = Math.min(v.videoWidth - sx, vw * (1 + 2 * pad)), sh = Math.min(v.videoHeight - sy, vh * (1 + 2 * pad));
+        const k = Math.min(1, 640 / Math.max(sw, sh));
+        snap = document.createElement('canvas'); snap.width = Math.round(sw * k); snap.height = Math.round(sh * k);
+        snap.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, snap.width, snap.height);
+      }
+    } catch { snap = null; }
+    setFound({ code: label, codes, list, also, snap });
     setSeen('');
     picks.current[label] = codes;
     setHistory(h => [label, ...h.filter(x => x !== label)].slice(0, 12));
@@ -722,6 +735,17 @@ function Results({ found, onAgain, onType, onPick, onStack, stack }) {
   const d = useData(), c = useTheme();
   const { width } = useWindowDimensions();
   const { code, list } = found;
+  // Picture matching (16 Dec 2026, src/artmatch.js): the camera's view against every version's picture. The
+  // version(s) whose artwork it is go first and are marked; the choice is still the person's.
+  const [look, setLook] = useState(null);
+  useEffect(() => {
+    let on = true;
+    setLook(null);
+    if (found.snap && list.length > 1 && canMatch()) { setLook({ status: 'busy' }); matchCard({ canvas: found.snap }, list.map(x => x.k)).then(m => { if (on) setLook(m); }); }
+    return () => { on = false; };
+  }, [found]);
+  const seenAs = look && look.status === 'match' ? look.group : [];
+  const shown = seenAs.length ? [...list].sort((a, b) => seenAs.includes(b.k) - seenAs.includes(a.k)) : list;
   const nameOf = k => { const x = (d.byNum.get(k) || [])[0]; return x ? clean(x.n).replace(/\s*\([^)]*\)/g, '') : ''; };
   const ownCount = k => d.owned.filter(o => o.card === k && o.status !== 'sold').reduce((n, o) => n + (Number(o.qty) || 1), 0);
   // versions side by side, big enough to compare the art
@@ -734,14 +758,17 @@ function Results({ found, onAgain, onType, onPick, onStack, stack }) {
           <T w="bold" size={22}>{code}</T>
           <T mute size={13}>{list.length === 1 ? '1 version' : `${list.length} versions · highest first`}</T>
         </View>
-        {list.length > 1 ? <T mute size={12.5}>Which one is in your hand? Compare the art and the label under each.</T> : null}
+        {list.length > 1 ? <T mute size={12.5} testID="scan-look">{look && look.status === 'busy' ? 'Looking at the artwork…'
+          : seenAs.length === 1 ? 'The artwork matches the first one. Check the label under it, then add it.'
+          : seenAs.length > 1 ? `The artwork matches the first ${seenAs.length}: they share the picture. Pick by the label under each.`
+          : 'Which one is in your hand? Compare the art and the label under each.'}</T> : null}
         {found.also && found.also.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           <T mute size={12.5}>Not this one? Also read:</T>
           {found.also.map(a => <Pressable key={a} onPress={() => onPick(a)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 12, justifyContent: 'center', backgroundColor: c.soft }}>
             <T w="semi" size={12.5}>{[a, nameOf(a)].filter(Boolean).join(' · ')}</T></Pressable>)}
         </View> : null}
         <View style={{ flexDirection: cols === 1 ? 'row' : 'row', flexWrap: 'wrap', gap: 12, rowGap: 18 }}>
-          {list.map(x => {
+          {shown.map(x => {
             const own = ownCount(x.k), set = x.mine ? x.setName : d.cat?.byId[x.g]?.code, sold = d.comps[x.k]?.sales?.[0];
             const add = () => { setPref('didScan', true); track('scan_add'); if (!stack) logScanned(1); return stack ? onStack(x) : router.push({ pathname: '/item/[id]', params: { id: 'new', card: x.k } }); };
             return (
@@ -751,6 +778,7 @@ function Results({ found, onAgain, onType, onPick, onStack, stack }) {
                   <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={tileW} big />
                 </Pressable>
                 <View style={{ gap: 3, flex: cols === 1 ? 1 : undefined }}>
+                  {seenAs.includes(x.k) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Ionicons name="checkmark-circle" size={14} color={c.up} /><T w="semi" size={11.5} style={{ color: c.up }}>Artwork matches</T></View> : null}
                   <T w="bold" size={13.5} numberOfLines={2} style={{ color: c.accent }}>{versionTag(d.cat, x)}</T>
                   <T mute size={12} numberOfLines={1}>{[set, x.r, own ? `you own ${own}` : null].filter(Boolean).join(' · ')}</T>
                   <T w="bold" size={16}>{x.mine ? 'Your card' : d.money(x.m)}</T>

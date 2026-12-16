@@ -59,6 +59,18 @@ jobs:
           COMPSAPI_KEY: ${{ secrets.COMPSAPI_KEY || secrets.COMPSAPI_API }}   # live eBay sold check of top pick candidates
         run: python ebay_value.py ${{ inputs.dry && '--dry' || '' }}
 
+      - name: Deal Checker prices
+        # deal_check.json: the rules and every card's value, for the app's "Check a deal" (deal_check_data.py)
+        if: ${{ !inputs.dry && !inputs.langtest }}
+        continue-on-error: true
+        run: python deal_check_data.py
+
+      - name: Checked sold prices for card pages
+        # ebay_checked_sold.json: the board's sold checks, shown on the promo / prize card they belong to (checked_sold.py)
+        if: ${{ !inputs.dry && !inputs.langtest }}
+        continue-on-error: true
+        run: python checked_sold.py
+
       - name: Save
         if: ${{ !inputs.dry && !inputs.langtest }}
         run: |
@@ -66,6 +78,8 @@ jobs:
           git config user.email "restock-bot@users.noreply.github.com"
           [ -f ebay_value.json ] && git add ebay_value.json
           [ -f top_pick_checks.json ] && git add top_pick_checks.json
+          [ -f deal_check.json ] && git add deal_check.json
+          [ -f ebay_checked_sold.json ] && git add ebay_checked_sold.json
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git commit -m "Update eBay good value"
           for i in 1 2 3 4 5; do

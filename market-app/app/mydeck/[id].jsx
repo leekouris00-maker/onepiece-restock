@@ -14,7 +14,11 @@ import { banInfo, deckRows, deckText, useGame, watchedNum } from '../../src/game
 import { cardsFromText, deckCount, useDecks } from '../../src/decks';
 import { toast } from '../../src/toast';
 import { haptic } from '../../src/haptic';
+<<<<<<< HEAD
 import { copyText } from '../../src/device';
+=======
+import { DeckShops } from '../../src/deckshops';
+>>>>>>> origin/master
 
 export default function MyDeck() {
   useTrack('deck_view');
@@ -84,6 +88,8 @@ export default function MyDeck() {
           </Pressable>
         ))}
       </View> : !p.count ? <Empty>No cards yet. Tap Add cards and paste the list.</Empty> : null}
+
+      {p.count ? <DeckShops rows={p.rows} signedIn={!!d.session} style={{ marginTop: 18 }} /> : null}
 
       {d.session && p.count ? <T mute size={11.5} style={{ marginTop: 14 }}>Faded cards are ones you don’t own yet. Any version of a card number in your collection counts.</T> : null}
 

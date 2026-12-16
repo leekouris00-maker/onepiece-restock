@@ -1,0 +1,44 @@
+# Shop prices for decks (16 Dec 2026): "the cards in this deck can be found here" in the OneMate app.
+# The restock bot on Lee's PC sends what each singles shop has in stock to the database (shop_upload.py). Once an
+# hour this turns those readings into shop_prices.json, which the app opens on a deck page. If the PC bot is off,
+# nothing new arrives, the file stays as it is, and the app stops showing a shop once its prices are a week old.
+name: Shop prices
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shop-prices
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build shop_prices.json
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python shop_prices.py
+      - name: Save
+        run: |
+          git config user.name "market-data"
+          git config user.email "restock-bot@users.noreply.github.com"
+          [ -f shop_prices.json ] && git add shop_prices.json
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Update shop prices"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

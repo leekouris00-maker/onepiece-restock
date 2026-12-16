@@ -113,5 +113,60 @@ class ServingTest(unittest.TestCase):
         self.assertFalse(ci.serving("https://img.x", {"en/1"}, fetch=boom))
 
 
+class Extra(unittest.TestCase):
+    """Cards TCGplayer doesn't sell (extra_cards.json): the picture address in "img"."""
+    def setUp(self):
+        ci.EXTRA.clear()
+        ci.EXTRA.update(ci.extra_sources({"cards": [
+            {"id": "x-nike-gomu-en", "img": "https://en.onepiece-cardgame.com/a/luffy.webp"},
+            {"id": "x-no-picture"}, {"id": "712849", "img": "https://x/y.webp"}, {"id": "x-http", "img": "http://x/y.webp"}]}))
+
+    def tearDown(self):
+        ci.EXTRA.clear()
+
+    def test_sources(self):
+        self.assertEqual(ci.EXTRA, {"en/x-nike-gomu-en": "https://en.onepiece-cardgame.com/a/luffy.webp"})
+
+    def test_downloads_its_own_picture(self):
+        f = mock.Mock(return_value=b"x")
+        with mock.patch.object(ci, "card_shaped", return_value=True):
+            self.assertEqual(ci.download_extra(ci.EXTRA["en/x-nike-gomu-en"], f, shaped=lambda raw: True), b"x")
+        self.assertEqual(f.call_args[0][0], "https://en.onepiece-cardgame.com/a/luffy.webp")
+        self.assertEqual(f.call_args[1]["referer"], "https://en.onepiece-cardgame.com/")
+
+    def test_resizer_when_refused(self):
+        calls = []
+
+        def f(url, referer=None):
+            calls.append(url)
+            if len(calls) == 1:
+                raise OSError("403")
+            return b"y"
+        self.assertEqual(ci.download_extra("https://en.onepiece-cardgame.com/a/luffy.webp", f, shaped=lambda raw: True), b"y")
+        self.assertEqual(calls[1], "https://wsrv.nl/?url=en.onepiece-cardgame.com%2Fa%2Fluffy.webp")
+
+    def test_not_card_shaped_is_a_miss(self):
+        with self.assertRaises(ValueError):
+            ci.download_extra("https://x/banner.webp", lambda url, referer=None: b"z", shaped=lambda raw: False)
+
+    def test_extra_goes_through_download(self):
+        with mock.patch.object(ci, "download_extra", return_value=b"p") as d:
+            self.assertEqual(ci.download("en/x-nike-gomu-en", "fetch"), b"p")
+        d.assert_called_once_with("https://en.onepiece-cardgame.com/a/luffy.webp", "fetch")
+
+    def test_retried_every_run(self):
+        put = mock.Mock()
+        with mock.patch.object(ci, "download_extra", return_value=b"p"):
+            have, miss = ci.run(["en/x-nike-gomu-en", "en/9"], set(), {"en/x-nike-gomu-en": "2026-12-15", "en/9": "2026-12-15"},
+                                put, 10, "2026-12-16", fetch=lambda *a, **k: b"q", convert=fake_convert, log=lambda *a: None)
+        self.assertEqual(have, {"en/x-nike-gomu-en"})
+        self.assertEqual(miss, {"en/9": "2026-12-15"})
+
+    def test_real_file_has_a_picture_for_every_nike_card(self):
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+        src = ci.extra_sources(json.load(open(os.path.join(root, "extra_cards.json"), encoding="utf-8")))
+        self.assertEqual(len([k for k in src if k.startswith("en/x-nike-")]), 6)
+
+
 if __name__ == "__main__":
     unittest.main()

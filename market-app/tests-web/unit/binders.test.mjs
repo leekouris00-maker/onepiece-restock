@@ -88,3 +88,32 @@ test('slots, hidden cards and copies still work with a styled binder', () => {
   assert.deepEqual(slotsWithout(b, 'o:a'), ['o:b', null, 'x:o:zz']);
   assert.deepEqual(slotsWithout({ ...b, source: { kind: 'group', group: 'G' } }, 'o:a'), ['o:b', null, 'x:o:zz', 'x:o:a']);
 });
+
+// ---- 16 Dec 2026 audit fixes ----
+test('a set binder has one pocket per card, however many copies you own', () => {
+  const d = data([{ id: 'a', card: 't:1', qty: 3 }]);
+  for (const master of [false, true]) {
+    const p = binderPockets(d, { source: { kind: 'set', set: 'S1', master }, sort: 'number', slots: [] });
+    const st = binderStats(p, d);
+    assert.equal(st.have, 1); assert.equal(st.total, master ? 4 : 3);
+    assert.equal(st.value, 9);                       // three copies at 3 each
+  }
+});
+test('a raw and a graded copy of one card share a set pocket and both count', () => {
+  const d = data([{ id: 'a', card: 't:1', qty: 2, cond: 'Raw' }, { id: 'z', card: 't:1', qty: 1, cond: 'PSA 10' }]);
+  const p = binderPockets(d, { source: { kind: 'set', set: 'S1', master: true }, sort: 'number', slots: [] });
+  assert.equal(p[0].own.qty, 3); assert.deepEqual(p[0].keys.sort(), ['o:a', 'o:z']);
+  assert.equal(binderStats(p, d).value, 9);
+});
+test('cards missing a price are counted, not silently left out of the cost to finish', () => {
+  const st = binderStats(binderPockets(data([]), { source: { kind: 'set', set: 'S1', master: true }, sort: 'number', slots: [] }), data([]));
+  assert.equal(st.unpriced, 2);
+});
+test('a sold card leaves its pocket empty, so the cards after it stay where they are', () => {
+  const owned = [{ id: 'a', card: 't:1' }, { id: 'b', card: 't:2', status: 'sold' }, { id: 'c', card: 't:3' }];
+  const p = binderPockets(data(owned), { source: { kind: 'pick' }, sort: 'number', slots: ['o:a', 'o:b', 'o:c'] });
+  assert.deepEqual(p.map(x => (x ? x.key : null)), ['o:a', null, 'o:c']);
+  // a pocket at the end just goes; and nothing is blanked while the collection hasn't loaded
+  assert.equal(binderPockets(data(owned), { source: { kind: 'pick' }, sort: 'number', slots: ['o:a', 'o:b'] }).length, 1);
+  assert.equal(binderPockets(data([]), { source: { kind: 'pick' }, sort: 'number', slots: ['o:a', 'o:b'] }).length, 0);
+});
