@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ToastHost } from './toast';
-import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, Text, TextInput, View, StyleSheet } from 'react-native';
+import { Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, Text, TextInput, View, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg, { Path, Circle, Line, Defs, LinearGradient, RadialGradient, Stop, Rect, Polygon } from 'react-native-svg';
@@ -8,7 +8,7 @@ import { F, R, snap, useTheme } from './theme';
 import { artFallback, enImage, jpImage, ownImage, tcgImage } from './data';
 import { useModalPause } from './modal';
 import { useHoldToZoom } from './zoom';
-import { EdgeSheen, Pulse, Reveal, useCountUp, useEnter, useTilt } from './fx';
+import { EdgeSheen, KF, Pulse, Reveal, installFxStyle, reduceMotion, useCountUp, useEnter, useTilt } from './fx';
 
 // Text. head = extra-bold for titles and big figures.
 // Sizes snap to the type scale in theme.js (raw = exact size, for text that is fitted to its space).
@@ -384,13 +384,28 @@ export function Empty({ children }) {
 
 // Grey placeholder shapes with a soft light sweeping across while something loads (14 Dec 2026, was a pulse)
 let skelN = 0;
+const WEB_FX = Platform.OS === 'web' && typeof document !== 'undefined';
 export function Skel({ w = '100%', h = 14, r = 8, style }) {
+  const c = useTheme();
+  // website: one plain box with a CSS sweep (no measuring, no drawing code running while the page is busy loading)
+  if (WEB_FX) {
+    installFxStyle();
+    return (
+      <View style={[{ width: w, height: h, borderRadius: r, backgroundColor: c.soft, overflow: 'hidden' }, style]}>
+        {reduceMotion() ? null : <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: '60%', minWidth: 60,
+          backgroundImage: 'linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.07),rgba(255,255,255,0))', animation: `${KF.skel} 1400ms ease-in-out infinite` }} />}
+      </View>
+    );
+  }
+  return <SkelNative w={w} h={h} r={r} style={style} />;
+}
+function SkelNative({ w, h, r, style }) {
   const c = useTheme();
   const id = useMemo(() => `sk${++skelN}`, []);
   const [box, setBox] = useState(null);
   const x = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const loop = Animated.loop(Animated.timing(x, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.ease), useNativeDriver: false }));
+    const loop = Animated.loop(Animated.timing(x, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.ease), useNativeDriver: true }));
     loop.start(); return () => loop.stop();
   }, []);
   const band = box ? Math.max(60, box.w * 0.6) : 0;
@@ -415,11 +430,14 @@ export function LiveDot({ color, size = 7 }) {
   const c = useTheme();
   const a = useRef(new Animated.Value(1)).current;
   useEffect(() => {
+    if (WEB_FX) return undefined;
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(a, { toValue: 0.3, duration: 900, useNativeDriver: false }), Animated.timing(a, { toValue: 1, duration: 900, useNativeDriver: false })]));
+      Animated.timing(a, { toValue: 0.3, duration: 900, useNativeDriver: true }), Animated.timing(a, { toValue: 1, duration: 900, useNativeDriver: true })]));
     loop.start(); return () => loop.stop();
   }, []);
-  return <Animated.View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color || c.up, opacity: a }} />;
+  const dot = { width: size, height: size, borderRadius: size / 2, backgroundColor: color || c.up };
+  if (WEB_FX) { installFxStyle(); return <View style={[dot, { animation: `${KF.live} 1800ms ease-in-out infinite` }]} />; }
+  return <Animated.View style={[dot, { opacity: a }]} />;
 }
 
 export function SkelRows({ n = 5, art = 40 }) {

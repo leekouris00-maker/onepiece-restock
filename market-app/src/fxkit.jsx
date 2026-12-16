@@ -10,7 +10,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Platform, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { reduceMotion } from './fx';
+import { KF, installFxStyle, reduceMotion } from './fx';
 
 const WEB = Platform.OS === 'web';
 const EMERALD = '#22C55E';
@@ -43,8 +43,11 @@ export function Viewfinder({ width, height = Math.round((width * 88) / 63), stat
   const flash = useRef(new Animated.Value(0)).current;       // the edge flash, 1 -> 0
   const ok = state === 'success';
 
+  // website: the breathing brackets and the scan line are CSS animations (the scanner needs the page's thread for reading cards)
+  const css = WEB && typeof document !== 'undefined';
+  if (css) installFxStyle();
   useEffect(() => {
-    if (calm || ok) return undefined;
+    if (calm || ok || css) return undefined;
     const a = Animated.loop(Animated.sequence([
       Animated.timing(breath, { toValue: 1, duration: 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
       Animated.timing(breath, { toValue: 0, duration: 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: false })]));
@@ -79,9 +82,12 @@ export function Viewfinder({ width, height = Math.round((width * 88) / 63), stat
     <View pointerEvents="none" style={[{ width, height }, style]}>
       {/* the scan line: 1px of gold with a soft tail above it, hidden while a card has just been read */}
       {scan && !calm && !ok ? <View style={{ position: 'absolute', left: stroke + 3, right: stroke + 3, top: 0, bottom: 0, overflow: 'hidden', borderRadius: radius }}>
-        <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: -trail, height: trail,
-          opacity: sweep.interpolate({ inputRange: [0, 0.08, 0.88, 1], outputRange: [0, 1, 1, 0] }),
-          transform: [{ translateY: sweep.interpolate({ inputRange: [0, 1], outputRange: [0, height + trail] }) }] }}>
+        <Animated.View style={css
+          ? { position: 'absolute', left: 0, right: 0, top: -(height + trail), height: height + trail, justifyContent: 'flex-end', opacity: 0,
+            animation: `${KF.sweep} 2000ms cubic-bezier(.45,0,.55,1) infinite, ${KF.sweepA} 2000ms linear infinite` }
+          : { position: 'absolute', left: 0, right: 0, top: -trail, height: trail,
+            opacity: sweep.interpolate({ inputRange: [0, 0.08, 0.88, 1], outputRange: [0, 1, 1, 0] }),
+            transform: [{ translateY: sweep.interpolate({ inputRange: [0, 1], outputRange: [0, height + trail] }) }] }}>
           <Svg width="100%" height={trail} preserveAspectRatio="none" viewBox={`0 0 10 ${trail}`}>
             <Defs><LinearGradient id="vf-trail" x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={gold} stopOpacity="0" /><Stop offset="0.7" stopColor={gold} stopOpacity="0.07" /><Stop offset="1" stopColor={gold} stopOpacity="0.2" />
@@ -98,7 +104,9 @@ export function Viewfinder({ width, height = Math.round((width * 88) / 63), stat
       {CORNERS.map(([id, sx, sy]) => {
         const d = bracketPath(L, radius, stroke, sx, sy);
         return (
-          <Animated.View key={id} style={{ position: 'absolute', width: L, height: L, [sx < 0 ? 'left' : 'right']: 0, [sy < 0 ? 'top' : 'bottom']: 0,
+          <View key={id} style={[{ position: 'absolute', width: L, height: L, [sx < 0 ? 'left' : 'right']: 0, [sy < 0 ? 'top' : 'bottom']: 0 },
+            css && !calm && !ok ? { animation: `${KF.breath[id]} 2000ms cubic-bezier(.37,0,.63,1) infinite` } : null]}>
+          <Animated.View style={{ width: L, height: L,
             transform: [{ translateX: Animated.multiply(move, -sx) }, { translateY: Animated.multiply(move, -sy) }] }}>
             <Animated.View style={{ position: 'absolute', opacity: tint.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>
               <Svg width={L} height={L}><Path d={d} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="butt" /></Svg>
@@ -107,6 +115,7 @@ export function Viewfinder({ width, height = Math.round((width * 88) / 63), stat
               <Svg width={L} height={L}><Path d={d} stroke={EMERALD} strokeWidth={stroke} fill="none" strokeLinecap="butt" /></Svg>
             </Animated.View>
           </Animated.View>
+          </View>
         );
       })}
     </View>

@@ -49,7 +49,10 @@ GOING_PRICE = 1.15       # ...unless 2+ other copies of the version are listed a
 SELLER = {"min_pct": 97.0, "min_n": 10}
 KEEP_DAYS = 3            # a listing not seen in search for 3 days drops off
 REF_HOURS = 12           # Japanese comparison prices are reused for 12 hours
-EN_PER_RUN, JA_PER_RUN, CARD_SEARCHES, LANG_LOOKUPS, RECHECKS = 4, 5, 8, 20, 10     # English 6 -> 4 (13 Dec 2026)
+EN_PER_RUN, JA_PER_RUN, CARD_SEARCHES, LANG_LOOKUPS, RECHECKS = 4, 5, 5, 10, 6     # English 6 -> 4 (13 Dec 2026)
+# 16 Dec 2026: the free eBay key allows 5,000 calls a day, shared with the shop rows, card signals, deal alerts and the
+# PC bot. At 48 runs a day this job alone was using ~2,900 (60 a run) and the key ran out by early evening. Card
+# searches 8 -> 5, language lookups 20 -> 10, re-checks 10 -> 6: about 43 a run, ~2,050 a day.
 # 12 Dec 2026: every top pick is valued on eBay sold prices of the exact printing. The best candidates without a
 # fresh check get one CompsAPI search each: at most CHECKS_PER_RUN a run and CHECKS_PER_DAY a day (the Starter plan
 # has 5,000 a month; ebay_comps.py keeps PICK_RESERVE a day aside for these).
@@ -353,6 +356,8 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
             except ew.EbayError as e:
                 log(f"card search {b['num']}: {e}")
                 more = []
+                if e.kind == "limit":
+                    searched = CARD_SEARCHES
             pool, pids = [], {b["id"]}
             for it in more:
                 x = basics(it)
@@ -400,7 +405,9 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
         calls += 1
         try:
             full = get_item(cid, secret, x["id"], now)
-        except ew.EbayError:
+        except ew.EbayError as e:
+            if e.kind == "limit":         # the day's allowance is gone: stop asking, keep what this run found
+                looked = LANG_LOOKUPS
             continue
         if full.get("_gone"):
             x["drop"] = True
@@ -430,7 +437,9 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
         calls += 1
         try:
             full = get_item(cid, secret, x["id"], now)
-        except ew.EbayError:
+        except ew.EbayError as e:
+            if e.kind == "limit":
+                break
             continue
         x["checked"] = now
         avail = ((full.get("estimatedAvailabilities") or [{}])[0] or {}).get("estimatedAvailabilityStatus")
