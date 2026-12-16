@@ -139,7 +139,10 @@ def table(cat, comps, checks, feed, names, now):
         x = xs[0]
         row = out.setdefault(key, [x.get("card") or (tp.ja_key(x, comps) if x["lang"] == "ja" else None),
                                    x.get("ref_name") or names.get(str(x["num"]).upper()) or "", None, None, None])
-        s = _sold(x, comps, checks, fx, now)
+        # A Japanese listing with no version words: its live check pools every title that leaves "parallel" out, so it
+        # mixes in dearer printings (checked_sold.py found Nami EB05-055 plain at US$71). The sweep of the exact card only.
+        plain_ja = x["lang"] == "ja" and not tp.version_of(x.get("title"), x.get("num"))
+        s = _sold(x, comps, None if plain_ja else checks, fx, now)
         if s:
             row[3] = s
         best = {}

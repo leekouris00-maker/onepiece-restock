@@ -1,0 +1,139 @@
+"""Checked sold prices for card pages (16 Dec 2026).
+
+Lee, looking at the Tashigi OP12-031 Flagship Battle deal: the board said "sells for A$54" while the card's own page
+said "no price yet". The board's live sold checks (top_pick_checks.json: recent eBay sales of one exact Japanese
+printing, raw copies only) were never shown on the card they belong to. The daily sweep (ebay_comps.py) only reaches
+a few promo printings a day, so prize and promo cards sat without a price.
+
+This writes ebay_checked_sold.json: {"items": {"j:<card id>": {median, count, newest, p25, p75, at, v, check}}} in US$,
+the same shape as an ebay_comps.json entry, which the app lays under the sweep (the sweep wins when it has a price).
+
+A check is keyed by number + version words ("ja|OP12-031|tournament"), a card page by catalogue id. A check is only
+given to a card when EXACTLY ONE Japanese version of that number has those version words: two parallels, or a card and
+its reprint, share words, so those are left alone. Never another printing's sales (Lee, 12 Dec).
+
+Two more guards, from reading the first run's output by eye:
+  - A check with NO version words (the plain card) is never used. Sellers leave "parallel" out of titles all the
+    time, so those pools mix in dearer printings (Nami EB05-055 plain "sold" for US$71, Boa Hancock ST17-004 for
+    US$471). Plain cards get their price from Cardmarket or the sweep.
+  - At least MIN_SALES sales (5, not the board's 3): this number is shown as the card's price, not used as one check
+    among several.
+
+Run:  python checked_sold.py          (after ebay_value.py)
+"""
+import datetime
+import json
+import os
+import re
+import statistics
+import sys
+import time
+
+import top_pick as tp
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = "ebay_checked_sold.json"
+MIN_SALES = 5
+KEEP_DAYS = 30            # a price stays this long after the check that made it (checks themselves are dropped sooner)
+
+
+def _load(here, name):
+    try:
+        return json.load(open(os.path.join(here, name), encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def versions(jp, catalog):
+    """NUMBER -> [(app key, sorted version words)] for every Japanese card in the catalogue. The words come from the
+    version and source columns ("Promo", "Flagship Battle Oct 2025 Top 8 prize") and the brackets of the English
+    printing it's matched to ("(SP)", "(Manga)"), read by the same top_pick.version_of the checks are keyed with."""
+    en = {str(c[0]): c[3] or "" for c in (catalog.get("cards") or [])}
+    out = {}
+    for r in jp.get("cards") or []:
+        cid, _g, num, _name, _r, _jn, enid, _eg, ver, src = (list(r) + [None] * 10)[:10]
+        if not cid or not num:
+            continue
+        brackets = " ".join(re.findall(r"\(([^)]*)\)", en.get(str(enid), "") if enid else ""))
+        tags = sorted(tp.version_of(f"{ver or ''} {src or ''} {brackets}", num))
+        out.setdefault(str(num).upper(), []).append(("j:" + str(cid), tags))
+    return out
+
+
+def has_price(item, now):
+    """The daily sweep already prices this card (same test as top_pick.sold_for)."""
+    return bool(item and (item.get("v") or 0) >= 2 and (item.get("count") or 0) >= tp.LOOSE_MIN_SOLD and item.get("median")
+                and tp._days_ago(item.get("newest") or item.get("at"), now) <= tp.LOOSE_SOLD_DAYS)
+
+
+def entry(check, now):
+    """One check -> a price entry in US$, or None (too few recent sales, or a spread too wide to be one printing)."""
+    sales = [s for s in check.get("sales") or [] if tp._days_ago(s[0], now) <= tp.LOOSE_SOLD_DAYS]
+    prices = [float(s[1]) for s in sales]
+    if len(prices) < MIN_SALES:
+        return None
+    lo, hi = tp._quartiles(prices)
+    if lo and hi > tp.SPREAD * lo:
+        return None
+    at = datetime.datetime.fromtimestamp(check.get("at") or now, datetime.timezone.utc)
+    return {"median": round(statistics.median(prices), 2), "count": len(prices), "newest": max(s[0] for s in sales),
+            "p25": round(lo, 2), "p75": round(hi, 2), "at": at.strftime("%Y-%m-%dT%H:%M+00:00"), "v": 3, "check": True,
+            "q": check.get("q") or ""}
+
+
+def build(checks, vers, comps, old, now):
+    """{app key: entry}. old: the entries from the last run (kept KEEP_DAYS, while their newest sale is still recent)."""
+    items, skipped = {}, {"plain": 0, "shared": 0, "unknown": 0, "few": 0, "swept": 0}
+    sweep = (comps or {}).get("items") or {}
+    for key, check in (checks or {}).items():
+        lang, _, rest = key.partition("|")
+        num, _, tg = rest.partition("|")
+        if lang != "ja":
+            continue                      # English checks are keyed by TCGplayer product: the sweep already covers those
+        want = sorted(t for t in tg.split(",") if t)
+        if not want:
+            skipped["plain"] += 1
+            continue
+        fits = [k for k, tags in vers.get(num.upper(), []) if tags == want]
+        if len(fits) != 1:
+            skipped["shared" if fits else "unknown"] += 1
+            continue
+        if has_price(sweep.get(fits[0]), now):
+            skipped["swept"] += 1
+            continue
+        e = entry(check, now)
+        if not e:
+            skipped["few"] += 1
+            continue
+        items[fits[0]] = e
+    for k, e in (old or {}).items():
+        if k in items or has_price(sweep.get(k), now) or not isinstance(e, dict):
+            continue
+        try:
+            made = datetime.datetime.strptime(e["at"], "%Y-%m-%dT%H:%M%z").timestamp()
+        except (KeyError, ValueError):
+            continue
+        if now - made <= KEEP_DAYS * 86400 and tp._days_ago(e.get("newest"), now) <= tp.LOOSE_SOLD_DAYS and (e.get("count") or 0) >= MIN_SALES \
+                and any(k == kk and tags for vs in vers.values() for kk, tags in vs):
+            items[k] = e
+    return items, skipped
+
+
+def main(here=HERE, now=None):
+    now = now or time.time()
+    vers = versions(_load(here, "jp_catalog.json"), _load(here, "market_catalog.json"))
+    if not vers:
+        print("::warning::Checked sold prices: no Japanese catalogue; the old file is kept.")
+        return 0
+    old = (_load(here, OUT).get("items") or {})
+    items, skipped = build(tp.load_checks(here), vers, tp.load_comps(here), old, now)
+    with open(os.path.join(here, OUT), "w", encoding="utf-8") as f:
+        json.dump({"updated": int(now), "items": items}, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    print(f"Checked sold prices: {len(items)} cards priced from the board's sold checks "
+          f"(left out: {skipped['plain']} plain cards, {skipped['shared']} share version words with another printing, {skipped['unknown']} not in the catalogue, "
+          f"{skipped['few']} too few or too mixed sales, {skipped['swept']} already priced by the sweep)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

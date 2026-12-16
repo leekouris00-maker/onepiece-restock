@@ -126,6 +126,7 @@ async def run(case, member=True, fn='ok', wide=False):
                 num = board[0]['num'] if board else ''
                 check(f'{num} in OneMate' in t and ('version of this card' in t or 'Tap for the full page' in t), f'Deals board: the sheet lists our versions of {num}')
                 await pg.screenshot(path=f'{OUT}/ourprice-{case}.png')
+                if num == 'OP12-031': check('no price yet' not in t and 'Flagship' in t, 'Deals board: the Flagship Battle Tashigi has a price (the board’s own sold check)')
                 row = pg.get_by_text(num, exact=False).last
                 await row.click(); await pg.wait_for_timeout(2500); check('/card/' in pg.url, 'Deals board: a version opens its card page')
                 await pg.goto('http://localhost:8765/pick'); await pg.wait_for_timeout(4500)
