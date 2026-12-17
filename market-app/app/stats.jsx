@@ -106,6 +106,8 @@ export default function Stats() {
           ))}
         </Panel>
 
+        <Reports />
+
         <Testers />
 
         <Panel title="What people use (last 30 days)">
@@ -117,6 +119,66 @@ export default function Stats() {
         <Button ghost onPress={load}>Refresh</Button>
       </> : null}
     </ScrollView>
+  );
+}
+
+// Trade reports (17 Dec 2026, supabase/2026-12-17b-trade-reports.sql): what people reported in trading. The terms promise
+// an answer within 24 hours, so open ones come first with the time left; a phone notification arrives for each new one
+// (restock_alerts.py). "Stop them trading" takes the person off search and closes their requests.
+const hoursLeft = at => Math.round(24 - (Date.now() - new Date(at).getTime()) / 3600000);
+function Reports() {
+  const c = useTheme();
+  const [st, setSt] = useState({ status: 'loading', list: [] });
+  const [busy, setBusy] = useState(null), [older, setOlder] = useState(false);
+  const load = useCallback(async () => {
+    const r = await supabase.rpc('owner_reports');
+    if (r.error) setSt({ status: /could not find|does not exist/i.test(r.error.message) || r.error.code === 'PGRST202' ? 'missing' : 'error', error: r.error.message, list: [] });
+    else setSt({ status: 'ok', list: r.data || [] });
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const act = async (x, fn, args, said) => {
+    if (busy) return;
+    setBusy(x.id);
+    const r = await supabase.rpc(fn, args);
+    setBusy(null);
+    if (r.error) { toast(r.error.message); return; }
+    toast(said);
+    load();
+  };
+  const open = st.list.filter(x => !x.done), done = st.list.filter(x => x.done);
+  const row = x => {
+    const left = hoursLeft(x.at), who = x.name || 'A OneMate collector';
+    const words = x.said && (x.said.from_them ? x.said.message : x.said.reply);
+    return (
+      <View key={x.id} testID={`report-${x.id}`} style={{ gap: 5, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.line }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+          <T w="semi" size={14} style={{ flex: 1 }}>{`${who}: ${x.reason}`}</T>
+          {x.done ? <T mute size={12.5}>{x.banned ? 'Stopped from trading' : 'Dealt with'}</T>
+            : <T w="semi" size={12.5} style={{ color: left <= 6 ? c.down : c.mute }}>{left > 0 ? `${left} h left` : 'Over 24 hours'}</T>}
+        </View>
+        {x.note ? <T size={13.5}>{`“${x.note}”`}</T> : null}
+        {words ? <T mute size={13}>{`They wrote: “${words}”`}</T> : null}
+        <T mute size={12}>{`${x.reported || 'account deleted'}${x.place ? ` · ${x.place}` : ''} · reported by ${x.reporter || 'a deleted account'} · ${new Date(x.at).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`}</T>
+        {x.others ? <T size={12.5} style={{ color: c.down }}>{`${x.others} other ${x.others === 1 ? 'report' : 'reports'} about this person`}</T> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, minHeight: 32, alignItems: 'center' }}>
+          {!x.done ? <Pressable disabled={busy === x.id} onPress={() => act(x, 'owner_report_done', { p_id: x.id, p_ban: false }, 'Marked as dealt with')} hitSlop={10} accessibilityRole="button"><T w="semi" size={13.5} style={{ color: c.accent }}>Mark dealt with</T></Pressable> : null}
+          {!x.banned && x.reported ? <Pressable disabled={busy === x.id} onPress={() => act(x, 'owner_report_done', { p_id: x.id, p_ban: true }, `${who} can no longer trade`)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Stop ${who} trading`}><T w="semi" size={13.5} style={{ color: c.down }}>Stop them trading</T></Pressable> : null}
+          {x.banned ? <Pressable disabled={busy === x.id} onPress={() => act(x, 'owner_report_unban', { p_id: x.id }, `${who} can trade again`)} hitSlop={10} accessibilityRole="button"><T w="semi" size={13.5} style={{ color: c.mute }}>Let them trade again</T></Pressable> : null}
+        </View>
+      </View>
+    );
+  };
+  return (
+    <Panel title={st.status === 'ok' && open.length ? `Trade reports (${open.length} to answer)` : 'Trade reports'}>
+      <T mute size={12.5}>When someone reports a trader it lands here, and your phone gets a notification if notifications are on for this account. Answer within 24 hours.</T>
+      {st.status === 'missing' ? <><T w="semi" size={14}>One step first</T><T mute size={13.5}>Run supabase/2026-12-17b-trade-reports.sql in Supabase → SQL Editor, then come back. Until then reports are only in the trade_reports table.</T><Button ghost onPress={load}>Check again</Button></> : null}
+      {st.status === 'error' ? <T mute size={13}>{st.error}</T> : null}
+      {st.status === 'ok' ? <>
+        {!open.length ? <T mute size={13.5}>No open reports.</T> : open.map(row)}
+        {done.length ? <Pressable onPress={() => setOlder(v => !v)} hitSlop={8} accessibilityRole="button"><T w="semi" size={13} style={{ color: c.mute }}>{older ? 'Hide dealt with' : `Show dealt with (${done.length})`}</T></Pressable> : null}
+        {older ? done.map(row) : null}
+      </> : null}
+    </Panel>
   );
 }
 
