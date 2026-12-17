@@ -28,3 +28,14 @@
 
 - `decks_fresh_test.py`: Market › Decks, Meta and a deck link when the phone's saved meta.json is old, empty or missing,
   and the download is slow, fails or works.
+
+## Scanner: the picture check (17 Dec 2026)
+
+- `unit/artmatch.test.mjs`: the matcher on test-drawn cards. New: a stamped prize version against the plain one, a
+  see-through "SAMPLE" on our picture (found and left out), both together, and the number check (`matchNumber`).
+- `scan_picture_test.py`: the built site in Chrome, through Scanner › Library with cards the test draws and our picture
+  store swapped for them: the alternate art goes first; a stamp names the version; a number read one digit off is put
+  right by the picture ("Read as OP10-014, but the picture is this card."); a picture that is none of them gets a
+  warning; a typed number is never compared with the camera. Needs `/tmp/cam/cards.y4m` from `mk.py`.
+- The accuracy figures in `src/artmatch.js` come from a bench on real card pictures (img.onemate.au), which can't
+  live in a public repository. How it was made is in the project note `scanner-exact-card-2026-12-17.md`.

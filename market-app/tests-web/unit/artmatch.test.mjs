@@ -2,10 +2,13 @@
 // four "printings" of one number share the frame, the text box and the name, as real ones do.
 //   A  the set printing            D  the same picture again (a deck reprint)
 //   B  a reprint with new art      C  A's drawing in other colours (a red / gold version)
+//   S  A with a small stamp on it (a prize version)      W  A's picture with a see-through "SAMPLE" across it
 // Photos are those cards on a cluttered desk: turned, tilted, smaller, re-lit, noisy. X is another card altogether.
+// 17 Dec 2026: the stamp, the watermark and the number check. The figures in the notes come from real card
+// pictures (bench: 1,986 photos of 916 printings), which can't live in this repository.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { homography, mapPoint, matchPhoto, prepare, tellApart } from '../../src/artmatch.js';
+import { homography, mapPoint, matchNumber, matchPhoto, prepare, tellApart } from '../../src/artmatch.js';
 
 const W = 300, H = 418;
 const rng = seed => { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; };
@@ -54,14 +57,27 @@ function photo(card, seed, { fill = 0.7, turn = 8 } = {}) {
   }
   return prepare(px, PW, PH, 800);
 }
-const A = frame(art(7)), B = frame(art(99)), C = frame(art(7, 1), [40, 150, 220]), D = frame(art(7)), X = frame(art(555));
-const refs = [['A', A], ['B', B], ['C', C], ['D', D]].map(([k, px]) => ({ k, ...prepare(px, W, H, 500) }));
+// a small stamp: a few bars of gold "lettering" just above the text box
+function stamp(px) {
+  const out = Uint8Array.from(px), r = rng(31);
+  for (let line = 0; line < 2; line++) for (let x = 30; x < 150;) { const w = 4 + (r() * 8 | 0); for (let y = (H * 0.565 | 0) + line * 11; y < (H * 0.565 | 0) + line * 11 + 7; y++) for (let xx = x; xx < x + w; xx++) { const i = (y * W + xx) * 4; out[i] = 232; out[i + 1] = 190; out[i + 2] = 40; } x += w + 3; }
+  return out;
+}
+// a see-through white word across the middle: six tall block letters
+function sample(px) {
+  const out = Uint8Array.from(px), y0 = H * 0.44 | 0, y1 = H * 0.56 | 0;
+  for (let l = 0; l < 6; l++) { const x0 = 40 + l * 38; for (let y = y0; y < y1; y++) for (let x = x0; x < x0 + 26; x++) { if (x > x0 + 8 && y > y0 + 8 && y < y1 - 8 && l % 2) continue; const i = (y * W + x) * 4; for (let c = 0; c < 3; c++) out[i + c] = out[i + c] * 0.22 + 255 * 0.78; } }
+  return out;
+}
+const A = frame(art(7)), B = frame(art(99)), C = frame(art(7, 1), [40, 150, 220]), D = frame(art(7)), X = frame(art(555)), S = stamp(A), Wm = sample(A);
+const ref = (k, px) => ({ k, ...prepare(px, W, H, 500) });
+const refs = [['A', A], ['B', B], ['C', C], ['D', D]].map(([k, px]) => ref(k, px));
 const apart = tellApart(refs);
 
-test('the same picture printed twice is seen as twins; a recolour and a new drawing are not', () => {
+test('the same picture printed twice is seen as twins; a recolour is the same drawing; a new drawing is not', () => {
   assert.deepEqual(apart.parts[0].twins, [3]); assert.deepEqual(apart.parts[3].twins, [0]);
+  assert.equal(apart.setOf[0], apart.setOf[3]); assert.equal(apart.setOf[0], apart.setOf[2]); assert.notEqual(apart.setOf[0], apart.setOf[1]);
   assert.deepEqual(apart.parts[1].twins, []); assert.deepEqual(apart.parts[2].twins, []);
-  assert.ok(!apart.parts[1].whole && apart.parts[1].cells > 1000);          // the drawing is what tells B apart, not the frame
 });
 test('a photo of the set printing matches it and its same-picture reprint, never the other art', () => {
   for (const seed of [1, 2, 3]) {
@@ -70,10 +86,10 @@ test('a photo of the set printing matches it and its same-picture reprint, never
   }
 });
 test('a photo of the new-art reprint matches only that one', () => {
-  for (const seed of [4, 5]) { const m = matchPhoto(refs, photo(B, seed), apart); assert.equal(m.status, 'match', m.why); assert.deepEqual(m.group, ['B']); }
+  for (const seed of [4, 5]) { const m = matchPhoto(refs, photo(B, seed), apart); assert.equal(m.status, 'match', m.why); assert.deepEqual(m.group, ['B']); assert.equal(m.by, 'drawing'); }
 });
 test('the same drawing in other colours is told apart by colour', () => {
-  for (const seed of [6, 7]) { const m = matchPhoto(refs, photo(C, seed), apart); assert.equal(m.status, 'match', m.why); assert.deepEqual(m.group, ['C']); }
+  for (const seed of [6, 7]) { const m = matchPhoto(refs, photo(C, seed), apart); assert.equal(m.status, 'match', m.why); assert.deepEqual(m.group, ['C']); assert.equal(m.by, 'part'); }
 });
 test('a small, turned card in a bigger photo is still found', () => {
   const m = matchPhoto(refs, photo(B, 8, { fill: 0.45, turn: 22 }), apart);
@@ -90,4 +106,42 @@ test('one candidate alone: its own photo matches, another card’s doesn’t', (
   const one = [refs[1]];
   assert.equal(matchPhoto(one, photo(B, 11)).status, 'match');
   assert.notEqual(matchPhoto(one, photo(X, 12)).status, 'match');
+});
+
+// ---- 17 Dec 2026 ----
+test('a stamped prize version and the plain one are one drawing, told apart by the stamp', () => {
+  const two = [ref('plain', A), ref('stamped', S), ref('other', B)], ap = tellApart(two);
+  assert.equal(ap.setOf[0], ap.setOf[1]); assert.notEqual(ap.setOf[0], ap.setOf[2]);
+  assert.deepEqual(ap.parts[0].twins, []);                                   // the stamp is enough to tell them apart
+  for (const seed of [21, 22, 23]) {
+    const m = matchPhoto(two, photo(S, seed, { fill: 0.86, turn: 4 }), ap);
+    assert.equal(m.status, 'match', m.why); assert.deepEqual(m.group, ['stamped'], `seed ${seed}`); assert.equal(m.by, 'part');
+    const p = matchPhoto(two, photo(A, seed + 10, { fill: 0.86, turn: 4 }), ap);
+    assert.equal(p.status, 'match', p.why); assert.deepEqual(p.group, ['plain'], `seed ${seed + 10}`);
+  }
+});
+test('a "SAMPLE" across our picture is not taken for a difference: the real card has none', () => {
+  const two = [ref('marked', Wm), ref('twin', A), ref('other', B)], ap = tellApart(two);
+  assert.equal(ap.setOf[0], ap.setOf[1]);
+  assert.ok(ap.parts[0].sample, 'the watermark is found');
+  assert.deepEqual(ap.parts[0].twins, [1]);                                  // nothing but the watermark differs
+  const m = matchPhoto(two, photo(A, 41), ap);                               // the real card: no watermark
+  assert.equal(m.status, 'match', m.why); assert.deepEqual([...m.group].sort(), ['marked', 'twin']);
+});
+test('a watermark and a stamp together: the stamp still decides', () => {
+  const two = [ref('plain', Wm), ref('stamped', S)], ap = tellApart(two);
+  for (const seed of [51, 52]) {
+    assert.deepEqual(matchPhoto(two, photo(S, seed, { fill: 0.86, turn: 4 }), ap).group, ['stamped']);
+    assert.deepEqual(matchPhoto(two, photo(A, seed + 5, { fill: 0.86, turn: 4 }), ap).group, ['plain']);
+  }
+});
+test('the number check: the picture corrects a misread number, and leaves a right one alone', async () => {
+  const cards = { 'OP01-016': [ref('a', A), ref('s', S)], 'OP04-016': [ref('b', B)], 'OP01-018': [ref('x', X)] };
+  const refsOf = n => (cards[n] ? { refs: cards[n], apart: tellApart(cards[n]) } : null);
+  const right = await matchNumber(photo(A, 61), 'OP01-016', ['OP04-016', 'OP01-018'], refsOf);
+  assert.equal(right.status, 'match'); assert.equal(right.other, null); assert.equal(right.tried, 0);
+  const fixed = await matchNumber(photo(B, 62), 'OP01-016', ['OP01-018', 'OP04-016', 'OP09-999'], refsOf);   // read as OP01, really OP04
+  assert.equal(fixed.status, 'match'); assert.equal(fixed.other, 'OP04-016'); assert.equal(fixed.read, 'OP01-016'); assert.equal(fixed.k, 'b');
+  const lost = await matchNumber(photo(X, 63), 'OP01-016', ['OP04-016'], refsOf);                             // none of them
+  assert.notEqual(lost.status, 'match'); assert.ok(lost.miss); assert.equal(lost.other, null);
 });
