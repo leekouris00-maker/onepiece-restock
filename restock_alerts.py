@@ -125,8 +125,46 @@ def trade_request_alerts(pem, dry=False):
     return sent
 
 
+REPORT_REMIND_HOURS = 12     # a report still open this long gets one more notification (the terms promise 24 hours)
+
+
+def trade_report_alerts(pem, dry=False, now=None):
+    """Trade reports (market-app/supabase/2026-12-15c-trade-safety.sql + 2026-12-17b-trade-reports.sql): a phone
+    notification to the owner for each new report (notified_at), and one more if it's still open REPORT_REMIND_HOURS
+    later (reminded_at). Opens Owner stats, where the report can be marked done or the person stopped from trading."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    late = urllib.parse.quote((now - datetime.timedelta(hours=REPORT_REMIND_HOURS)).isoformat())
+    cols = "trade_reports?select=id,reason,note,said,created_at&done=eq.false"
+    try:
+        new = sb("GET", cols + "&notified_at=is.null&order=created_at.asc&limit=20") or []
+        old = sb("GET", cols + "&notified_at=not.is.null&reminded_at=is.null&created_at=lt." + late + "&order=created_at.asc&limit=20") or []
+    except RuntimeError:
+        return 0                              # reports, or their notification columns, aren't in the database yet
+    if not new and not old:
+        return 0
+    owners = [r["user_id"] for r in (sb("GET", "owners?select=user_id") or [])]
+    subs = (sb("GET", "push_subs?select=endpoint,user_id,sub&user_id=in.(" + ",".join(owners) + ")") or []) if owners else []
+    sent = 0
+    for r, again in [(r, False) for r in new] + [(r, True) for r in old]:
+        who = ((r.get("said") or {}).get("name") or "a trader")[:40]
+        reason = (r.get("reason") or "No reason given")[:60]
+        payload = {"title": (f"Still open after {REPORT_REMIND_HOURS} hours: report of {who}" if again else f"Trade report: {who}"),
+                   "body": (reason + (". " + r["note"] if r.get("note") else "") + (" Answer within 24 hours." if not again else ""))[:150],
+                   "url": SITE + "stats", "tag": "report-" + r["id"]}
+        if dry:
+            print("  trade report", r["id"][:8], payload["title"]); continue
+        for x in subs:
+            res = send(pem, x["sub"], payload)
+            if res == "gone":
+                sb("DELETE", "push_subs?endpoint=eq." + urllib.parse.quote(x["endpoint"], safe=""))
+            elif res == "ok":
+                sent += 1
+        sb("PATCH", "trade_reports?id=eq." + r["id"], {"reminded_at" if again else "notified_at": now.isoformat()})
+    return sent
+
+
 def run_once(pem, dry=False):
-    sent = store_request_alerts(pem, dry) + trade_request_alerts(pem, dry)
+    sent = store_request_alerts(pem, dry) + trade_request_alerts(pem, dry) + trade_report_alerts(pem, dry)
     for p in new_posts():
         if dry:
             print("  post", p["id"][:8], p["title"])
