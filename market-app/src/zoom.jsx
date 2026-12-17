@@ -7,8 +7,11 @@ import { haptic } from './haptic';
 import { tiltDrag } from './fx';
 
 const web = Platform.OS === 'web' && typeof document !== 'undefined';
-let listeners = new Set();
-export function openZoom(card) { listeners.forEach(f => f(card)); }
+// 17 Dec 2026: only the newest host opens. In the iPhone app the card page is a pull-down sheet, and a picture
+// layer owned by the page underneath can't show over a sheet (iOS drops it, and it can then sit unseen over the
+// list after the sheet closes, swallowing touches). So the card page has its own host, and that one answers.
+let hosts = [];
+export function openZoom(card) { const f = hosts[hosts.length - 1]; if (f) f(card); }
 
 // No "Save Image" callout, no drag, no text selection on pictures (whole app)
 export function installPictureStyle() {
@@ -55,7 +58,7 @@ export function useHoldToZoom(ref, card, enabled) {
 export function ZoomHost({ render }) {
   const [card, setCard] = useState(null);
   const { width, height } = useWindowDimensions();
-  useEffect(() => { const f = c => setCard(c); listeners.add(f); return () => listeners.delete(f); }, []);
+  useEffect(() => { const f = c => setCard(c); hosts.push(f); return () => { hosts = hosts.filter(x => x !== f); }; }, []);
   const w = Math.min(width - 64, (height - 140) * 63 / 88, 460);      // room for it to lean and lift
   return (
     <Modal visible={!!card} transparent animationType="fade" onRequestClose={() => setCard(null)}>

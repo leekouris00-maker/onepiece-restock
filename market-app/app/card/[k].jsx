@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, View, useWindowDimensions, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { pickPhoto } from '../../src/photo';
-import { openZoom } from '../../src/zoom';
+import { ZoomHost, openZoom } from '../../src/zoom';
 import { clean, cols, jpSoldOk, jpWords, median, today, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { Button, CardArt, Chip, Choice, Confidence, Delta, Empty, Field, FitT, Section, Sparkline, Stat, T, ago as agoDay } from '../../src/ui';
@@ -118,7 +118,7 @@ export default function CardScreen() {
     <PriceHistory card={card} width={cw} />
   </> : null);
 
-  return (
+  return (<>
     <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, maxWidth: wide ? 1180 : 820, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
       <View style={wide ? { flexDirection: 'row', gap: 32, alignItems: 'flex-start' } : null}>
       {wide ? <View style={[{ width: L, gap: 14 }, Platform.OS === 'web' ? { position: 'sticky', top: 20 } : null]}>
@@ -281,6 +281,9 @@ export default function CardScreen() {
       </View>
       {metaSheet.node}
     </ScrollView>
+    {/* iPhone app: this page is a sheet, so the big picture has to open from inside it (see src/zoom.jsx) */}
+    {Platform.OS !== 'web' ? <ZoomHost render={(z, w) => <CardArt {...z} width={w} big noZoom tilt="drag" />} /> : null}
+  </>
   );
 }
 
