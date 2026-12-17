@@ -18,6 +18,7 @@ import { useDeals } from './deals';
 import { usePick, pickTile, since as sinceSec } from './toppick';
 import { leftWords, usePlan } from './earn';
 import { ProTag, lockedFor } from './buy';
+import { useTester } from './beta';
 import { RESTOCKS_LIVE } from './soon';
 import { HScroll } from './hscroll';
 
@@ -96,6 +97,7 @@ export function TodayStrip({ style }) {
   const pick = dealPick || board[0] || suggest;      // 15 Dec (late): the best row of the deals board
   const waiting = [...queue, ...suggestQueue], pending = waiting[0];
   const plan = usePlan(d.session), locked = lockedFor(plan);
+  const tester = useTester(d.session);      // 17 Dec 2026: picks and the Deal Checker are for testers only (src/beta.jsx)
   const newDeals = (deals || []).filter(x => Date.now() - new Date(x.found_at).getTime() < 3 * 864e5);
 
   const tiles = [];
@@ -150,12 +152,12 @@ export function TodayStrip({ style }) {
     </Tile>);
 
   // Our top pick (Pro): the best eBay deal right now; free accounts see how good it is, not what it is
-  const pt = pickTile(pick, locked);
+  const pt = tester ? pickTile(pick, false) : null;
   if (pt) {
     tiles.push(
       <Tile key="pick" icon={pick.kind === 'suggest' ? 'star-outline' : 'trophy-outline'} kicker={`${pick.kind === 'suggest' ? 'Our suggested pick' : pt.label} · checked ${sinceSec(pick.checked || pick.picked)}`} title={pt.title} strong wide={wide}
         a11y={`${pick.kind === 'suggest' ? 'Our suggested pick' : pt.label}: ${pt.title}, ${pt.sub}`}
-        art={locked ? <ProTag /> : pick.image ? <Image source={{ uri: pick.image }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
+        art={pick.image ? <Image source={{ uri: pick.image }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
         onPress={() => router.push('/pick')}>
         <T size={12.5} numberOfLines={1} style={{ color: c.up }}>{pt.sub}</T>
       </Tile>
@@ -163,8 +165,8 @@ export function TodayStrip({ style }) {
   }
 
   // Deal Checker (16 Dec 2026): always there, next to the deals it belongs with
-  tiles.push(
-    <Tile key="check" icon="shield-checkmark-outline" kicker="Deal Checker" title="Found a card on eBay?" wide={wide} art={locked ? <ProTag /> : null}
+  if (tester) tiles.push(
+    <Tile key="check" icon="shield-checkmark-outline" kicker="Deal Checker · beta" title="Found a card on eBay?" wide={wide}
       a11y="Deal Checker: paste a listing and see if it's a good buy" onPress={() => router.push('/check')}>
       <T mute size={12.5} numberOfLines={1}>Paste the link: good buy or overpriced</T>
     </Tile>);

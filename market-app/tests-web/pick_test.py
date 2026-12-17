@@ -17,6 +17,7 @@ async def run(case, pro_live, member, checks, width=390, owner=False):
             u = route.request.url
             if '/rest/v1/app_settings' in u: return await route.fulfill(json=settings)
             if '/rpc/my_plan' in u: return await route.fulfill(json={'live': pro_live, 'owner': owner, 'member': member})
+            if '/rpc/am_tester' in u: return await route.fulfill(json=True)   # 17 Dec 2026: these tools are testers-only now (src/beta.jsx); the account here is a tester
             if '/rpc/' in u: return await route.fulfill(json=None)
             if '/auth/v1/user' in u: return await route.fulfill(json=sess['user'])
             if '/rest/v1/' in u: return await route.fulfill(json=[])

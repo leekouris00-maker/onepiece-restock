@@ -54,6 +54,7 @@ async def run(case, member=True, fn='ok', wide=False):
                                 'card': body['p_card'], 'verdict': body['p_verdict'], 'total': body['p_total'], 'value': body['p_value']})
                 return await route.fulfill(json=None)
             if '/rest/v1/deal_checks' in u: return await route.fulfill(json=rows)
+            if '/rpc/am_tester' in u: return await route.fulfill(json=member)   # 17 Dec 2026: testers only now (src/beta.jsx): the member here is a tester, the free account isn't
             if '/rpc/' in u: return await route.fulfill(json=None)
             if '/auth/v1/user' in u: return await route.fulfill(json=sess['user'])
             if '/rest/v1/' in u: return await route.fulfill(json=[])
@@ -76,14 +77,17 @@ async def run(case, member=True, fn='ok', wide=False):
         print(case)
         await pg.goto('http://localhost:8765/check'); await pg.wait_for_timeout(5000)
         t = await txt()
-        check('Paste an eBay link' in t and 'How a deal is checked' in t, 'the page opens with what it does and how')
         box = pg.get_by_test_id('check-input')
         if case == 'free':
-            check('Checking a deal is part of Pro' in t, 'free: the Pro note shows')
-            await box.fill('https://www.ebay.com.au/itm/999999999999'); await press('Check this deal with Pro')
-            check(not calls, 'free: nothing is sent to the server')
-            t = await txt(); check('/pro' in pg.url and 'Checking a deal is part of Pro' in t, 'free: the button leads to the Pro page with its reason')
-            check('Deal Checker' in t and '30 checks a day' in t, 'the Pro page lists the Deal Checker')
+            # 17 Dec 2026: not a tester -> the page says it isn't open; no form, no Pro pitch, nothing sent (see testers_test.py)
+            check('The Deal Checker isn’t open yet' in t and 'Paste an eBay link' not in t, 'not a tester: the page says it isn’t open yet')
+            check(await box.count() == 0 and 'part of Pro' not in t and not calls, 'not a tester: no form, no Pro pitch, nothing sent')
+            await pg.goto('http://localhost:8765/pro'); await pg.wait_for_timeout(3500); t = await txt()
+            check('Deal Checker' not in t, 'the Pro page no longer lists the Deal Checker')
+            await b.close(); return
+        check('Paste an eBay link' in t and 'How a deal is checked' in t, 'the page opens with what it does and how')
+        if False:
+            pass
         elif fn in ('missing', 'limit', 'options'):
             await box.fill('https://www.ebay.com.au/itm/999999999999'); await press('Check this deal')
             t = await txt()

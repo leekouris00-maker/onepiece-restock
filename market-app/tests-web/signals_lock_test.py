@@ -30,6 +30,7 @@ async def run(case, member, data):
             if '/rpc/my_plan' in u: return await route.fulfill(json={'live': True, 'owner': False, 'member': member, 'source': 'stripe' if member else None})
             if '/rpc/track' in u: tracked.append(json.loads(route.request.post_data or '{}').get('what')); return await route.fulfill(json=None)
             if '/rpc/request_signals' in u: return await route.fulfill(json={'ok': True, 'left': 4})
+            if '/rpc/am_tester' in u: return await route.fulfill(json=member)   # 17 Dec 2026: testers only now (src/beta.jsx): the member here is a tester, the free account isn't
             if '/rpc/' in u: return await route.fulfill(json=None)
             if '/auth/v1/user' in u: return await route.fulfill(json=sess['user'])
             if '/rest/v1/' in u: return await route.fulfill(json=[])
@@ -75,22 +76,14 @@ async def run(case, member, data):
                 t3 = await pg.evaluate('document.body.innerText')
                 await pg.screenshot(path=f'{OUT}/sig-{case}-asked.png', full_page=True)
                 check('Asked. The number listed on eBay' in t3, 'member thin: asking confirms')
-        elif data == 'full':
-            check(shown == LOCKS, f'free full: all four locks ({len(shown)})')
-            check('16 in 30d' not in t and 'Played in 22.5%' not in t, 'free full: numbers hidden')
-            check('signals_seen' in tracked, 'free full: a seen lock is counted')
-            await pg.get_by_text('See the 3-way landed cost').dispatch_event('click'); await pg.wait_for_timeout(2500)   # a first-visit tip can sit over it at this height
-            t2 = await pg.evaluate('document.body.innerText')
-            await pg.screenshot(path=f'{OUT}/sig-{case}-pro.png', full_page=True)
-            check('Market signals on card pages are part of Pro' in t2, 'Pro page: reason line for signals')
-            check('on the cards we have that data for' in t2, 'Pro page: Market signals perk listed')
-            check('signals_locked' in tracked, 'tap counted')
         else:
-            check(not shown, f'free thin: no locks {shown}')
-            check('AU local vs import' not in t and 'Worth grading' not in t, 'free thin: empty modules hidden')
-            check('52W low' in t, 'free thin: 52-week range still shows')
-            check('signals_seen' not in tracked, 'free thin: nothing counted as a seen lock')
-            check('Check eBay listings for this card' not in t, 'free thin: no request link')
+            # 17 Dec 2026: not a tester -> what free accounts always saw, with no locks at all (see testers_test.py)
+            check(not shown, f'not a tester ({data}): no locks {shown}')
+            check('16 in 30d' not in t and 'Played in 22.5%' not in t and 'Bought in Australia' not in t, f'not a tester ({data}): numbers hidden')
+            check('AU local vs import' not in t and 'Worth grading' not in t, f'not a tester ({data}): locked modules hidden')
+            check('52W low' in t, f'not a tester ({data}): 52-week range still shows')
+            check('signals_seen' not in tracked and 'PRO' not in t.split('Market signals')[1][:40], f'not a tester ({data}): no Pro tag, nothing counted')
+            check('Check eBay listings for this card' not in t, f'not a tester ({data}): no request link')
         await b.close()
 
 async def main():

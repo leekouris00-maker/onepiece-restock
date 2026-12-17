@@ -1,12 +1,13 @@
 // Owner stats (25 Nov 2026): is the app working? Only the owner's account can see this (checked by the database).
 // Numbers come from owner_stats() in supabase/2026-11-25-rewards.sql: sign-ups, who comes back, check-ins,
 // points owed, swaps to send, and which features get used.
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { supabase, useData } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, Panel, T } from '../src/ui';
+import { Button, Field, Panel, T } from '../src/ui';
+import { loadTester } from '../src/beta';
 import { toast } from '../src/toast';
 import { audOf } from '../src/points';
 import { useSettings } from '../src/earn';
@@ -105,6 +106,8 @@ export default function Stats() {
           ))}
         </Panel>
 
+        <Testers />
+
         <Panel title="What people use (last 30 days)">
           {!s.features.length ? <T mute size={13.5}>Nothing recorded yet.</T> : s.features.map(f => (
             <Row key={f.name} label={FEATURE[f.name] || f.name} value={`${f.people} ${f.people === 1 ? 'person' : 'people'}`} sub={`${f.times} times`} />
@@ -114,6 +117,56 @@ export default function Stats() {
         <Button ghost onPress={load}>Refresh</Button>
       </> : null}
     </ScrollView>
+  );
+}
+
+// Testers (17 Dec 2026, supabase/2026-12-17-testers.sql): the accounts that get the tools still being tested
+// (src/beta.jsx). Add by the email they signed up with; it works with or without Pro.
+function Testers() {
+  const c = useTheme(), d = useData();
+  const [st, setSt] = useState({ status: 'loading', list: [] });
+  const [email, setEmail] = useState(''), [busy, setBusy] = useState(false), [msg, setMsg] = useState(null);
+  const load = useCallback(async () => {
+    const r = await supabase.rpc('owner_testers');
+    if (r.error) setSt({ status: /could not find|does not exist/i.test(r.error.message) || r.error.code === 'PGRST202' ? 'missing' : 'error', error: r.error.message, list: [] });
+    else setSt({ status: 'ok', list: r.data || [] });
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const set = async (who, on) => {
+    const e = String(who || '').trim();
+    if (!e || busy) return;
+    setBusy(true); setMsg(null);
+    const r = await supabase.rpc('owner_set_tester', { p_email: e, p_on: on });
+    setBusy(false);
+    if (r.error) { setMsg(r.error.message); return; }
+    if (!r.data || !r.data.ok) { setMsg(`No account with the email ${e}. It has to be the one they signed up with.`); return; }
+    toast(on ? `${r.data.email} is now a tester` : `${r.data.email} is no longer a tester`);
+    if (on) setEmail('');
+    if (d.session?.user?.email && r.data.email && d.session.user.email.toLowerCase() === r.data.email.toLowerCase()) loadTester(d.session.user.id, true);
+    load();
+  };
+  return (
+    <Panel title={st.status === 'ok' ? `Testers (${st.list.length})` : 'Testers'}>
+      <T mute size={12.5}>Testers see the tools still being tested: the Deal Checker, market signals on card pages, and the top pick and deals board. Nobody else sees them, Pro or not. You always do.</T>
+      {st.status === 'missing' ? <><T w="semi" size={14}>One step first</T><T mute size={13.5}>Run supabase/2026-12-17-testers.sql in Supabase → SQL Editor, then come back. Until then only you see these tools.</T><Button ghost onPress={load}>Check again</Button></> : null}
+      {st.status === 'error' ? <T mute size={13}>{st.error}</T> : null}
+      {st.status === 'ok' ? <>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
+          <Field label="Their sign-up email" value={email} onChangeText={t => { setEmail(t); setMsg(null); }} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" placeholder="name@example.com" testID="tester-email" onSubmitEditing={() => set(email, true)} />
+          <Button onPress={() => set(email, true)} disabled={!email.trim() || busy}>{busy ? 'Saving…' : 'Add tester'}</Button>
+        </View>
+        {msg ? <T size={13} style={{ color: c.down }}>{msg}</T> : null}
+        {!st.list.length ? <T mute size={13.5}>No testers yet. Only you see the tools being tested.</T> : st.list.map(x => (
+          <View key={x.email} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, borderTopWidth: 1, borderTopColor: c.line }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={14} numberOfLines={1}>{x.email}</T>
+              <T mute size={12}>{`${x.member ? 'Pro' : 'Free account'} · added ${new Date(x.added).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}`}</T>
+            </View>
+            <Pressable onPress={() => set(x.email, false)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Remove ${x.email} from testers`}><T w="semi" size={13.5} style={{ color: c.down }}>Remove</T></Pressable>
+          </View>
+        ))}
+      </> : null}
+    </Panel>
   );
 }
 

@@ -17,6 +17,7 @@ import { Pulse } from './fx';
 import { openBuy, usePlan } from './earn';
 import { useWide } from './layout';
 import { ProTag, goPro, lockedFor } from './buy';
+import { BetaTag, useTester } from './beta';
 
 const aud = n => 'A$' + Number(n).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const whole = n => 'A$' + Math.round(Number(n)).toLocaleString('en-AU');
@@ -244,15 +245,18 @@ function Landed({ p }) {
 // The full card: on the pick page and at the top of Market › eBay deals
 export function TopPickCard({ style, more, quiet }) {
   const d = useData(), c = useTheme(), plan = usePlan(d.session), wide = useWide();
-  const locked = lockedFor(plan);
-  const { ready, pick: p, board, suggest, updated, counts } = usePick(!locked && plan.member);   // fresh copy only once we know it's Pro
+  // 17 Dec 2026: the top pick, the deals board and the suggested pick are for testers only while they're being
+  // tested (src/beta.jsx): nobody else sees a card, a lock or a Pro tag. Was: locked = lockedFor(plan).
+  const tester = useTester(d.session), locked = false;
+  const { ready, pick: p, board, suggest, updated, counts } = usePick(tester);   // fresh copy only for testers
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Ionicons name="trophy" size={15} color={c.gold || c.accent} />
       <T size={12} w="semi" mute style={{ letterSpacing: 0.4, flex: 1 }}>{`OUR TOP PICK${p && p.tier === 2 ? ' · BEST RIGHT NOW' : ''}`}</T>
-      <ProTag />
+      <BetaTag />
     </View>
   );
+  if (!tester) return null;
   if (!ready) return quiet ? <Panel style={style}>{head}<Skel h={120} /></Panel> : null;     // no shimmer for a card that may not come
   // 15 Dec 2026: no top pick -> the deals board; nothing on it either -> the suggested pick
   if (!p && board.length) return <DealsBoard style={style} more={more} />;
@@ -438,9 +442,10 @@ function LockedRow({ p, first, rank }) {
 // The owner can take a row down (and ban its seller) with the same review_pick() the picks use.
 export function DealsBoard({ style, more, skipTop }) {
   const d = useData(), c = useTheme(), plan = usePlan(d.session);
-  const locked = lockedFor(plan);
-  const { board, reload } = usePick(!locked && plan.member);
+  const tester = useTester(d.session), locked = false;      // 17 Dec 2026: testers only, see TopPickCard
+  const { board, reload } = usePick(tester);
   const [gone, setGone] = useState({});
+  if (!tester) return null;
   // more: the short version at the top of Market › eBay deals: the first 3 rows and a link to the whole board
   const all = board.map((p, i) => ({ p, rank: i + 1 })).filter(r => !(skipTop && r.p.kind === 'top'));
   const rows = more ? all.slice(0, 3) : all;
@@ -450,7 +455,7 @@ export function DealsBoard({ style, more, skipTop }) {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Ionicons name="podium" size={15} color={c.gold || c.accent} />
       <T size={12} w="semi" mute style={{ letterSpacing: 0.4, flex: 1 }}>{`DEALS BOARD · ${n} WORTH A LOOK`}</T>
-      <ProTag />
+      <BetaTag />
     </View>
   );
   const remove = async (p, how) => {
@@ -488,7 +493,7 @@ export function SuggestedPickCard({ s, locked, style, more }) {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Ionicons name="star" size={15} color={c.gold || c.accent} />
       <T size={12} w="semi" mute style={{ letterSpacing: 0.4, flex: 1 }}>OUR SUGGESTED PICK</T>
-      <ProTag />
+      <BetaTag />
     </View>
   );
   const post = s.price != null ? s.total - s.price : 0;

@@ -10,6 +10,7 @@ import { exportCollection } from './csv';
 import { siteBase } from './ocr';
 import { modalOpen } from './modal';
 import { ownerNow } from './earn';
+import { testerNow } from './beta';
 import { BINDER_SCAN_LIVE, RESTOCKS_LIVE, SHOW_SOON } from './soon';
 
 export const web = Platform.OS === 'web' && typeof window !== 'undefined';
@@ -53,8 +54,8 @@ export const COMMANDS = [
   { id: 'promos', group: 'Prices and alerts', label: 'Promos & prize events', sub: 'Official events on now, their prize cards and every promo by price', icon: 'trophy-outline', keys: ['g x'], where: 'Market → Promos', run: () => router.navigate({ pathname: '/market', params: { tab: 'promos' } }) },
   { id: 'watchlist', group: 'Prices and alerts', label: 'Watchlist', sub: 'Cards you follow, with your price alerts', icon: 'star-outline', keys: ['g w'], run: page('/watchlist'), tile: true },
   { id: 'movers', group: 'Prices and alerts', label: 'Market movers', sub: 'Biggest risers and fallers this week', icon: 'trending-up-outline', run: page('/movers'), tile: true },
-  { id: 'pick', group: 'Prices and alerts', label: 'Deals board', sub: 'The best eBay deals right now, ranked (Pro)', icon: 'podium-outline', run: page('/pick'), tile: true },
-  { id: 'check', group: 'Prices and alerts', label: 'Check a deal', sub: 'Paste an eBay link: good buy, fair or overpriced (Pro)', icon: 'shield-checkmark-outline', run: page('/check'), tile: true },
+  { id: 'pick', group: 'Prices and alerts', label: 'Deals board', sub: 'The best eBay deals right now, ranked (beta)', icon: 'podium-outline', need: 'tester', run: page('/pick'), tile: true },
+  { id: 'check', group: 'Prices and alerts', label: 'Check a deal', sub: 'Paste an eBay link: good buy, fair or overpriced (beta)', icon: 'shield-checkmark-outline', run: page('/check'), tile: true, need: 'tester' },
   { id: 'deals', group: 'Prices and alerts', label: 'eBay deals', sub: 'Listings under the deal prices you set', icon: 'pricetag-outline', keys: ['g e'], run: page('/deals'), need: 'session', tile: true },
   { id: 'alert', group: 'Prices and alerts', label: 'Price alert on a card', sub: 'Get told when it drops or rises past your price', icon: 'notifications-outline', where: 'Any card → Price alert', info: true },
   { id: 'ebay', group: 'Prices and alerts', label: 'eBay sold prices', sub: 'Last 5 sales and the 90-day median for a card', icon: 'pricetags-outline', where: 'Any card → Last sold on eBay', info: true },
@@ -115,7 +116,7 @@ export function keyParts(k) {
 }
 
 // may this person use it? ('session' = signed in, 'owner' = the owner's account)
-export const allowed = (x, d) => x.need !== 'never' && (x.need === 'owner' ? !!(d && d.session) && ownerNow() : x.need !== 'session' || !!(d && d.session));
+export const allowed = (x, d) => x.need !== 'never' && (x.need === 'owner' ? !!(d && d.session) && ownerNow() : x.need === 'tester' ? !!(d && d.session) && testerNow() : x.need !== 'session' || !!(d && d.session));
 export function commandsFor(d) {
   return COMMANDS.filter(x => allowed(x, d));
 }

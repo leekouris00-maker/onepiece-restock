@@ -27,6 +27,7 @@ async def run(case, owner, member, data, width=390):
             if '/rpc/my_plan' in u: return await route.fulfill(json={'live': True, 'owner': owner, 'member': member})
             if '/rpc/review_pick' in u:
                 rpcs.append(json.loads(route.request.post_data or '{}')); return await route.fulfill(json=True)
+            if '/rpc/am_tester' in u: return await route.fulfill(json=True)   # 17 Dec 2026: these tools are testers-only now (src/beta.jsx); the account here is a tester
             if '/rpc/' in u: return await route.fulfill(json=None)
             if '/auth/v1/user' in u: return await route.fulfill(json=sess['user'])
             if '/rest/v1/' in u: return await route.fulfill(json=[])
