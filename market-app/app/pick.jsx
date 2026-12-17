@@ -3,7 +3,9 @@ import React from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTrack } from '../src/data';
-import { Button, Panel, T } from '../src/ui';
+import { Button, Note, Panel, T } from '../src/ui';
+import { useData } from '../src/data';
+import { BetaNote, useTester } from '../src/beta';
 import { Screen } from '../src/screen';
 import { DealsBoard, ReviewPicks, TopPickCard, usePick } from '../src/toppick';
 import { MorePicks } from '../src/morepicks';
@@ -49,9 +51,19 @@ const SUGGEST_RULES = [
 export default function Pick() {
   useTrack('pick');
   const { pick, suggest, reload } = usePick();
+  const d = useData(), tester = useTester(d.session);
+  // 17 Dec 2026: picks and the deals board are for testers only while they're being tested (src/beta.jsx)
+  if (!tester) return (
+    <Screen max={720} onRefresh={reload}>
+      <Note title="Deal picks aren’t open yet">We’re still testing that every pick is a real deal on the right card. They’ll open once they are.</Note>
+      <MorePicks style={{ marginTop: 16 }} />
+      <Button ghost icon="pricetag-outline" style={{ marginTop: 14 }} onPress={() => router.navigate({ pathname: '/market', params: { tab: 'restocks', part: 'deals' } })}>All eBay good-value listings</Button>
+    </Screen>
+  );
   return (
     <Screen max={720} onRefresh={reload}>
       <ReviewPicks style={{ marginBottom: 16 }} />
+      <BetaNote what="The deals board" style={{ marginBottom: 12 }} />
       <TopPickCard quiet />
       {/* 16 Dec 2026: the Deal Checker (app/check.jsx) */}
       <Button ghost icon="shield-checkmark-outline" style={{ marginTop: 14 }} onPress={() => router.push('/check')}>Check a deal you’ve found</Button>

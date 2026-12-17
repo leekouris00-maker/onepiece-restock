@@ -127,13 +127,14 @@ export const PRO_PERKS = [
   ['funnel-outline', 'Advanced filters', 'Filter your collection by language, condition, value and gain or loss'],
   ['download-outline', 'Export your collection', 'A CSV file for Excel or Google Sheets, any time'],
   ['document-text-outline', 'Weekly collection report', 'Every Monday: what your collection did, your biggest movers, new highs and cards near their highest price'],
-  // Market signals (src/signals.jsx): each part shows only on cards we have the data for, and the line says so
-  ['analytics-outline', 'Market signals on card pages', 'How fast a card sells, how many are listed, Australian vs imported cost and whether it’s worth grading, on the cards we have that data for'],
+  // 17 Dec 2026: market signals and the Deal Checker are off this list while only testers have them (src/beta.jsx).
+  // Lee: sell Pro on what works every time. Put each line back when its tool is opened to every Pro member:
+  // ['analytics-outline', 'Market signals on card pages', 'How fast a card sells, how many are listed, Australian vs imported cost and whether it’s worth grading, on the cards we have that data for'],
   // 16 Dec 2026: the deals board is off this list while it's often empty (Lee: don't promise what Pro can't show).
   // Put it back once the board holds 3+ rows most of the day for a week:
   // ['podium-outline', 'The deals board', 'The best eBay listings right now, ranked: our top pick first, each one under recent sales of the exact card and checked every 30 minutes'],
   // 16 Dec 2026: app/check.jsx. Pro only (Lee): free accounts get no checks.
-  ['shield-checkmark-outline', 'Deal Checker', 'Paste any eBay link, or a listing’s title and price from anywhere else: good buy, fair or overpriced against what that exact card sells for, delivered to Australia. 30 checks a day'],
+  // ['shield-checkmark-outline', 'Deal Checker', 'Paste any eBay link, or a listing’s title and price from anywhere else: good buy, fair or overpriced against what that exact card sells for, delivered to Australia. 30 checks a day'],
   ['flame-outline', 'Before it spikes', 'Every card climbing the meta while its price is still flat (free accounts see 2)'],
   ['sparkles-outline', 'More points on everything', 'Check-ins, streaks, milestones and weekly bounties all pay more'],
   ['pricetag-outline', 'eBay deal alerts', 'Live eBay listings under the price you set, checked every 2 hours'],

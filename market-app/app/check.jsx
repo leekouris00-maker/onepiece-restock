@@ -2,7 +2,9 @@
 // get Good buy / Fair / Overpriced / Can't tell with every number behind it. The reading and the maths are in
 // src/dealcheck.js, on the deals feed's own rules and prices (deal_check.json, written by deal_check_data.py).
 // eBay links are read by the check-deal function (supabase/functions/check-deal), because the eBay keys can't sit
-// in the app; each check is counted by supabase/2026-12-16-deal-checks.sql (Pro, 30 a day).
+// in the app; each check is counted by supabase/2026-12-16-deal-checks.sql (30 a day).
+// 17 Dec 2026: testers only while it's being tested (src/beta.jsx, supabase/2026-12-17-testers.sql). Not a Pro perk
+// for now: anyone else who opens this page is told it isn't open yet.
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -14,6 +16,7 @@ import { Button, CardArt, Chip, Field, Note, Panel, Sheet, T } from '../src/ui';
 import { Screen } from '../src/screen';
 import { ProNote, goPro, lockedFor } from '../src/buy';
 import { openBuy, usePlan } from '../src/earn';
+import { BetaNote, useTester } from '../src/beta';
 import { fromEbay, fromText, parseInput, verdict, verdictWord, versionWords } from '../src/dealcheck';
 import { canMatch, matchCard } from '../src/artmatchweb';
 import { versionTag } from '../src/find';
@@ -42,6 +45,7 @@ const SORRY = {
   short: 'We couldn’t follow that short eBay link. Open the listing in your browser and copy its full link (it has a long number in it), or paste the title and price.',
   page: 'That eBay link isn’t one listing. Open the listing itself and copy its link, or paste the title and price.',
   signin: 'Sign in to check a deal.',
+  beta: 'The Deal Checker is still being tested and isn’t open on your account yet.',
 };
 
 function Line({ label, value, sub, tone }) {
@@ -165,7 +169,8 @@ const HOW = [
 ];
 
 export default function Check() {
-  const d = useData(), c = useTheme(), plan = usePlan(d.session), locked = lockedFor(plan);
+  const d = useData(), c = useTheme(), plan = usePlan(d.session), tester = useTester(d.session);
+  const locked = false;      // 17 Dec 2026: no Pro lock while only testers have it (was lockedFor(plan))
   const params = useLocalSearchParams();
   const [text, setText] = useState(typeof params.q === 'string' ? params.q : ''), [price, setPrice] = useState(''), [post, setPost] = useState(''), [abroad, setAbroad] = useState(false);
   const [data, setData] = useState(null), [busy, setBusy] = useState(false), [msg, setMsg] = useState(null);
@@ -252,15 +257,21 @@ export default function Check() {
     } catch { setMsg(SORRY.ebay); } finally { setBusy(false); }
   };
   const auto = useRef(params.go === '1');
-  useEffect(() => { if (auto.current && uid && data && !locked && parsed && (parsed.item || parsed.link)) { auto.current = false; check(); } }, [uid, data, locked]);
+  useEffect(() => { if (auto.current && uid && data && tester && parsed && (parsed.item || parsed.link)) { auto.current = false; check(); } }, [uid, data, tester]);
   // the same listing read again as the other language (no new check is counted)
   const relang = lang => { if (last.current && data) finish(last.current.id, last.current.x, { lang }); };
   // the same listing judged as another printing of that number (no new check is counted)
   const repick = k => { if (last.current && data) { picRun.current++; setPic(null); finish(last.current.id, last.current.x, { lang: last.current.opts.lang, k }, true); } };
   const paste = async () => { try { const t = await navigator.clipboard.readText(); if (t) setText(t.trim()); } catch { /* the browser said no */ } };
 
+  if (!tester) return (
+    <Screen max={720}>
+      <Note title="The Deal Checker isn’t open yet">We’re still testing that it gets every card and price right. It will open once it does.</Note>
+    </Screen>
+  );
   return (
     <Screen max={720}>
+      <BetaNote what="The Deal Checker" style={{ marginBottom: 12 }} />
       <T mute size={14}>Paste an eBay link and we’ll tell you if the price is good, fair or too high, against what that exact card really sells for, delivered to Australia. For Marketplace, Gumtree or a shop, paste the listing’s title and type the price.</T>
       {locked ? <ProNote style={{ marginTop: 14 }}>Checking a deal is part of Pro. One good buy can pay for a year.</ProNote> : null}
       {!locked && !uid ? <Note style={{ marginTop: 14 }} title="Sign in to check a deal" action="Sign in" onAction={() => router.push({ pathname: '/account', params: { back: '1' } })}>Checks are saved to your account.</Note> : null}

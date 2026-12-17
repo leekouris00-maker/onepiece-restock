@@ -229,8 +229,10 @@ if __name__ == "__main__":
 
 class FakePush:
     """push_alerts stand-in: Pro switch, push sign-ups and notify_prefs, recording what's sent and deleted."""
-    def __init__(self, live=True, pro=("u1",), subs=("u1", "u2"), off=(), prefs_missing=False, gone=()):
+    def __init__(self, live=True, pro=("u1",), subs=("u1", "u2"), off=(), prefs_missing=False, gone=(),
+                 owners=(), testers=(), testers_missing=False):
         self.live, self.pro, self.off, self.prefs_missing, self.gone = live, set(pro), list(off), prefs_missing, set(gone)
+        self.owners, self.testers, self.testers_missing = list(owners), list(testers), testers_missing
         self.subs = [{"endpoint": "e-" + u, "user_id": u, "sub": {"endpoint": "e-" + u}} for u in subs]
         self.sent, self.deleted = [], []
 
@@ -246,6 +248,12 @@ class FakePush:
             return None
         if path.startswith("push_subs"):
             return self.subs
+        if path.startswith("owners"):
+            return [{"user_id": u} for u in self.owners]
+        if path.startswith("testers"):
+            if self.testers_missing:
+                raise RuntimeError("GET testers: 404 relation public.testers does not exist")
+            return [{"user_id": u} for u in self.testers]
         if path.startswith("notify_prefs"):
             if self.prefs_missing:
                 raise RuntimeError("GET notify_prefs: 400 column notify_prefs.pick does not exist")
@@ -275,26 +283,41 @@ class NewPickAlert(unittest.TestCase):
         sys.modules["push_alerts"] = fake
         return ev.notify_pro(PICK, log=lambda *_: None)
 
-    def test_only_pro_members(self):
-        f = FakePush(pro=("u1",), subs=("u1", "u2"))
+    # 17 Dec 2026: picks are for testers only while they're tested, so the alert goes to testers and owners
+    def test_only_testers_and_owners(self):
+        f = FakePush(pro=("u1", "u2", "u3"), subs=("u1", "u2", "u3"), owners=("u1",), testers=("u3",))
+        self.assertEqual(self.run_with(f), 2)
+        self.assertEqual([e for e, _ in f.sent], ["e-u1", "e-u3"])
+
+    def test_pro_members_who_are_not_testers_hear_nothing(self):
+        f = FakePush(pro=("u1", "u2"), subs=("u1", "u2"))
+        self.assertEqual(self.run_with(f), 0)
+
+    def test_not_everyone_while_pro_is_off(self):
+        f = FakePush(live=False, subs=("u1", "u2"), testers=("u2",))
+        self.assertEqual(self.run_with(f), 1)
+        self.assertEqual([e for e, _ in f.sent], ["e-u2"])
+
+    def test_a_free_tester_hears(self):
+        f = FakePush(pro=(), subs=("u1", "u2"), testers=("u2",))
+        self.assertEqual([self.run_with(f), [e for e, _ in f.sent]], [1, ["e-u2"]])
+
+    def test_before_the_testers_sql_owner_only(self):
+        f = FakePush(subs=("u1", "u2"), owners=("u1",), testers=("u2",), testers_missing=True)
         self.assertEqual(self.run_with(f), 1)
         self.assertEqual([e for e, _ in f.sent], ["e-u1"])
 
-    def test_everyone_while_pro_is_off(self):
-        f = FakePush(live=False, subs=("u1", "u2"))
-        self.assertEqual(self.run_with(f), 2)
-
     def test_switched_off_is_skipped(self):
-        f = FakePush(pro=("u1", "u2"), off=("u2",))
+        f = FakePush(testers=("u1", "u2"), off=("u2",))
         self.run_with(f)
         self.assertEqual([e for e, _ in f.sent], ["e-u1"])
 
-    def test_before_the_sql_everyone_on(self):
-        f = FakePush(pro=("u1", "u2"), prefs_missing=True)
+    def test_before_the_prefs_sql_everyone_on(self):
+        f = FakePush(testers=("u1", "u2"), prefs_missing=True)
         self.assertEqual(self.run_with(f), 2)
 
     def test_dead_signup_removed(self):
-        f = FakePush(pro=("u1", "u2"), gone=("u2",))
+        f = FakePush(testers=("u1", "u2"), gone=("u2",))
         self.assertEqual(self.run_with(f), 1)
         self.assertEqual(len(f.deleted), 1)
         self.assertIn("e-u2", f.deleted[0])
@@ -322,7 +345,7 @@ class PickNoteAfterSave(unittest.TestCase):
         path = os.path.join(tempfile.mkdtemp(), "pick_notify.json")
         json.dump(PICK, open(path, "w"))
         real = sys.modules.get("push_alerts")
-        f = FakePush(pro=("u1",))
+        f = FakePush(testers=("u1",))
         sys.modules["push_alerts"] = f
         try:
             self.assertEqual(ev.send_pick_note(path, log=lambda *_: None), 1)

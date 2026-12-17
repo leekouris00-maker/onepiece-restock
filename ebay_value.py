@@ -1139,15 +1139,25 @@ def notify_owner(new, log=print):
 
 
 def pick_audience(pa, log=print):
-    """Who hears about a new top pick: Pro members and owners (everyone signed up while Pro is off), minus anyone who
+    """Who hears about a new top pick: testers and owners (was: Pro members and owners), minus anyone who
     turned "New top pick" off (notify_prefs.pick, supabase/2026-12-13-pick-alerts.sql; before that's run, all of them)."""
-    live, pro = pa.pro_state()
+    # 17 Dec 2026: picks are for testers only while they're being tested (market-app/src/beta.jsx,
+    # supabase/2026-12-17-testers.sql), so only testers and owners hear about a new one. Before that SQL is run:
+    # owners only. To send to every Pro member again, go back to pa.pro_state() (not live, or the id is in it).
+    try:
+        who = {r["user_id"] for r in pa.sb("GET", "owners?select=user_id") or []}
+    except RuntimeError:
+        who = set()
+    try:
+        who |= {r["user_id"] for r in pa.sb("GET", "testers?select=user_id") or []}
+    except RuntimeError:
+        pass
     subs = pa.sb("GET", "push_subs?select=endpoint,user_id,sub") or []
     try:
         off = {r["user_id"] for r in pa.sb("GET", "notify_prefs?select=user_id&pick=eq.false") or []}
     except RuntimeError:
         off = set()
-    return [s for s in subs if (not live or s["user_id"] in pro) and s["user_id"] not in off]
+    return [s for s in subs if s["user_id"] in who and s["user_id"] not in off]
 
 
 def pick_message(p):

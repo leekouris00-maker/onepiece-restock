@@ -8,6 +8,8 @@
 // Free accounts (while Pro is on) see each module's shape with the verdicts and numbers hidden.
 // 15 Dec 2026: a lock only shows where this card has the data behind it (lockedParts). A module with nothing to
 // unlock shows what it has, or nothing, and never a lock in front of an empty answer.
+// 17 Dec 2026: the numbers are for testers only while coverage is thin (src/beta.jsx). Everyone else, Pro or not,
+// sees what free accounts always saw (the 52-week bar and the price-driver tag) with no locks and no Pro tag.
 import React, { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -17,6 +19,7 @@ import { Chip, Panel, T } from './ui';
 import { goPro, ProTag } from './buy';
 import { usePlan } from './earn';
 import { usePref } from './prefs';
+import { BetaNote, BetaTag, useTester } from './beta';
 
 // ---------- settings (same figures as card_signals.py) ----------
 export const MIN_ARBITRAGE_CARD_AUD = 25;
@@ -74,21 +77,22 @@ const LIFE = { upcoming: 'Not out yet', launch: 'Launch volatility (days 1–10)
 // ---------- the modules ----------
 export function CardSignals({ card }) {
   const d = useData(), c = useTheme(), s = useSignals(card);
-  const plan = usePlan(d.session), locked = plan.live && !plan.pro;
-  const parts = s && locked ? lockedParts(s.e, card, s.head.fx || d.fx || 1.5) : null;
-  const anyLock = !!(parts && (parts.liq || parts.land || parts.grade || parts.meta));
-  useEffect(() => { if (anyLock) track('signals_seen'); }, [anyLock, card?.k]);
+  const tester = useTester(d.session), locked = !tester;
   if (!s || card.t !== 'card') return null;
-  const { e, head } = s, fx = head.fx || d.fx || 1.5;
-  const go = why => { track('signals_locked'); goPro(why); };
+  const { head } = s, fx = head.fx || d.fx || 1.5;
+  // not a tester: only the parts that were never behind a lock
+  const e = tester ? s.e : { range: s.e.range, drv: s.e.drv, life: s.e.life, sold: s.e.sold };
+  if (!tester && !e.range && !(e.drv && DRIVER[e.drv])) return null;
+  const go = () => {};      // no locks while it's testers only (was: track('signals_locked'); goPro(why))
   return (
-    <Panel title="Market signals" right={locked ? (anyLock ? <ProTag /> : null) : <T mute size={12}>{`Updated ${String(head.updated || '').slice(0, 10)}`}</T>} style={{ marginTop: 14 }}>
+    <Panel title="Market signals" right={locked ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><T mute size={12}>{`Updated ${String(head.updated || '').slice(0, 10)}`}</T><BetaTag /></View>} style={{ marginTop: 14 }}>
       <Liquidity e={e} fx={fx} locked={locked} go={go} />
       <Landed e={e} card={card} fx={fx} locked={locked} go={go} head={head} />
       <Grading e={e} card={card} fx={fx} locked={locked} go={go} />
       <Meta e={e} locked={locked} go={go} head={head} />
       {!locked && d.session && !card.jp && !e.supply ? <AskListings card={card} /> : null}
       <T mute size={11.5}>Signals are a guide built from eBay sold and listed prices, TCGplayer and online tournament results. Not financial advice.</T>
+      {tester ? <BetaNote what="Market signals" /> : null}
     </Panel>
   );
 }
