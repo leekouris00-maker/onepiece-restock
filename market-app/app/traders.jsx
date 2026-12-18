@@ -1,5 +1,6 @@
 // Find traders (2 Dec 2026): everyone who switched on "Let people find my trade list", newest first, with a state
 // filter. Tap one to see their whole trade list, pick cards and send a trade request.
+// 18 Dec 2026: each row shows the person's trust line (src/trust.jsx); sighted binders come first.
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Stack, router } from 'expo-router';
@@ -10,6 +11,7 @@ import { Button, CardArt, Chip, Empty, Note, Panel, T } from '../src/ui';
 import { ChipRow, Screen } from '../src/screen';
 import { usePref } from '../src/prefs';
 import { STATES, findTraders, placeText } from '../src/traders';
+import { TrustLine } from '../src/trust';
 
 export default function Traders() {
   useTrack('traders');
@@ -40,6 +42,7 @@ export default function Traders() {
                   {placeText(x) ? <><Ionicons name="location-outline" size={13} color={c.mute} /><T mute size={12.5}>{placeText(x)}</T><T mute size={12.5}> · </T></> : null}
                   <T mute size={12.5}>{`${x.count} ${x.count === 1 ? 'card' : 'cards'}`}</T>
                 </View>
+                <TrustLine trust={x.trust} style={{ marginTop: 2 }} />
               </View>
               <View style={{ flexDirection: 'row' }}>
                 {(x.cards || []).slice(0, 4).map((k, i) => <View key={k + i} style={{ marginLeft: i ? -14 : 0 }}><CardArt k={k} width={34} /></View>)}

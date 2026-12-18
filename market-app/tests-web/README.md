@@ -50,3 +50,13 @@
 - `verified_consign_test.py`: Chrome at phone width with a stand-in database. Free account (1 binder, Put up for trade,
   none of the desk shown), a free tester and a Pro tester (trade walked to the end, consignment asked), the owner's
   Trade desk (tick and pass, accept, setup).
+
+## Market › Trades (18 Dec 2026)
+
+- `trades_hub_test.sql`: local Postgres 16 check of `supabase/2026-12-18c-trades-hub.sql` on the whole chain (same
+  loading order as above): wanted cards (12 at most, catalogue cards only), matches both ways, the feed, hidden / blocked /
+  banned people, the binder photo (send, owner yes / no, the badge and what keeps or removes it) and the trust counts.
+- `trades_hub_test.py`: the built site in Chrome with a stand-in database (`RAW` = the repo root): the Trades tab in
+  Market, matches, wanted cards, the feed, signed out, before the SQL, trust lines, My trade QR › Binder sighted and
+  Owner stats › Binder photos.
+- `tests/test_binder_photo_alerts.py` (repo root): the owner's phone notification for new binder photos.

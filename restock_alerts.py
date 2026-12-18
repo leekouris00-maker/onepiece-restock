@@ -162,9 +162,36 @@ def trade_report_alerts(pem, dry=False, now=None):
         sb("PATCH", "trade_reports?id=eq." + r["id"], {"reminded_at" if again else "notified_at": now.isoformat()})
     return sent
 
+def binder_photo_alerts(pem, dry=False, now=None):
+    """Binder photos (market-app/supabase/2026-12-18c-trades-hub.sql): one phone notification to the owner when
+    someone sends a "binder sighted" photo (one for the batch, not one each). Opens Owner stats › Binder photos.
+    Nothing waits on the owner: the person's trade list is live either way."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    try:
+        new = sb("GET", "trade_proofs?select=user_id&status=eq.new&notified_at=is.null&order=sent_at.asc&limit=50") or []
+    except RuntimeError:
+        return 0                              # the table isn't in the database yet
+    if not new:
+        return 0
+    payload = {"title": "Binder photo to look at" if len(new) == 1 else f"{len(new)} binder photos to look at",
+               "body": "A trader sent a photo for “Binder sighted”. A glance in Owner stats.", "url": SITE + "stats", "tag": "binder-photos"}
+    if dry:
+        print("  binder photos", len(new)); return 0
+    owners = [r["user_id"] for r in (sb("GET", "owners?select=user_id") or [])]
+    subs = (sb("GET", "push_subs?select=endpoint,user_id,sub&user_id=in.(" + ",".join(owners) + ")") or []) if owners else []
+    sent = 0
+    for x in subs:
+        res = send(pem, x["sub"], payload)
+        if res == "gone":
+            sb("DELETE", "push_subs?endpoint=eq." + urllib.parse.quote(x["endpoint"], safe=""))
+        elif res == "ok":
+            sent += 1
+    sb("PATCH", "trade_proofs?user_id=in.(" + ",".join(r["user_id"] for r in new) + ")&status=eq.new", {"notified_at": now.isoformat()})
+    return sent
+
 
 def run_once(pem, dry=False):
-    sent = store_request_alerts(pem, dry) + trade_request_alerts(pem, dry) + trade_report_alerts(pem, dry)
+    sent = store_request_alerts(pem, dry) + trade_request_alerts(pem, dry) + trade_report_alerts(pem, dry) + binder_photo_alerts(pem, dry)
     for p in new_posts():
         if dry:
             print("  post", p["id"][:8], p["title"])

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -21,20 +21,29 @@ import { TcgCredit } from '../../src/credit';
 import { RESTOCKS_LIVE } from '../../src/soon';
 import { usePlan } from '../../src/earn';
 import { FeaturedShop } from '../../src/sponsors';
+import { TradesView } from '../../src/tradesview';
 
-const TABS = [['prices', 'Prices'], ['restocks', 'Restocks'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
+// 18 Dec 2026: Trades joins Market (it was two tiles in Tools). Six tabs don't fit a phone, so the row scrolls sideways.
+const TABS = [['prices', 'Prices'], ['trades', 'Trades'], ['restocks', 'Restocks'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
 
-// Prices | Restocks | Promos | Decks | Meta at the top of Market
+// Prices | Trades | Restocks | Promos | Decks | Meta at the top of Market. On a phone the row scrolls sideways and
+// brings the tab you're on into view (a link can open Meta, the last one).
 function Tabs({ tab, setTab }) {
-  const c = useTheme();
+  const c = useTheme(), pad = useTiles().wide ? 0 : 18;
+  const sv = useRef(null), xs = useRef({});
+  const show = v => { const p = xs.current[v]; if (p && sv.current) sv.current.scrollTo({ x: Math.max(0, p.x - 120), animated: true }); };
+  useEffect(() => { const t = setTimeout(() => show(tab), 60); return () => clearTimeout(t); }, [tab]);
   return (
-    <View style={{ flexDirection: 'row', gap: 22, borderBottomWidth: 1, borderBottomColor: c.line, marginTop: 12 }} accessibilityRole="tablist">
-      {TABS.map(([v, l]) => (
-        <Pressable key={v} onPress={() => setTab(v)} accessibilityRole="tab" accessibilityState={{ selected: tab === v }}
-          style={{ alignItems: 'center', justifyContent: 'center', minHeight: 44, marginBottom: -1, borderBottomWidth: 2, borderBottomColor: tab === v ? c.ink : 'transparent' }}>
-          <T w="medium" size={15} style={{ color: tab === v ? c.ink : c.mute }}>{l}</T>
-        </Pressable>
-      ))}
+    <View style={{ borderBottomWidth: 1, borderBottomColor: c.line, marginTop: 12, marginHorizontal: -pad }}>
+      <ScrollView ref={sv} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 22, paddingHorizontal: pad }} accessibilityRole="tablist">
+        {TABS.map(([v, l]) => (
+          <Pressable key={v} onPress={() => setTab(v)} accessibilityRole="tab" accessibilityState={{ selected: tab === v }}
+            onLayout={e => { xs.current[v] = { x: e.nativeEvent.layout.x }; if (v === tab) show(v); }}
+            style={{ alignItems: 'center', justifyContent: 'center', minHeight: 44, borderBottomWidth: 2, borderBottomColor: tab === v ? c.ink : 'transparent' }}>
+            <T w="medium" size={15} style={{ color: tab === v ? c.ink : c.mute }}>{l}</T>
+          </Pressable>
+        ))}
+      </ScrollView>
     </View>
   );
 }
@@ -105,6 +114,7 @@ function Market() {
     ? [...new Set(d.custom.map(x => x.setName || 'Other'))].sort().map(n => ({ id: 'mine:' + n, code: '★', name: n }))
     : langSets.filter(s => s.kind === kind).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
+  const [tick, setTick] = useState(0);            // Trades: pull to refresh
   const setInfo = useSetInfo();
   const later = useLater(!!d.cat);                     // the sets list: drawn just after the rails above it (src/later.js)
   // Restocks are quiet for now: the tab opens on eBay good value, the restock board one tap away (5 Dec 2026)
@@ -121,10 +131,10 @@ function Market() {
       <View style={{ flexDirection: 'row', gap: 14 }}>{[0, 1, 2].map(j => <Skel key={j} w={120} h={168} r={8} />)}</View></View>)}</View>}</Screen>;
   const favCards = d.favs.map(f => d.card(f.card)).filter(Boolean);
   return (
-    <Screen onRefresh={() => (tab === 'prices' ? Promise.all([d.loadCatalog(true), loadEbayShop(true)]) : d.loadCatalog(true))}>
-      <Title sub={tab === 'prices' ? `TCGplayer prices · ${new Date(String(d.cat.meta.updated).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' ? (RESTOCKS_LIVE ? 'Live retail restocks across Australia' : 'Live retail restocks across Australia: coming soon') : 'eBay listings under what the card is worth') : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
+    <Screen onRefresh={() => (tab === 'trades' ? Promise.resolve(setTick(t => t + 1)) : tab === 'prices' ? Promise.all([d.loadCatalog(true), loadEbayShop(true)]) : d.loadCatalog(true))}>
+      <Title sub={tab === 'prices' ? `TCGplayer prices · ${new Date(String(d.cat.meta.updated).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' ? (RESTOCKS_LIVE ? 'Live retail restocks across Australia' : 'Live retail restocks across Australia: coming soon') : 'eBay listings under what the card is worth') : tab === 'trades' ? 'Trade cards with other collectors' : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
       <Tabs tab={tab} setTab={setTab} />
-      {tab === 'promos' ? <PromosView q0={promoQ} key={promoQ || 'promos'} /> : tab === 'decks' ? <DecksView cardFilter={cardParam} leadFilter={leadParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
+      {tab === 'trades' ? <TradesView tick={tick} /> : tab === 'promos' ? <PromosView q0={promoQ} key={promoQ || 'promos'} /> : tab === 'decks' ? <DecksView cardFilter={cardParam} leadFilter={leadParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 10, backgroundColor: c.soft, paddingHorizontal: 14, marginTop: 10 }}>
         <Ionicons name="search" size={19} color={c.mute} />

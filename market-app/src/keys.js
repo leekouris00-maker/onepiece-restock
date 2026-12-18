@@ -63,8 +63,11 @@ export const COMMANDS = [
 
   { id: 'trade', group: 'Money tools', label: 'Trade calculator', sub: 'Your cards against theirs at today’s prices', icon: 'swap-horizontal', keys: ['g t'], run: page('/trade'), tile: true },
   { id: 'tradeqr', group: 'Money tools', label: 'My trade QR', sub: 'People scan it to see your trade list and pick what they want', icon: 'qr-code-outline', keys: ['g q'], run: page('/tradeqr'), need: 'session', tile: true },
-  { id: 'traders', group: 'Money tools', label: 'Find traders', sub: 'Collectors sharing their trade list, by state; pick cards and send a trade request', icon: 'people-outline', run: page('/traders'), tile: true },
-  { id: 'trades', group: 'Money tools', label: 'Trade requests', sub: 'Requests people sent you, and the ones you sent', icon: 'paper-plane-outline', run: page('/trades'), need: 'session', tile: true },
+  // 18 Dec 2026: trading lives in Market › Trades now. One tile in Tools goes there; Find traders and Trade requests
+  // are still commands (the search palette), just not separate tiles.
+  { id: 'tradehub', group: 'Money tools', label: 'Trades', sub: 'People with the cards you’re after, wanted cards, trade requests and the latest trade lists', icon: 'people-outline', where: 'Market → Trades', run: () => router.navigate({ pathname: '/market', params: { tab: 'trades' } }), tile: true },
+  { id: 'traders', group: 'Money tools', label: 'Find traders', sub: 'Collectors sharing their trade list, by state; pick cards and send a trade request', icon: 'people-outline', run: page('/traders') },
+  { id: 'trades', group: 'Money tools', label: 'Trade requests', sub: 'Requests people sent you, and the ones you sent', icon: 'paper-plane-outline', run: page('/trades'), need: 'session' },
   // 18 Dec 2026 (src/desk.js): testers only until the desk is opened to everyone; then change need to 'session'
   { id: 'verified', group: 'Money tools', label: 'Verified trades', sub: 'Swap through OneMate: we check both sides’ cards, then send them on (beta)', icon: 'shield-checkmark-outline', run: page('/verified'), need: 'tester', tile: true },
   { id: 'consign', group: 'Store', label: 'Sell through our store', sub: 'Post us a card and we sell it for you, for a commission (beta)', icon: 'storefront-outline', run: page('/consign'), need: 'tester', tile: true },
