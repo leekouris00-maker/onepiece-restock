@@ -2,7 +2,7 @@
  "items": {
   "t:712717": {
    "q": "one piece OP17-084 Tony Tony.Chopper",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "count": 0,
    "median": null,
    "p25": null,
@@ -16,28 +16,44 @@
   },
   "u:mwozzvw172978": {
    "q": "one piece DON Nike Gomu Gomu DON",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "count": 19,
    "median": 124.39,
    "p25": 102.67,
    "p75": 322.23,
-   "min": 27.99,
+   "min": 18.99,
    "max": 421.77,
-   "newest": "2026-12-15",
+   "newest": "2026-12-18",
    "sales": [
     {
-     "title": "Nike Air Max Plus TN x One Piece “Gomu Gomu” Space Purple | UK 8.5 | +DON Card",
-     "url": "https://www.ebay.com/itm/377733453868?nordt=true",
-     "price": 204.33,
-     "sold": "2026-12-15",
-     "offer": false,
+     "title": "NIKE x ONE PIECE 3 DON!! Cards Set Gomu Mera Ope Japanese Promo NO LUFFY",
+     "url": "https://www.ebay.com/itm/366683562606?nordt=true",
+     "price": 18.99,
+     "sold": "2026-12-18",
+     "offer": true,
      "grade": "Raw"
     },
     {
      "title": "ONE PIECE Card Game DON Card Nike Air Max Plus SP Gomu Gomu Promo Sealed Japan",
      "url": "https://www.ebay.com/itm/178466209809?nordt=true",
-     "price": 106.49,
-     "sold": "2026-12-02",
+     "price": 111.82,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Nike Air Max Plus TN x One Piece “Gomu Gomu” Space Purple | UK size 10|+DON Card",
+     "url": "https://www.ebay.com/itm/206771843572?nordt=true",
+     "price": 191.6,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Nike Air Max Plus TN x One Piece “Gomu Gomu” Space Purple | UK 8.5 | +DON Card",
+     "url": "https://www.ebay.com/itm/377733453868?nordt=true",
+     "price": 204.33,
+     "sold": "2026-12-15",
      "offer": false,
      "grade": "Raw"
     },
@@ -74,14 +90,6 @@
      "grade": "Raw"
     },
     {
-     "title": "NIKE x ONE PIECE 3 DON!! Cards Set Gomu Mera Ope Japanese Promo NO LUFFY",
-     "url": "https://www.ebay.com/itm/366683562606?nordt=true",
-     "price": 27.99,
-     "sold": "2026-10-19",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
      "title": "ONE PIECE TCG Nike Air Max Plus SP Gomu Gomu Don Card - English Promo Card",
      "url": "https://www.ebay.com/itm/377577308067?nordt=true",
      "price": 340.35,
@@ -96,14 +104,6 @@
      "sold": "2026-10-12",
      "offer": true,
      "grade": "Raw"
-    },
-    {
-     "title": "Nike ONE PIECE TCG Gomu Gomu DON!! Card Japanese Promo Unopened Tokyo 2026 rare",
-     "url": "https://www.ebay.com/itm/398357609396?nordt=true",
-     "price": 109.95,
-     "sold": "2026-10-04",
-     "offer": false,
-     "grade": "Raw"
     }
    ],
    "none": false,
@@ -111,7 +111,7 @@
   },
   "t:723255": {
    "q": "one piece OP18-010 Tony Tony.Chopper",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "count": 1,
    "median": 0.66,
    "p25": 0.66,
@@ -130,96 +130,105 @@
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-12-02",
+    "p": [
+     [
+      0,
+      0.66
+     ]
+    ]
+   },
    "v": 2
   },
   "t:728606": {
    "q": "one piece DON Card Gold",
-   "at": "2026-12-15T21:47+00:00",
-   "count": 37,
-   "median": 24.36,
-   "p25": 9.99,
-   "p75": 45.21,
-   "min": 0.65,
+   "at": "2026-12-18T21:47+00:00",
+   "count": 39,
+   "median": 28.68,
+   "p25": 14.31,
+   "p75": 53.29,
+   "min": 1.0,
    "max": 125.0,
-   "newest": "2026-12-15",
+   "newest": "2026-12-18",
    "sales": [
     {
-     "title": "ONE PIECE Card DON !! Card Heroines Edition Nami Robin Hancock Uta Gold Japanese",
-     "url": "https://www.ebay.com/itm/178287711106?nordt=true",
-     "price": 125.0,
-     "sold": "2026-12-15",
+     "title": "[PRE-ORDER] One Piece Luffy WT100 Leader + 10 DON!! Set Gold Foil Shonen Jump JP",
+     "url": "https://www.ebay.com/itm/801015560104?nordt=true",
+     "price": 85.0,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Nami Gold Don!! Card Full Art Foil Japanese Best Selection Vol.1",
-     "url": "https://www.ebay.com/itm/227468959257?nordt=true",
-     "price": 50.0,
-     "sold": "2026-12-15",
+     "title": "DON !! Card [Gold Frame] (Trafalger Law) ONE PIECE Card The Best PRB-01 Japanese",
+     "url": "https://www.ebay.com/itm/147196562754?nordt=true",
+     "price": 79.71,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "EB05 Gold DON HEROINES EDITION VOL. 2 Maid Outfits Japanese One Piece Card ",
-     "url": "https://www.ebay.com/itm/407352089068?nordt=true",
-     "price": 26.38,
-     "sold": "2026-12-15",
+     "title": "DON!! Card Gold Nami & Nico Robin Heroines Edition Vol.2 ONE PIECE Japanese NM",
+     "url": "https://www.ebay.com/itm/147657486689?nordt=true",
+     "price": 24.0,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "DON!! Card (Egghead) (Gold) Jap The Azure Sea's Seven - One Piece Card - NM",
-     "url": "https://www.ebay.com/itm/198438591550?nordt=true",
-     "price": 16.08,
-     "sold": "2026-12-15",
+     "title": "DON!! Card Gold Maid Heroines Edition Vol.2 EB-05 ONE PIECE Card Japanese NM",
+     "url": "https://www.ebay.com/itm/147732800788?nordt=true",
+     "price": 27.55,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "DON!! Card (Sugar) (Gold) Jap PRB02 - One Piece Card - NM",
-     "url": "https://www.ebay.com/itm/198616802054?nordt=true",
-     "price": 29.01,
-     "sold": "2026-12-15",
+     "title": "DON !! Card Gold Frame Nami ONE PIECE Card The Best Vol.2 PRB-02 Japanese",
+     "url": "https://www.ebay.com/itm/397389751123?nordt=true",
+     "price": 52.72,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "DON!! Card (Gold Frame) Trafalgar Law ONE PIECE Card Game Japanese NM",
-     "url": "https://www.ebay.com/itm/198796846186?nordt=true",
-     "price": 79.89,
-     "sold": "2026-12-15",
+     "title": "2025 One Piece JP EB03 Gold Don!! Card Nami 10 PSA",
+     "url": "https://www.ebay.com/itm/960291658730?nordt=true",
+     "price": 50.53,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "DON !! Card Koby gold  Japanese ONE PIECE Card The Best Vol.2 - NM",
-     "url": "https://www.ebay.com/itm/136218422130?nordt=true",
-     "price": 18.0,
-     "sold": "2026-12-14",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "DON!! Card (Gear5 Luffy) (Gold) (JP)",
-     "url": "https://www.ebay.com/itm/227344045591?nordt=true",
-     "price": 65.23,
-     "sold": "2026-12-14",
+     "title": "2025 One Piece JP Carrying On His Will Alt. Art Gold Don!! Card 10 PSA",
+     "url": "https://www.ebay.com/itm/960291658506?nordt=true",
+     "price": 14.19,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "DON!! Card (Gold Frame) Eustass Captain Kid ONE PIECE Card Game Japanese NM",
-     "url": "https://www.ebay.com/itm/198796845206?nordt=true",
-     "price": 22.48,
-     "sold": "2026-12-14",
+     "title": "2024 One Piece TCG The Best Vol.2 JP Gold Frame Don!! Card Donquixote Doflamingo",
+     "url": "https://www.ebay.com/itm/960291455334?nordt=true",
+     "price": 14.19,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "One Piece Card Game Gold DON!! Ruffy Luffy OP-18 Japanisch Super Parallel Mint",
-     "url": "https://www.ebay.com/itm/801019141509?nordt=true",
-     "price": 6.46,
-     "sold": "2026-12-14",
+     "title": "2024 One Piece TCG The Best Vol.2 JP Gold Frame Don!! Card Nami #PRB-02 Foil",
+     "url": "https://www.ebay.com/itm/960291455347?nordt=true",
+     "price": 29.07,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Bandai One Piece Card Game | DON!! OP05-050 | Gol D. Roger | JP | Foil",
+     "url": "https://www.ebay.com/itm/336946727258?nordt=true",
+     "price": 3.22,
+     "sold": "2026-12-17",
      "offer": false,
      "grade": "Raw"
     }
@@ -229,15 +238,31 @@
   },
   "t:725432": {
    "q": "one piece OP13-051 Boa Hancock OP13-051 Mini Case Set Vol. 3 Sunohara Artwork",
-   "at": "2026-12-15T21:47+00:00",
-   "count": 11,
-   "median": 6.33,
-   "p25": 6.0,
+   "at": "2026-12-18T21:47+00:00",
+   "count": 13,
+   "median": 6.0,
+   "p25": 4.99,
    "p75": 7.0,
    "min": 3.25,
    "max": 7.0,
-   "newest": "2026-12-04",
+   "newest": "2026-12-17",
    "sales": [
+    {
+     "title": "Boa Hancock (OP13-051) (Mini Case Set Vol. 3 Sunohara Artwork) OP13-051 One...",
+     "url": "https://www.ebay.com/itm/920266300194?nordt=true",
+     "price": 5.99,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Boa Hancock (OP13-051) (Mini Case Set Vol. 3 Sunohara Artwork) OP13-051 One...",
+     "url": "https://www.ebay.com/itm/920240692000?nordt=true",
+     "price": 4.97,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw"
+    },
     {
      "title": "Boa Hancock (OP13-051) (Mini Case Set Vol. 3 Sunohara Artwork)",
      "url": "https://www.ebay.com/itm/801001023590?nordt=true",
@@ -304,11 +329,52 @@
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-11-07",
+    "p": [
+     [
+      0,
+      7.0
+     ],
+     [
+      2,
+      7.0
+     ],
+     [
+      11,
+      6.0
+     ],
+     [
+      16,
+      3.25
+     ],
+     [
+      19,
+      6.65
+     ],
+     [
+      23,
+      4.99
+     ],
+     [
+      24,
+      6.0
+     ],
+     [
+      27,
+      7.0
+     ],
+     [
+      40,
+      5.48
+     ]
+    ]
+   },
    "v": 2
   },
   "t:735246": {
    "q": "one piece OP18-093 Sleeptids These Things Are a Vision of the World...",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "count": 4,
    "median": 0.99,
    "p25": 0.99,
@@ -351,114 +417,204 @@
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-11-30",
+    "p": [
+     [
+      0,
+      0.99
+     ],
+     [
+      3,
+      0.82
+     ],
+     [
+      5,
+      0.99
+     ]
+    ]
+   },
    "v": 2
   },
   "t:709836": {
    "q": "one piece OP17-118 Rocks.D.Xebec",
-   "at": "2026-12-15T21:47+00:00",
-   "count": 99,
-   "median": 9.0,
-   "p25": 7.6,
+   "at": "2026-12-18T21:47+00:00",
+   "count": 92,
+   "median": 8.75,
+   "p25": 7.5,
    "p75": 10.0,
-   "min": 4.0,
+   "min": 3.25,
    "max": 13.91,
-   "newest": "2026-12-15",
+   "newest": "2026-12-18",
    "sales": [
     {
-     "title": "One Piece Rocks D. Xebec OP17-118 SEC ",
-     "url": "https://www.ebay.com/itm/336942348003?nordt=true",
-     "price": 9.0,
-     "sold": "2026-12-15",
+     "title": "OP17: The World's Strongest Warriors #OP17-118 Rocks.D.Xebec (118)",
+     "url": "https://www.ebay.com/itm/801054880163?nordt=true",
+     "price": 7.99,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw",
      "ph": 1
     },
     {
-     "title": "One Piece Rocks.D.Xebec (OP17-118) SEC The World's Strongest Warriors OP17",
-     "url": "https://www.ebay.com/itm/287788520011?nordt=true",
-     "price": 8.0,
-     "sold": "2026-12-15",
+     "title": "Rocks.D.Xebec OP17-118 The World's Strongest Warriors Foil Secret Rare NM",
+     "url": "https://www.ebay.com/itm/366886838081?nordt=true",
+     "price": 9.49,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Rocks.D.Xebec (118) OP17-118 The World's Strongest Warriors Foil NM+",
+     "url": "https://www.ebay.com/itm/820246814323?nordt=true",
+     "price": 9.5,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "One Piece TCG Bandai Rock Xebec OP17-118 SEC Rocks Pirates",
+     "url": "https://www.ebay.com/itm/227665559414?nordt=true",
+     "price": 5.5,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "One Piece Rocks D. Xebec OP17-118 Secret Rare English Foil Ungraded",
+     "url": "https://www.ebay.com/itm/147732909595?nordt=true",
+     "price": 4.0,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Rocks.D.Xebec (118) OP17-118 The World's Strongest Warriors Foil",
+     "url": "https://www.ebay.com/itm/820297457774?nordt=true",
+     "price": 6.0,
+     "sold": "2026-12-16",
      "offer": true,
      "grade": "Raw",
      "ph": 1
     },
     {
-     "title": "Rocks.D.Xebec OP17-118 Secret Rare | NM | One Piece The World's Strongest Warrio",
-     "url": "https://www.ebay.com/itm/407431830628?nordt=true",
-     "price": 8.09,
-     "sold": "2026-12-15",
+     "title": "One Piece TCG Bandai Rock Xebec OP17-118 SEC Rocks Pirates",
+     "url": "https://www.ebay.com/itm/147730985110?nordt=true",
+     "price": 5.0,
+     "sold": "2026-12-16",
+     "offer": true,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "One Piece #OP17-118 Rocks. D. Xebec Secret Rare The World’s Strongest Warriors",
+     "url": "https://www.ebay.com/itm/880203725224?nordt=true",
+     "price": 8.0,
+     "sold": "2026-12-16",
      "offer": false,
      "grade": "Raw",
      "ph": 1
     },
     {
-     "title": "Rocks D Xebec OP17-118 Sec One Peice The World's Strongest Warriors",
-     "url": "https://www.ebay.com/itm/880202442627?nordt=true",
-     "price": 6.0,
-     "sold": "2026-12-15",
+     "title": "2026 One Piece The World's Strongest Warriors Rocks.D.Xebec Secret Rare OP17-118",
+     "url": "https://www.ebay.com/itm/377720956514?nordt=true",
+     "price": 3.25,
+     "sold": "2026-12-16",
      "offer": false,
      "grade": "Raw",
      "ph": 1
     },
     {
-     "title": "Bandai One Piece CCG Rocks.D.Xebec OP17-118 SEC English",
-     "url": "https://www.ebay.com/itm/206757438142?nordt=true",
-     "price": 4.96,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "Rocks D. Xebec OP17-118 SEC One Piece CCG English NM",
-     "url": "https://www.ebay.com/itm/327503384666?nordt=true",
-     "price": 9.28,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "One Piece Rocks D. Xebec OP17-118 SEC Secret Rare Foil English OP-17",
-     "url": "https://www.ebay.com/itm/327493954847?nordt=true",
-     "price": 4.0,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "One Piece Rocks D. Xebec OP17-118 SEC ",
-     "url": "https://www.ebay.com/itm/377727072986?nordt=true",
-     "price": 10.0,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "Rocks.D.Xebec OP17-118 SEC Foil EN OP17 ENGLISH! 🔥 ",
-     "url": "https://www.ebay.com/itm/336881573241?nordt=true",
-     "price": 9.99,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "Rocks.D.Xebec (118) OP17-118 Op17: the World's Strongest Warriors Foil",
-     "url": "https://www.ebay.com/itm/307328340334?nordt=true",
-     "price": 13.91,
-     "sold": "2026-12-13",
-     "offer": false,
+     "title": "Rocks.D.Xebec SEC OP17-118 (The World's Strongest Warriors)",
+     "url": "https://www.ebay.com/itm/940169667635?nordt=true",
+     "price": 8.0,
+     "sold": "2026-12-16",
+     "offer": true,
      "grade": "Raw",
      "ph": 1
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-12-02",
+    "p": [
+     [
+      0,
+      10.0
+     ],
+     [
+      1,
+      8.23
+     ],
+     [
+      2,
+      9.07
+     ],
+     [
+      3,
+      8.54
+     ],
+     [
+      4,
+      8.0
+     ],
+     [
+      5,
+      9.0
+     ],
+     [
+      6,
+      9.99
+     ],
+     [
+      7,
+      11.0
+     ],
+     [
+      8,
+      7.67
+     ],
+     [
+      9,
+      6.0
+     ],
+     [
+      10,
+      10.0
+     ],
+     [
+      11,
+      8.0
+     ],
+     [
+      12,
+      9.28
+     ],
+     [
+      13,
+      8.0
+     ],
+     [
+      14,
+      8.0
+     ],
+     [
+      15,
+      7.5
+     ],
+     [
+      16,
+      7.99
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
-    13,
+    26,
     0,
     0,
     2
@@ -466,15 +622,79 @@
   },
   "t:710861": {
    "q": "one piece OP17-093 Monkey.D.Luffy",
-   "at": "2026-12-15T21:47+00:00",
-   "count": 76,
+   "at": "2026-12-18T21:47+00:00",
+   "count": 68,
    "median": 2.0,
-   "p25": 1.5,
-   "p75": 2.61,
-   "min": 0.99,
+   "p25": 1.27,
+   "p75": 2.6,
+   "min": 0.8,
    "max": 3.49,
-   "newest": "2026-12-15",
+   "newest": "2026-12-18",
    "sales": [
+    {
+     "title": "Monkey.D.Luffy (093) The World's Strongest Warriors OP17-093 NM OP Card",
+     "url": "https://www.ebay.com/itm/366881612715?nordt=true",
+     "price": 1.79,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Monkey.D.Luffy (093) OP17-093 The World's Strongest Warriors One Piece Foil NM",
+     "url": "https://www.ebay.com/itm/840231651181?nordt=true",
+     "price": 0.99,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Monkey D. Luffy OP17-093 One Piece CCG Foil 8000 Power Rush English",
+     "url": "https://www.ebay.com/itm/860242190705?nordt=true",
+     "price": 1.0,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece Card Game Monkey.D.Luffy Super Rare - OP17-093 NM EN",
+     "url": "https://www.ebay.com/itm/138010582797?nordt=true",
+     "price": 1.76,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece TCG - Monkey.D.Luffy OP17-093 SR ENG NM/M",
+     "url": "https://www.ebay.com/itm/318768935219?nordt=true",
+     "price": 1.69,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Bandai Monkey.D.Luffy Foil Rush OP17-093 8000 English One Piece",
+     "url": "https://www.ebay.com/itm/801025123064?nordt=true",
+     "price": 0.8,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Monkey.D.Luffy (093) OP17-093 SR The World's Strongest Warriors One Piece Foil",
+     "url": "https://www.ebay.com/itm/287710401786?nordt=true",
+     "price": 1.27,
+     "sold": "2026-12-16",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Monkey.D.Luffy OP17-093 Super Rare The World's Strongest Warriors One Piece NM",
+     "url": "https://www.ebay.com/itm/920259929900?nordt=true",
+     "price": 1.79,
+     "sold": "2026-12-16",
+     "offer": false,
+     "grade": "Raw"
+    },
     {
      "title": "Monkey.D.Luffy Foil [OP17 - OP17-093] NM",
      "url": "https://www.ebay.com/itm/960267946528?nordt=true",
@@ -490,86 +710,149 @@
      "sold": "2026-12-15",
      "offer": false,
      "grade": "Raw"
-    },
-    {
-     "title": "Monkey.D.Luffy OP17-093 SR | One Piece English",
-     "url": "https://www.ebay.com/itm/377715792788?nordt=true",
-     "price": 2.16,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece TCG OP17-093 Monkey D Luffy SR Super Rare Elbaph Four Emperors",
-     "url": "https://www.ebay.com/itm/128244516613?nordt=true",
-     "price": 0.99,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Monkey.D.Luffy (093) The World's Strongest Warriors OP17-093 NM",
-     "url": "https://www.ebay.com/itm/800955807657?nordt=true",
-     "price": 1.3,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "OP Monkey.D.Luffy (OP17-093) (V.1) (OP17) 093 Eng NM",
-     "url": "https://www.ebay.com/itm/198712988437?nordt=true",
-     "price": 2.9,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Monkey.D.Luffy FOIL (093) OP17-093 Op17 the World's Strongest Warriors One Piece",
-     "url": "https://www.ebay.com/itm/366878650589?nordt=true",
-     "price": 2.65,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Monkey.D.Luffy (093) OP17-093 The World's Strongest Warriors Foil One Piece",
-     "url": "https://www.ebay.com/itm/960307764246?nordt=true",
-     "price": 2.0,
-     "sold": "2026-12-13",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece TCG - Monkey.D.Luffy OP17-093 SR ENG NM/M",
-     "url": "https://www.ebay.com/itm/318768935219?nordt=true",
-     "price": 1.72,
-     "sold": "2026-12-13",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Monkey.D.Luffy (093) OP17-093 The World's Strongest Warriors Foil One Piece",
-     "url": "https://www.ebay.com/itm/198848080001?nordt=true",
-     "price": 1.99,
-     "sold": "2026-12-13",
-     "offer": false,
-     "grade": "Raw"
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-11-25",
+    "p": [
+     [
+      0,
+      2.0
+     ],
+     [
+      1,
+      1.88
+     ],
+     [
+      2,
+      2.39
+     ],
+     [
+      3,
+      2.99
+     ],
+     [
+      4,
+      1.14
+     ],
+     [
+      5,
+      1.06
+     ],
+     [
+      6,
+      2.11
+     ],
+     [
+      7,
+      1.69
+     ],
+     [
+      8,
+      1.25
+     ],
+     [
+      9,
+      2.71
+     ],
+     [
+      10,
+      2.99
+     ],
+     [
+      12,
+      1.75
+     ],
+     [
+      13,
+      2.87
+     ],
+     [
+      14,
+      1.04
+     ],
+     [
+      15,
+      2.21
+     ],
+     [
+      16,
+      1.9
+     ],
+     [
+      17,
+      1.25
+     ],
+     [
+      18,
+      2.0
+     ],
+     [
+      19,
+      2.16
+     ],
+     [
+      20,
+      2.39
+     ],
+     [
+      21,
+      1.53
+     ],
+     [
+      22,
+      1.25
+     ],
+     [
+      23,
+      1.38
+     ]
+    ]
+   },
+   "v": 2,
+   "pc": [
+    0,
+    0,
+    0,
+    1
+   ]
   },
   "t:725427": {
    "q": "one piece P-108 Monkey.D.Luffy P-108 Mini Case Set Vol. 3 Sunohara Artwork",
-   "at": "2026-12-15T21:47+00:00",
-   "count": 26,
+   "at": "2026-12-18T21:47+00:00",
+   "count": 30,
    "median": 5.0,
-   "p25": 4.49,
+   "p25": 4.06,
    "p75": 6.0,
    "min": 2.75,
    "max": 10.0,
-   "newest": "2026-12-13",
+   "newest": "2026-12-18",
    "sales": [
+    {
+     "title": "Monkey.D.Luffy (Mini Case Set Vol. 3 Sunohara Artwork) Foil [OP-PR - P-108] NM",
+     "url": "https://www.ebay.com/itm/820486563892?nordt=true",
+     "price": 3.48,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Monkey.D.Luffy (Mini Case Set Vol. 3 Sunohara Artwork) [OP-PR Foil - P-108 NM]",
+     "url": "https://www.ebay.com/itm/800987280688?nordt=true",
+     "price": 5.46,
+     "sold": "2026-12-16",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Monkey.D.Luffy (P-108) (Mini Case Set Vol. 3 Sunohara Artwork) P-108 P One Pi...",
+     "url": "https://www.ebay.com/itm/900154041368?nordt=true",
+     "price": 4.74,
+     "sold": "2026-12-16",
+     "offer": false,
+     "grade": "Raw"
+    },
     {
      "title": "Monkey.D.Luffy (Mini Case Set Vol. 3 Sunohara Artwork) P-108Promotion Cards Foil",
      "url": "https://www.ebay.com/itm/227605338152?nordt=true",
@@ -583,14 +866,6 @@
      "url": "https://www.ebay.com/itm/920223510868?nordt=true",
      "price": 2.75,
      "sold": "2026-12-13",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Monkey.D.Luffy (P-108) (Mini Case Set Vol. 3 Sunohara Artwork) P-108 P One Pi...",
-     "url": "https://www.ebay.com/itm/900154041368?nordt=true",
-     "price": 4.49,
-     "sold": "2026-12-12",
      "offer": false,
      "grade": "Raw"
     },
@@ -633,25 +908,86 @@
      "sold": "2026-12-09",
      "offer": false,
      "grade": "Raw"
-    },
-    {
-     "title": "Monkey.D.Luffy (P-108) (Mini Case Set Vol. 3 Sunohara Artwork) - One Piece Promo",
-     "url": "https://www.ebay.com/itm/820305716820?nordt=true",
-     "price": 5.0,
-     "sold": "2026-12-08",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "Monkey.D.Luffy (P-108) (Mini Case Set Vol. 3 Sunohara Artwork) 2026",
-     "url": "https://www.ebay.com/itm/860185759628?nordt=true",
-     "price": 5.0,
-     "sold": "2026-12-07",
-     "offer": false,
-     "grade": "Raw"
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-11-02",
+    "p": [
+     [
+      0,
+      6.0
+     ],
+     [
+      1,
+      10.0
+     ],
+     [
+      7,
+      5.0
+     ],
+     [
+      10,
+      6.0
+     ],
+     [
+      16,
+      4.06
+     ],
+     [
+      18,
+      2.85
+     ],
+     [
+      22,
+      4.37
+     ],
+     [
+      30,
+      6.64
+     ],
+     [
+      31,
+      3.0
+     ],
+     [
+      35,
+      5.0
+     ],
+     [
+      36,
+      5.0
+     ],
+     [
+      37,
+      6.0
+     ],
+     [
+      38,
+      6.0
+     ],
+     [
+      39,
+      6.0
+     ],
+     [
+      40,
+      5.99
+     ],
+     [
+      41,
+      3.88
+     ],
+     [
+      44,
+      5.1
+     ],
+     [
+      46,
+      3.48
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
     0,
@@ -662,15 +998,47 @@
   },
   "t:723150": {
    "q": "one piece EB05-057 Nojiko Alternate Art",
-   "at": "2026-12-15T21:47+00:00",
-   "count": 165,
-   "median": 14.31,
-   "p25": 12.4,
-   "p75": 17.26,
+   "at": "2026-12-18T21:47+00:00",
+   "count": 166,
+   "median": 14.42,
+   "p25": 12.5,
+   "p75": 17.5,
    "min": 5.5,
    "max": 25.0,
-   "newest": "2026-12-15",
+   "newest": "2026-12-17",
    "sales": [
+    {
+     "title": "Nojiko (Alternate Art) EB05-057 R Extra Booster One Piece Heroines Edition Vo...",
+     "url": "https://www.ebay.com/itm/900162309153?nordt=true",
+     "price": 17.34,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Nojiko (Alternate Art) EB05-057 Extra Booster: One Piece Heroines Edition Vol. 2",
+     "url": "https://www.ebay.com/itm/407401731588?nordt=true",
+     "price": 12.99,
+     "sold": "2026-12-16",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Nojiko EB05-057 Alternate Art Foil Heroines Edition Vol. 2 One Piece English",
+     "url": "https://www.ebay.com/itm/128235272368?nordt=true",
+     "price": 20.0,
+     "sold": "2026-12-16",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Nojiko Alternate Art EB05-057 Extra Booster One Piece Heroines Vol 2 English Alt",
+     "url": "https://www.ebay.com/itm/267871681613?nordt=true",
+     "price": 14.2,
+     "sold": "2026-12-15",
+     "offer": false,
+     "grade": "Raw"
+    },
     {
      "title": "Nojiko EB05-057 Alt Art One Piece CCG ENGLISH",
      "url": "https://www.ebay.com/itm/206758394936?nordt=true",
@@ -718,41 +1086,186 @@
      "sold": "2026-12-14",
      "offer": false,
      "grade": "Raw"
-    },
-    {
-     "title": "2026 One Piece Extra Booster Heroines Nojiko Rare Alternate Art #EB05-057",
-     "url": "https://www.ebay.com/itm/128240843190?nordt=true",
-     "price": 12.5,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Nojiko (Alt Art) EB05-057 EB05: Extra Booster One Piece Heroines Edition Vol. 2",
-     "url": "https://www.ebay.com/itm/860206599695?nordt=true",
-     "price": 14.25,
-     "sold": "2026-12-13",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Nojiko EB05-057 Alt Art Near Mint English One Piece Card Game",
-     "url": "https://www.ebay.com/itm/820468089819?nordt=true",
-     "price": 13.0,
-     "sold": "2026-12-13",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "Nojiko EB05-057 Alt Art Near Mint English One Piece Card Game",
-     "url": "https://www.ebay.com/itm/377725254430?nordt=true",
-     "price": 10.75,
-     "sold": "2026-12-13",
-     "offer": false,
-     "grade": "Raw"
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-11-03",
+    "p": [
+     [
+      0,
+      12.4
+     ],
+     [
+      1,
+      12.0
+     ],
+     [
+      2,
+      13.5
+     ],
+     [
+      3,
+      13.0
+     ],
+     [
+      4,
+      15.22
+     ],
+     [
+      5,
+      12.5
+     ],
+     [
+      6,
+      14.99
+     ],
+     [
+      7,
+      16.48
+     ],
+     [
+      8,
+      17.49
+     ],
+     [
+      9,
+      15.48
+     ],
+     [
+      10,
+      18.99
+     ],
+     [
+      11,
+      12.71
+     ],
+     [
+      12,
+      19.99
+     ],
+     [
+      13,
+      16.84
+     ],
+     [
+      14,
+      15.24
+     ],
+     [
+      15,
+      18.62
+     ],
+     [
+      16,
+      19.99
+     ],
+     [
+      17,
+      17.89
+     ],
+     [
+      18,
+      15.5
+     ],
+     [
+      19,
+      17.81
+     ],
+     [
+      20,
+      13.81
+     ],
+     [
+      22,
+      15.5
+     ],
+     [
+      23,
+      19.97
+     ],
+     [
+      24,
+      14.11
+     ],
+     [
+      25,
+      12.5
+     ],
+     [
+      26,
+      12.49
+     ],
+     [
+      27,
+      22.23
+     ],
+     [
+      28,
+      13.03
+     ],
+     [
+      29,
+      14.0
+     ],
+     [
+      30,
+      17.5
+     ],
+     [
+      31,
+      16.02
+     ],
+     [
+      32,
+      13.25
+     ],
+     [
+      33,
+      13.5
+     ],
+     [
+      34,
+      14.88
+     ],
+     [
+      36,
+      10.43
+     ],
+     [
+      37,
+      14.0
+     ],
+     [
+      38,
+      12.0
+     ],
+     [
+      39,
+      13.17
+     ],
+     [
+      40,
+      13.0
+     ],
+     [
+      41,
+      10.75
+     ],
+     [
+      42,
+      13.6
+     ],
+     [
+      43,
+      16.5
+     ],
+     [
+      44,
+      17.34
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
     0,
@@ -763,7 +1276,7 @@
   },
   "t:718680": {
    "q": "one piece EB05-021 Alvida",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "count": 0,
    "median": null,
    "p25": null,
@@ -777,11 +1290,11 @@
   },
   "t:694628": {
    "q": "one piece OP16-080 Marshall.D.Teach Alternate Art",
-   "at": "2026-12-15T21:47+00:00",
-   "count": 84,
+   "at": "2026-12-18T21:47+00:00",
+   "count": 80,
    "median": 15.0,
-   "p25": 12.95,
-   "p75": 19.84,
+   "p25": 12.5,
+   "p75": 19.78,
    "min": 5.0,
    "max": 28.16,
    "newest": "2026-12-13",
@@ -877,9 +1390,218 @@
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-09-19",
+    "p": [
+     [
+      0,
+      22.56
+     ],
+     [
+      2,
+      22.77
+     ],
+     [
+      3,
+      24.73
+     ],
+     [
+      4,
+      22.41
+     ],
+     [
+      6,
+      25.12
+     ],
+     [
+      9,
+      12.5
+     ],
+     [
+      11,
+      12.5
+     ],
+     [
+      13,
+      25.77
+     ],
+     [
+      14,
+      11.0
+     ],
+     [
+      15,
+      16.99
+     ],
+     [
+      16,
+      14.4
+     ],
+     [
+      17,
+      20.88
+     ],
+     [
+      20,
+      19.84
+     ],
+     [
+      21,
+      15.0
+     ],
+     [
+      22,
+      12.5
+     ],
+     [
+      23,
+      14.3
+     ],
+     [
+      24,
+      13.6
+     ],
+     [
+      25,
+      15.99
+     ],
+     [
+      26,
+      10.0
+     ],
+     [
+      27,
+      16.49
+     ],
+     [
+      28,
+      17.99
+     ],
+     [
+      30,
+      14.0
+     ],
+     [
+      33,
+      17.2
+     ],
+     [
+      35,
+      13.75
+     ],
+     [
+      37,
+      17.95
+     ],
+     [
+      39,
+      16.05
+     ],
+     [
+      40,
+      15.47
+     ],
+     [
+      41,
+      15.38
+     ],
+     [
+      42,
+      20.07
+     ],
+     [
+      45,
+      12.0
+     ],
+     [
+      46,
+      14.24
+     ],
+     [
+      47,
+      23.14
+     ],
+     [
+      49,
+      14.5
+     ],
+     [
+      51,
+      16.69
+     ],
+     [
+      52,
+      15.0
+     ],
+     [
+      53,
+      13.59
+     ],
+     [
+      56,
+      13.99
+     ],
+     [
+      57,
+      20.48
+     ],
+     [
+      58,
+      18.41
+     ],
+     [
+      59,
+      5.0
+     ],
+     [
+      62,
+      11.9
+     ],
+     [
+      64,
+      6.5
+     ],
+     [
+      66,
+      9.81
+     ],
+     [
+      67,
+      15.41
+     ],
+     [
+      69,
+      15.95
+     ],
+     [
+      70,
+      19.66
+     ],
+     [
+      75,
+      12.0
+     ],
+     [
+      78,
+      14.46
+     ],
+     [
+      79,
+      19.78
+     ],
+     [
+      84,
+      10.0
+     ],
+     [
+      85,
+      13.61
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
-    12,
+    26,
     0,
     0,
     0
@@ -887,93 +1609,93 @@
   },
   "t:712904": {
    "q": "one piece The Dominance of God Booster Pack",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "auto": true,
-   "count": 124,
-   "median": 11.5,
-   "p25": 7.76,
-   "p75": 24.58,
-   "min": 2.93,
-   "max": 88.0,
-   "newest": "2026-12-15",
+   "count": 130,
+   "median": 16.5,
+   "p25": 10.5,
+   "p75": 23.92,
+   "min": 2.94,
+   "max": 90.0,
+   "newest": "2026-12-18",
    "sales": [
     {
-     "title": "One Piece Card Game The Dominance of God : Sealed Double Pack Set : DP-13",
-     "url": "https://www.ebay.com/itm/198845237261?nordt=true",
-     "price": 25.86,
-     "sold": "2026-12-15",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece TCG  - DP-13 Double Pack - The Dominance Of God OP18 - New & Sealed",
-     "url": "https://www.ebay.com/itm/206715628297?nordt=true",
-     "price": 31.59,
-     "sold": "2026-12-15",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "10 One Piece The Dominance of God English OP-18 Bandai Card Game Booster Packs",
-     "url": "https://www.ebay.com/itm/366881265221?nordt=true",
-     "price": 67.0,
-     "sold": "2026-12-15",
+     "title": "One Piece The Dominance of God OP-18 Japanese Booster Box 24 Packs Sealed",
+     "url": "https://www.ebay.com/itm/267861721374?nordt=true",
+     "price": 76.68,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
      "title": "One Piece OP-18 The Dominance of God Booster Pack Factory Sealed ENGLISH",
      "url": "https://www.ebay.com/itm/128244139572?nordt=true",
-     "price": 5.53,
-     "sold": "2026-12-15",
+     "price": 5.33,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Bandai One Piece Card Game The Dominance of God Double Pack Set 13 OP-18",
-     "url": "https://www.ebay.com/itm/407393695535?nordt=true",
-     "price": 23.19,
-     "sold": "2026-12-15",
+     "title": "Bandai One Piece Card Game The Dominance of God Double Pack Set OP-08 English",
+     "url": "https://www.ebay.com/itm/128255331272?nordt=true",
+     "price": 24.0,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "X1 One Piece OP-18 The Dominance of God Booster Pack",
-     "url": "https://www.ebay.com/itm/257862369327?nordt=true",
-     "price": 7.12,
-     "sold": "2026-12-15",
+     "title": "New One Piece The Dominance Of God OP-18 Double Pack Set Sealed In Hand ",
+     "url": "https://www.ebay.com/itm/257900124896?nordt=true",
+     "price": 24.97,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Bandai One Piece TCG: The Dominance Of God Double Pack Set 13 OP-18 OP18, Sealed",
-     "url": "https://www.ebay.com/itm/267870235325?nordt=true",
-     "price": 24.99,
-     "sold": "2026-12-15",
+     "title": "New Sealed One Piece The Dominance of God DP-13 Double Pack  Set 13",
+     "url": "https://www.ebay.com/itm/800966550624?nordt=true",
+     "price": 24.98,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "8 Bandai One Piece Card Game OP-18 The Dominance of God English Booster Packs 12",
-     "url": "https://www.ebay.com/itm/377723908717?nordt=true",
-     "price": 77.15,
-     "sold": "2026-12-15",
+     "title": "ONE PIECE CARD GAME OP-18 THE DOMINANCE OF GOD BOX 24 PACK ENGLISH",
+     "url": "https://www.ebay.com/itm/267838422977?nordt=true",
+     "price": 197.98,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "One Piece OP-18 The Dominance of God Sleeved Booster Pack English - 1 Pack",
-     "url": "https://www.ebay.com/itm/800999522849?nordt=true",
-     "price": 10.8,
-     "sold": "2026-12-15",
+     "title": "One Piece OP-18 Dominance of God DP-13 Double Pack 2-Booster+DON Pack-New/Sealed",
+     "url": "https://www.ebay.com/itm/860236435646?nordt=true",
+     "price": 17.5,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "[SEALED] OP-18 The Dominance of God OP18 Japanese Booster Pack One Piece TCG",
-     "url": "https://www.ebay.com/itm/237196317191?nordt=true",
-     "price": 2.93,
-     "sold": "2026-12-15",
+     "title": "[US SELLER] One Piece The Dominance of God OP-18 OP18 Japanese Booster Pack",
+     "url": "https://www.ebay.com/itm/117551597175?nordt=true",
+     "price": 4.97,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Bandai One Piece Card Game The Dominance of God Sealed Booster Packs x5 ",
+     "url": "https://www.ebay.com/itm/366873081827?nordt=true",
+     "price": 30.0,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece OP-18 The Dominance of God Sleeved Booster Pack English - 5 Packs",
+     "url": "https://www.ebay.com/itm/237255890664?nordt=true",
+     "price": 14.99,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     }
@@ -983,7 +1705,7 @@
   },
   "t:712117": {
    "q": "one piece OP17-118 Rocks.D.Xebec Super Alternate Art",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "count": 10,
    "median": 3529.89,
    "p25": 2875.0,
@@ -1061,7 +1783,8 @@
      "price": 4500.0,
      "sold": "2026-10-07",
      "offer": false,
-     "grade": "Raw"
+     "grade": "Raw",
+     "ph": 1
     },
     {
      "title": "Rocks.D.Xebec OP17-118 Pirate Crew Alt Art Super Parallel  English",
@@ -1069,7 +1792,8 @@
      "price": 4500.0,
      "sold": "2026-10-06",
      "offer": true,
-     "grade": "Raw"
+     "grade": "Raw",
+     "ph": 1
     },
     {
      "title": "One Piece Card Game: Rocks D. Xebec OP17-118 SEC Super Alternate Art ",
@@ -1077,13 +1801,55 @@
      "price": 4000.0,
      "sold": "2026-09-30",
      "offer": true,
-     "grade": "Raw"
+     "grade": "Raw",
+     "ph": 1
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-09-30",
+    "p": [
+     [
+      0,
+      4000.0
+     ],
+     [
+      6,
+      4500.0
+     ],
+     [
+      7,
+      3904.89
+     ],
+     [
+      8,
+      4050.0
+     ],
+     [
+      42,
+      3750.0
+     ],
+     [
+      48,
+      2875.0
+     ],
+     [
+      49,
+      2175.0
+     ],
+     [
+      53,
+      3100.0
+     ],
+     [
+      74,
+      2170.0
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
-    7,
+    10,
     0,
     0,
     0
@@ -1091,7 +1857,7 @@
   },
   "t:485262": {
    "q": "one piece OP01-001 Roronoa Zoro - OP01-001 Alternate Art",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "count": 7,
    "median": 105.0,
    "p25": 80.0,
@@ -1133,7 +1899,8 @@
      "price": 105.0,
      "sold": "2026-10-15",
      "offer": false,
-     "grade": "Raw"
+     "grade": "Raw",
+     "ph": 1
     },
     {
      "title": "Roronoa Zoro - OP01-001 (Alternate Art) (OP01-001) - [One Piece Promotion Cards",
@@ -1141,7 +1908,8 @@
      "price": 136.18,
      "sold": "2026-10-14",
      "offer": false,
-     "grade": "Raw"
+     "grade": "Raw",
+     "ph": 1
     },
     {
      "title": "Roronoa Zoro - OP01-001 (Alternate Art) (OP01-001) - [One Piece Promotion Cards",
@@ -1149,7 +1917,8 @@
      "price": 81.75,
      "sold": "2026-10-07",
      "offer": false,
-     "grade": "Raw"
+     "grade": "Raw",
+     "ph": 1
     },
     {
      "title": "Roronoa Zoro - OP01-001 (Alternate Art) OP01-001 One Piece Promotion Cards Foil",
@@ -1157,13 +1926,43 @@
      "price": 123.0,
      "sold": "2026-09-27",
      "offer": true,
-     "grade": "Raw"
+     "grade": "Raw",
+     "ph": 1
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-09-27",
+    "p": [
+     [
+      0,
+      123.0
+     ],
+     [
+      10,
+      81.75
+     ],
+     [
+      17,
+      136.18
+     ],
+     [
+      18,
+      115.25
+     ],
+     [
+      60,
+      65.0
+     ],
+     [
+      69,
+      80.0
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
-    3,
+    7,
     0,
     0,
     0
@@ -1171,308 +1970,571 @@
   },
   "t:735272": {
    "q": "one piece OP18-004 Karoo Alternate Art",
-   "at": "2026-12-15T21:47+00:00",
-   "count": 158,
-   "median": 12.0,
-   "p25": 10.0,
-   "p75": 13.5,
-   "min": 6.0,
+   "at": "2026-12-18T21:47+00:00",
+   "count": 170,
+   "median": 11.85,
+   "p25": 9.99,
+   "p75": 13.0,
+   "min": 5.0,
    "max": 28.0,
-   "newest": "2026-12-15",
+   "newest": "2026-12-18",
    "sales": [
     {
-     "title": "Bandai One Piece Card Game Karoo OP18-004 OP18 Alt Art Holo Rare English 4000",
-     "url": "https://www.ebay.com/itm/860234444624?nordt=true",
-     "price": 6.0,
-     "sold": "2026-12-15",
+     "title": "Bandai One Piece CCG Karoo OP18-004 Rare (R) Alternate Art Holo/Foil English",
+     "url": "https://www.ebay.com/itm/336945671892?nordt=true",
+     "price": 5.0,
+     "sold": "2026-12-18",
      "offer": true,
      "grade": "Raw"
     },
     {
-     "title": "Bandai One Piece Card Game Karoo OP18-004 Rare Alternate Art Foil 4000",
-     "url": "https://www.ebay.com/itm/377734170684?nordt=true",
-     "price": 8.0,
-     "sold": "2026-12-15",
+     "title": "Karoo OP18-004 Parallel Rare Alt Art",
+     "url": "https://www.ebay.com/itm/267858150565?nordt=true",
+     "price": 11.3,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece Karoo OP18-004 R Alternate Art Dominance of God English",
+     "url": "https://www.ebay.com/itm/287768659777?nordt=true",
+     "price": 9.99,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece Karoo Alt Art OP18-004 The Dominance Of God In Hand NM",
+     "url": "https://www.ebay.com/itm/820374604382?nordt=true",
+     "price": 9.0,
+     "sold": "2026-12-18",
      "offer": true,
      "grade": "Raw"
     },
     {
-     "title": "Karoo OP18-004 Alternate Art The Dominance of God",
-     "url": "https://www.ebay.com/itm/880207313632?nordt=true",
+     "title": "One Piece OP18: The Dominance of God Karoo OP18-004 Alternate Art English NM",
+     "url": "https://www.ebay.com/itm/138013094164?nordt=true",
+     "price": 9.99,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece CCG Karoo OP18-004 Op18: The Dominance of God Foil Rare Alt Art",
+     "url": "https://www.ebay.com/itm/206774650776?nordt=true",
      "price": 7.0,
-     "sold": "2026-12-15",
+     "sold": "2026-12-17",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "2026 One Piece EN Card Game The Dominance of God Karoo Alt Art Foil #OP18-004",
-     "url": "https://www.ebay.com/itm/128241979514?nordt=true",
-     "price": 10.5,
-     "sold": "2026-12-15",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Bandai One Piece Card Game Karoo OP18-004 OP18 Alt Art Holo Rare English 4000",
-     "url": "https://www.ebay.com/itm/880188163251?nordt=true",
-     "price": 8.5,
-     "sold": "2026-12-15",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Karoo OP18-004 Alt Art Foil Rare English One Piece Trading Card Game NM",
-     "url": "https://www.ebay.com/itm/237233709214?nordt=true",
-     "price": 12.93,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Bandai One Piece Card Game Karoo OP18-004 Rare Alternate Art Foil 4000",
-     "url": "https://www.ebay.com/itm/377732925988?nordt=true",
-     "price": 8.75,
-     "sold": "2026-12-14",
+     "title": "OP18-004 Karoo Alt Art",
+     "url": "https://www.ebay.com/itm/407434023064?nordt=true",
+     "price": 8.0,
+     "sold": "2026-12-16",
      "offer": true,
      "grade": "Raw"
     },
     {
-     "title": "One Piece TCG - [OP18-004] - Karoo (Alternate Art) The Dominance of God",
-     "url": "https://www.ebay.com/itm/117541032876?nordt=true",
-     "price": 11.97,
-     "sold": "2026-12-14",
+     "title": "One Piece Karoo OP18-004 Alternate Art Rare The Dominance of God English",
+     "url": "https://www.ebay.com/itm/820490145287?nordt=true",
+     "price": 7.49,
+     "sold": "2026-12-16",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Bandai One Piece CCG Karoo OP18-004 Alt Art Foil Character Card EN",
-     "url": "https://www.ebay.com/itm/820471850220?nordt=true",
-     "price": 11.29,
-     "sold": "2026-12-14",
+     "title": "One Piece Karoo OP18 Dominance of God OP18-004 Rare Alt Art",
+     "url": "https://www.ebay.com/itm/940156931788?nordt=true",
+     "price": 9.5,
+     "sold": "2026-12-16",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Karoo (004) (Alternate Art) Op18-004 Op18: the Dominance of God Foil",
-     "url": "https://www.ebay.com/itm/307332563465?nordt=true",
-     "price": 7.76,
-     "sold": "2026-12-14",
+     "title": "Bandai One Piece Card Game Karoo OP18-004 OP-08 R Foil Alt Art 3 Cost 4000",
+     "url": "https://www.ebay.com/itm/227654357612?nordt=true",
+     "price": 10.0,
+     "sold": "2026-12-16",
      "offer": false,
      "grade": "Raw"
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-11-20",
+    "p": [
+     [
+      0,
+      17.49
+     ],
+     [
+      1,
+      15.0
+     ],
+     [
+      2,
+      12.5
+     ],
+     [
+      3,
+      10.75
+     ],
+     [
+      4,
+      11.55
+     ],
+     [
+      5,
+      12.0
+     ],
+     [
+      6,
+      11.0
+     ],
+     [
+      7,
+      14.57
+     ],
+     [
+      8,
+      12.0
+     ],
+     [
+      9,
+      13.56
+     ],
+     [
+      10,
+      12.5
+     ],
+     [
+      11,
+      12.0
+     ],
+     [
+      12,
+      13.5
+     ],
+     [
+      13,
+      14.25
+     ],
+     [
+      14,
+      11.77
+     ],
+     [
+      15,
+      12.75
+     ],
+     [
+      16,
+      10.0
+     ],
+     [
+      17,
+      11.0
+     ],
+     [
+      18,
+      9.0
+     ],
+     [
+      19,
+      10.87
+     ],
+     [
+      20,
+      12.54
+     ],
+     [
+      21,
+      9.61
+     ],
+     [
+      22,
+      15.58
+     ],
+     [
+      23,
+      7.8
+     ],
+     [
+      24,
+      9.19
+     ],
+     [
+      25,
+      8.0
+     ],
+     [
+      26,
+      8.49
+     ],
+     [
+      27,
+      8.5
+     ],
+     [
+      28,
+      9.5
+     ]
+    ]
+   },
    "v": 2
   },
   "t:718683": {
    "q": "one piece EB05-046 Yamato",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "auto": true,
-   "count": 89,
+   "count": 92,
    "median": 6.95,
    "p25": 5.5,
-   "p75": 8.45,
-   "min": 3.25,
+   "p75": 8.41,
+   "min": 3.15,
    "max": 13.84,
-   "newest": "2026-12-15",
+   "newest": "2026-12-18",
    "sales": [
     {
-     "title": "One Piece CCG Yamato EB05-046 Super Rare Alternative Art Holo English",
-     "url": "https://www.ebay.com/itm/820441786283?nordt=true",
-     "price": 5.0,
-     "sold": "2026-12-15",
+     "title": "Yamato One Piece CCG EB05-046 Land of Wano Foil Character Card 5000",
+     "url": "https://www.ebay.com/itm/407420433908?nordt=true",
+     "price": 6.49,
+     "sold": "2026-12-18",
      "offer": true,
      "grade": "Raw"
     },
     {
-     "title": "yamato Eb05-046 (land of wano)",
-     "url": "https://www.ebay.com/itm/880201558435?nordt=true",
-     "price": 4.75,
-     "sold": "2026-12-15",
+     "title": "One Piece ccg TCG Yamato EB05-046 Super Rare Foil English ",
+     "url": "https://www.ebay.com/itm/198875774466?nordt=true",
+     "price": 7.63,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Bandai One Piece Card Game Yamato EB05-046 Holo Extra Booster Heroines Vol. 2",
-     "url": "https://www.ebay.com/itm/168913308047?nordt=true",
-     "price": 5.25,
-     "sold": "2026-12-15",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "Yamato EB05-046 SR Super Rare English One Piece TCG",
-     "url": "https://www.ebay.com/itm/168927285679?nordt=true",
-     "price": 4.7,
-     "sold": "2026-12-14",
+     "title": "One Piece Card Game Yamato EB05-046 English",
+     "url": "https://www.ebay.com/itm/820488459780?nordt=true",
+     "price": 6.35,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Yamato Foil EB05-046 NM One Piece TCG",
-     "url": "https://www.ebay.com/itm/128246782952?nordt=true",
-     "price": 5.57,
-     "sold": "2026-12-14",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "Bandai One Piece TCG Yamato EB05-046 SR card English",
-     "url": "https://www.ebay.com/itm/860161471258?nordt=true",
-     "price": 8.88,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Yamato Foil [EB05 - EB05-046] Super Rare NM",
-     "url": "https://www.ebay.com/itm/206751076262?nordt=true",
-     "price": 7.23,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Yamato EB05-046 Extra Booster: One Piece Heroines Edition Vol. 2 One Piece Foil",
-     "url": "https://www.ebay.com/itm/860106995839?nordt=true",
-     "price": 6.5,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Yamato EB05-046 SR Extra Booster One Piece Heroines Edition Vol. 2 EN One Pie...",
-     "url": "https://www.ebay.com/itm/900162283810?nordt=true",
-     "price": 7.93,
-     "sold": "2026-12-14",
+     "title": "One Piece TCG Yamato EB05-046 SR Super Rare English NM Heroines Edition Vol.2",
+     "url": "https://www.ebay.com/itm/287795790464?nordt=true",
+     "price": 3.99,
+     "sold": "2026-12-17",
      "offer": false,
      "grade": "Raw"
     },
     {
      "title": "YAMATO EB05-046 EB05 EXTRA BOOSTER: ONE PIECE HEROINES EDITION VOL. 2 NM/M",
-     "url": "https://www.ebay.com/itm/880202751252?nordt=true",
-     "price": 6.45,
-     "sold": "2026-12-14",
+     "url": "https://www.ebay.com/itm/237250635281?nordt=true",
+     "price": 7.7,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "YAMATO EB05-046 EB05 EXTRA BOOSTER: ONE PIECE HEROINES EDITION VOL. 2 NM/M",
+     "url": "https://www.ebay.com/itm/820477301300?nordt=true",
+     "price": 7.72,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Yamato EB05-046 SR ENGLISH HEROINES EDITION VOL. 2 ENGLISH EB05",
+     "url": "https://www.ebay.com/itm/137994605983?nordt=true",
+     "price": 6.0,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece TCG Yamato EB05-046 SR Extra Booster Heroines Edition Vol 2 NM",
+     "url": "https://www.ebay.com/itm/147730992511?nordt=true",
+     "price": 6.0,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "YAMATO EB05-046 SR EXTRA BOOSTER: ONE PIECE HEROINES EDITION VOL. 2",
+     "url": "https://www.ebay.com/itm/237252025327?nordt=true",
+     "price": 8.9,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Yamato EB05-046 SR Super Rare English One Piece TCG",
+     "url": "https://www.ebay.com/itm/327511404752?nordt=true",
+     "price": 4.74,
+     "sold": "2026-12-17",
      "offer": false,
      "grade": "Raw"
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-12-04",
+    "p": [
+     [
+      0,
+      4.62
+     ],
+     [
+      1,
+      6.83
+     ],
+     [
+      2,
+      6.95
+     ],
+     [
+      3,
+      7.16
+     ],
+     [
+      4,
+      6.04
+     ],
+     [
+      5,
+      7.58
+     ],
+     [
+      6,
+      5.99
+     ],
+     [
+      7,
+      7.13
+     ],
+     [
+      8,
+      6.81
+     ],
+     [
+      9,
+      8.0
+     ],
+     [
+      10,
+      6.47
+     ],
+     [
+      11,
+      5.0
+     ],
+     [
+      12,
+      7.27
+     ],
+     [
+      13,
+      6.0
+     ],
+     [
+      14,
+      6.49
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
     0,
     0,
     0,
-    2
+    3
    ]
   },
   "t:672767": {
    "q": "one piece EB03-024 Nefeltari Vivi",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "auto": true,
-   "count": 85,
-   "median": 15.18,
-   "p25": 13.23,
-   "p75": 17.0,
-   "min": 5.99,
+   "count": 80,
+   "median": 15.0,
+   "p25": 12.99,
+   "p75": 16.99,
+   "min": 5.83,
    "max": 22.28,
-   "newest": "2026-12-15",
+   "newest": "2026-12-18",
    "sales": [
     {
-     "title": "🔥 EB03-024 Nefeltari Vivi  English SR One Piece TCG Card Game  English NM🔥",
-     "url": "https://www.ebay.com/itm/336941534149?nordt=true",
-     "price": 19.4,
-     "sold": "2026-12-15",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "🔥 EB03-024 Nefeltari Vivi  English SR One Piece TCG Card Game  English NM🔥",
-     "url": "https://www.ebay.com/itm/128247665631?nordt=true",
-     "price": 17.8,
-     "sold": "2026-12-15",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "Nefeltari Vivi EB03-024 SR Heroines Edition ENGLISH One Piece CCG",
-     "url": "https://www.ebay.com/itm/327508128545?nordt=true",
-     "price": 12.93,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "One Piece TCG Nefeltari Vivi SR EB03-024 Extra Booster: One Piece Heroines",
-     "url": "https://www.ebay.com/itm/147713720921?nordt=true",
-     "price": 19.39,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "Bandai One Piece Card Game Nefeltari Vivi EB03-024 SR Holo EN ",
-     "url": "https://www.ebay.com/itm/801026250856?nordt=true",
-     "price": 19.39,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "Nefeltari Vivi EB03-024 Extra Booster: One Piece Heroines Edition",
-     "url": "https://www.ebay.com/itm/960255809753?nordt=true",
-     "price": 16.33,
-     "sold": "2026-12-14",
+     "title": "Extra Booster: One Piece Heroines Edition Nefeltari Vivi (024) EB03-024 Foil",
+     "url": "https://www.ebay.com/itm/147734260503?nordt=true",
+     "price": 12.0,
+     "sold": "2026-12-18",
      "offer": true,
      "grade": "Raw",
      "ph": 1
     },
     {
-     "title": "Nefeltari Vivi (024) EB03: Extra Booster One Piece Heroines Edition EB03-024 Qty",
-     "url": "https://www.ebay.com/itm/336937036521?nordt=true",
-     "price": 12.67,
-     "sold": "2026-12-12",
+     "title": "EB03-024 Nefeltari Vivi SR -One Piece TCG- Heroines Edition EB-03 English",
+     "url": "https://www.ebay.com/itm/366878811630?nordt=true",
+     "price": 12.99,
+     "sold": "2026-12-18",
      "offer": true,
      "grade": "Raw",
      "ph": 1
     },
     {
-     "title": "Bandai One Piece TCG Nefeltari Vivi EB03-024 SR Foil English",
-     "url": "https://www.ebay.com/itm/147726323422?nordt=true",
-     "price": 12.28,
-     "sold": "2026-12-12",
+     "title": "One Piece Nefeltari Vivi EB03-024 SR Holo English Near Mint Heroines Edition",
+     "url": "https://www.ebay.com/itm/820492747900?nordt=true",
+     "price": 17.87,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw",
      "ph": 1
     },
     {
-     "title": "One Piece TCG Nefeltari Vivi EB03-024 Heroines Edition SR English NM 5 Cost",
-     "url": "https://www.ebay.com/itm/237241696387?nordt=true",
-     "price": 14.99,
-     "sold": "2026-12-12",
+     "title": "One Piece Nefeltari Vivi EB03-024 SR Holo English Near Mint Heroines Edition",
+     "url": "https://www.ebay.com/itm/227658853997?nordt=true",
+     "price": 19.09,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw",
      "ph": 1
     },
     {
-     "title": "Nefeltari VArt Foil SR EB03-024 EB03 Heroines EN",
-     "url": "https://www.ebay.com/itm/267867540993?nordt=true",
-     "price": 15.99,
-     "sold": "2026-12-12",
+     "title": "EB03: Extra Booster One Piece Heroines Edition #EB03-024 Nefeltari Vivi (024)",
+     "url": "https://www.ebay.com/itm/880209261360?nordt=true",
+     "price": 14.0,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Nefeltari Vivi EB03-024 One Piece Heroines Edition Super Rare Foil Blocker 4000",
+     "url": "https://www.ebay.com/itm/960320455855?nordt=true",
+     "price": 5.83,
+     "sold": "2026-12-16",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "One Piece Nefeltari Vivi #EB03-024 NM",
+     "url": "https://www.ebay.com/itm/800990397008?nordt=true",
+     "price": 14.0,
+     "sold": "2026-12-16",
+     "offer": true,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Nefeltari Vivi Foil [EB03 - EB03-024] NM",
+     "url": "https://www.ebay.com/itm/198872941145?nordt=true",
+     "price": 12.99,
+     "sold": "2026-12-16",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Nefeltari Vivi Foil [EB03 - EB03-024] NM",
+     "url": "https://www.ebay.com/itm/800991031440?nordt=true",
+     "price": 14.49,
+     "sold": "2026-12-16",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Nefeltari Vivi EB03-024 One Piece Card Game EB03: Extra Booster One Piec... Foil",
+     "url": "https://www.ebay.com/itm/377736976292?nordt=true",
+     "price": 7.99,
+     "sold": "2026-12-16",
      "offer": false,
      "grade": "Raw",
      "ph": 1
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-11-30",
+    "p": [
+     [
+      0,
+      17.17
+     ],
+     [
+      1,
+      13.99
+     ],
+     [
+      2,
+      19.43
+     ],
+     [
+      3,
+      11.91
+     ],
+     [
+      4,
+      9.25
+     ],
+     [
+      5,
+      16.0
+     ],
+     [
+      6,
+      15.5
+     ],
+     [
+      7,
+      11.75
+     ],
+     [
+      8,
+      16.49
+     ],
+     [
+      9,
+      16.0
+     ],
+     [
+      10,
+      15.99
+     ],
+     [
+      11,
+      14.5
+     ],
+     [
+      12,
+      13.0
+     ],
+     [
+      14,
+      17.86
+     ],
+     [
+      15,
+      18.6
+     ],
+     [
+      16,
+      12.99
+     ],
+     [
+      17,
+      14.0
+     ],
+     [
+      18,
+      15.43
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
-    11,
+    24,
     0,
     0,
     3
@@ -1480,117 +2542,248 @@
   },
   "t:696043": {
    "q": "one piece OP16-056 Mr.3 Galdino",
-   "at": "2026-12-15T21:47+00:00",
-   "count": 170,
-   "median": 7.84,
-   "p25": 6.78,
-   "p75": 8.99,
+   "at": "2026-12-18T21:47+00:00",
+   "count": 175,
+   "median": 7.99,
+   "p25": 7.0,
+   "p75": 9.0,
    "min": 3.0,
-   "max": 14.51,
-   "newest": "2026-12-15",
+   "max": 14.82,
+   "newest": "2026-12-18",
    "sales": [
     {
-     "title": "Mr.3(Galdino) (056) Foil SR The Time of Battle OP16-056 NM",
-     "url": "https://www.ebay.com/itm/900086970052?nordt=true",
-     "price": 7.76,
-     "sold": "2026-12-15",
+     "title": "Mr.3(Galdino) (056) Op16-056 Op16: the Time of Battle Foil",
+     "url": "https://www.ebay.com/itm/366883633949?nordt=true",
+     "price": 9.36,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Mr.3(Galdino) (056) OP16-056 Op16: the Time of Battle Foil",
-     "url": "https://www.ebay.com/itm/307335866439?nordt=true",
+     "title": "Mr.3 (Galdino) Super Rare Character Foil OP16-056 5000 Power Counter +1000",
+     "url": "https://www.ebay.com/itm/257902603584?nordt=true",
+     "price": 4.98,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Bandai One Piece CCG Mr.3 (Galdino) OP16-056",
+     "url": "https://www.ebay.com/itm/920256536410?nordt=true",
      "price": 7.99,
-     "sold": "2026-12-15",
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Bandai One Piece tcg Mr. 3 (Galdino) OP16-056 SR English OP16 the time of battle",
+     "url": "https://www.ebay.com/itm/307340935838?nordt=true",
+     "price": 12.86,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Bandai One Piece TCG Mr. 3 (Galdino) OP16-056Foil English",
+     "url": "https://www.ebay.com/itm/900163326175?nordt=true",
+     "price": 8.59,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece Mr.3 Galdino OP16-056 SR The Time of Battle Blue Deck Foil Rare",
+     "url": "https://www.ebay.com/itm/820475568929?nordt=true",
+     "price": 6.5,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece OP16-056 Mr.3 Galdino SR Englisch Time of Battle NM",
+     "url": "https://www.ebay.com/itm/366849868912?nordt=true",
+     "price": 7.52,
+     "sold": "2026-12-18",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "Mr.3 OP16-056 Galdino Super Rare One Piece TCG English NM The Time of Battle",
+     "url": "https://www.ebay.com/itm/940174528981?nordt=true",
+     "price": 8.0,
+     "sold": "2026-12-18",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "Mr.3(Galdino) [OP16 - OP16-056] Foil Super Rare NM",
+     "url": "https://www.ebay.com/itm/820435780051?nordt=true",
+     "price": 12.85,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
      "title": "Mr.3(Galdino) (056) OP16-056 Super Rare The Time of Battle One Piece Foil NM",
-     "url": "https://www.ebay.com/itm/168927295064?nordt=true",
-     "price": 7.99,
-     "sold": "2026-12-15",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece The Time of Battle Mr. 3 Galdino OP16-056 h",
-     "url": "https://www.ebay.com/itm/801028416325?nordt=true",
-     "price": 8.0,
-     "sold": "2026-12-15",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Mr.3(Galdino) (056) OP16-056 The Time of Battle Foil",
-     "url": "https://www.ebay.com/itm/287786516671?nordt=true",
-     "price": 7.0,
-     "sold": "2026-12-14",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "Mr.3 (Galdino) (056) OP16-056 The Time of Battle Foil One Piece TCG English",
-     "url": "https://www.ebay.com/itm/168497354260?nordt=true",
-     "price": 9.99,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Mr.3(Galdino) (056) OP16-056 The Time of Battle Foil",
-     "url": "https://www.ebay.com/itm/358717105643?nordt=true",
-     "price": 7.0,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Mr.3(Galdino) OP16-056 SR The Time of Battle One Piece TCG Super Rare",
-     "url": "https://www.ebay.com/itm/801002941937?nordt=true",
-     "price": 10.49,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Mr.3(Galdino) (056) OP16-056 One Piece The Time of Battle Foil Super Rare ",
-     "url": "https://www.ebay.com/itm/900152022741?nordt=true",
-     "price": 7.5,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Mr. 3 (Galdino) SR OP16-056 the Time of Battle ENG One Piece Super Rare TCG",
-     "url": "https://www.ebay.com/itm/168889193866?nordt=true",
-     "price": 5.99,
-     "sold": "2026-12-14",
+     "url": "https://www.ebay.com/itm/920263727187?nordt=true",
+     "price": 12.85,
+     "sold": "2026-12-17",
      "offer": false,
      "grade": "Raw"
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-12-01",
+    "p": [
+     [
+      0,
+      10.37
+     ],
+     [
+      1,
+      9.0
+     ],
+     [
+      2,
+      7.99
+     ],
+     [
+      3,
+      7.45
+     ],
+     [
+      4,
+      7.14
+     ],
+     [
+      5,
+      5.99
+     ],
+     [
+      6,
+      8.49
+     ],
+     [
+      7,
+      6.99
+     ],
+     [
+      8,
+      9.0
+     ],
+     [
+      9,
+      8.33
+     ],
+     [
+      10,
+      8.99
+     ],
+     [
+      11,
+      7.5
+     ],
+     [
+      12,
+      7.2
+     ],
+     [
+      13,
+      7.25
+     ],
+     [
+      14,
+      7.99
+     ],
+     [
+      15,
+      7.88
+     ],
+     [
+      16,
+      8.5
+     ],
+     [
+      17,
+      8.0
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
     0,
     0,
     0,
-    3
+    5
    ]
   },
   "t:671427": {
    "q": "one piece OP14-096 Ground Death",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "auto": true,
-   "count": 71,
-   "median": 7.36,
+   "count": 72,
+   "median": 7.21,
    "p25": 6.99,
-   "p75": 8.99,
+   "p75": 8.79,
    "min": 3.99,
    "max": 15.74,
-   "newest": "2026-12-15",
+   "newest": "2026-12-18",
    "sales": [
+    {
+     "title": "Ground Death OP14-096 Rare English One Piece TCG",
+     "url": "https://www.ebay.com/itm/168909717617?nordt=true",
+     "price": 10.7,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Ground Death R OP14-096 | One Piece | OP14 - The Azure Sea's Seven | English",
+     "url": "https://www.ebay.com/itm/198866835530?nordt=true",
+     "price": 7.11,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "One Piece TCG - Ground Death OP14-096 Rare R Foil English OP14 NM",
+     "url": "https://www.ebay.com/itm/860238691224?nordt=true",
+     "price": 8.35,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Ground Death OP14-096 Op14-Eb04: the Azure Sea's Seven Foil",
+     "url": "https://www.ebay.com/itm/940174492353?nordt=true",
+     "price": 5.0,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Ground Death OP14-096 The Azure Sea's Seven Foil",
+     "url": "https://www.ebay.com/itm/860087591894?nordt=true",
+     "price": 4.0,
+     "sold": "2026-12-16",
+     "offer": true,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Ground Death Foil R The Azure Sea's Seven OP14-096 NM",
+     "url": "https://www.ebay.com/itm/206762873277?nordt=true",
+     "price": 9.7,
+     "sold": "2026-12-16",
+     "offer": true,
+     "grade": "Raw",
+     "ph": 1
+    },
     {
      "title": "ONE PIECE GROUND DEATH OP14-096 Foil NEAR MINT",
      "url": "https://www.ebay.com/itm/407433906580?nordt=true",
@@ -1626,66 +2819,153 @@
      "offer": false,
      "grade": "Raw",
      "ph": 1
-    },
-    {
-     "title": "Ground Death OP14-096 The Azure Sea's Seven Foil",
-     "url": "https://www.ebay.com/itm/860087591894?nordt=true",
-     "price": 4.0,
-     "sold": "2026-12-12",
-     "offer": true,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "Ground Death OP14-096 R - The Azure Sea's Seven - One Piece TCG",
-     "url": "https://www.ebay.com/itm/377643688201?nordt=true",
-     "price": 8.99,
-     "sold": "2026-12-12",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "Ground Death OP14-EB04 OP14-096 One Piece Rare Foil NM",
-     "url": "https://www.ebay.com/itm/801020558642?nordt=true",
-     "price": 7.68,
-     "sold": "2026-12-12",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "Ground Death Foil [OP14-EB04 - OP14-096] NM",
-     "url": "https://www.ebay.com/itm/800935752155?nordt=true",
-     "price": 7.19,
-     "sold": "2026-12-11",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "One Piece #OP14-096 Ground Death Rare The Azure Sea's Seven",
-     "url": "https://www.ebay.com/itm/860187666543?nordt=true",
-     "price": 6.99,
-     "sold": "2026-12-11",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "The Azure Sea's Seven #OP14-096 Ground Death",
-     "url": "https://www.ebay.com/itm/840102716030?nordt=true",
-     "price": 6.0,
-     "sold": "2026-12-11",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-11-06",
+    "p": [
+     [
+      0,
+      7.85
+     ],
+     [
+      1,
+      9.0
+     ],
+     [
+      2,
+      6.37
+     ],
+     [
+      4,
+      8.89
+     ],
+     [
+      6,
+      8.72
+     ],
+     [
+      7,
+      9.75
+     ],
+     [
+      8,
+      6.0
+     ],
+     [
+      9,
+      11.03
+     ],
+     [
+      11,
+      4.99
+     ],
+     [
+      12,
+      7.0
+     ],
+     [
+      13,
+      7.0
+     ],
+     [
+      14,
+      8.84
+     ],
+     [
+      16,
+      7.0
+     ],
+     [
+      17,
+      6.29
+     ],
+     [
+      18,
+      12.25
+     ],
+     [
+      19,
+      7.48
+     ],
+     [
+      23,
+      6.65
+     ],
+     [
+      25,
+      7.01
+     ],
+     [
+      26,
+      6.99
+     ],
+     [
+      27,
+      7.36
+     ],
+     [
+      28,
+      7.67
+     ],
+     [
+      29,
+      6.5
+     ],
+     [
+      30,
+      6.99
+     ],
+     [
+      31,
+      8.38
+     ],
+     [
+      32,
+      7.21
+     ],
+     [
+      33,
+      8.53
+     ],
+     [
+      35,
+      7.09
+     ],
+     [
+      36,
+      8.34
+     ],
+     [
+      37,
+      7.53
+     ],
+     [
+      38,
+      4.0
+     ],
+     [
+      39,
+      9.44
+     ],
+     [
+      40,
+      6.85
+     ],
+     [
+      41,
+      6.67
+     ],
+     [
+      42,
+      8.9
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
-    14,
+    27,
     0,
     1,
     2
@@ -1693,14 +2973,14 @@
   },
   "t:656678": {
    "q": "one piece OP11-041 Nami - OP11-041 Nami Deck",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "auto": true,
-   "count": 28,
-   "median": 8.5,
-   "p25": 6.8,
+   "count": 25,
+   "median": 9.59,
+   "p25": 7.0,
    "p75": 10.47,
    "min": 4.25,
-   "max": 14.5,
+   "max": 14.05,
    "newest": "2026-12-06",
    "sales": [
     {
@@ -1785,6 +3065,99 @@
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-09-21",
+    "p": [
+     [
+      0,
+      10.67
+     ],
+     [
+      2,
+      11.39
+     ],
+     [
+      6,
+      4.25
+     ],
+     [
+      7,
+      14.05
+     ],
+     [
+      9,
+      9.99
+     ],
+     [
+      11,
+      6.8
+     ],
+     [
+      12,
+      5.0
+     ],
+     [
+      14,
+      7.0
+     ],
+     [
+      17,
+      10.47
+     ],
+     [
+      20,
+      9.03
+     ],
+     [
+      24,
+      10.47
+     ],
+     [
+      29,
+      7.79
+     ],
+     [
+      38,
+      8.99
+     ],
+     [
+      41,
+      6.29
+     ],
+     [
+      42,
+      7.79
+     ],
+     [
+      43,
+      6.5
+     ],
+     [
+      45,
+      10.0
+     ],
+     [
+      46,
+      12.48
+     ],
+     [
+      60,
+      10.0
+     ],
+     [
+      68,
+      4.45
+     ],
+     [
+      69,
+      10.03
+     ],
+     [
+      76,
+      9.59
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
     0,
@@ -1795,7 +3168,7 @@
   },
   "t:583768": {
    "q": "one piece P-069 Koala Event Pack Vol. 5",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "auto": true,
    "count": 1,
    "median": 8.97,
@@ -1815,20 +3188,38 @@
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-10-09",
+    "p": [
+     [
+      0,
+      8.97
+     ]
+    ]
+   },
    "v": 2
   },
   "t:694655": {
    "q": "one piece OP16-060 Sengoku Alternate Art",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "auto": true,
-   "count": 74,
+   "count": 71,
    "median": 10.5,
    "p25": 8.66,
-   "p75": 14.99,
+   "p75": 14.62,
    "min": 4.25,
    "max": 26.73,
-   "newest": "2026-12-15",
+   "newest": "2026-12-17",
    "sales": [
+    {
+     "title": "One Piece The Time of Battle #OP16-060 Sengoku (060) (Alternate Art)",
+     "url": "https://www.ebay.com/itm/860188949592?nordt=true",
+     "price": 10.0,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
     {
      "title": "Sengoku (060) (Alternate Art) OP16-060 Op16: the Time of Battle Foil",
      "url": "https://www.ebay.com/itm/128239345177?nordt=true",
@@ -1909,21 +3300,193 @@
      "offer": false,
      "grade": "Raw",
      "ph": 1
-    },
-    {
-     "title": "Sengoku Alt Art Leader (OP16-060) OP16 - The Time of Battle ENGLISH NM",
-     "url": "https://www.ebay.com/itm/287420633547?nordt=true",
-     "price": 9.0,
-     "sold": "2026-11-26",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-09-20",
+    "p": [
+     [
+      0,
+      18.99
+     ],
+     [
+      3,
+      19.82
+     ],
+     [
+      4,
+      14.99
+     ],
+     [
+      5,
+      12.48
+     ],
+     [
+      6,
+      14.46
+     ],
+     [
+      7,
+      9.62
+     ],
+     [
+      8,
+      11.3
+     ],
+     [
+      10,
+      19.5
+     ],
+     [
+      11,
+      10.0
+     ],
+     [
+      12,
+      9.91
+     ],
+     [
+      14,
+      9.99
+     ],
+     [
+      18,
+      9.41
+     ],
+     [
+      21,
+      14.0
+     ],
+     [
+      25,
+      8.28
+     ],
+     [
+      27,
+      5.5
+     ],
+     [
+      28,
+      8.5
+     ],
+     [
+      29,
+      25.5
+     ],
+     [
+      33,
+      10.5
+     ],
+     [
+      35,
+      11.99
+     ],
+     [
+      37,
+      11.99
+     ],
+     [
+      40,
+      26.73
+     ],
+     [
+      41,
+      5.5
+     ],
+     [
+      43,
+      7.5
+     ],
+     [
+      44,
+      11.4
+     ],
+     [
+      46,
+      9.25
+     ],
+     [
+      47,
+      18.74
+     ],
+     [
+      48,
+      13.35
+     ],
+     [
+      49,
+      9.99
+     ],
+     [
+      51,
+      8.99
+     ],
+     [
+      52,
+      5.65
+     ],
+     [
+      57,
+      11.5
+     ],
+     [
+      60,
+      8.95
+     ],
+     [
+      61,
+      9.99
+     ],
+     [
+      64,
+      13.96
+     ],
+     [
+      67,
+      9.0
+     ],
+     [
+      69,
+      7.1
+     ],
+     [
+      70,
+      15.0
+     ],
+     [
+      73,
+      15.63
+     ],
+     [
+      76,
+      9.12
+     ],
+     [
+      77,
+      8.49
+     ],
+     [
+      78,
+      13.32
+     ],
+     [
+      79,
+      4.25
+     ],
+     [
+      86,
+      5.0
+     ],
+     [
+      88,
+      10.0
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
-    14,
+    28,
     0,
     0,
     2
@@ -1987,7 +3550,7 @@
   },
   "j:EB02-017": {
    "q": "one piece EB02-017 Nami japanese",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "count": 7,
    "median": 4.26,
    "p25": 2.61,
@@ -2025,6 +3588,23 @@
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-10-05",
+    "p": [
+     [
+      0,
+      5.0
+     ],
+     [
+      53,
+      4.26
+     ],
+     [
+      57,
+      2.61
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
     3,
@@ -2035,7 +3615,7 @@
   },
   "t:x-nike-gomu-en": {
    "q": "nike one piece gomu gomu don card english",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "always": true,
    "count": 3,
    "median": 322.23,
@@ -2075,30 +3655,30 @@
   },
   "t:x-nike-gomu-ja": {
    "q": "nike one piece gomu gomu don card",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "always": true,
    "count": 5,
-   "median": 106.49,
-   "p25": 45.52,
+   "median": 108.13,
+   "p25": 41.02,
    "p75": 110.22,
-   "min": 27.99,
+   "min": 18.99,
    "max": 110.5,
-   "newest": "2026-12-02",
+   "newest": "2026-12-18",
    "sales": [
-    {
-     "title": "ONE PIECE Card Game DON Card Nike Air Max Plus SP Gomu Gomu Promo Sealed Japan",
-     "url": "https://www.ebay.com/itm/178466209809?nordt=true",
-     "price": 106.49,
-     "sold": "2026-12-02",
-     "offer": false,
-     "grade": "Raw"
-    },
     {
      "title": "NIKE x ONE PIECE 3 DON!! Cards Set Gomu Mera Ope Japanese Promo NO LUFFY",
      "url": "https://www.ebay.com/itm/366683562606?nordt=true",
-     "price": 27.99,
-     "sold": "2026-10-19",
+     "price": 18.99,
+     "sold": "2026-12-18",
      "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "ONE PIECE Card Game DON Card Nike Air Max Plus SP Gomu Gomu Promo Sealed Japan",
+     "url": "https://www.ebay.com/itm/178466209809?nordt=true",
+     "price": 108.13,
+     "sold": "2026-12-18",
+     "offer": false,
      "grade": "Raw"
     },
     {
@@ -2131,12 +3711,12 @@
   },
   "t:x-nike-mera-en": {
    "q": "nike one piece mera mera don card english",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "always": true,
-   "count": 12,
-   "median": 161.81,
-   "p25": 120.62,
-   "p75": 178.88,
+   "count": 11,
+   "median": 153.61,
+   "p25": 120.0,
+   "p75": 175.5,
    "min": 112.5,
    "max": 200.0,
    "newest": "2026-12-12",
@@ -2208,7 +3788,7 @@
     {
      "title": "ONE PIECE TCG x Nike Mera Mera no Mi DON!! Promo Card English 2026",
      "url": "https://www.ebay.com/itm/178490730493?nordt=true",
-     "price": 122.5,
+     "price": 125.0,
      "sold": "2026-09-24",
      "offer": false,
      "grade": "Raw"
@@ -2227,28 +3807,28 @@
   },
   "t:x-nike-mera-ja": {
    "q": "nike one piece mera mera don card",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "always": true,
    "count": 2,
-   "median": 42.35,
-   "p25": 27.99,
-   "p75": 56.72,
-   "min": 27.99,
-   "max": 56.72,
-   "newest": "2026-10-19",
+   "median": 34.84,
+   "p25": 18.99,
+   "p75": 50.69,
+   "min": 18.99,
+   "max": 50.69,
+   "newest": "2026-12-18",
    "sales": [
     {
      "title": "NIKE x ONE PIECE 3 DON!! Cards Set Gomu Mera Ope Japanese Promo NO LUFFY",
      "url": "https://www.ebay.com/itm/366683562606?nordt=true",
-     "price": 27.99,
-     "sold": "2026-10-19",
+     "price": 18.99,
+     "sold": "2026-12-18",
      "offer": true,
      "grade": "Raw"
     },
     {
      "title": "PRESALE Promo Card Nike x ONE PIECE TCG Mera Mera DON!! Ace (JPN)",
      "url": "https://www.ebay.com/itm/307172192681?nordt=true",
-     "price": 56.72,
+     "price": 50.69,
      "sold": "2026-10-12",
      "offer": false,
      "grade": "Raw"
@@ -2259,16 +3839,24 @@
   },
   "t:x-nike-ope-en": {
    "q": "nike one piece ope ope don card english",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "always": true,
-   "count": 62,
-   "median": 140.5,
-   "p25": 129.0,
-   "p75": 168.0,
+   "count": 63,
+   "median": 140.25,
+   "p25": 126.0,
+   "p75": 167.25,
    "min": 45.0,
    "max": 187.53,
-   "newest": "2026-11-29",
+   "newest": "2026-12-18",
    "sales": [
+    {
+     "title": "One Piece x Nike Air Max Plus Ope Ope Don Promo Card (English) Limited Edition",
+     "url": "https://www.ebay.com/itm/920226797670?nordt=true",
+     "price": 120.0,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
     {
      "title": "Nike One Piece Ope Ope DON!! Trafalgar Law Promo EN sealed brand new ",
      "url": "https://www.ebay.com/itm/227603842501?nordt=true",
@@ -2340,14 +3928,6 @@
      "sold": "2026-10-28",
      "offer": false,
      "grade": "Raw"
-    },
-    {
-     "title": "One Piece x Nike Air Max Plus Ope Ope Don Promo Card (English) Limited Edition",
-     "url": "https://www.ebay.com/itm/178516602174?nordt=true",
-     "price": 107.5,
-     "sold": "2026-10-27",
-     "offer": true,
-     "grade": "Raw"
     }
    ],
    "none": false,
@@ -2355,30 +3935,30 @@
   },
   "t:x-nike-ope-ja": {
    "q": "nike one piece ope ope don card",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "always": true,
    "count": 3,
    "median": 45.0,
-   "p25": 27.99,
+   "p25": 18.99,
    "p75": 68.92,
-   "min": 27.99,
+   "min": 18.99,
    "max": 68.92,
-   "newest": "2026-10-28",
+   "newest": "2026-12-18",
    "sales": [
+    {
+     "title": "NIKE x ONE PIECE 3 DON!! Cards Set Gomu Mera Ope Japanese Promo NO LUFFY",
+     "url": "https://www.ebay.com/itm/366683562606?nordt=true",
+     "price": 18.99,
+     "sold": "2026-12-18",
+     "offer": true,
+     "grade": "Raw"
+    },
     {
      "title": "One Piece x Nike Air Max Plus Ope Ope Don Promo Card (Japanese) Limited Edition",
      "url": "https://www.ebay.com/itm/198667415263?nordt=true",
      "price": 45.0,
      "sold": "2026-10-28",
      "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "NIKE x ONE PIECE 3 DON!! Cards Set Gomu Mera Ope Japanese Promo NO LUFFY",
-     "url": "https://www.ebay.com/itm/366683562606?nordt=true",
-     "price": 27.99,
-     "sold": "2026-10-19",
-     "offer": true,
      "grade": "Raw"
     },
     {
@@ -2395,7 +3975,7 @@
   },
   "t:620095": {
    "q": "one piece ST10-006 Monkey.D.Luffy One Piece Day Dallas 2025",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "count": 9,
    "median": 400.0,
    "p25": 391.0,
@@ -2487,6 +4067,43 @@
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-10-04",
+    "p": [
+     [
+      0,
+      540.0
+     ],
+     [
+      6,
+      450.0
+     ],
+     [
+      33,
+      426.12
+     ],
+     [
+      34,
+      430.0
+     ],
+     [
+      45,
+      391.0
+     ],
+     [
+      55,
+      390.0
+     ],
+     [
+      62,
+      400.0
+     ],
+     [
+      70,
+      360.0
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
     10,
@@ -2633,7 +4250,7 @@
   },
   "j:ST10-006_p3": {
    "q": "one piece ST10-006 Monkey.D.Luffy japanese",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "count": 4,
    "median": 4.46,
    "p25": 3.99,
@@ -2680,6 +4297,27 @@
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-10-01",
+    "p": [
+     [
+      0,
+      2.66
+     ],
+     [
+      13,
+      4.92
+     ],
+     [
+      25,
+      3.99
+     ],
+     [
+      72,
+      5.07
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
     4,
@@ -2690,13 +4328,13 @@
   },
   "t:725434": {
    "q": "one piece OP13-051 Boa Hancock OP13-051 Mini Case Set Vol. 3 Ryuda Artwork",
-   "at": "2026-12-15T21:47+00:00",
-   "count": 13,
-   "median": 4.75,
+   "at": "2026-12-18T21:47+00:00",
+   "count": 12,
+   "median": 4.69,
    "p25": 3.84,
    "p75": 5.39,
    "min": 2.25,
-   "max": 6.18,
+   "max": 6.0,
    "newest": "2026-12-13",
    "sales": [
     {
@@ -2728,14 +4366,6 @@
      "url": "https://www.ebay.com/itm/227639040857?nordt=true",
      "price": 4.0,
      "sold": "2026-12-10",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Boa Hancock (Mini Case Set Vol. 3 Ryuda Artwork) [OP-PR Foil - OP13-051 NM]",
-     "url": "https://www.ebay.com/itm/800987280689?nordt=true",
-     "price": 6.18,
-     "sold": "2026-12-03",
      "offer": false,
      "grade": "Raw"
     },
@@ -2778,14 +4408,71 @@
      "sold": "2026-11-17",
      "offer": false,
      "grade": "Raw"
+    },
+    {
+     "title": "Boa Hancock (OP13-051) (Mini Case Set Vol. 3 Ryuda Artwork) OP13-051 One...",
+     "url": "https://www.ebay.com/itm/128187620599?nordt=true",
+     "price": 6.0,
+     "sold": "2026-11-15",
+     "offer": false,
+     "grade": "Raw"
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-11-09",
+    "p": [
+     [
+      0,
+      4.99
+     ],
+     [
+      3,
+      5.0
+     ],
+     [
+      6,
+      6.0
+     ],
+     [
+      8,
+      2.75
+     ],
+     [
+      13,
+      4.75
+     ],
+     [
+      17,
+      3.84
+     ],
+     [
+      20,
+      3.0
+     ],
+     [
+      31,
+      4.0
+     ],
+     [
+      32,
+      4.63
+     ],
+     [
+      33,
+      5.66
+     ],
+     [
+      34,
+      5.39
+     ]
+    ]
+   },
    "v": 2
   },
   "t:725409": {
    "q": "one piece OP12-008 Shanks OP12-008 Mini Case Set Vol. 3 Ryuda Artwork",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "count": 10,
    "median": 2.0,
    "p25": 1.9,
@@ -2860,19 +4547,74 @@
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-11-10",
+    "p": [
+     [
+      0,
+      2.0
+     ],
+     [
+      3,
+      2.0
+     ],
+     [
+      9,
+      2.29
+     ],
+     [
+      15,
+      1.9
+     ],
+     [
+      18,
+      1.72
+     ],
+     [
+      28,
+      1.79
+     ],
+     [
+      29,
+      2.0
+     ],
+     [
+      35,
+      1.99
+     ]
+    ]
+   },
    "v": 2
   },
   "t:733596": {
    "q": "one piece OP18-065 Saint Gunko Holy Knights of God Super-Alt Art",
-   "at": "2026-12-15T21:47+00:00",
-   "count": 7,
-   "median": 2456.4,
-   "p25": 2150.0,
-   "p75": 3000.0,
+   "at": "2026-12-18T21:47+00:00",
+   "count": 9,
+   "median": 2300.0,
+   "p25": 2100.0,
+   "p75": 2800.0,
    "min": 1800.0,
    "max": 3350.0,
-   "newest": "2026-12-12",
+   "newest": "2026-12-18",
    "sales": [
+    {
+     "title": "One Piece Saint Gunko OP18-065 SR* (Holy Knights of God Super-Alt Art) - (OP18)",
+     "url": "https://www.ebay.com/itm/407431235430?nordt=true",
+     "price": 1899.0,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Saint Gunko (065) (Holy Knights of God Super-Alt Art) OP18-065 Op18: the...",
+     "url": "https://www.ebay.com/itm/860239167887?nordt=true",
+     "price": 2100.0,
+     "sold": "2026-12-17",
+     "offer": true,
+     "grade": "Raw",
+     "ph": 1
+    },
     {
      "title": "One Piece Saint Gunko OP18-065 SR* (Holy Knights of God Super-Alt Art) - (OP18)",
      "url": "https://www.ebay.com/itm/198861920897?nordt=true",
@@ -2938,9 +4680,50 @@
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-11-20",
+    "p": [
+     [
+      0,
+      3000.0
+     ],
+     [
+      1,
+      3350.0
+     ],
+     [
+      7,
+      2456.4
+     ],
+     [
+      10,
+      2800.0
+     ],
+     [
+      19,
+      2300.0
+     ],
+     [
+      21,
+      2150.0
+     ],
+     [
+      22,
+      1800.0
+     ],
+     [
+      27,
+      2100.0
+     ],
+     [
+      28,
+      1899.0
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
-    7,
+    9,
     0,
     0,
     0
@@ -2948,16 +4731,25 @@
   },
   "t:672740": {
    "q": "one piece EB03-001 Nefeltari Vivi Alternate Art",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "auto": true,
-   "count": 46,
-   "median": 8.25,
+   "count": 45,
+   "median": 8.0,
    "p25": 6.98,
-   "p75": 9.99,
-   "min": 3.25,
+   "p75": 9.75,
+   "min": 4.0,
    "max": 20.0,
-   "newest": "2026-12-12",
+   "newest": "2026-12-16",
    "sales": [
+    {
+     "title": "Nefeltari Vivi - EB03-001 - Alternative Art Leader - One Piece - English",
+     "url": "https://www.ebay.com/itm/920189978864?nordt=true",
+     "price": 6.0,
+     "sold": "2026-12-16",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
     {
      "title": "One Piece Card Game Nefeltari Vivi (Alternate Art) Foil [EB03 - EB03-001]",
      "url": "https://www.ebay.com/itm/377725418810?nordt=true",
@@ -3000,7 +4792,8 @@
      "price": 5.99,
      "sold": "2026-12-08",
      "offer": false,
-     "grade": "Raw"
+     "grade": "Raw",
+     "ph": 1
     },
     {
      "title": "One Piece Card Game Nefeltari Vivi EB03-001 Leader Alt Art Holo",
@@ -3008,7 +4801,17 @@
      "price": 7.5,
      "sold": "2026-12-07",
      "offer": false,
-     "grade": "Raw"
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Nefeltari Vivi - EB03-001 - Alternative Art Leader - One Piece - English",
+     "url": "https://www.ebay.com/itm/940151386816?nordt=true",
+     "price": 8.0,
+     "sold": "2026-12-07",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
     },
     {
      "title": "Nefeltari Vivi (Alternate Art) EB03-001 Leader Foil One Piece 5000 Power",
@@ -3025,45 +4828,162 @@
      "sold": "2026-12-04",
      "offer": false,
      "grade": "Raw"
-    },
-    {
-     "title": "NEFELTARI VIVI 01 (ALT ART) EB03-001 - EX BOOSTER: ONE PIECE HEROINES ED FOIL NM",
-     "url": "https://www.ebay.com/itm/257881722332?nordt=true",
-     "price": 8.54,
-     "sold": "2026-12-04",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Nefeltari Vivi Leader (Alternate Art) EB03-001 Extra Booster: One Piece Heroines",
-     "url": "https://www.ebay.com/itm/157763055687?nordt=true",
-     "price": 7.0,
-     "sold": "2026-12-04",
-     "offer": false,
-     "grade": "Raw"
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-11-02",
+    "p": [
+     [
+      0,
+      9.37
+     ],
+     [
+      2,
+      9.12
+     ],
+     [
+      4,
+      10.69
+     ],
+     [
+      5,
+      9.5
+     ],
+     [
+      6,
+      10.54
+     ],
+     [
+      8,
+      10.08
+     ],
+     [
+      9,
+      5.5
+     ],
+     [
+      10,
+      7.99
+     ],
+     [
+      11,
+      6.29
+     ],
+     [
+      12,
+      7.19
+     ],
+     [
+      14,
+      13.5
+     ],
+     [
+      17,
+      8.0
+     ],
+     [
+      19,
+      6.42
+     ],
+     [
+      20,
+      8.61
+     ],
+     [
+      21,
+      8.99
+     ],
+     [
+      22,
+      7.97
+     ],
+     [
+      23,
+      5.5
+     ],
+     [
+      24,
+      9.04
+     ],
+     [
+      27,
+      11.44
+     ],
+     [
+      29,
+      7.73
+     ],
+     [
+      30,
+      13.95
+     ],
+     [
+      32,
+      8.88
+     ],
+     [
+      33,
+      6.0
+     ],
+     [
+      35,
+      7.75
+     ],
+     [
+      36,
+      5.99
+     ],
+     [
+      39,
+      6.21
+     ],
+     [
+      40,
+      6.63
+     ],
+     [
+      44,
+      6.0
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
-    5,
+    9,
     0,
-    0,
-    1
+    2,
+    2
    ]
   },
   "t:672749": {
    "q": "one piece EB03-008 Hibari Alternate Art",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "auto": true,
-   "count": 50,
-   "median": 6.48,
+   "count": 52,
+   "median": 6.0,
    "p25": 5.0,
    "p75": 7.99,
    "min": 3.0,
    "max": 16.76,
-   "newest": "2026-12-15",
+   "newest": "2026-12-18",
    "sales": [
+    {
+     "title": "Bandai One Piece Card Game Hibari EB03-008 R Alt Art Foil English 3C 5000",
+     "url": "https://www.ebay.com/itm/840137742696?nordt=true",
+     "price": 5.17,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Hibari Alt (Alternate Art) EB03-008 - One Piece Heroines Edition  - English NM",
+     "url": "https://www.ebay.com/itm/860232282416?nordt=true",
+     "price": 5.0,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw"
+    },
     {
      "title": "One Piece TCG ENGLISH Hibari EB03-008 Alt Art Alternate R Rare Heroine’s Edition",
      "url": "https://www.ebay.com/itm/128226099376?nordt=true",
@@ -3127,39 +5047,178 @@
      "sold": "2026-12-03",
      "offer": false,
      "grade": "Raw"
-    },
-    {
-     "title": "Hibari EB03-008 R Alt Art Heroines Edition One Piece TCG English NM",
-     "url": "https://www.ebay.com/itm/137894775324?nordt=true",
-     "price": 7.97,
-     "sold": "2026-11-29",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "Hibari (Alternate Art) EB03-008 Extra Booster: One Piece Heroines Edition Foil",
-     "url": "https://www.ebay.com/itm/127779959768?nordt=true",
-     "price": 7.99,
-     "sold": "2026-11-28",
-     "offer": false,
-     "grade": "Raw"
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-09-24",
+    "p": [
+     [
+      0,
+      7.0
+     ],
+     [
+      3,
+      5.0
+     ],
+     [
+      6,
+      7.04
+     ],
+     [
+      8,
+      3.0
+     ],
+     [
+      13,
+      16.76
+     ],
+     [
+      14,
+      4.99
+     ],
+     [
+      17,
+      5.0
+     ],
+     [
+      18,
+      8.95
+     ],
+     [
+      19,
+      7.99
+     ],
+     [
+      27,
+      6.69
+     ],
+     [
+      29,
+      7.0
+     ],
+     [
+      30,
+      7.36
+     ],
+     [
+      33,
+      4.47
+     ],
+     [
+      34,
+      5.0
+     ],
+     [
+      39,
+      7.0
+     ],
+     [
+      45,
+      4.12
+     ],
+     [
+      47,
+      3.26
+     ],
+     [
+      51,
+      8.07
+     ],
+     [
+      55,
+      5.99
+     ],
+     [
+      57,
+      5.0
+     ],
+     [
+      60,
+      4.95
+     ],
+     [
+      62,
+      5.74
+     ],
+     [
+      63,
+      8.99
+     ],
+     [
+      65,
+      7.99
+     ],
+     [
+      66,
+      7.97
+     ],
+     [
+      70,
+      13.28
+     ],
+     [
+      71,
+      5.94
+     ],
+     [
+      72,
+      9.08
+     ],
+     [
+      73,
+      4.33
+     ],
+     [
+      81,
+      5.0
+     ],
+     [
+      82,
+      5.0
+     ],
+     [
+      84,
+      5.0
+     ],
+     [
+      85,
+      5.17
+     ]
+    ]
+   },
    "v": 2
   },
   "t:597067": {
    "q": "one piece OP09-119 Monkey.D.Luffy",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "auto": true,
-   "count": 19,
-   "median": 6.49,
-   "p25": 5.0,
+   "count": 20,
+   "median": 6.4,
+   "p25": 5.7,
    "p75": 7.96,
-   "min": 2.83,
+   "min": 2.7,
    "max": 10.65,
-   "newest": "2026-12-12",
+   "newest": "2026-12-17",
    "sales": [
+    {
+     "title": "Monkey.D.Luffy (119) OP09-119 Emperors in the New World One Piece Foil NM",
+     "url": "https://www.ebay.com/itm/880201404377?nordt=true",
+     "price": 2.7,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Monkey.D.Luffy [OP09 - OP09-119] Secret Rare Foil NM Emperors in the New World",
+     "url": "https://www.ebay.com/itm/960263677294?nordt=true",
+     "price": 6.03,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
     {
      "title": "One Piece TCG: Monkey.D.Luffy OP09-119 SEC",
      "url": "https://www.ebay.com/itm/168801196953?nordt=true",
@@ -3231,30 +5290,65 @@
      "offer": false,
      "grade": "Raw",
      "ph": 1
-    },
-    {
-     "title": "Bandai One Piece CCG Emperors in the New World Monkey.D.Luffy OP09-119",
-     "url": "https://www.ebay.com/itm/900109547589?nordt=true",
-     "price": 2.83,
-     "sold": "2026-11-28",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "One Piece TCG Monkey.D.Luffy SEC OP09-119 Emperors in the New World English",
-     "url": "https://www.ebay.com/itm/147674079051?nordt=true",
-     "price": 8.88,
-     "sold": "2026-11-26",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-11-23",
+    "p": [
+     [
+      0,
+      5.7
+     ],
+     [
+      1,
+      10.0
+     ],
+     [
+      2,
+      7.0
+     ],
+     [
+      3,
+      6.94
+     ],
+     [
+      5,
+      2.83
+     ],
+     [
+      6,
+      5.5
+     ],
+     [
+      7,
+      8.18
+     ],
+     [
+      13,
+      6.49
+     ],
+     [
+      14,
+      8.91
+     ],
+     [
+      16,
+      4.0
+     ],
+     [
+      19,
+      7.47
+     ],
+     [
+      24,
+      4.37
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
-    14,
+    23,
     0,
     4,
     1
@@ -3262,93 +5356,93 @@
   },
   "t:735289": {
    "q": "one piece DON Card Alternate Art Gold",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "auto": true,
-   "count": 163,
-   "median": 8.47,
-   "p25": 5.0,
-   "p75": 18.99,
+   "count": 166,
+   "median": 6.99,
+   "p25": 4.5,
+   "p75": 12.94,
    "min": 0.99,
-   "max": 62.5,
-   "newest": "2026-12-15",
+   "max": 49.45,
+   "newest": "2026-12-18",
    "sales": [
     {
-     "title": "DON!! Card (Alternate Art) (Gold) The Dominance of God Foil",
-     "url": "https://www.ebay.com/itm/960265593726?nordt=true",
-     "price": 3.0,
-     "sold": "2026-12-15",
+     "title": "DON!! Card (Alternate Art) (Gold) [OP18] DON!! NM",
+     "url": "https://www.ebay.com/itm/267875366502?nordt=true",
+     "price": 3.99,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece TCG Gold Luffy & Loki Foil DON!! Card",
+     "url": "https://www.ebay.com/itm/880160458845?nordt=true",
+     "price": 13.0,
+     "sold": "2026-12-18",
      "offer": true,
      "grade": "Raw"
     },
     {
-     "title": "One Piece OP18 Gold Don Luffy",
-     "url": "https://www.ebay.com/itm/287752223046?nordt=true",
-     "price": 4.01,
-     "sold": "2026-12-15",
+     "title": "DON!! Card (Alternate Art) (Gold) The Dominance of God DON!! Foil NM",
+     "url": "https://www.ebay.com/itm/940161876225?nordt=true",
+     "price": 6.0,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "DON!! Card (Alternate Art) (Gold) The Dominance of God One Piece TCG",
+     "url": "https://www.ebay.com/itm/880175367688?nordt=true",
+     "price": 4.0,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Namco One Piece CCG DON!! Card OP17 Luffy & Loki Alt Art Gold Foil",
+     "url": "https://www.ebay.com/itm/407439878029?nordt=true",
+     "price": 10.0,
+     "sold": "2026-12-18",
      "offer": true,
      "grade": "Raw"
     },
     {
-     "title": " OP18 Don!! Card Gold Alt Art",
-     "url": "https://www.ebay.com/itm/407432080552?nordt=true",
-     "price": 5.0,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Monkey D. Luffy Gold Don!! Card ED07 - One Piece CCG Alt Art Holo EN",
-     "url": "https://www.ebay.com/itm/880187916157?nordt=true",
-     "price": 3.75,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece DON!! Card (Alternate Art) (Luffy and Loki) (Gold) - Foil, NM-Mint The",
-     "url": "https://www.ebay.com/itm/307323527856?nordt=true",
-     "price": 12.5,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece TCG DON!! Four Emperors Gold OP17 Alt Art World's Strongest Warriors",
-     "url": "https://www.ebay.com/itm/960309271494?nordt=true",
-     "price": 7.0,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece TCG Gold DON Maid Cafe EB05 Heroines Edition Vol. 2 English",
-     "url": "https://www.ebay.com/itm/940166785004?nordt=true",
-     "price": 23.0,
-     "sold": "2026-12-14",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "EB05 Gold Don Card Full Art Maid Cafe Heroines Vol.2 Alternate Art One Piece TCG",
-     "url": "https://www.ebay.com/itm/138006372951?nordt=true",
-     "price": 19.99,
-     "sold": "2026-12-14",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Gold Don!! (Alt Art) EB05 Extra Booster: One Piece Heroines Edition Vol. 2",
-     "url": "https://www.ebay.com/itm/860231432601?nordt=true",
+     "title": "One Piece CCG Don!! Card Nami EB05 Alt Art Full Art Foil English GOLD",
+     "url": "https://www.ebay.com/itm/366879958356?nordt=true",
      "price": 20.0,
-     "sold": "2026-12-14",
+     "sold": "2026-12-18",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "DON!! Card (Alternate Art) (Gold) Foil EB05: Extra Boo... NM One Piece Card Game",
+     "url": "https://www.ebay.com/itm/117558809992?nordt=true",
+     "price": 19.99,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "One Piece Cards - DON !! Card [Gold Frame] (Rebecca)The Best PRB-01  Japanese",
-     "url": "https://www.ebay.com/itm/800521465504?nordt=true",
-     "price": 25.75,
-     "sold": "2026-12-14",
+     "title": "One Piece Chinese Card Heroines Precious Nami & Nico Robin Gold Don!! Foil 1pcs",
+     "url": "https://www.ebay.com/itm/840118255888?nordt=true",
+     "price": 29.88,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "DON!! Card OP18 GOLD ALTERNATE ART FOIL NM English",
+     "url": "https://www.ebay.com/itm/336937694517?nordt=true",
+     "price": 5.5,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece TCG - OP18 Gold Don ENG NM/M",
+     "url": "https://www.ebay.com/itm/860240269829?nordt=true",
+     "price": 4.5,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     }
@@ -3358,16 +5452,43 @@
   },
   "t:672818": {
    "q": "one piece EB03-062 Trafalgar Law",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "auto": true,
-   "count": 32,
-   "median": 4.96,
+   "count": 34,
+   "median": 4.97,
    "p25": 4.35,
    "p75": 6.32,
    "min": 3.0,
    "max": 9.99,
-   "newest": "2026-12-15",
+   "newest": "2026-12-18",
    "sales": [
+    {
+     "title": "Trafalgar Law EB03-062 Extra Booster: One Piece Heroines Edition Foil NM",
+     "url": "https://www.ebay.com/itm/128239532676?nordt=true",
+     "price": 5.85,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Trafalgar Law - SEC - One Piece Heroines Edition EB03-062 NM Foil",
+     "url": "https://www.ebay.com/itm/407425619770?nordt=true",
+     "price": 5.17,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "One Piece TCG Trafalgar Law EB03-062 SEC English NM Heroines Edition",
+     "url": "https://www.ebay.com/itm/366770442552?nordt=true",
+     "price": 9.0,
+     "sold": "2026-12-16",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
     {
      "title": "Trafalgar Law EB03-062 Extra Booster: One Piece Heroines Edition NM",
      "url": "https://www.ebay.com/itm/800865202484?nordt=true",
@@ -3430,41 +5551,119 @@
      "offer": false,
      "grade": "Raw",
      "ph": 1
-    },
-    {
-     "title": "Trafalgar Law SEC EB03-062 One Piece CCG NM EN",
-     "url": "https://www.ebay.com/itm/237200099360?nordt=true",
-     "price": 4.98,
-     "sold": "2026-12-04",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "Trafalgar Law Extra Booster: One Piece Heroines Edition EB03-062 NM",
-     "url": "https://www.ebay.com/itm/800960668531?nordt=true",
-     "price": 4.98,
-     "sold": "2026-12-04",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "Trafalgar Law EB03-062 Extra Booster: One Piece Heroines Edition Foil",
-     "url": "https://www.ebay.com/itm/407405712567?nordt=true",
-     "price": 3.2,
-     "sold": "2026-12-03",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-10-20",
+    "p": [
+     [
+      0,
+      4.9
+     ],
+     [
+      3,
+      6.3
+     ],
+     [
+      4,
+      6.32
+     ],
+     [
+      6,
+      4.85
+     ],
+     [
+      8,
+      4.0
+     ],
+     [
+      10,
+      4.49
+     ],
+     [
+      16,
+      3.85
+     ],
+     [
+      21,
+      4.44
+     ],
+     [
+      22,
+      4.16
+     ],
+     [
+      26,
+      5.62
+     ],
+     [
+      28,
+      3.0
+     ],
+     [
+      34,
+      4.0
+     ],
+     [
+      37,
+      4.44
+     ],
+     [
+      38,
+      6.0
+     ],
+     [
+      39,
+      7.86
+     ],
+     [
+      40,
+      3.75
+     ],
+     [
+      44,
+      3.2
+     ],
+     [
+      45,
+      4.98
+     ],
+     [
+      46,
+      6.99
+     ],
+     [
+      47,
+      8.31
+     ],
+     [
+      51,
+      6.75
+     ],
+     [
+      56,
+      7.48
+     ],
+     [
+      57,
+      9.0
+     ],
+     [
+      58,
+      5.17
+     ],
+     [
+      59,
+      5.85
+     ]
+    ]
+   },
    "v": 2,
    "pc": [
-    13,
+    27,
     0,
-    5,
+    8,
     4
    ]
   },
@@ -4798,7 +6997,7 @@
   },
   "t:722774": {
    "q": "one piece EB05-052 Gloriosa Super Rare Alternate Art",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "count": 0,
    "median": null,
    "p25": null,
@@ -4812,7 +7011,7 @@
   },
   "j:OP05-119_p3": {
    "q": "one piece OP05-119 Monkey.D.Luffy japanese parallel",
-   "at": "2026-12-15T21:47+00:00",
+   "at": "2026-12-18T21:47+00:00",
    "count": 0,
    "median": null,
    "p25": null,
@@ -5996,13 +8195,13 @@
    "sweep": true
   },
   "j:OP08-002_p2": {
-   "median": null,
-   "count": 0,
-   "newest": "",
-   "none": true,
-   "at": "2026-12-13T21:47+00:00",
-   "q": "one piece OP08-002 Marco japanese sp",
-   "v": 3,
+   "median": 11.39,
+   "count": 8,
+   "newest": "2026-12-17",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP08-002 Marco japanese parallel",
+   "v": 2,
    "sweep": true
   },
   "j:OP18-031_p2": {
@@ -14168,19 +16367,1349 @@
    "q": "one piece OP04-016 Bad Manners Kick Course japanese parallel",
    "v": 2,
    "sweep": true
+  },
+  "j:ST37-001_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST37-001 Monkey.D.Luffy japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:ST38-003_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST38-003 Ms. All Sunday japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST37-007_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST37-007 Monkey.D.Luffy japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP13-065_p1": {
+   "median": 6.93,
+   "count": 2,
+   "newest": "2026-10-11",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP13-065 Shanks japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:ST37-013_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST37-013 Nefeltari Vivi & Karoo japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP13-064_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP13-064 Gol.D.Roger japanese parallel",
+   "v": 3,
+   "sweep": true
+  },
+  "j:ST37-002_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST37-002 Usopp japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST37-003_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST37-003 Sanji japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST37-004_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST37-004 Tony Tony.Chopper japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST37-006_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST37-006 Portgas.D.Ace japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST37-008_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST37-008 Roronoa Zoro japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST37-010_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST37-010 Koza japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST37-011_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST37-011 Smoker japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST37-012_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST37-012 Chaka & Pell japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST37-014_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST37-014 Eyelashes japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST37-015_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST37-015 You're the One Who's a Minnow japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST37-016_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST37-016 You Still Don't Get It japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST37-017_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST37-017 I'm Gonna Defeat You japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST38-001_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST38-001 Mr.0 japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST38-004_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST38-004 Miss.Goldenweek japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST38-005_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST38-005 Miss Doublefinger japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST38-008_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST38-008 Mr.0 japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST38-010_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST38-010 Mr.2.Bon.Kurei japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST38-011_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST38-011 Mr.3 japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST38-013_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST38-013 Mr.5 japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST38-015_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST38-015 Don't Be So Full of Yourself. Fish Bait. japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST38-016_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST38-016 Do You Realize Who I Am? japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST38-017_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece ST38-017 I've Won. Soon the Poison Will Start to Take Effect. japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-100_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP06-100 Inuarashi japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP04-077_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP04-077 Ideo japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP04-096_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP04-096 Corrida Coliseum japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-004_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP05-004 Emporio.Ivankov japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-021_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP05-021 Revolutionary Army HQ japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-030_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP05-030 Donquixote Rosinante japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-036_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP05-036 Monet japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-052_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP05-052 Maynard japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-077_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP05-077 Gamma Knife japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-091_p4": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP05-091 Rebecca japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-097_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP05-097 Mary Geoise japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-097_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP05-097 Mary Geoise japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-007_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP06-007 Shanks japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-044_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP06-044 Gion japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-047_p3": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP06-047 Charlotte Pudding japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-049_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP06-049 Sengoku japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-056_p3": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP06-056 Ama no Murakumo Sword japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-058_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP06-058 Gravity Blade Raging Tiger japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-059_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP06-059 White Snake japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-063_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP06-063 Vinsmoke Sora japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-073_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP06-073 Shiki japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-076_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP06-076 Hitokiri Kamazo japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-078_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP06-078 GERMA 66 japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-115_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP06-115 You're the One Who Should Disappear japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-119_p3": {
+   "median": 9.75,
+   "count": 1,
+   "newest": "2026-11-23",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP06-119 Sanji japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-014_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP07-014 Moda japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-017_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP07-017 Dragon Breath japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-021_p4": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP07-021 Urouge japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-031_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP07-031 Bartolomeo japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-040_p1": {
+   "median": 3.35,
+   "count": 1,
+   "newest": "2026-11-15",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP07-040 Crocodile japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-040_p2": {
+   "median": 3.35,
+   "count": 1,
+   "newest": "2026-11-15",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP07-040 Crocodile japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-056_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP07-056 Slave Arrow japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-076_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP07-076 Slow-Slow Beam Sword japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-114_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP07-114 He Possesses the World's Most Brilliant Mind japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP08-023_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP08-023 Carrot japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP08-076_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP08-076 It's to Die For japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP08-087_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP08-087 Scratchmen Apoo japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP08-099_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP08-099 Kalgara japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-014_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-014 Limejuice japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-014_p3": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-014 Limejuice japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-020_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-020 Come On We'll Fight You japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-027_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-027 Sabo japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-033_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-033 Nico Robin japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-056_p1": {
+   "median": 4.9,
+   "count": 1,
+   "newest": "2026-11-09",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-056 Mr.3 japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-056_r2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-056 Mr.3 japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-057_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-057 Cross Guild japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-076_p1": {
+   "median": 36.58,
+   "count": 2,
+   "newest": "2026-11-03",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-076 Roronoa Zoro japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-077_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-077 Gum-Gum Lightning japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-078_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-078 Gum-Gum Giant japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-079_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-079 Gum-Gum Jump Rope japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-084_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-084 Catarina Devon japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-086_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-086 Jesus Burgess japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-096_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-096 My Era...Begins japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-097_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-097 Black Vortex japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-098_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP09-098 Black Hole japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP10-011_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP10-011 Tony Tony.Chopper japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP10-018_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP10-018 Ten-Layer Igloo japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP10-079_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP10-079 God Thread japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP10-095_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP10-095 Roronoa Zoro japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP10-105_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP10-105 Cavendish japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP10-108_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP10-108 Scratchmen Apoo japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP10-109_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP10-109 Basil Hawkins japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP10-114_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP10-114 X.Drake japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP10-114_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP10-114 X.Drake japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP10-119_p3": {
+   "median": 16.99,
+   "count": 7,
+   "newest": "2026-12-16",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece OP10-119 Trafalgar Law japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-044_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-044 Sabo japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-044_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-044 Sabo japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-063_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-063 Jinbe japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-063_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-063 Jinbe japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-063_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-063 Jinbe japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-068_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-068 Sanji japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-068_r1": {
+   "median": 1.49,
+   "count": 1,
+   "newest": "2026-10-16",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-068 Sanji japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-069_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-069 Koala japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-069_r1": {
+   "median": 1.38,
+   "count": 2,
+   "newest": "2026-11-25",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-069 Koala japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-070_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-070 Carrot japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-070_r1": {
+   "median": 1.57,
+   "count": 2,
+   "newest": "2026-12-08",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-070 Carrot japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-073_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-073 Sabo japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-073_r1": {
+   "median": 17.21,
+   "count": 4,
+   "newest": "2026-11-14",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-073 Sabo japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-074_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-074 Portgas.D.Ace japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-074_r1": {
+   "median": 2.86,
+   "count": 4,
+   "newest": "2026-12-14",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-074 Portgas.D.Ace japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-075_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-075 Monkey.D.Luffy japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-075_r1": {
+   "median": 40.0,
+   "count": 4,
+   "newest": "2026-10-02",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-075 Monkey.D.Luffy japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-078_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-078 Adio japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-079_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-079 Lim japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-081_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-081 Dracule Mihawk japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-081_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-081 Dracule Mihawk japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-082_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-082 Crocodile japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-082_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-082 Crocodile japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-083_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-083 Shanks japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-083_r1": {
+   "median": 11.54,
+   "count": 1,
+   "newest": "2026-10-28",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-083 Shanks japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-085_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-085 Jewelry Bonney japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:P-088_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece P-088 Trafalgar Law japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-001_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece PRB02-001 Koby japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-002_p1": {
+   "median": 8.29,
+   "count": 3,
+   "newest": "2026-11-22",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece PRB02-002 Trafalgar Law japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-003_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece PRB02-003 Lucky.Roux japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-004_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece PRB02-004 Jewelry Bonney japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-005_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece PRB02-005 Monkey.D.Luffy japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-006_p1": {
+   "median": 9.33,
+   "count": 1,
+   "newest": "2026-12-18",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece PRB02-006 Roronoa Zoro japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-007_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece PRB02-007 Jinbe japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-008_p1": {
+   "median": 12.63,
+   "count": 2,
+   "newest": "2026-12-18",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece PRB02-008 Marco japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-009_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece PRB02-009 Mr.3 japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-010_p1": {
+   "median": 10.4,
+   "count": 3,
+   "newest": "2026-12-13",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece PRB02-010 Charlotte Pudding japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-011_p1": {
+   "median": 4.8,
+   "count": 1,
+   "newest": "2026-10-02",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece PRB02-011 Donquixote Doflamingo japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-012_p1": {
+   "median": 26.79,
+   "count": 1,
+   "newest": "2026-09-20",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece PRB02-012 Nami japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-013_p1": {
+   "median": 8.64,
+   "count": 1,
+   "newest": "2026-10-19",
+   "none": false,
+   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece PRB02-013 Gecko Moria japanese parallel",
+   "v": 2,
+   "sweep": true
   }
  },
  "usage": {
   "plan": "starter",
-  "monthly_used": 1483,
+  "monthly_used": 1689,
   "monthly_quota": 5000,
   "rpm_limit": 120,
-  "day_utc": "2026-12-17",
-  "used": 1483,
+  "day_utc": "2026-12-18",
+  "used": 1689,
   "daily_cap": null,
   "expires": null,
   "trial_hours": null,
   "trial_started": null
  },
- "updated": "2026-12-17"
+ "updated": "2026-12-18"
 }
