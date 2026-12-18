@@ -65,6 +65,10 @@ export const COMMANDS = [
   { id: 'tradeqr', group: 'Money tools', label: 'My trade QR', sub: 'People scan it to see your trade list and pick what they want', icon: 'qr-code-outline', keys: ['g q'], run: page('/tradeqr'), need: 'session', tile: true },
   { id: 'traders', group: 'Money tools', label: 'Find traders', sub: 'Collectors sharing their trade list, by state; pick cards and send a trade request', icon: 'people-outline', run: page('/traders'), tile: true },
   { id: 'trades', group: 'Money tools', label: 'Trade requests', sub: 'Requests people sent you, and the ones you sent', icon: 'paper-plane-outline', run: page('/trades'), need: 'session', tile: true },
+  // 18 Dec 2026 (src/desk.js): testers only until the desk is opened to everyone; then change need to 'session'
+  { id: 'verified', group: 'Money tools', label: 'Verified trades', sub: 'Swap through OneMate: we check both sides’ cards, then send them on (beta)', icon: 'shield-checkmark-outline', run: page('/verified'), need: 'tester', tile: true },
+  { id: 'consign', group: 'Store', label: 'Sell through our store', sub: 'Post us a card and we sell it for you, for a commission (beta)', icon: 'storefront-outline', run: page('/consign'), need: 'tester', tile: true },
+  { id: 'desk', group: 'Store', label: 'Trade desk', sub: 'Owner: verified trades and consignments to handle, and their setup', icon: 'file-tray-full-outline', run: page('/desk'), need: 'owner' },
   { id: 'deck', group: 'Money tools', label: 'Deck price', sub: 'Paste a decklist: cost, what you own, what’s missing', icon: 'layers-outline', keys: ['g d'], run: page('/deck'), tile: true },
   { id: 'offer', group: 'Money tools', label: 'Offer prices', sub: '70 / 80 / 90% of market, for buying collections', icon: 'cash-outline', where: 'Any card → Buying', info: true },
   { id: 'sell', group: 'Money tools', label: 'Sell calculator', sub: 'What you take home after eBay fees and postage', icon: 'calculator-outline', where: 'Any card → Selling', info: true },

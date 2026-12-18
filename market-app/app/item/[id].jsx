@@ -20,6 +20,7 @@ import { listingPrice } from '../../src/buy';
 import { GRADERS, OwnedArt, gradeText, gradesFor, parseGrade } from '../../src/slab';
 import { EbaySoldBox } from '../../src/soldbox';
 import { usePoints } from '../../src/points';
+import { CONSIGN_MIN, useDesk } from '../../src/desk';
 
 const num = v => (v === '' || v == null ? null : Number(String(v).replace(',', '.')));
 
@@ -44,7 +45,7 @@ export default function ItemScreen() {
   });
   const [msg, setMsg] = useState('');
   const act = useOwnedActions();
-  const plan = usePlan(d.session);
+  const plan = usePlan(d.session), desk = useDesk(d.session);
   const { all: listings } = useListings();
   const listed = existing ? listings.find(x => x.owned_id === existing.id && x.status !== 'sold') : null;
   // new items start from your last choices (group, condition, language)
@@ -172,6 +173,9 @@ export default function ItemScreen() {
       {existing && existing.status !== 'sold' && plan.owner ? (listed
         ? <Note tone="info" title={`${listed.status === 'live' ? 'On sale' : 'Draft'} in your store · ${listingPrice(listed.price)}`} action="Edit" onAction={() => router.push({ pathname: '/sell', params: { id: listed.id } })} />
         : <Button ghost icon="storefront-outline" onPress={() => router.push({ pathname: '/sell', params: { id: 'new', owned: existing.id } })}>Sell this in your store</Button>) : null}
+      {/* 18 Dec 2026: consignment (app/consign.jsx), for cards worth A$50+ while it's being tested with a few accounts */}
+      {existing && existing.status !== 'sold' && !plan.owner && desk.can && existing.card && v.a != null && v.a >= CONSIGN_MIN
+        ? <Button ghost icon="storefront-outline" onPress={() => router.push({ pathname: '/consign', params: { owned: existing.id } })}>Sell it through our store</Button> : null}
       {/* 16 Dec 2026: the eBay sales sit under the fields and Save (they were above, so "Edit item" opened on a screen with nothing to edit) */}
       {card ? <EbaySoldBox card={card} cond={f.cond} lang={f.lang} /> : null}
       {existing && existing.status !== 'sold' && v.a != null ? <SellCalc value={v.a} paid={existing.paid} qty={existing.qty} /> : null}

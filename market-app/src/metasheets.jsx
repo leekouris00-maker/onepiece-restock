@@ -12,6 +12,7 @@ import { useTheme } from './theme';
 import { Button, CardArt, Sheet, Stat, T } from './ui';
 import { toast } from './toast';
 import { haptic } from './haptic';
+import { ZoomHost, openZoom } from './zoom';
 import { cardsFor, copiesText, deckWon, foundIn, leaderInfo, nameFor, placeText, playableOf, shortLeader, useGame, watchedNum } from './game';
 
 const pct = v => `${Math.round((v || 0) * 100)}%`;
@@ -58,7 +59,14 @@ function Head({ show, depth, back, close }) {
       {depth > 1 ? <Pressable onPress={back} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back"
         style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: c.soft }}>
         <Ionicons name="chevron-back" size={18} color={c.ink} /></Pressable> : null}
-      <CardArt k={art?.k} photo={art ? d.photoOf(art.k) : null} num={num} width={52} />
+      {/* 18 Dec 2026: tap the picture to see it full size. The sheet is its own layer, so it carries its own
+          picture host (one owned by the page underneath can't show over it in the iPhone app). */}
+      <Pressable onPress={() => { if (art) { haptic(); openZoom({ k: art.k, photo: d.photoOf(art.k), num }); } }} disabled={!art}
+        accessibilityRole="imagebutton" accessibilityLabel="See the picture full size" hitSlop={6}
+        style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1, cursor: art ? 'zoom-in' : 'auto' })}>
+        <CardArt k={art?.k} photo={art ? d.photoOf(art.k) : null} num={num} width={52} />
+      </Pressable>
+      <ZoomHost render={(z, w) => <CardArt {...z} width={w} big noZoom tilt="drag" />} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <T mute size={11.5} caps>{isCard ? 'Found in' : 'Leader'}</T>
         <T w="semi" size={17} numberOfLines={2}>{title}</T>

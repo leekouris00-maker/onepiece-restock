@@ -88,7 +88,7 @@ async def main():
       ])
     if which in ('','free'):
       await run('free-phone', False, 390, [
-        ('shelf', lambda pg: goto(pg,'/binders')), ('limit note', has('Free accounts keep 3 binders')), ('shot shelf-free', shot('shelf-free')),
+        ('shelf', lambda pg: goto(pg,'/binders')), ('limit note', has('Free accounts keep 1 binder.')), ('shot shelf-free', shot('shelf-free')),
         ('binder', lambda pg: goto(pg,'/binder/b1',6000)), ('no ribbons, teaser', has('Gain on what you paid')), ('no ribbons', lacks('SALE A$85')), ('divider still shown', has('LEADERS')),
         ('menu', lambda pg: tap_label(pg,'Binder options')), ('pages locked', lambda pg: tap_text(pg,'Pages and dividers')), ('to pro', lambda pg: url_has(pg,'why=binderpages')),
         ('why', has('Page dividers and moving whole pages are part of Pro','Unlimited binders')),

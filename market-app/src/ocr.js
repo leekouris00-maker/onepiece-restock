@@ -166,6 +166,31 @@ export function nameIn(textWords, name) {
   return nw.length > 0 && nw.every(w => textWords.some(t => t === w || (w.length >= 5 && !GAME_WORDS.has(t) && lev1(t, w))));
 }
 
+// Digits the reader mixes up in tiny print, likeliest first (seen on real card pictures, 17 Dec 2026: 4 read as 1,
+// 9 as 3 or 0, 8 as 5 or 3, 6 as 5, 3 as 2)
+const MIXED = { 0: '8963', 1: '47', 2: '73', 3: '8952', 4: '19', 5: '683', 6: '580', 7: '12', 8: '03659', 9: '0384' };
+// The numbers a read number is most likely a misreading of: one digit changed, the usual mix-ups first.
+// (For checking a number against the card's picture: see matchNumber in src/artmatch.js.)
+export function mixups(code, known, max = 12) {
+  const likely = [], rest = [];
+  for (let i = code.length - 1; i >= 0; i--) {
+    if (!/[0-9]/.test(code[i])) continue;
+    const here = [];
+    for (let dgt = 0; dgt <= 9; dgt++) {
+      const k = code.slice(0, i) + dgt + code.slice(i + 1);
+      if (k === code || !known.has(k)) continue;
+      // the digit on the card would be dgt, read as code[i]: how usual is that slip for dgt
+      const at = (MIXED[dgt] || '').indexOf(code[i]);
+      if (at >= 0) here.push([at, k]); else rest.push(k);
+    }
+    likely.push(here.sort((a, b) => a[0] - b[0]).map(x => x[1]));
+  }
+  // a turn for each digit's place (the set number is misread as often as the card number), then whatever is left
+  const out = [];
+  for (let r = 0; likely.some(l => l.length > r); r++) for (const l of likely) if (l.length > r) out.push(l[r]);
+  return [...out, ...rest].slice(0, max);
+}
+
 // Real card numbers at most one digit away from a read number (OP18-080 -> OP18-089, OP13-066 -> OP13-065 …)
 export function neighbours(code, known) {
   const out = [code];

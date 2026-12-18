@@ -11,8 +11,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clean, logScanned, newId, today, track, useData } from '../src/data';
 import { F, useTheme } from '../src/theme';
 import { CardArt, Choice, Field, T, RoundAction } from '../src/ui';
-import { decide, findCodes, getReader, grab, nameIndex } from '../src/ocr';
-import { canMatch, matchCard } from '../src/artmatchweb';
+import { decide, findCodes, getReader, grab, mixups, nameIndex } from '../src/ocr';
+import { canMatch, checkCard } from '../src/artmatchweb';
 import { versionTag } from '../src/find';
 import { haptic } from '../src/haptic';
 import { usePref, getPref, setPref } from '../src/prefs';
@@ -130,39 +130,81 @@ export default function Scan() {
   const namesRef = useRef(names);
   namesRef.current = names;
 
-  // show the results for one number, or for several (a card name printed on more than one card)
-  const show = useCallback((codes, also = [], title = null, auto = false) => {
+  // The camera's view of the card (the outline plus a margin), for the picture check. src: the video or a picture
+  // with the outline at [vx, vy, vw, vh]; whole = true for a picture that IS the photo of the card (Library).
+  const snapOf = (src, box, whole) => {
+    if (!canMatch() || !src) return null;
+    try {
+      const fw0 = src.videoWidth || src.naturalWidth || src.width, fh0 = src.videoHeight || src.naturalHeight || src.height;
+      if (!fw0 || !fh0) return null;
+      const [vx, vy, vw, vh] = whole ? [0, 0, fw0, fh0] : box, pad = whole ? 0 : 0.06;
+      const sx = Math.max(0, vx - vw * pad), sy = Math.max(0, vy - vh * pad), sw = Math.min(fw0 - sx, vw * (1 + 2 * pad)), sh = Math.min(fh0 - sy, vh * (1 + 2 * pad));
+      // 17 Dec 2026: kept at up to 1100 px (was 640): a "WINNER" or "Pre-Release" stamp is only a few pixels high
+      const k = Math.min(1, 1100 / Math.max(sw, sh)), snap = document.createElement('canvas');
+      snap.width = Math.round(sw * k); snap.height = Math.round(sh * k);
+      snap.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, snap.width, snap.height);
+      return snap;
+    } catch { return null; }
+  };
+  const liveSnap = () => { const v = video.current; return v && v.videoWidth ? snapOf(v, outlineIn(v.videoWidth, v.videoHeight)) : null; };
+  // the other numbers a read number could really be: the ones also read, then the usual one-digit mix-ups
+  const othersOf = (code, also) => [...new Set([...(also || []), ...mixups(code, byNumRef.current)])].filter(k => k !== code && byNumRef.current.has(k)).slice(0, 12).map(k => [k, byNumRef.current.get(k)]);
+  // Stack straight into a binder or group, "Match the picture": the card is checked against its pictures before it
+  // goes in. The picture names the version (and the number, when a digit was misread); if it can't tell, the regular
+  // one goes in as before. A card whose picture fits nothing is read once more before that.
+  const checking = useRef(false), unsure = useRef({ code: '', n: 0 });
+  const addByPicture = async (label, list, also, snap) => {
+    checking.current = true;
+    try {
+      const m = snap ? await checkCard({ canvas: snap }, label, list, othersOf(label, also)) : { status: 'off', group: [] };
+      if (m.miss && !m.other && !(unsure.current.code === label && unsure.current.n >= 1)) {
+        unsure.current = { code: label, n: 1 }; lastAdd.current = { code: '', t: 0 };      // look again
+        return;
+      }
+      unsure.current = { code: '', n: 0 };
+      const from = m.other ? (byNumRef.current.get(m.other) || []) : list;
+      // the versions the picture leaves: the ones it named or, when a stamp or the text named one but only just,
+      // every version of that drawing. The regular one of those goes in.
+      let pool = from;
+      if (m.status === 'match') {
+        const weak = m.by === 'part' && (m.sure ?? 0) < 1.5;
+        const keys = weak ? (m.drawing || m.group) : m.group;
+        pool = from.filter(x => keys.includes(x.k));
+      }
+      const one = baseVersion(pool.length ? pool : from, catRef.current) || from[0];
+      if (m.other) { lastAdd.current = { code: m.other, t: Date.now() }; picks.current[m.other] = [m.other]; setHistory(h => [m.other, ...h.filter(x => x !== m.other)].slice(0, 12)); }
+      if (one) await autoAdd(one);
+    } catch { const one = baseVersion(list, catRef.current); if (one) await autoAdd(one); } finally { checking.current = false; }
+  };
+
+  // show the results for one number, or for several (a card name printed on more than one card).
+  // more: { snap: the picture the card was read from (never the live camera for a typed number or a Library pick),
+  //         look: a picture check already done, was: the number first read when the picture corrected it }
+  const show = useCallback((codes, also = [], title = null, auto = false, more = {}) => {
     codes = [].concat(codes);
     const list = codes.flatMap(k => byNumRef.current.get(k) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1));
     const label = title || codes[0];
+    const snap = more.snap !== undefined ? more.snap : auto ? liveSnap() : null;
     if (auto && stackRef.current) {
       // the same card still in view isn't added again: it has to be out of sight for a moment first
       if (lastAdd.current.code === label && Date.now() - lastAdd.current.t < 2500) { lastAdd.current.t = Date.now(); return; }
       lastAdd.current = { code: label, t: Date.now() };
-      const one = list.length === 1 ? list[0] : directRef.current && autoRef.current.dest?.versions !== 'ask' ? baseVersion(list, catRef.current) : null;
+      const how = autoRef.current.dest?.versions;
+      if (directRef.current && how === 'match' && codes.length === 1 && list.length && snap) { addByPicture(label, list, also, snap); setSeen(''); return; }
+      const one = list.length === 1 ? list[0] : directRef.current && how !== 'ask' ? baseVersion(list, catRef.current) : null;
       if (one) { if (directRef.current) autoAdd(one); else addToTray(one); setSeen(''); return; }
     }
     haptic(auto ? 'success' : 'light');
-    // 16 Dec 2026: the camera's view of the card, kept so the results can say which version's artwork it is
-    let snap = null;
-    if (list.length > 1 && canMatch()) try {
-      const v = video.current;
-      if (v && v.videoWidth) {
-        const [vx, vy, vw, vh] = outlineIn(v.videoWidth, v.videoHeight), pad = 0.06;
-        const sx = Math.max(0, vx - vw * pad), sy = Math.max(0, vy - vh * pad), sw = Math.min(v.videoWidth - sx, vw * (1 + 2 * pad)), sh = Math.min(v.videoHeight - sy, vh * (1 + 2 * pad));
-        const k = Math.min(1, 640 / Math.max(sw, sh));
-        snap = document.createElement('canvas'); snap.width = Math.round(sw * k); snap.height = Math.round(sh * k);
-        snap.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, snap.width, snap.height);
-      }
-    } catch { snap = null; }
-    setFound({ code: label, codes, list, also, snap });
+    // 16 Dec 2026: the camera's view of the card, kept so the results can say which version's artwork it is.
+    // 17 Dec: also checked against the number itself (one number read, not a name shared by several)
+    setFound({ code: label, codes, list, also, snap, look: more.look || null, was: more.was || null, others: snap && codes.length === 1 && !more.look && !more.fixed ? othersOf(label, also) : [] });
     setSeen('');
     picks.current[label] = codes;
     setHistory(h => [label, ...h.filter(x => x !== label)].slice(0, 12));
   }, [addToTray, autoAdd]);
   const picks = useRef({});
-  const scanned = useCallback(async (codes, also = [], title = null, auto = false) => {
-    if (await gate(title || [].concat(codes)[0])) show(codes, also, title, auto);
+  const scanned = useCallback(async (codes, also = [], title = null, auto = false, more = {}) => {
+    if (await gate(title || [].concat(codes)[0])) show(codes, also, title, auto, more);
   }, [gate, show]);
 
   // the website reader: numbers use capitals/digits only, names anything (shared by the read loop and photo mode)
@@ -247,7 +289,7 @@ export default function Scan() {
     const tick = async () => {
       if (!alive) return;
       const v = video.current;
-      if (paused.current || spending.current || Date.now() < cool.current || !v || !v.videoWidth) { lastRead = Date.now(); setTimeout(tick, 250); return; }
+      if (paused.current || spending.current || checking.current || Date.now() < cool.current || !v || !v.videoWidth) { lastRead = Date.now(); setTimeout(tick, 250); return; }
       try {
         const { W: cw, H: ch, fx: x, fy: y, fw: w, fh: h } = frame.current;
         const s = Math.max(cw / v.videoWidth, ch / v.videoHeight);    // video is shown "cover"
@@ -357,7 +399,8 @@ export default function Scan() {
       const part = { num: [iw * 0.45, ih * 0.86, iw * 0.57, ih * 0.14, 300], name: [iw * 0.03, ih * 0.8, iw * 0.94, ih * 0.2, 300],
         card: [iw * 0.3, ih * 0.75, iw * 0.7, ih * 0.25, 500], low: [0, ih * 0.5, iw, ih * 0.5, 800], all: [0, 0, iw, ih, 2000] };
       const got = await readShot(img, mode => readText(r, mode === 'num' || mode === 'card' || mode === 'all', grab(img, ...part[mode])));
-      if (got) await scanned(got.hits, got.also, got.title);
+      // 17 Dec 2026: the picture itself goes to the picture check (a photo of one card, so all of it)
+      if (got) await scanned(got.hits, got.also, got.title, false, { snap: snapOf(img, null, true) });
       else setFound({ code: null, list: [] });
     } catch (err) {
       haptic('warn'); toast(err.message || String(err));
@@ -426,7 +469,7 @@ export default function Scan() {
     return [(x - ox) / s, (y - oy) / s, w / s, h / s];
   };
   // read a photo-mode picture and show its card bottom-left. done() tidies up the picture afterwards.
-  const scanShot = async (src, read, done) => {
+  const scanShot = async (src, read, done, snap = null) => {
     const seq = ++shotSeq.current, mine = () => seq === shotSeq.current;
     try {
       if (out || !byNumRef.current.size) { if (mine()) setShotCard(null); return; }   // no free scans left: photos still save
@@ -434,20 +477,27 @@ export default function Scan() {
       const got = await readShot(src, read);
       if (!mine()) return;
       if (!got) { setShotCard({ none: true }); return; }
-      const list = got.hits.flatMap(k => byNumRef.current.get(k) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1));
-      const label = got.title || got.hits[0];
+      let list = got.hits.flatMap(k => byNumRef.current.get(k) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1));
+      let label = got.title || got.hits[0], hits = got.hits, also = got.also || [], look = null, was = null;
       if (!list.length || !(await gate(label))) { if (mine()) setShotCard(list.length ? null : { none: true }); return; }
       if (!mine()) return;
-      picks.current[label] = got.hits;
+      // 17 Dec 2026: the picture just taken says which version it is, and corrects a misread number
+      if (snap && hits.length === 1) {
+        look = await checkCard({ canvas: snap }, label, list, othersOf(label, also));
+        if (!mine()) return;
+        if (look.other) { was = label; also = [label, ...also].filter(k => k !== look.other); label = look.other; hits = [label]; list = (byNumRef.current.get(label) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1)); }
+      }
+      const fits = look && look.status === 'match' ? list.filter(x => look.group.includes(x.k)) : [];
+      picks.current[label] = hits;
       setHistory(h => [label, ...h.filter(x => x !== label)].slice(0, 12));
-      setShotCard({ label, codes: got.hits, also: got.also || [], n: list.length, x: baseVersion(list, catRef.current) || list[0] });
+      setShotCard({ label, codes: hits, also, n: list.length, x: baseVersion(fits.length ? fits : list, catRef.current) || list[0], snap, look, was, seen: fits.length === 1 });
       haptic('success'); track('scan_photo_read');
     } catch { if (mine()) setShotCard({ none: true }); } finally { if (done) done(); }
   };
   const openShotCard = () => {
     const s = shotCard; if (!s || !s.x) return;
     haptic('light');
-    setFound({ code: s.label, codes: s.codes, also: s.also, list: s.codes.flatMap(k => byNumRef.current.get(k) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1)) });
+    setFound({ code: s.label, codes: s.codes, also: s.also, snap: s.snap || null, look: s.look || null, was: s.was || null, list: s.codes.flatMap(k => byNumRef.current.get(k) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1)) });
   };
 
   const takeShot = async () => {
@@ -466,7 +516,7 @@ export default function Scan() {
         scanShot(cv, async mode => {
           const r = reader || await getReader(setLoad);
           return readText(r, mode === 'num' || mode === 'card' || mode === 'all', grab(cv, ...part[mode]));
-        });
+        }, null, snapOf(cv, [vx, vy, vw, vh]));
       } catch (e) { toast(e.message || String(e)); }
       return;
     }
@@ -599,7 +649,7 @@ export default function Scan() {
               </View>
               <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 7, backgroundColor: 'rgba(10,13,11,0.82)', alignItems: 'center' }}>
                 <T w="bold" size={11} numberOfLines={1}>{shotCard.codes.length > 1 ? `${shotCard.codes.length} cards` : shotCard.codes[0]}</T>
-                <T w="semi" size={11} numberOfLines={1} style={{ color: c.accent }}>{shotCard.n > 1 ? `${shotCard.n} versions` : shotCard.x.mine ? 'Your card' : d.money(shotCard.x.m)}</T>
+                <T w="semi" size={11} numberOfLines={1} style={{ color: c.accent }}>{shotCard.n > 1 && !shotCard.seen ? `${shotCard.n} versions` : shotCard.x.mine ? 'Your card' : shotCard.seen ? versionTag(d.cat, shotCard.x) : d.money(shotCard.x.m)}</T>
               </View>
             </Pressable>
             : thumb ? <View accessible accessibilityLabel={`${shots} ${shots === 1 ? 'photo' : 'photos'} ${appCamera ? 'saved to your camera roll' : touch ? 'taken' : 'saved to Downloads'}`}>
@@ -647,7 +697,8 @@ export default function Scan() {
 
       {found ? <Sheet onClose={() => setFound(null)} ins={ins} tall>
         <Results found={found} stack={stack} onAgain={() => setFound(null)} onType={() => { setFound(null); setTyping(true); }}
-          onPick={k => show(k, [...(found.codes || [found.code]), ...(found.also || [])].filter(x => x && x !== k))}
+          onPick={k => show(k, [...(found.codes || [found.code]), ...(found.also || [])].filter(x => x && x !== k), null, false, { snap: found.snap || null, fixed: true })}
+          onOther={m => show(m.other, [...(found.codes || [found.code]), ...(found.also || [])].filter(x => x && x !== m.other), null, false, { snap: found.snap, look: m, was: m.read })}
           onStack={x => { if (direct) autoAdd(x); else addToTray(x); setFound(null); }} />
       </Sheet> : null}
 
@@ -731,20 +782,29 @@ function Sheet({ children, onClose, ins, tall }) {
   );
 }
 
-function Results({ found, onAgain, onType, onPick, onStack, stack }) {
+function Results({ found, onAgain, onType, onPick, onStack, onOther, stack }) {
   const d = useData(), c = useTheme();
   const { width } = useWindowDimensions();
   const { code, list } = found;
   // Picture matching (16 Dec 2026, src/artmatch.js): the camera's view against every version's picture. The
   // version(s) whose artwork it is go first and are marked; the choice is still the person's.
-  const [look, setLook] = useState(null);
+  const [look, setLook] = useState(null), one = !!(found.codes && found.codes.length === 1);
   useEffect(() => {
     let on = true;
     setLook(null);
-    if (found.snap && list.length > 1 && canMatch()) { setLook({ status: 'busy' }); matchCard({ canvas: found.snap }, list.map(x => x.k)).then(m => { if (on) setLook(m); }); }
+    // 17 Dec 2026: the picture is also asked whether this is the right NUMBER (a tiny digit misread the same way
+    // twice passes for a sure read). When it shows another number's card, the sheet changes to that card.
+    if (found.look) setLook(found.look);
+    // (A name printed on several numbers: the picture is set against all of them, with no number to check.)
+    else if (found.snap && list.length && (list.length > 1 || one) && canMatch()) {
+      setLook({ status: 'busy' });
+      checkCard({ canvas: found.snap }, code, list, one ? found.others || [] : []).then(m => { if (!on) return; if (m.other && onOther) onOther(m); else setLook(m); });
+    }
     return () => { on = false; };
   }, [found]);
   const seenAs = look && look.status === 'match' ? look.group : [];
+  // the picture fits none of this number's versions (and none of the numbers it's usually misread for)
+  const doubt = !!(look && look.miss && !look.other);
   const shown = seenAs.length ? [...list].sort((a, b) => seenAs.includes(b.k) - seenAs.includes(a.k)) : list;
   const nameOf = k => { const x = (d.byNum.get(k) || [])[0]; return x ? clean(x.n).replace(/\s*\([^)]*\)/g, '') : ''; };
   const ownCount = k => d.owned.filter(o => o.card === k && o.status !== 'sold').reduce((n, o) => n + (Number(o.qty) || 1), 0);
@@ -758,9 +818,11 @@ function Results({ found, onAgain, onType, onPick, onStack, stack }) {
           <T w="bold" size={22}>{code}</T>
           <T mute size={13}>{list.length === 1 ? '1 version' : `${list.length} versions · highest first`}</T>
         </View>
-        {list.length > 1 ? <T mute size={12.5} testID="scan-look">{look && look.status === 'busy' ? 'Looking at the artwork…'
-          : seenAs.length === 1 ? 'The artwork matches the first one. Check the label under it, then add it.'
-          : seenAs.length > 1 ? `The artwork matches the first ${seenAs.length}: they share the picture. Pick by the label under each.`
+        {found.was ? <T size={12.5} testID="scan-switched" style={{ color: c.up }}>{`Read as ${found.was}, but the picture is this card.`}</T> : null}
+        {list.length > 1 || doubt ? <T mute size={12.5} testID="scan-look">{look && look.status === 'busy' ? 'Looking at the artwork…'
+          : doubt ? (one ? 'We couldn’t match the picture to this card. Check the number on yours before you add it.' : 'We couldn’t match the picture to any of these. Check the number on your card before you add one.')
+          : seenAs.length === 1 && list.length > 1 ? (look.by === 'part' ? 'The picture matches the first one (told apart by its stamp, text or colours). Check the label under it, then add it.' : 'The artwork matches the first one. Check the label under it, then add it.')
+          : seenAs.length > 1 ? `The picture matches the first ${seenAs.length}: nothing in a picture tells them apart. Pick by the label under each.`
           : 'Which one is in your hand? Compare the art and the label under each.'}</T> : null}
         {found.also && found.also.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           <T mute size={12.5}>Not this one? Also read:</T>

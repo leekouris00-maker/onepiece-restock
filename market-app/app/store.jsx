@@ -4,12 +4,13 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Chip, Empty, SearchBar, T } from '../src/ui';
+import { Button, Chip, Empty, SearchBar, T } from '../src/ui';
 import { ChipRow, IconBtn, Screen, Title } from '../src/screen';
 import { useListings } from '../src/store';
 import { ListingTile } from '../src/buy';
 import { usePlan, useSettings } from '../src/earn';
 import { useWide } from '../src/layout';
+import { useDesk } from '../src/desk';
 
 const KINDS = [['all', 'All'], ['single', 'Singles'], ['graded', 'Graded'], ['sealed', 'Sealed'], ['other', 'Other']];
 const SORTS = [['new', 'Newest'], ['low', 'Price: low'], ['high', 'Price: high']];
@@ -17,6 +18,7 @@ const SORTS = [['new', 'Newest'], ['low', 'Price: low'], ['high', 'Price: high']
 export default function Store() {
   const d = useData(), c = useTheme(), wide = useWide(), s = useSettings(), plan = usePlan(d.session);
   useTrack('store');
+  const desk = useDesk(d.session);
   const { live, loaded, reload } = useListings();
   const [kind, setKind] = useState('all'), [sort, setSort] = useState('new'), [q, setQ] = useState('');
   const shown = useMemo(() => {
@@ -43,6 +45,8 @@ export default function Store() {
             {shown.map(x => <ListingTile key={x.id} x={x} width={tileW} />)}
           </View>}
       {live.length ? <T mute size={12} style={{ marginTop: 22, textAlign: 'center' }}>Questions about a card? Open it and tap “Ask about this”.</T> : null}
+      {/* 18 Dec 2026: consignment, while it's being tested with a few accounts (src/desk.js) */}
+      {desk.can && !plan.owner ? <Button ghost icon="storefront-outline" onPress={() => router.push('/consign')} style={{ marginTop: 18 }}>Sell your cards through our store</Button> : null}
     </Screen>
   );
 }

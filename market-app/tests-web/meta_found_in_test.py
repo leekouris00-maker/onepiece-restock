@@ -15,6 +15,8 @@ N_FOUND = sum(1 for p in M['profiles'] if any(c[0] == TOP for c in p['cards']))
 
 async def tap(pg, label, wait=1400):
     await pg.get_by_role('button', name=label, exact=False).first.click(); await pg.wait_for_timeout(wait); return True
+async def tap_label(pg, label, wait=1400):
+    await pg.get_by_label(label, exact=False).first.click(timeout=8000); await pg.wait_for_timeout(wait); return True
 async def tap_text(pg, t, wait=1400):
     await pg.get_by_text(t, exact=False).first.click(); await pg.wait_for_timeout(wait); return True
 
@@ -27,6 +29,10 @@ async def main():
         ('tap top card', lambda pg: tap(pg, ': which decks play it')),
         ('card sheet', has('FOUND IN', f'{N_FOUND} deck', ' decks', ' lists', 'usually ', 'Prices and versions', 'published decklists in online events')),
         ('shot', shot('fi-card')),
+        # 18 Dec 2026: tap the sheet's picture → the card full size over the sheet; tap it away → the sheet is still there
+        ('big picture', lambda pg: tap_label(pg, 'See the picture full size')), ('big picture open', lambda pg: pg.get_by_label('Close the big picture').first.is_visible()),
+        ('shot', shot('fi-zoom')),
+        ('close big picture', lambda pg: tap_label(pg, 'Close the big picture')), ('sheet still there', has('FOUND IN', 'Prices and versions')),
         ('into a leader', lambda pg: tap(pg, ' decks: in ')),
         ('leader sheet', has('LEADER', 'Of all players', 'Win rate', 'Core cards', 'In 80%+ of its', 'decklist')),
         ('shot', shot('fi-leader')),
