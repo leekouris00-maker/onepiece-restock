@@ -94,7 +94,8 @@ export default function Selling() {
                 : <Chip onPress={() => setListingStatus(x.id, 'live').then(() => toast('On sale'), e => toast(e.message))}>Sell</Chip>}
             </Pressable>))}</View>}
       {!storeReady() && reqs != null && err ? <Note tone="warn" title="One database step" style={{ marginTop: 14 }}>Run market-app/supabase/2026-11-29-earn.sql in Supabase › SQL Editor.</Note> : null}
-      <Button ghost onPress={() => router.push('/store')} style={{ marginTop: 18 }}>See the store as buyers do</Button>
+      <Button ghost icon="file-tray-full-outline" onPress={() => router.push('/desk')} style={{ marginTop: 18 }}>Trade desk: verified trades and consignments</Button>
+      <Button ghost onPress={() => router.push('/store')} style={{ marginTop: 10 }}>See the store as buyers do</Button>
     </Screen>
   );
 }

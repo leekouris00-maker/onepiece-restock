@@ -26,6 +26,8 @@ const WHY = {
   signals: 'Market signals on card pages are part of Pro',
   report: 'The full weekly report is part of Pro',
   binders: 'Unlimited binders are part of Pro',
+  verified: 'Pro members pay less on every verified trade',
+  consign: 'Pro members keep more when we sell their cards: 10% commission, not 15%',
   bindergrid: '4-pocket (slab) and 12-pocket (playset) pages are part of Pro',
   binderstats: 'Binder gain, weekly moves and page totals are part of Pro',
   binderpages: 'Page dividers and moving whole pages are part of Pro',

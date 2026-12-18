@@ -14,7 +14,8 @@ export const colorOf = name => themeOf(name).base;
 export const GRIDS = { '2x2': [2, 2], '3x3': [3, 3], '4x3': [4, 3] };   // [columns, rows]
 // Pro (14 Dec 2026), only while Pro is switched on: free accounts keep FREE_BINDERS binders and the 3x3 page.
 // Nothing already made is taken away: a free account with more binders, or a 2x2 / 4x3 binder, keeps them.
-export const FREE_BINDERS = 3;
+// 18 Dec 2026 (Lee): 1 binder for free accounts (was 3).
+export const FREE_BINDERS = 1;
 export const PRO_GRIDS = ['2x2', '4x3'];
 // Kept inside source too (no new column): source.pages = { pageIndex: 'divider name' },
 // source.tags = { pocketKey: { tag: 'trade' | 'sale' | 'hold', ask: A$ } }

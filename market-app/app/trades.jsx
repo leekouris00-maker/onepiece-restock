@@ -10,6 +10,8 @@ import { Button, CardArt, Empty, Field, Note, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
 import { answerTrade, cancelTrade, myTrades, placeText } from '../src/traders';
 import { BlockedPeople, ReportLink } from '../src/tradesafety';
+import { myVts, useDesk, vtStart, VT_STATUS } from '../src/desk';
+import { BetaTag } from '../src/beta';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 
@@ -21,8 +23,13 @@ export default function Trades() {
   const d = useData(), c = useTheme();
   const [tab, setTab] = useState('got');
   const [data, setData] = useState(null), [err, setErr] = useState('');
+  // 18 Dec 2026: verified trades (src/desk.js). byReq = the verified trade made from each request, if any.
+  const desk = useDesk(d.session);
+  const [vts, setVts] = useState([]);
   const load = useCallback(() => { myTrades().then(x => { setData(x); setErr(''); }, e => setErr(e.message)); }, []);
   useEffect(() => { if (d.session) load(); }, [d.session?.user?.id]);
+  useEffect(() => { if (d.session && desk.can) myVts().then(setVts, () => setVts([])); }, [d.session?.user?.id, desk.can]);
+  const byReq = new Map(vts.filter(v => v.request_id).map(v => [v.request_id, v]));
 
   if (!d.session) return <Screen max={760}><Stack.Screen options={{ title: 'Trade requests' }} />
     <Panel><T mute>Sign in to send and answer trade requests.</T><Button onPress={() => router.push({ pathname: '/account', params: { back: '1' } })}>Sign in</Button></Panel></Screen>;
@@ -48,14 +55,14 @@ export default function Trades() {
         <Button ghost icon={tab === 'got' ? 'qr-code-outline' : 'people-outline'} onPress={() => router.push(tab === 'got' ? '/tradeqr' : '/traders')}>{tab === 'got' ? 'My trade QR' : 'Find traders'}</Button>
       </View> : null}
       <View style={{ gap: 12, marginTop: 14 }}>
-        {list.map(r => <Request key={r.id} r={r} got={tab === 'got'} onChange={load} />)}
+        {list.map(r => <Request key={r.id} r={r} got={tab === 'got'} onChange={load} desk={desk} vt={byReq.get(r.id)} />)}
       </View>
       <BlockedPeople bump={data} onChange={load} />
     </Screen>
   );
 }
 
-function Request({ r, got, onChange }) {
+function Request({ r, got, onChange, desk, vt }) {
   const d = useData(), c = useTheme();
   const [reply, setReply] = useState(r.reply || ''), [busy, setBusy] = useState(false);
   const value = (r.items || []).reduce((n, x) => { const card = x.card ? d.card(x.card) : null; const p = card ? d.refPrice(card).usd : null; return n + (p == null ? 0 : p * d.fx * (x.qty || 1)); }, 0);
@@ -94,6 +101,22 @@ function Request({ r, got, onChange }) {
         {r.list_id ? <Button ghost icon="albums-outline" onPress={() => router.push({ pathname: '/t/[id]', params: { id: r.list_id } })} style={{ flex: 1 }}>Their list</Button> : null}
         <Button ghost danger disabled={busy} onPress={() => act(() => cancelTrade(r.id), 'Request cancelled')} style={{ flex: 1 }}>Cancel request</Button>
       </View> : null}
+      {/* an accepted request can go through OneMate: both post to us, we check every card, then send each side on */}
+      {r.status === 'accepted' && desk?.can ? (vt
+        ? <Pressable onPress={() => router.push({ pathname: '/verified', params: { open: vt.id } })} accessibilityRole="button"
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 10, backgroundColor: pressed ? c.raise : c.soft })}>
+            <Ionicons name="shield-checkmark-outline" size={18} color={c.brand} />
+            <View style={{ flex: 1 }}><T w="semi" size={14}>{`Verified trade ${vt.id}`}</T><T mute size={12.5}>{VT_STATUS[vt.status] || vt.status}</T></View>
+            <Ionicons name="chevron-forward" size={18} color={c.mute} />
+          </Pressable>
+        : <View style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Button ghost disabled={busy} icon="shield-checkmark-outline" style={{ flex: 1 }}
+                onPress={async () => { setBusy(true); try { const x = await vtStart(r.id); haptic('success'); router.push({ pathname: '/verified', params: { open: x.id } }); } catch (e) { toast(e.message || String(e)); } setBusy(false); }}>Make it a verified trade</Button>
+              {!desk.open ? <BetaTag /> : null}
+            </View>
+            <T mute size={12}>You both post your cards to OneMate. We check every card, then send each side on. From A$8 each (Pro A$5), plus return postage.</T>
+          </View>) : null}
       {got && r.status === 'accepted' ? <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
         <Ionicons name="information-circle-outline" size={15} color={c.mute} />
         <T mute size={12} style={{ flex: 1 }}>When the trade’s done, mark the cards sold or remove them in your collection so they leave your list.</T>

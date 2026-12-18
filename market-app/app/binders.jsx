@@ -16,11 +16,13 @@ import { loadPosterFonts } from '../src/posterart';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 import { BinderMenu } from '../src/bindermenu';
+import { useTradeList } from '../src/tradelist';
 
 export default function Binders() {
   React.useEffect(() => { loadPosterFonts(); }, []);   // the serif lettering on the name plates
   const d = useData(), c = useTheme(), wide = useWide();
-  const b = useBinders();
+  const b = useBinders(), tl = useTradeList();
+  const forTrade = new Set(tl.row?.live ? tl.row.binders : []);
   useTrack('binders');
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(null);       // binder whose options menu is open
@@ -42,7 +44,7 @@ export default function Binders() {
       <T mute size={14} style={{ marginBottom: 12 }}>Your cards page by page, like a real binder. Fill one from a group, a whole set, or pick the cards yourself.</T>
       {b.local && d.session ? <T mute size={12} style={{ marginBottom: 10 }}>Binders are on this device until the binders database update (supabase/2026-11-26-binders.sql) is run.</T> : null}
       {!b.ready ? <T mute>Loading…</T> : null}
-      {full ? <ProNote style={{ marginBottom: 14 }}>{`Free accounts keep ${FREE_BINDERS} binders. Pro makes as many as you like.`}</ProNote> : null}
+      {full ? <ProNote style={{ marginBottom: 14 }}>{`Free accounts keep ${FREE_BINDERS} ${FREE_BINDERS === 1 ? 'binder' : 'binders'}. Pro makes as many as you like.`}</ProNote> : null}
       {/* a shelf of binder covers: two across on a phone, more on a computer */}
       <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 22 }}>
         {b.binders.map(x => {
@@ -63,6 +65,7 @@ export default function Binders() {
                   <T size={13} w="medium" numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>{st.value ? d.aud(st.value) : 'Empty'}</T>
                   <T size={12} mute numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>{x.source?.kind === 'set' ? `${st.have} of ${st.total}${st.total ? ` · ${Math.floor((st.have / st.total) * 100)}%` : ''}` : `${st.total} ${st.total === 1 ? 'card' : 'cards'}`}</T>
                 </View>
+                {forTrade.has(x.id) ? <View accessibilityLabel="Up for trade" style={{ paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, borderWidth: 1, borderColor: c.line, marginRight: 2 }}><T size={10} w="medium" mute style={{ letterSpacing: 0.5 }}>TRADE</T></View> : null}
                 <Pressable onPress={() => setMenu(x)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Options for ${x.name}`}
                   style={({ pressed }) => ({ width: 32, height: 28, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.soft : 'transparent' })}>
                   <Ionicons name="ellipsis-horizontal" size={18} color={c.mute} />
@@ -84,7 +87,7 @@ export default function Binders() {
         </View> : null}
         <T mute size={12}>Set binders (every card in a set, missing ones faded) are made from a new binder’s Customise sheet.</T>
       </Panel>
-      {b.binders.length ? <T mute size={12} style={{ marginTop: 10 }}>Tip: long-press a binder, or tap its ⋯, to customise, copy or delete it.</T> : null}
+      {b.binders.length ? <T mute size={12} style={{ marginTop: 10 }}>Tip: long-press a binder, or tap its ⋯, to customise it, copy it or put it up for trade.</T> : null}
       {menu ? <BinderMenu b={menu} onClose={() => setMenu(null)} /> : null}
     </Screen>
   );

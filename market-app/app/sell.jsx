@@ -11,6 +11,7 @@ import { Button, CardArt, Chip, Choice, Empty, Field, Note, SearchBar, Sheet, T 
 import { pickPhoto } from '../src/photo';
 import { saveListing, setListingStatus, storePhoto, uploadListingPhoto, useListings } from '../src/store';
 import { usePlan } from '../src/earn';
+import { ownerConsign } from '../src/desk';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 import { HScroll } from '../src/hscroll';
@@ -19,12 +20,14 @@ const num = v => (v === '' || v == null ? null : Number(String(v).replace(',', '
 const GRADED = /^(PSA|BGS|CGC|TAG|SGC|Other graded)/;
 
 export default function Sell() {
-  const { id, owned: ownedId, card: cardKey } = useLocalSearchParams();
+  // consign…: opened from Trade desk for a consigned card (18 Dec 2026): the form starts from that card, and the
+  // consignment is marked "listed" with this listing once it's saved
+  const { id, owned: ownedId, card: cardKey, consign, ctitle, ck, cprice, ccond, clang } = useLocalSearchParams();
   const d = useData(), c = useTheme(), plan = usePlan(d.session);
   const { all } = useListings();
   const existing = id && id !== 'new' ? all.find(x => x.id === id) : null;
   const o = ownedId ? d.owned.find(x => x.id === ownedId) : null;
-  const card = d.card(existing?.k || o?.card || cardKey);
+  const card = d.card(existing?.k || o?.card || cardKey || ck);
   // the form filled from a collection item and/or a catalogue card
   const blank = (o, card) => {
     const v = o ? d.ownVal(o).a : card?.m != null ? card.m * d.fx : null;
@@ -36,8 +39,13 @@ export default function Sell() {
   };
   const start = useMemo(() => {
     if (existing) return { ...existing, price: String(existing.price), qty: String(existing.qty), photos: existing.photos || [], note: existing.note || '', pay_link: existing.pay_link || '' };
+    if (consign) {
+      const graded = GRADED.test(ccond || '');
+      return { ...blank(null, card), title: ctitle || (card ? clean(card.n) : ''), k: card?.k || null, kind: graded ? 'graded' : 'single', cond: graded ? '' : 'Near mint', grade: graded ? ccond : '',
+        lang: clang || card?.lang || 'EN', price: cprice || '', qty: '1', note: `Sold on consignment for a OneMate member. Checked by us. Ref ${consign}.` };
+    }
     return blank(o, card);
-  }, [existing?.id, o?.id, card?.k]);
+  }, [existing?.id, o?.id, card?.k, consign]);
   const [f, setF] = useState(start);
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
   const [touched, setTouched] = useState(false), [picking, setPicking] = useState(false);
@@ -72,6 +80,7 @@ export default function Sell() {
       const lid = await saveListing({ id: existing?.id || null, k: f.owned_id ? f.k : f.k || card?.k || null, owned_id: f.owned_id || null, title: f.title.trim(), kind: f.kind,
         cond: f.kind === 'graded' ? null : f.cond || null, grade: f.kind === 'graded' ? f.grade || null : null, lang: f.lang || null, price,
         qty: isNaN(qty) ? 1 : Math.max(0, qty), photos: f.photos, note: f.note.trim() || null, pay_link: f.pay_link.trim() || null, status: status || f.status || 'live' });
+      if (consign && !existing) await ownerConsign(consign, 'list', lid).catch(e => toast(`Listed, but the consignment wasn’t updated: ${e.message}`));
       haptic('success');
       toast(existing ? 'Listing saved' : status === 'hidden' ? 'Saved as a draft' : 'Listed in your store', {
         action: { label: 'Undo', onPress: () => (was ? saveListing(was) : setListingStatus(lid, 'deleted')).then(() => toast('Undone'), e => toast(e.message)) } });
@@ -83,7 +92,8 @@ export default function Sell() {
     <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, maxWidth: 820, width: '100%', alignSelf: 'center', gap: 14 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: existing ? 'Edit listing' : 'Sell in your store' }} />
       {plan.owner === false ? <Note tone="warn" title="Only the owner can sell here">Sign in with the owner account (Profile › Settings › Owner stats sets who that is).</Note> : null}
-      {!existing ? (
+      {consign && !existing ? <Note title={`Consignment ${consign}`}>Add your own photos of the card (front and back). Saving this marks the consignment as on sale.</Note> : null}
+      {!existing && !consign ? (
         <Pressable onPress={() => setPicking(true)} accessibilityRole="button" accessibilityLabel={linked ? 'Change the collection item' : 'Pick from your collection'}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 14, borderRadius: 12, backgroundColor: pressed ? c.raise : c.soft })}>
           <Ionicons name={linked ? 'link-outline' : 'albums-outline'} size={19} color={c.accent} />
