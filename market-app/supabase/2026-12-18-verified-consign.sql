@@ -410,7 +410,8 @@ begin
     address = case when cfg ? 'address' then nullif(left(btrim(cfg->>'address'), 300), '') else address end,
     pay_link = case when cfg ? 'pay_link' then nullif(btrim(cfg->>'pay_link'), '') else pay_link end,
     post_fee = case when cfg ? 'post_fee' then round((cfg->>'post_fee')::numeric, 2) else post_fee end,
-    updated_at = now();
+    updated_at = now()
+  where id = true;   -- Supabase refuses an UPDATE with no WHERE ("UPDATE requires a WHERE clause")
 end $$;
 
 -- one step on a verified trade. side = 'a' | 'b' where it matters; val = a tracking number, a note or an amount.
