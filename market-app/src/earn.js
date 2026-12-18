@@ -142,13 +142,17 @@ export const PRO_PERKS = [
   ['notifications-outline', 'Unlimited price alerts', `Free accounts get ${FREE_ALERTS}`],
   ['pricetags-outline', 'eBay sold prices first', 'Your tracked cards go to the front of the daily lookups'],
   // Binders (14 Dec 2026): src/binders.js FREE_BINDERS / PRO_GRIDS, app/binder/[id].jsx
-  ['book-outline', 'Unlimited binders', 'Free accounts keep 3'],
+  ['book-outline', 'Unlimited binders', 'Free accounts keep 1'],
   ['grid-outline', 'Slab and playset pages', '4-pocket pages for slabs and 12-pocket pages for playsets (free binders use 9)'],
   ['stats-chart-outline', 'Binder value tracking', 'Gain on what you paid, this week’s move, the top mover, page totals, and missing cards that are cheap on eBay right now'],
   ['ribbon-outline', 'Trade and sale ribbons', 'Mark cards in a binder for trade, for sale with your price, or hold'],
   ['image-outline', 'Binder pictures', 'A clean picture of your pages with prices, ready for trade groups and Discord'],
   ['albums-outline', 'Page dividers', 'Name pages, move whole pages, add a blank page'],
   ['print-outline', 'Print missing cards', 'Real-size placeholders (63 × 88 mm) for the empty pockets of a set binder'],
+  // 18 Dec 2026: verified trades and consignment (src/desk.js) are off this list while only testers have them.
+  // Put both back when the desk is opened to everyone (Trade desk › Setup):
+  // ['shield-checkmark-outline', 'Cheaper verified trades', 'We check both sides of a swap and send the cards on. Members pay A$5, A$7 or A$11 a trade, not A$8, A$12 or A$18'],
+  // ['storefront-outline', 'Keep more when we sell your cards', 'Sell through our store at 10% commission, not 15%'],
   // 4th field = the feature switch in src/soon.js it waits on. While that switch is off the perk is NOT part of what
   // Pro gives: the Pro page lists it under "Coming to Pro", apart from (and after) what members get today.
   ['flash-outline', 'Restocks 10 minutes sooner', 'Shop and watcher restocks reach you first, on the feed and as phone alerts', 'restocks'],

@@ -39,3 +39,14 @@
   warning; a typed number is never compared with the camera. Needs `/tmp/cam/cards.y4m` from `mk.py`.
 - The accuracy figures in `src/artmatch.js` come from a bench on real card pictures (img.onemate.au), which can't
   live in a public repository. How it was made is in the project note `scanner-exact-card-2026-12-17.md`.
+
+## Verified trades and consignment (18 Dec 2026)
+
+- `unit/desk.test.mjs`: the fee table, commission and payout, who sees what on a trade, the trackers, the payment link.
+- `verified_consign_test.sql`: local Postgres 16 check of `supabase/2026-12-18-verified-consign.sql` on the whole chain
+  (as for looks_quests): testers only while closed, a verified trade from request to done (cards, accept, fees, paid,
+  address only after paying, posting, a failed card and the other side's choice, sent, received), a consignment from
+  ask to payout (A$50 to A$1,000, never under the floor, 15% / member 10%, a return undoes the sale), owner-only steps.
+- `verified_consign_test.py`: Chrome at phone width with a stand-in database. Free account (1 binder, Put up for trade,
+  none of the desk shown), a free tester and a Pro tester (trade walked to the end, consignment asked), the owner's
+  Trade desk (tick and pass, accept, setup).

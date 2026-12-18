@@ -13,6 +13,7 @@ import { usePoints } from '../../src/points';
 import { leftWords, usePlan } from '../../src/earn';
 import { useListings } from '../../src/store';
 import { VERSION } from '../../src/version';
+import { useDesk } from '../../src/desk';
 import { emit } from '../../src/bus';
 
 function Row({ icon, label, hint, onPress, last }) {
@@ -33,7 +34,7 @@ function Account() {
   const d = useData(), c = useTheme();
   const { back } = useLocalSearchParams();
   const pts = usePoints();
-  const plan = usePlan(d.session);
+  const plan = usePlan(d.session), desk = useDesk(d.session);
   const { live } = useListings();
   const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [msg, setMsg] = useState(''); const [wait, setWait] = useState(false);
   // Create account has its own page (app/signup.jsx). Sign in checks the fields first: an empty
@@ -96,6 +97,7 @@ function Account() {
         <Row icon="construct-outline" label="Tools" hint="Trade, deck, sets, sales" onPress={() => router.push('/tools')} />
         <Row icon="gift-outline" label="Rewards" hint={ptsHint} onPress={() => router.push('/rewards')} />
         {d.session ? <Row icon="qr-code-outline" label="My trade QR" hint="Let people scan your trade list" onPress={() => router.push('/tradeqr')} /> : null}
+        {desk.can ? <Row icon="shield-checkmark-outline" label="Verified trades" hint="We check both sides, then send the cards on" onPress={() => router.push('/verified')} /> : null}
         {live.length || plan.owner ? <Row icon="storefront-outline" label="Our store" hint={live.length ? `${live.length} for sale` : 'Nothing listed yet'} onPress={() => router.push('/store')} /> : null}
         {plan.live || plan.owner ? <Row icon="flash-outline" label="Pro" hint={plan.trial ? `Free trial · ${leftWords(plan.trialLeft)}` : plan.member ? 'You have Pro' : plan.live ? plan.price || 'See what’s in it' : 'Off for now'} onPress={() => router.push('/pro')} /> : null}
         {plan.owner ? <Row icon="cash-outline" label="Earn settings" hint="Owner" onPress={() => router.push('/earn')} /> : null}
