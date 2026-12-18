@@ -555,6 +555,11 @@ export function DataProvider({ children }) {
         if (e2) throw new Error('Could not delete your photos: ' + e2.message);
         if (data.length < 100) break;
       }
+      // the binder photo, if they sent one (18 Dec 2026, src/tradehub.js); fine if that bucket isn't there yet
+      try {
+        const { data } = await supabase.storage.from('proofs').list(uid, { limit: 100 });
+        if (data && data.length) await supabase.storage.from('proofs').remove(data.map(f => `${uid}/${f.name}`));
+      } catch {}
       const r = await supabase.rpc('delete_my_account');
       if (r.error) {
         if (/delete_my_account|function|schema cache/i.test(r.error.message)) throw new Error('Account deletion isn\'t switched on in the database yet (run supabase/delete-account.sql once).');

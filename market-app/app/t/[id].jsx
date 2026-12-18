@@ -15,6 +15,7 @@ import { versionTag } from '../../src/find';
 import { usePref } from '../../src/prefs';
 import { useTradeList } from '../../src/tradelist';
 import { ReportLink } from '../../src/tradesafety';
+import { TrustLine } from '../../src/trust';
 import { toast } from '../../src/toast';
 import { ListPoster } from '../../src/posterview';
 import { ChestLine } from '../../src/bounty';
@@ -101,6 +102,7 @@ export default function TradeList() {
           <T mute size={13}>{mine ? 'Your trade list, as others see it' : 'Trade list on OneMate'}</T>
           <T head size={28}>{list.name}</T>
           {placeText(where) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}><Ionicons name="location-outline" size={14} color={c.mute} /><T mute size={13.5}>{placeText(where)}</T></View> : null}
+          <TrustLine trust={where?.trust} size={12.5} style={{ marginTop: 4 }} />
           <T mute size={14} style={{ marginTop: 2 }}>{count} {count === 1 ? 'card' : 'cards'} · about <T w="bold" size={14}>{d.cat ? d.aud(total) : '…'}</T> at today’s prices</T>
           {mine && !list.live ? <T size={13} style={{ color: c.down, marginTop: 6 }}>Your list is off: only you can see this. Switch it on in My trade QR.</T> : null}
           {!all.length ? <Panel style={{ marginTop: 16 }}><T mute>{mine ? 'Nothing on your list yet. Switch on a group or binder in My trade QR.' : 'Nothing up for trade right now.'}</T></Panel> : <>
