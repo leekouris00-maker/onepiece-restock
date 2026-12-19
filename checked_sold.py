@@ -34,6 +34,7 @@ import top_pick as tp
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = "ebay_checked_sold.json"
 MIN_SALES = 5
+KEEP_SALES = 10           # sales kept with each price (what ebay_comps.py keeps for a looked-up card)
 KEEP_DAYS = 30            # a price stays this long after the check that made it (checks themselves are dropped sooner)
 
 
@@ -76,9 +77,14 @@ def entry(check, now):
     if lo and hi > tp.SPREAD * lo:
         return None
     at = datetime.datetime.fromtimestamp(check.get("at") or now, datetime.timezone.utc)
+    # 20 Dec 2026: the sales themselves go along (newest first, the 10 the card page shows from), in the shape of a
+    # sweep entry's sales. Without them the page showed the price with no "Last sold" list and no price guide. A
+    # check keeps the day and the price of each sale, not its eBay address, so these rows have no link.
+    newest = sorted(sales, key=lambda s: s[0], reverse=True)[:KEEP_SALES]
     return {"median": round(statistics.median(prices), 2), "count": len(prices), "newest": max(s[0] for s in sales),
             "p25": round(lo, 2), "p75": round(hi, 2), "at": at.strftime("%Y-%m-%dT%H:%M+00:00"), "v": 3, "check": True,
-            "q": check.get("q") or ""}
+            "q": check.get("q") or "",
+            "sales": [{"price": round(float(s[1]), 2), "sold": s[0], "offer": False, "grade": "Raw"} for s in newest]}
 
 
 def build(checks, vers, comps, old, now):

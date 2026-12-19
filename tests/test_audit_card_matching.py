@@ -71,6 +71,8 @@ LEADER_SET = "[PRE-ORDER] One Piece Luffy WT100 Leader + 10 DON!! Set Gold Foil 
 NIKE_BUNDLE = "NIKE x ONE PIECE 3 DON!! Cards Set Gomu Mera Ope Japanese Promo NO LUFFY"      # eBay item 366683562606
 NIKE_GOMU = "ONE PIECE Card Game DON Card Nike Air Max Plus SP Gomu Gomu Promo Sealed Japan"
 NIKE_OPE_JA = "One Piece x Nike Air Max Plus Ope Ope Don Promo Card (Japanese) Limited Edition"  # eBay item 198667415263
+NIKE_OPE_EN = "One Piece x Nike Air Max Plus Ope Ope Don Promo Card (English) Limited Edition"
+NIKE_NO_LANGUAGE = "ONE PIECE Card Game DON Card Nike Air Max Plus SP Gomu Gomu Promo (SEALED)"   # US$104.99 under the English card
 OP18_GOLD_ALT = ["DON!! Card (Alternate Art) (Gold) [OP18] DON!! NM", "DON!! Card OP18 GOLD ALTERNATE ART FOIL NM English"]
 
 
@@ -150,10 +152,11 @@ class Guards(unittest.TestCase):
 
 
 class KnownFailures(unittest.TestCase):
-    """What the audit found wrong or undecided. Each test states the behaviour we want; it fails today, and the
-    marker keeps the suite green. Do not delete a marker without the fix: unittest flags an unexpected success."""
+    """What the audit found wrong or undecided. Each test states the behaviour we want; the ones still marked
+    @unittest.expectedFailure fail today, and the marker keeps the suite green. Do not delete a marker without the
+    fix: unittest flags an unexpected success. Fixed on 20 Dec 2026 (markers removed): the Nike DON!! title check,
+    the OP18 gold alt art DON!!, and checked sold prices carrying their sales."""
 
-    @unittest.expectedFailure
     def test_nike_don_cards_have_a_title_check(self):
         """Cards outside TCGplayer (extra_cards.json, ids "x-…") are skipped by don_targets, so their sales are never
         checked: the three-card Nike bundle (eBay 366683562606) is saved as a sale of each of the three cards."""
@@ -162,7 +165,6 @@ class KnownFailures(unittest.TestCase):
         self.assertIsNotNone(ec.sale_why(NIKE_BUNDLE, 18.99, t))
         self.assertIsNone(ec.sale_why(NIKE_GOMU, 108.13, t))
 
-    @unittest.expectedFailure
     def test_a_japanese_nike_don_is_not_a_sale_of_the_english_one(self):
         """eBay 198667415263 "… Ope Ope Don Promo Card (Japanese)" is saved under both the Japanese and the English card."""
         t = ec.target_of("t:x-nike-ope-en", TG)
@@ -196,14 +198,12 @@ class KnownFailures(unittest.TestCase):
         (market, key, _name), _num = ev.en_value(idx, "One Piece Nami OP01-016 R Romance Dawn English NM")
         self.assertNotEqual(key, "t:706310", f"valued as the cheapest printing (market {market})")
 
-    @unittest.expectedFailure
     def test_a_checked_sold_price_carries_the_sales_it_was_made_from(self):
         """checked_sold.entry keeps the median and count but not the sales, and the card page only shows "Last sold"
         and the price guide when an entry has a sales list: 16 of 16 such cards on 19 Dec show a price with no evidence."""
         e = cs.entry({"at": 1e9, "q": "q", "sales": [["2026-12-18", 30.0 + i] for i in range(6)]}, 1797700000)
         self.assertTrue(e.get("sales"))
 
-    @unittest.expectedFailure
     def test_the_op18_gold_alt_art_don_accepts_its_own_sales(self):
         """Found by this audit in the 19 Dec DON!! check, before its first run. The OP18 alt art DON!! is listed in
         DON_ART as "Luffy live", so a title must say "luffy" or "live". Sellers write "OP18 Gold Alternate Art":
@@ -211,6 +211,78 @@ class KnownFailures(unittest.TestCase):
         loses its price. Wanted: set code + gold + alt art is enough when no other DON!! of the set fits those words."""
         for title in OP18_GOLD_ALT:
             self.assertIsNone(why(title, "t:735289", 4.0), title)
+
+
+class NikeDonCards(unittest.TestCase):
+    """The title check for cards outside TCGplayer (20 Dec 2026), on the sales saved on 18 Dec."""
+
+    def why(self, title, key, graded=False):
+        return ec.sale_why(title, 100.0, TG[key], graded)
+
+    def test_each_card_takes_its_own_sales(self):
+        self.assertIsNone(self.why(NIKE_GOMU, "t:x-nike-gomu-ja"))
+        self.assertIsNone(self.why("Nike ONE PIECE TCG Gomu Gomu DON!! Card Japanese Promo Unopened Tokyo 2026 rare", "t:x-nike-gomu-ja"))
+        self.assertIsNone(self.why("PRESALE Promo Card Nike x ONE PIECE TCG Mera Mera DON!! Ace (JPN)", "t:x-nike-mera-ja"))
+        self.assertIsNone(self.why(NIKE_OPE_JA, "t:x-nike-ope-ja"))
+        self.assertIsNone(self.why(NIKE_OPE_EN, "t:x-nike-ope-en"))
+        self.assertIsNone(self.why("Nike One Piece Ope Ope DON!! Trafalgar Law Promo EN sealed brand new", "t:x-nike-ope-en"))
+
+    def test_the_three_card_bundle_is_no_cards_sale(self):
+        for k in ("t:x-nike-gomu-ja", "t:x-nike-mera-ja", "t:x-nike-ope-ja"):
+            self.assertEqual(self.why(NIKE_BUNDLE, k), "junk", k)
+
+    def test_another_card_of_the_set_is_not_this_card(self):
+        self.assertEqual(self.why(NIKE_GOMU, "t:x-nike-mera-ja"), "version")
+        self.assertEqual(self.why(NIKE_OPE_JA, "t:x-nike-gomu-ja"), "version")
+
+    def test_the_language_has_to_be_said_and_be_the_cards(self):
+        self.assertEqual(self.why(NIKE_OPE_JA, "t:x-nike-ope-en"), "language")
+        self.assertEqual(self.why(NIKE_OPE_EN, "t:x-nike-ope-ja"), "language")
+        self.assertEqual(self.why("One Piece X Nike Air Max Plus Ope Ope DON!! Promo Card", "t:x-nike-ope-en"), "language")
+        self.assertEqual(self.why(NIKE_NO_LANGUAGE, "t:x-nike-gomu-ja"), "language")
+
+    def test_damaged_cards_slabs_and_other_things_are_out(self):
+        self.assertEqual(self.why("Bandai One Piece Card Game Ope Ope No Mi Nike DON!! Card Holo English DAMAGED", "t:x-nike-ope-en"), "junk")
+        self.assertEqual(self.why("Nike One Piece Ope Ope DON!! English PSA 10", "t:x-nike-ope-en"), "flag")
+        self.assertIsNone(self.why("Nike One Piece Ope Ope DON!! English PSA 10", "t:x-nike-ope-en", graded=True))
+        self.assertEqual(self.why("Nike Air Max Plus One Piece Ope Ope shoes English size 10", "t:x-nike-ope-en"), "number")
+        self.assertEqual(self.why("One Piece Ope Ope no Mi DON!! card English", "t:x-nike-ope-en"), "version")     # not the Nike one
+
+    def test_saved_entries_are_cleaned_and_looked_up_again(self):
+        sales = [{"title": t, "price": p, "sold": "2026-12-18", "url": f"https://www.ebay.com/itm/36668356260{i}"}
+                 for i, (t, p) in enumerate([(NIKE_BUNDLE, 18.99), (NIKE_GOMU, 108.13), (NIKE_NO_LANGUAGE, 104.99)])]
+        items = {"t:x-nike-gomu-ja": {"q": "nike one piece gomu gomu don card", "at": "2026-12-18T21:47+00:00", "always": True,
+                                      "count": 5, "median": 108.13, "sales": sales, "v": 2}}
+        ec.clean_old(items, TG)
+        e = items["t:x-nike-gomu-ja"]
+        self.assertEqual(([s["title"] for s in e["sales"]], e["count"], e["always"]), ([NIKE_GOMU], 1, True))
+        self.assertLess(e["v"], TG["t:x-nike-gomu-ja"]["jv"])          # still due for a lookup with the new check
+        ec.clean_old(items, TG)                                          # and a second run leaves it alone
+        self.assertEqual(items["t:x-nike-gomu-ja"]["count"], 1)
+
+
+class Op18GoldAltDon(unittest.TestCase):
+    """20 Dec 2026: a set's one gold alt art DON!! is known by set + gold + "alt art"; the character isn't needed."""
+
+    def test_its_own_sales_count(self):
+        for title in OP18_GOLD_ALT + ["DON!! Card (Alternate Art) (Gold) The Dominance of God DON!! Foil NM"]:
+            self.assertIsNone(why(title, "t:735289", 4.0), title)
+
+    def test_a_title_that_doesnt_say_alt_art_still_needs_the_character(self):
+        # "OP18 Gold Don" could be the set's plain gold one or the alt art
+        self.assertEqual(why("One Piece TCG - OP18 Gold Don ENG NM/M", "t:735289", 4.5), "version")
+        self.assertIsNone(why("One Piece OP18 Gold DON!! Luffy live", "t:735289", 4.5))
+
+    def test_other_sets_and_the_plain_gold_one_stay_out(self):
+        self.assertEqual(why("Namco One Piece CCG DON!! Card OP17 Luffy & Loki Alt Art Gold Foil", "t:735289", 10.0), "version")
+        self.assertEqual(why("One Piece CCG Don!! Card Nami EB05 Alt Art Full Art Foil English GOLD", "t:735289", 20.0), "version")
+        self.assertEqual(why("DON!! Card OP18 ALTERNATE ART FOIL NM English", "t:735289", 1.0), "version")      # not gold
+        self.assertEqual(why(OP18_GOLD_ALT[1], "t:735288", 4.0), "version")                                     # the plain gold one
+
+    def test_eb05_is_unchanged(self):
+        self.assertEqual((why(ROBIN_EB05, "t:728606"), why(ROBIN_EB05, "t:728607")), (None, "version"))
+        self.assertEqual((why(MAID_EB05, "t:728606"), why(MAID_EB05, "t:728607")), ("version", None))
+        self.assertEqual(why(LAW_PRB01, "t:728606"), "version")
 
 
 if __name__ == "__main__":

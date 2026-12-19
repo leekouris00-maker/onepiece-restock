@@ -258,7 +258,7 @@ def sold_targets(comps, cat, tg, now, checks=None):
             out.append((-len(prices), k, c["q"]))
     for k, e in ((comps or {}).get("items") or {}).items():
         t = tg.get(k)
-        if "|" in k or not t or t.get("don") or (e.get("v") or 0) < 2 or (e.get("count") or 0) < tp.MIN_SOLD or not e.get("median"):
+        if "|" in k or not t or t.get("don") or t.get("extra") or (e.get("v") or 0) < 2 or (e.get("count") or 0) < tp.MIN_SOLD or not e.get("median"):
             continue
         if float(e["median"]) * fx < tp.TIERS[2]["min_value"] or tp._days_ago(e.get("newest"), now) > tp.SOLD_DAYS:
             continue

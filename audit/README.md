@@ -72,6 +72,16 @@ No finding was wrong. Two were described more narrowly than the data shows (3), 
 
 Both need small counters written by the scheduled job: a production change, so Phase 2.
 
+## Fixed on 20 Dec 2026 (items 1 to 3 below)
+
+- Nike DON!! cards (and any other `x-` card) now have a title check, `ebay_comps.extra_sale_why`: one raw card, the
+  collaboration named, this card and none of its set-mates, and its language said. Saved entries are cleaned at the
+  next sold-prices run and looked up again.
+- The OP18 gold alt art DON!! keeps its own sales: a set's one gold alt art DON!! is known by set + gold + "alt art".
+- Checked sold prices carry the sales they were made from (no links: a check keeps each sale's day and price only).
+
+The baseline files in `audit/baseline/` are from before these fixes.
+
 ## Proposed Phase 2, smallest and safest first
 
 Each is one small change with its known-failure test turning green. None is started.
