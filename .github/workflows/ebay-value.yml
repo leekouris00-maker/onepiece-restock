@@ -57,6 +57,7 @@ jobs:
           EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
           EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
           COMPSAPI_KEY: ${{ secrets.COMPSAPI_KEY || secrets.COMPSAPI_API }}   # live eBay sold check of top pick candidates
+          PHOTO_MATCH: ${{ vars.PHOTO_MATCH }}                      # "old" = close looks go back to pick_photo alone (art_match.py, 19 Dec 2026)
         run: python ebay_value.py ${{ inputs.dry && '--dry' || '' }}
 
       - name: Deal Checker prices

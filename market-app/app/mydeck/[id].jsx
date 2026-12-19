@@ -11,7 +11,8 @@ import { useLayout } from '../../src/layout';
 import { Progress } from '../../src/progress';
 import { setPref } from '../../src/prefs';
 import { banInfo, deckRows, deckText, useGame, watchedNum } from '../../src/game';
-import { cardsFromText, deckCount, useDecks } from '../../src/decks';
+import { cardsFromText, deckCount, useActiveDeck, useDecks } from '../../src/decks';
+import { useUpgrades } from '../../src/yourdeck';
 import { toast } from '../../src/toast';
 import { haptic } from '../../src/haptic';
 import { copyText } from '../../src/device';
@@ -20,11 +21,14 @@ import { DeckShops } from '../../src/deckshops';
 export default function MyDeck() {
   useTrack('deck_view');
   const { id, edit } = useLocalSearchParams();
-  const d = useData(), c = useTheme(), ds = useDecks(), { game } = useGame();
+  const d = useData(), c = useTheme(), ds = useDecks(), { game, meta } = useGame(), act = useActiveDeck();
   const x = ds.decks.find(y => y.id === id);
   const [editing, setEditing] = useState(false), [menu, setMenu] = useState(false);
   useEffect(() => { if (edit && x) setEditing(true); }, [edit, !!x]);
   const p = useMemo(() => (x ? deckRows(d, x) : null), [x, d.cat, d.owned]);
+  // 19 Dec 2026: one deck can be your active deck; Market › Meta flags possible upgrades for it
+  const isActive = !!x && act.id === x.id;
+  const up = useUpgrades(isActive ? x : null, meta, game);
   const { inner } = useLayout(900), gap = 10, cols = Math.max(4, Math.min(8, Math.floor((inner + gap) / (104 + gap)))), w = Math.floor((inner - gap * (cols - 1)) / cols);
 
   if (!ds.ready) return <Screen><T mute>Loading…</T></Screen>;
@@ -71,6 +75,13 @@ export default function MyDeck() {
         <Button ghost icon="ellipsis-horizontal" onPress={() => setMenu(true)} style={{ flexGrow: 1 }}>More</Button>
       </View>
 
+      {d.session && p.count ? (isActive ? <Pressable onPress={() => router.navigate({ pathname: '/market', params: { tab: 'meta' } })} accessibilityRole="button" accessibilityLabel="Your active deck: see possible upgrades in Meta"
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, padding: 12, borderRadius: 10, backgroundColor: c.accentDim, opacity: pressed ? 0.8 : 1 })}>
+        <T w="medium" size={11} style={{ color: c.accent, letterSpacing: 0.6 }}>ACTIVE</T>
+        <T size={13.5} style={{ flex: 1 }}>{up && up.status === 'ok' && up.ups.length ? `${up.ups.length} possible upgrade${up.ups.length === 1 ? '' : 's'} from the meta` : 'Your active deck. Meta checks it for upgrades'}</T>
+        <T size={13} w="semi" style={{ color: c.accent }}>See ›</T>
+      </Pressable> : <Button ghost icon="radio-button-off" onPress={() => { act.set(x.id); haptic('success'); toast(`${x.name} is your active deck. Meta will flag possible upgrades`); }} style={{ marginTop: 12 }}>Set as active deck</Button>) : null}
+
       {rest.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, rowGap: 14, marginTop: 18 }}>
         {rest.map(r => (
           <Pressable key={r.num} onPress={() => r.card && router.push({ pathname: '/card/[k]', params: { k: r.card.k } })} accessibilityRole="button"
@@ -95,6 +106,7 @@ export default function MyDeck() {
         <MenuItem icon="copy-outline" label="Copy decklist" sub="Pastes straight into OPTCGSim" onPress={() => { setMenu(false); copy(); }} />
         <MenuItem icon="layers-outline" label="Open in Deck price" sub="Cheapest way to finish it" onPress={() => { setMenu(false); setPref('deckText', deckText(x)); router.push('/deck'); }} />
         {unwatched.length ? <MenuItem icon="star-outline" label={`Watch every card (${unwatched.length})`} sub="Adds them to your watchlist" onPress={() => { setMenu(false); watchAll(); }} /> : null}
+        {isActive ? <MenuItem icon="close-circle-outline" label="Stop using as active deck" sub="Meta stops flagging upgrades for it" onPress={() => { setMenu(false); act.set(''); toast('No active deck now'); }} /> : null}
         <MenuItem icon="trash-outline" label="Delete deck" sub="Your collection isn’t changed" danger onPress={() => { setMenu(false); del(); }} />
       </Sheet>
     </Screen>
