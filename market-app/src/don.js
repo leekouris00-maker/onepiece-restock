@@ -8,6 +8,10 @@
 const ART = {
   'OP18|alt': 'Luffy, “Say that you want to live!”',
   'OP04|alt': 'Nefeltari Vivi',
+  // 19 Dec 2026, from our own pictures of the two plain ones (the gold ones share them). ebay_comps.py keeps the
+  // same list (DON_ART): it is how a sold "Gold Maid" is kept off the Nami & Nico Robin card.
+  'EB05|std': 'Nami & Nico Robin',
+  'EB05|alt': 'Maid café',
 };
 const SET_WORD = { 'OP-PR': 'Promo', 'OP-DD': 'Demo Deck' };
 const BARE = /^DON!! Card((?: \((?:Alternate Art|Gold)\))*)$/;
