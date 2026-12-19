@@ -33,6 +33,12 @@ ENGINE_VERSION = 1
 MIN_SALES = 3                 # confirmed sales for a value
 WINDOWS = (7, 30, 90)         # days
 HALF_LIFE = 30.0              # days: weight of a sale in the recency-weighted estimate halves every 30 days
+# One sale never sets the value (20 Dec 2026: three sales at US$825 / 950 / 1,825 gave an "estimate" of 1,825, because
+# the dearest happened to be the newest and held over half the weight). So: under WEIGHT_FROM sales the estimate is
+# the plain median; from there on an old sale counts at least MIN_WEIGHT of a new one, no single sale holds more than
+# a third of the weight (it takes two sales agreeing to move the value), and the estimate stays inside the quartiles.
+WEIGHT_FROM = 4               # backtest, 20 Dec: 24 of 37 checkpoints within 20% (plain median: 20 of 37). A small sample.
+MIN_WEIGHT = 0.25
 OUTLIER_Z = 3.5               # modified z-score (Iglewicz & Hoaglin) for "unusual price"
 FENCE = 3.0                   # ...or beyond 3 x IQR outside the quartiles
 INCONSISTENT = 0.5            # IQR / median at or over this: "unusually inconsistent"
@@ -217,6 +223,24 @@ def outliers(rows):
     return out
 
 
+def recency_estimate(rows, asof, mid, q1, q3):
+    """The recency-weighted value of confirmed sales: see WEIGHT_FROM above for why one sale can never set it."""
+    if len(rows) < WEIGHT_FROM:
+        return mid
+    w = [max(MIN_WEIGHT, 0.5 ** ((asof - s["day"]).days / HALF_LIFE)) for s in rows]
+    for _ in range(len(w)):                      # no sale over a third of the total: cap at half of the others' weight
+        tot, changed = sum(w), False
+        for i, x in enumerate(w):
+            cap = (tot - x) / 2.0
+            if x > cap + 1e-12:
+                w[i], changed = cap, True
+                tot = sum(w)
+        if not changed:
+            break
+    est = weighted_median([(s["price"], x) for s, x in zip(rows, w)])
+    return min(max(est, q1), q3)
+
+
 def window_stats(rows, asof):
     """Robust statistics of confirmed sales (all inside one window), or None under MIN_SALES."""
     if len(rows) < MIN_SALES:
@@ -225,7 +249,7 @@ def window_stats(rows, asof):
     xs = sorted(s["price"] for s in rows)
     mid = statistics.median(xs)
     q1, q3 = quantile(xs, 0.25), quantile(xs, 0.75)
-    est = weighted_median([(s["price"], 0.5 ** ((asof - s["day"]).days / HALF_LIFE)) for s in rows])
+    est = recency_estimate(rows, asof, mid, q1, q3)
     full = len(xs) >= 4                      # with 3 sales the quartiles are just the 3 prices: show the observed range
     return {"n": len(xs), "median": round(mid, 2), "estimate": round(est, 2),
             "low": round(q1 if full else xs[0], 2), "high": round(q3 if full else xs[-1], 2),

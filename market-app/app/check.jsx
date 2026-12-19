@@ -20,6 +20,7 @@ import { BetaNote, useTester } from '../src/beta';
 import { fromEbay, fromText, parseInput, verdict, verdictWord, versionWords } from '../src/dealcheck';
 import { canMatch, matchCard } from '../src/artmatchweb';
 import { versionTag } from '../src/find';
+import { DealBuyingGuide } from '../src/marketintel';
 import { clean } from '../src/data';
 
 export const DAILY = 30;
@@ -152,6 +153,8 @@ export function Result({ r, x, onLang, onPick, pic }) {
         </View>
       ) : null}
       {r.notes.map(n => <T key={n} mute size={13} style={{ marginTop: 8 }}>{n}</T>)}
+      {/* 20 Dec 2026: what you could pay and still resell at a profit, from the same sales the verdict used */}
+      {r.sold && x && r.v !== 'nocard' ? <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.line }}><DealBuyingGuide sold={r.sold} total={x.total} /></View> : null}
       {r.v === 'good' && !r.sure && !r.flags.length ? <T mute size={13} style={{ marginTop: 8 }}>The price is good. We couldn’t check the seller or the photos for a listing pasted as text, so check those yourself.</T> : null}
       {x && x.url ? <Button ghost icon="open-outline" style={{ marginTop: 14 }} onPress={() => openBuy(x.url, card ? card.num : undefined)}>Open on eBay</Button> : null}
       <T mute size={12} style={{ marginTop: 12 }}>{r.photo && r.photo.ok ? 'Only the main photo is compared, and not the card’s condition: look at every photo yourself.' : 'Check the photos show this exact version and its condition.'} A price check, not financial advice.</T>

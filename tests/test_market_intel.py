@@ -67,6 +67,22 @@ class Value(unittest.TestCase):
         self.assertLess(abs(b["value"]["median"] - a["value"]["median"]), 1.01)
         self.assertIn("outlier_high", [w[0] for w in mv.warnings(b)])
 
+    def test_one_recent_expensive_sale_never_sets_the_value(self):
+        # 20 Dec 2026, ST10-006: US$825 / 950 sold weeks ago, then one at 1,825. The value was shown as 1,825.
+        v = mv.valuation([sale(1, 1825, 25), sale(2, 825, 70), sale(3, 950, 89)], D)
+        self.assertEqual(v["value"]["estimate"], 950)             # three sales: the plain median
+        many = [sale(1, 300, 0)] + [sale(10 + i, 100 + i, 60 + i * 5) for i in range(5)]
+        v = mv.valuation(many, D)
+        self.assertLess(v["value"]["estimate"], 110)              # six sales, the newest three times the rest: unmoved
+        self.assertLessEqual(v["value"]["estimate"], v["value"]["q3"])
+        self.assertGreaterEqual(v["value"]["estimate"], v["value"]["q1"])
+
+    def test_several_recent_sales_agreeing_do_move_the_value(self):
+        rows = [sale(i, 150 + i, i) for i in range(4)] + [sale(10 + i, 100 + i, 60 + i * 5) for i in range(4)]
+        v = mv.valuation(rows, D)
+        self.assertGreater(v["value"]["estimate"], v["value"]["median"])
+        self.assertLessEqual(v["value"]["estimate"], v["value"]["q3"])
+
     def test_single_sale_spike_is_not_a_trend(self):
         rows = [sale(i, 40, 10 + i * 5) for i in range(6)] + [sale(50, 90, 0)]
         v = mv.valuation(rows, D)
