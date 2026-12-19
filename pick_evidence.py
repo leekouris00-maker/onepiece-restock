@@ -80,8 +80,11 @@ def sold_row(it, x, language, today):
     seller = it.get("seller")
     if isinstance(seller, dict):
         seller = seller.get("username") or seller.get("name")
+    # 20 Dec 2026 (Lee): a sale with no seller named still counts. None of the 2,136 sales saved from that week's
+    # sold checks carried one, so requiring it would have rejected every sale. When the seller IS named it is still
+    # used: the listing's own seller is left out, and one seller counts once (see evaluate).
     seller = str(seller or "").strip().lower()
-    if not seller or seller == str(x.get("seller_id") or "").lower():
+    if seller and seller == str(x.get("seller_id") or "").lower():
         return
     if url and 0 <= age <= 90:
         return (age, iid, usd, url, seller)
@@ -191,12 +194,13 @@ class Evidence:
         seen, sellers, matched = set(), set(), []
         for row in sorted(r for r in rows if r):
             age, iid, usd, photo, who = row
-            if iid in seen or who in sellers:
+            if iid in seen or (who and who in sellers):
                 continue
             seen.add(iid)
             if self.picture(x, photo) == key:
-                sellers.add(who)
-                matched.append((age, iid, usd))
+                if who:
+                    sellers.add(who)
+                matched.append((age, iid, usd, who))
         current = dict(x, price=cost[0], post=cost[1], gst=cost[2], image=url,
                        seller=[seller.get("feedbackPercentage"), seller.get("feedbackScore")],
                        where=(full["itemLocation"]["country"] if full["itemLocation"]["country"] != "JP" else "Japan"),
@@ -223,7 +227,8 @@ class Evidence:
             if live.get("next") is not None and live["next"] < facts["worth"]:
                 return "another seller may undercut the valuation"
             p = tp.make(tier, score, current, facts, now)
-            p.update(printing_key=key, sale_ids=[r[1] for r in recent], evidence_version=1)
+            named = sum(1 for r in recent if r[3])
+            p.update(printing_key=key, sale_ids=[r[1] for r in recent], evidence_version=2, sellers_named=named)
             if x["lang"] == "ja":
                 p["ref"] = facts["sold"]
                 p["ref_kind"] = "sold"
@@ -231,6 +236,7 @@ class Evidence:
                 if key in self.jpc:
                     row = self.jpc[key]
                     p["ref_name"] = " ".join(str(v) for v in row[1:3] if v)
-            p["why"].insert(0, f"{self.label(key)}: the photo matches our picture, and so do {len(recent)} sales from different sellers in the last {rules['sold_days']} days")
+            whose = " from different sellers" if named == len(recent) else ""
+            p["why"].insert(0, f"{self.label(key)}: the photo matches our picture, and so do {len(recent)} sales{whose} in the last {rules['sold_days']} days")
             return p
         return reason

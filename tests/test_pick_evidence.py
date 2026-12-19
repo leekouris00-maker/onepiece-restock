@@ -161,6 +161,21 @@ class Proof(unittest.TestCase):
         p=self.result()
         self.assertEqual((p["printing_key"],p["ref"]),("j:EB05-055_p2",135))
 
+    def test_sales_with_no_seller_named_still_count(self):
+        # 20 Dec 2026 (Lee): CompsAPI's saved sales carry no seller; the photo, title, language and item id still have to fit
+        for sale in self.sales:
+            sale.pop("seller")
+        p = self.result()
+        self.assertEqual((p["sold_n"], p["sellers_named"], len(set(p["sale_ids"]))), (5, 0, 5))
+        self.assertNotIn("different sellers", p["why"][0])
+
+    def test_a_named_seller_still_counts_once_and_never_the_listings_own(self):
+        self.sales[0]["seller"] = "owner"                 # the listing's own seller
+        self.sales[1]["seller"] = self.sales[2]["seller"] = "same"
+        self.sales[3].pop("seller")
+        p = self.result()
+        self.assertEqual((p["sold_n"], p["sellers_named"]), (3, 2))      # one of "same", user4, and the unnamed one
+
     def test_no_reserved_slot_means_no_search_this_run(self):
         # 20 Dec 2026: the run only keeps a sold search back when a listing could use it (API budget unchanged)
         self.gate.reserved = False
@@ -170,7 +185,7 @@ class Proof(unittest.TestCase):
 
     def test_members_read_the_cards_name_not_its_key(self):
         p = self.result()
-        self.assertTrue(p["why"][0].startswith("Shanks (SP): the photo matches our picture"), p["why"][0])
+        self.assertTrue(p["why"][0].startswith("Shanks (SP): the photo matches our picture, and so do 5 sales from different sellers"), p["why"][0])
         self.assertNotIn("t:1", " ".join(p["why"]))
 
     def test_a_japanese_pick_is_named_in_words_and_searched_by_name(self):
