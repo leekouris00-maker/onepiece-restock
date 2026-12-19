@@ -260,7 +260,13 @@ export function verdict(listing, data, opts = {}) {
     out.card.k = null;
     out.card.name = '';
     out.picked = { how: 'unresolved' };
-    out.notes.push(out.versions?.length > 1 ? 'Choose the printing that matches your listing.' : 'We could not confirm this printing. No price comparison has been made.');
+    // one: the row's single printing, which the member can confirm (app/check.jsx). none: a row with no card of its
+    // own (several printings share these words and their sales can't be told apart), so there is nothing to confirm.
+    const one = out.versions?.length === 1 && out.versions[0].k ? out.versions[0].k : null;
+    out.confirm = one;
+    out.notes.push(out.versions?.length > 1 ? 'Choose the printing that matches your listing.'
+      : one ? 'We could not confirm this printing from the photo. If our picture is the card in the listing, confirm it to see the price check.'
+      : 'Several printings of this card share these words and their sales can’t be told apart yet, so no price comparison has been made.');
     return out;
   }
   if (row && !marketOnly && data.printingSchema !== 2 && (lang === 'ja' || out.versions?.length > 1)) {

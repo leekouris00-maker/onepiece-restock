@@ -81,7 +81,7 @@ export function Result({ r, x, onLang, onPick, pic }) {
     : r.v === 'good' ? `${A(r.diff)} under ${from} (${Math.round(r.pct)}% under)`
     : r.v === 'over' ? `${A(Math.abs(r.diff))} over ${from} (${Math.round(Math.abs(r.pct))}% over)`
     : r.v === 'fair' ? (r.diff >= 0 ? `${A(r.diff)} under ${from}: about the going rate` : `${A(Math.abs(r.diff))} over ${from}: about the going rate`)
-    : r.why === 'ambiguous' ? (many ? 'Choose the printing' : 'Printing unconfirmed')
+    : r.why === 'ambiguous' ? (many ? 'Choose the printing' : r.confirm ? 'Is this the card?' : 'These printings can’t be told apart yet')
     : r.why === 'photo' ? 'The photo shows another printing'
     : r.why === 'conflict' ? 'Check the language details'
     : r.why === 'delivery' ? 'Delivered price unavailable'
@@ -120,6 +120,15 @@ export function Result({ r, x, onLang, onPick, pic }) {
             : r.photo && r.photo.other ? null
             : pic && (pic.status === 'unsure' || pic.status === 'none') ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} testID="pic-unsure"><Ionicons name="help-circle-outline" size={17} color={c.mute} /><T mute size={12.5} style={{ flex: 1 }}>We couldn’t match the photo to our pictures. Compare them yourself before you buy.</T></View>
             : null}
+          {/* 20 Dec 2026: one printing, but the photo couldn't confirm it (always so in the iPhone app, which has no
+              picture matching): the member looks at our picture and confirms, the same as picking from several */}
+          {r.confirm ? (
+            <Pressable onPress={() => onPick(r.confirm)} accessibilityRole="button" accessibilityLabel="Yes, this is the card" testID="confirm-version"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 8, backgroundColor: c.raise }}>
+              <CardArt k={r.confirm} width={48} noZoom />
+              <T size={13} style={{ flex: 1 }}>{`${r.versions[0].name || card.num}: we couldn’t match the listing’s photo to our picture. `}<T size={13} w="semi" style={{ color: c.brand }}>Yes, this is the card</T></T>
+            </Pressable>
+          ) : null}
           {many ? (
             <Pressable onPress={() => setChoose(true)} accessibilityRole="button" accessibilityLabel="Choose the version" testID="choose-version"
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 8, backgroundColor: c.raise }}>

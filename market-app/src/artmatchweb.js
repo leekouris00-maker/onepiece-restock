@@ -102,8 +102,12 @@ export async function checkCard(photo, number, cards, others = [], rules = MATCH
   try {
     const shot = await shotOf(photo);
     if (!shot) return off('the photo couldn’t be read');
-    const m = await matchNumber(shot, number, others.map(([n]) => n).filter(n => lists.get(n).length), n => refsFor(lists.get(n), rules), rules);
+    // compared = the pictures that were really read for that number, as in matchCard: a version whose picture didn't
+    // load was never looked at, so it can't be ruled out (src/printingSafety.js uniquePicture asks for all of them)
+    const read = new Map();
+    const refsOf = async n => { const r = await refsFor(lists.get(n), rules); read.set(n, r ? r.refs.length : 0); return r; };
+    const m = await matchNumber(shot, number, others.map(([n]) => n).filter(n => lists.get(n).length), refsOf, rules);
     if (m.status === 'off') return off(m.why);
-    return say({ ...m, compared: lists.get(m.other || number).length, ms: Date.now() - t0 });
+    return say({ ...m, compared: read.get(m.other || number) || 0, ms: Date.now() - t0 });
   } catch (e) { return off(String((e && e.message) || e)); }
 }
