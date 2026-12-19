@@ -143,31 +143,15 @@
   },
   "t:728606": {
    "q": "one piece DON Card Gold",
-   "at": "2026-12-18T21:47+00:00",
-   "count": 39,
-   "median": 28.68,
-   "p25": 14.31,
-   "p75": 53.29,
-   "min": 1.0,
-   "max": 125.0,
+   "at": "2026-12-19T21:47+00:00",
+   "count": 1,
+   "median": 24.0,
+   "p25": 24.0,
+   "p75": 24.0,
+   "min": 24.0,
+   "max": 24.0,
    "newest": "2026-12-18",
    "sales": [
-    {
-     "title": "[PRE-ORDER] One Piece Luffy WT100 Leader + 10 DON!! Set Gold Foil Shonen Jump JP",
-     "url": "https://www.ebay.com/itm/801015560104?nordt=true",
-     "price": 85.0,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "DON !! Card [Gold Frame] (Trafalger Law) ONE PIECE Card The Best PRB-01 Japanese",
-     "url": "https://www.ebay.com/itm/147196562754?nordt=true",
-     "price": 79.71,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
     {
      "title": "DON!! Card Gold Nami & Nico Robin Heroines Edition Vol.2 ONE PIECE Japanese NM",
      "url": "https://www.ebay.com/itm/147657486689?nordt=true",
@@ -175,66 +159,19 @@
      "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
-    },
-    {
-     "title": "DON!! Card Gold Maid Heroines Edition Vol.2 EB-05 ONE PIECE Card Japanese NM",
-     "url": "https://www.ebay.com/itm/147732800788?nordt=true",
-     "price": 27.55,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "DON !! Card Gold Frame Nami ONE PIECE Card The Best Vol.2 PRB-02 Japanese",
-     "url": "https://www.ebay.com/itm/397389751123?nordt=true",
-     "price": 52.72,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "2025 One Piece JP EB03 Gold Don!! Card Nami 10 PSA",
-     "url": "https://www.ebay.com/itm/960291658730?nordt=true",
-     "price": 50.53,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "2025 One Piece JP Carrying On His Will Alt. Art Gold Don!! Card 10 PSA",
-     "url": "https://www.ebay.com/itm/960291658506?nordt=true",
-     "price": 14.19,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "2024 One Piece TCG The Best Vol.2 JP Gold Frame Don!! Card Donquixote Doflamingo",
-     "url": "https://www.ebay.com/itm/960291455334?nordt=true",
-     "price": 14.19,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "2024 One Piece TCG The Best Vol.2 JP Gold Frame Don!! Card Nami #PRB-02 Foil",
-     "url": "https://www.ebay.com/itm/960291455347?nordt=true",
-     "price": 29.07,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Bandai One Piece Card Game | DON!! OP05-050 | Gol D. Roger | JP | Foil",
-     "url": "https://www.ebay.com/itm/336946727258?nordt=true",
-     "price": 3.22,
-     "sold": "2026-12-17",
-     "offer": false,
-     "grade": "Raw"
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-12-18",
+    "p": [
+     [
+      0,
+      24.0
+     ]
+    ]
+   },
+   "v": 3
   },
   "t:725432": {
    "q": "one piece OP13-051 Boa Hancock OP13-051 Mini Case Set Vol. 3 Sunohara Artwork",
@@ -3494,7 +3431,7 @@
   },
   "j:EB05-057_p1": {
    "q": "one piece EB05-057 Nojiko japanese parallel",
-   "at": "2026-12-16T21:48+00:00",
+   "at": "2026-12-19T21:47+00:00",
    "count": 5,
    "median": 11.42,
    "p25": 8.75,
@@ -3615,13 +3552,13 @@
   },
   "t:x-nike-gomu-en": {
    "q": "nike one piece gomu gomu don card english",
-   "at": "2026-12-18T21:47+00:00",
+   "at": "2026-12-19T21:47+00:00",
    "always": true,
-   "count": 3,
-   "median": 322.23,
-   "p25": 104.99,
+   "count": 2,
+   "median": 331.29,
+   "p25": 322.23,
    "p75": 340.35,
-   "min": 104.99,
+   "min": 322.23,
    "max": 340.35,
    "newest": "2026-11-05",
    "sales": [
@@ -3634,14 +3571,6 @@
      "grade": "Raw"
     },
     {
-     "title": "ONE PIECE Card Game DON Card Nike Air Max Plus SP Gomu Gomu Promo (SEALED)",
-     "url": "https://www.ebay.com/itm/920018645689?nordt=true",
-     "price": 104.99,
-     "sold": "2026-10-25",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
      "title": "ONE PIECE TCG Nike Air Max Plus SP Gomu Gomu Don Card - English Promo Card",
      "url": "https://www.ebay.com/itm/377577308067?nordt=true",
      "price": 340.35,
@@ -3651,32 +3580,37 @@
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-10-18",
+    "p": [
+     [
+      0,
+      340.35
+     ],
+     [
+      18,
+      322.23
+     ]
+    ]
+   },
+   "v": 3
   },
   "t:x-nike-gomu-ja": {
    "q": "nike one piece gomu gomu don card",
-   "at": "2026-12-18T21:47+00:00",
+   "at": "2026-12-19T21:47+00:00",
    "always": true,
-   "count": 5,
-   "median": 108.13,
-   "p25": 41.02,
-   "p75": 110.22,
-   "min": 18.99,
-   "max": 110.5,
+   "count": 4,
+   "median": 110.22,
+   "p25": 109.95,
+   "p75": 117.99,
+   "min": 63.06,
+   "max": 117.99,
    "newest": "2026-12-18",
    "sales": [
     {
-     "title": "NIKE x ONE PIECE 3 DON!! Cards Set Gomu Mera Ope Japanese Promo NO LUFFY",
-     "url": "https://www.ebay.com/itm/366683562606?nordt=true",
-     "price": 18.99,
-     "sold": "2026-12-18",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
      "title": "ONE PIECE Card Game DON Card Nike Air Max Plus SP Gomu Gomu Promo Sealed Japan",
      "url": "https://www.ebay.com/itm/178466209809?nordt=true",
-     "price": 108.13,
+     "price": 117.99,
      "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
@@ -3707,17 +3641,38 @@
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-09-22",
+    "p": [
+     [
+      0,
+      63.06
+     ],
+     [
+      4,
+      110.5
+     ],
+     [
+      12,
+      109.95
+     ],
+     [
+      87,
+      117.99
+     ]
+    ]
+   },
+   "v": 3
   },
   "t:x-nike-mera-en": {
    "q": "nike one piece mera mera don card english",
-   "at": "2026-12-18T21:47+00:00",
+   "at": "2026-12-19T21:47+00:00",
    "always": true,
-   "count": 11,
-   "median": 153.61,
-   "p25": 120.0,
+   "count": 9,
+   "median": 170.0,
+   "p25": 135.0,
    "p75": 175.5,
-   "min": 112.5,
+   "min": 120.0,
    "max": 200.0,
    "newest": "2026-12-12",
    "sales": [
@@ -3770,22 +3725,6 @@
      "grade": "Raw"
     },
     {
-     "title": "Bandai One Piece Card Game Mera Mera No Mi Nike DON!! Card Holo English DAMAGED",
-     "url": "https://www.ebay.com/itm/267801146696?nordt=true",
-     "price": 120.0,
-     "sold": "2026-10-06",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece Card Game x Nike DON!! Promo Card Mera Mera Fruit NOT FOR SALE Sealed",
-     "url": "https://www.ebay.com/itm/920006182305?nordt=true",
-     "price": 112.5,
-     "sold": "2026-10-05",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
      "title": "ONE PIECE TCG x Nike Mera Mera no Mi DON!! Promo Card English 2026",
      "url": "https://www.ebay.com/itm/178490730493?nordt=true",
      "price": 125.0,
@@ -3800,31 +3739,72 @@
      "sold": "2026-09-21",
      "offer": true,
      "grade": "Raw"
+    },
+    {
+     "title": "ONE PIECE TCG x Nike Mera Mera no Mi DON!! Promo Card 2026 English",
+     "url": "https://www.ebay.com/itm/366674165449?nordt=true",
+     "price": 120.0,
+     "sold": "2026-09-20",
+     "offer": true,
+     "grade": "Raw"
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-09-20",
+    "p": [
+     [
+      0,
+      120.0
+     ],
+     [
+      1,
+      180.0
+     ],
+     [
+      4,
+      125.0
+     ],
+     [
+      23,
+      171.8
+     ],
+     [
+      27,
+      200.0
+     ],
+     [
+      33,
+      175.5
+     ],
+     [
+      45,
+      135.0
+     ],
+     [
+      56,
+      170.0
+     ],
+     [
+      83,
+      153.61
+     ]
+    ]
+   },
+   "v": 3
   },
   "t:x-nike-mera-ja": {
    "q": "nike one piece mera mera don card",
-   "at": "2026-12-18T21:47+00:00",
+   "at": "2026-12-19T21:47+00:00",
    "always": true,
    "count": 2,
-   "median": 34.84,
-   "p25": 18.99,
+   "median": 50.69,
+   "p25": 50.69,
    "p75": 50.69,
-   "min": 18.99,
+   "min": 50.69,
    "max": 50.69,
-   "newest": "2026-12-18",
+   "newest": "2026-10-12",
    "sales": [
-    {
-     "title": "NIKE x ONE PIECE 3 DON!! Cards Set Gomu Mera Ope Japanese Promo NO LUFFY",
-     "url": "https://www.ebay.com/itm/366683562606?nordt=true",
-     "price": 18.99,
-     "sold": "2026-12-18",
-     "offer": true,
-     "grade": "Raw"
-    },
     {
      "title": "PRESALE Promo Card Nike x ONE PIECE TCG Mera Mera DON!! Ace (JPN)",
      "url": "https://www.ebay.com/itm/307172192681?nordt=true",
@@ -3835,17 +3815,26 @@
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-10-12",
+    "p": [
+     [
+      0,
+      50.69
+     ]
+    ]
+   },
+   "v": 3
   },
   "t:x-nike-ope-en": {
    "q": "nike one piece ope ope don card english",
-   "at": "2026-12-18T21:47+00:00",
+   "at": "2026-12-19T21:47+00:00",
    "always": true,
-   "count": 63,
-   "median": 140.25,
-   "p25": 126.0,
-   "p75": 167.25,
-   "min": 45.0,
+   "count": 59,
+   "median": 132.5,
+   "p25": 125.0,
+   "p75": 162.5,
+   "min": 107.5,
    "max": 187.53,
    "newest": "2026-12-18",
    "sales": [
@@ -3906,14 +3895,6 @@
      "grade": "Raw"
     },
     {
-     "title": "One Piece X Nike Air Max Plus Ope Ope DON!! Promo Card",
-     "url": "https://www.ebay.com/itm/336859471663?nordt=true",
-     "price": 160.69,
-     "sold": "2026-10-31",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
      "title": "One Piece x Nike Air Max Plus Ope Ope Don Promo Card (English) Limited Edition",
      "url": "https://www.ebay.com/itm/880035734451?nordt=true",
      "price": 130.0,
@@ -3922,56 +3903,178 @@
      "grade": "Raw"
     },
     {
-     "title": "One Piece x Nike Air Max Plus Ope Ope Don Promo Card (Japanese) Limited Edition",
-     "url": "https://www.ebay.com/itm/198667415263?nordt=true",
-     "price": 45.0,
-     "sold": "2026-10-28",
-     "offer": false,
-     "grade": "Raw"
-    }
-   ],
-   "none": false,
-   "v": 2
-  },
-  "t:x-nike-ope-ja": {
-   "q": "nike one piece ope ope don card",
-   "at": "2026-12-18T21:47+00:00",
-   "always": true,
-   "count": 3,
-   "median": 45.0,
-   "p25": 18.99,
-   "p75": 68.92,
-   "min": 18.99,
-   "max": 68.92,
-   "newest": "2026-12-18",
-   "sales": [
-    {
-     "title": "NIKE x ONE PIECE 3 DON!! Cards Set Gomu Mera Ope Japanese Promo NO LUFFY",
-     "url": "https://www.ebay.com/itm/366683562606?nordt=true",
-     "price": 18.99,
-     "sold": "2026-12-18",
+     "title": "One Piece x Nike Air Max Plus Ope Ope Don Promo Card (English) Limited Edition",
+     "url": "https://www.ebay.com/itm/178516602174?nordt=true",
+     "price": 107.5,
+     "sold": "2026-10-27",
      "offer": true,
      "grade": "Raw"
     },
     {
+     "title": "One Piece x Nike Air Max Plus Ope Ope Don Promo Card (English) Limited Edition",
+     "url": "https://www.ebay.com/itm/227583379666?nordt=true",
+     "price": 108.0,
+     "sold": "2026-10-27",
+     "offer": false,
+     "grade": "Raw"
+    }
+   ],
+   "none": false,
+   "days": {
+    "from": "2026-09-20",
+    "p": [
+     [
+      0,
+      170.0
+     ],
+     [
+      1,
+      170.0
+     ],
+     [
+      2,
+      170.0
+     ],
+     [
+      3,
+      127.5
+     ],
+     [
+      4,
+      130.0
+     ],
+     [
+      5,
+      162.5
+     ],
+     [
+      6,
+      125.8
+     ],
+     [
+      8,
+      129.5
+     ],
+     [
+      9,
+      123.6
+     ],
+     [
+      10,
+      140.5
+     ],
+     [
+      11,
+      120.0
+     ],
+     [
+      13,
+      123.0
+     ],
+     [
+      15,
+      131.25
+     ],
+     [
+      16,
+      127.5
+     ],
+     [
+      17,
+      135.0
+     ],
+     [
+      18,
+      138.0
+     ],
+     [
+      19,
+      150.0
+     ],
+     [
+      21,
+      151.5
+     ],
+     [
+      27,
+      150.0
+     ],
+     [
+      35,
+      165.0
+     ],
+     [
+      37,
+      107.75
+     ],
+     [
+      39,
+      130.0
+     ],
+     [
+      42,
+      125.0
+     ],
+     [
+      51,
+      150.0
+     ],
+     [
+      57,
+      132.5
+     ],
+     [
+      58,
+      119.0
+     ],
+     [
+      60,
+      125.0
+     ],
+     [
+      70,
+      172.39
+     ],
+     [
+      89,
+      120.0
+     ]
+    ]
+   },
+   "v": 3
+  },
+  "t:x-nike-ope-ja": {
+   "q": "nike one piece ope ope don card",
+   "at": "2026-12-19T21:47+00:00",
+   "always": true,
+   "count": 2,
+   "median": 45.0,
+   "p25": 45.0,
+   "p75": 45.0,
+   "min": 45.0,
+   "max": 45.0,
+   "newest": "2026-10-28",
+   "sales": [
+    {
      "title": "One Piece x Nike Air Max Plus Ope Ope Don Promo Card (Japanese) Limited Edition",
      "url": "https://www.ebay.com/itm/198667415263?nordt=true",
      "price": 45.0,
      "sold": "2026-10-28",
      "offer": false,
      "grade": "Raw"
-    },
-    {
-     "title": "PRESALE ONE PIECE Card Game X Nike Promo DON Card Ope Ope Law (JPN)",
-     "url": "https://www.ebay.com/itm/307172185759?nordt=true",
-     "price": 68.92,
-     "sold": "2026-09-20",
-     "offer": false,
-     "grade": "Raw"
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-10-28",
+    "p": [
+     [
+      0,
+      45.0
+     ]
+    ]
+   },
+   "v": 3
   },
   "t:620095": {
    "q": "one piece ST10-006 Monkey.D.Luffy One Piece Day Dallas 2025",
@@ -4114,28 +4217,36 @@
   },
   "j:EB05-052_p1": {
    "q": "one piece EB05-052 Gloriosa japanese parallel",
-   "at": "2026-12-16T21:48+00:00",
+   "at": "2026-12-19T21:47+00:00",
    "count": 10,
-   "median": 14.0,
-   "p25": 12.99,
-   "p75": 14.48,
-   "min": 12.48,
+   "median": 13.69,
+   "p25": 12.8,
+   "p75": 14.09,
+   "min": 11.89,
    "max": 18.64,
-   "newest": "2026-12-11",
+   "newest": "2026-12-19",
    "sales": [
     {
-     "title": "Gloriosa SR Parallel EB05-052 Heroines Edition Vol.2 ONE PIECE Card Japanese",
-     "url": "https://www.ebay.com/itm/407368636218?nordt=true",
-     "price": 14.14,
-     "sold": "2026-12-11",
+     "title": "Gloriosa SR Parallel EB05-052 Japanese ONE PIECE Card Heroines Edition - NM",
+     "url": "https://www.ebay.com/itm/137889914476?nordt=true",
+     "price": 11.89,
+     "sold": "2026-12-19",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Gloriosa SR Parallel EB05-052 Japanese ONE PIECE Card Heroines Edition - NM",
-     "url": "https://www.ebay.com/itm/137889914476?nordt=true",
-     "price": 12.99,
-     "sold": "2026-11-29",
+     "title": "Gloriosa SR Parallel EB05-052 Heroines Edition Vol.2 ONE PIECE Card Japanese",
+     "url": "https://www.ebay.com/itm/407368636218?nordt=true",
+     "price": 14.09,
+     "sold": "2026-12-18",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Gloriosa Parallel SR EB05-052 ONE PIECE Card Game Japanese US SHIP",
+     "url": "https://www.ebay.com/itm/168827965333?nordt=true",
+     "price": 13.31,
+     "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
     },
@@ -4144,14 +4255,6 @@
      "url": "https://www.ebay.com/itm/307272949930?nordt=true",
      "price": 13.92,
      "sold": "2026-11-27",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Gloriosa Parallel SR EB05-052 ONE PIECE Card Game Japanese US SHIP",
-     "url": "https://www.ebay.com/itm/168827965333?nordt=true",
-     "price": 14.48,
-     "sold": "2026-11-26",
      "offer": false,
      "grade": "Raw"
     },
@@ -4229,20 +4332,16 @@
       15.99
      ],
      [
-      27,
-      14.48
-     ],
-     [
       28,
       13.92
      ],
      [
-      30,
-      12.99
+      49,
+      13.7
      ],
      [
-      42,
-      14.14
+      50,
+      11.89
      ]
     ]
    },
@@ -5355,31 +5454,31 @@
    ]
   },
   "t:735289": {
-   "q": "one piece DON Card Alternate Art Gold",
-   "at": "2026-12-18T21:47+00:00",
+   "q": "one piece DON Card Gold OP18",
+   "at": "2026-12-19T21:47+00:00",
    "auto": true,
-   "count": 166,
-   "median": 6.99,
-   "p25": 4.5,
-   "p75": 12.94,
-   "min": 0.99,
-   "max": 49.45,
-   "newest": "2026-12-18",
+   "count": 108,
+   "median": 7.0,
+   "p25": 5.5,
+   "p75": 10.83,
+   "min": 2.98,
+   "max": 20.0,
+   "newest": "2026-12-19",
    "sales": [
+    {
+     "title": "Bandai One Piece TCG OP18 Gold DON!! Luffy English ",
+     "url": "https://www.ebay.com/itm/227625914794?nordt=true",
+     "price": 8.8,
+     "sold": "2026-12-19",
+     "offer": false,
+     "grade": "Raw"
+    },
     {
      "title": "DON!! Card (Alternate Art) (Gold) [OP18] DON!! NM",
      "url": "https://www.ebay.com/itm/267875366502?nordt=true",
      "price": 3.99,
      "sold": "2026-12-18",
      "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece TCG Gold Luffy & Loki Foil DON!! Card",
-     "url": "https://www.ebay.com/itm/880160458845?nordt=true",
-     "price": 13.0,
-     "sold": "2026-12-18",
-     "offer": true,
      "grade": "Raw"
     },
     {
@@ -5399,38 +5498,6 @@
      "grade": "Raw"
     },
     {
-     "title": "Namco One Piece CCG DON!! Card OP17 Luffy & Loki Alt Art Gold Foil",
-     "url": "https://www.ebay.com/itm/407439878029?nordt=true",
-     "price": 10.0,
-     "sold": "2026-12-18",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece CCG Don!! Card Nami EB05 Alt Art Full Art Foil English GOLD",
-     "url": "https://www.ebay.com/itm/366879958356?nordt=true",
-     "price": 20.0,
-     "sold": "2026-12-18",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "DON!! Card (Alternate Art) (Gold) Foil EB05: Extra Boo... NM One Piece Card Game",
-     "url": "https://www.ebay.com/itm/117558809992?nordt=true",
-     "price": 19.99,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece Chinese Card Heroines Precious Nami & Nico Robin Gold Don!! Foil 1pcs",
-     "url": "https://www.ebay.com/itm/840118255888?nordt=true",
-     "price": 29.88,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
      "title": "DON!! Card OP18 GOLD ALTERNATE ART FOIL NM English",
      "url": "https://www.ebay.com/itm/336937694517?nordt=true",
      "price": 5.5,
@@ -5439,16 +5506,169 @@
      "grade": "Raw"
     },
     {
-     "title": "One Piece TCG - OP18 Gold Don ENG NM/M",
-     "url": "https://www.ebay.com/itm/860240269829?nordt=true",
+     "title": "Don!! Card Gold Alternate Art Op18: The Dominance of God Foil English",
+     "url": "https://www.ebay.com/itm/820491423808?nordt=true",
+     "price": 3.0,
+     "sold": "2026-12-17",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece Say That You Want To Live Gold Don!! OP18 One Piece",
+     "url": "https://www.ebay.com/itm/940129307524?nordt=true",
+     "price": 7.68,
+     "sold": "2026-12-17",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": " OP18 Don!! Card Gold Alt Art",
+     "url": "https://www.ebay.com/itm/407432080552?nordt=true",
      "price": 4.5,
-     "sold": "2026-12-18",
+     "sold": "2026-12-16",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "Monkey D. Luffy GOLD DON!! OP18 Say That You Want To Live",
+     "url": "https://www.ebay.com/itm/820482110225?nordt=true",
+     "price": 3.86,
+     "sold": "2026-12-16",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "OP18 Gold Don Luffy One Piece",
+     "url": "https://www.ebay.com/itm/206761644793?nordt=true",
+     "price": 5.0,
+     "sold": "2026-12-15",
      "offer": false,
      "grade": "Raw"
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-11-19",
+    "p": [
+     [
+      0,
+      12.47
+     ],
+     [
+      1,
+      11.5
+     ],
+     [
+      2,
+      12.11
+     ],
+     [
+      3,
+      11.0
+     ],
+     [
+      4,
+      9.99
+     ],
+     [
+      5,
+      6.0
+     ],
+     [
+      6,
+      8.76
+     ],
+     [
+      7,
+      10.56
+     ],
+     [
+      8,
+      6.5
+     ],
+     [
+      9,
+      9.55
+     ],
+     [
+      11,
+      7.73
+     ],
+     [
+      12,
+      5.99
+     ],
+     [
+      13,
+      9.29
+     ],
+     [
+      14,
+      6.0
+     ],
+     [
+      15,
+      4.0
+     ],
+     [
+      16,
+      6.0
+     ],
+     [
+      17,
+      6.75
+     ],
+     [
+      18,
+      5.5
+     ],
+     [
+      19,
+      5.74
+     ],
+     [
+      20,
+      6.0
+     ],
+     [
+      22,
+      3.98
+     ],
+     [
+      23,
+      6.5
+     ],
+     [
+      24,
+      5.0
+     ],
+     [
+      25,
+      5.49
+     ],
+     [
+      26,
+      4.13
+     ],
+     [
+      27,
+      4.18
+     ],
+     [
+      28,
+      5.34
+     ],
+     [
+      29,
+      4.75
+     ],
+     [
+      30,
+      8.8
+     ]
+    ]
+   },
+   "v": 3
   },
   "t:672818": {
    "q": "one piece EB03-062 Trafalgar Law",
@@ -8008,7 +8228,7 @@
   },
   "j:EB05-010_p2": {
    "q": "one piece EB05-010 Nico Robin japanese parallel",
-   "at": "2026-12-16T21:48+00:00",
+   "at": "2026-12-19T21:47+00:00",
    "count": 0,
    "median": null,
    "p25": null,
@@ -8021,7 +8241,7 @@
    "v": 3,
    "pc": [
     0,
-    11,
+    12,
     0,
     0
    ]
@@ -8070,13 +8290,13 @@
   },
   "j:EB04-007_p2": {
    "q": "one piece EB04-007 Roronoa Zoro japanese parallel",
-   "at": "2026-12-16T21:48+00:00",
-   "count": 5,
-   "median": 179.82,
+   "at": "2026-12-19T21:47+00:00",
+   "count": 4,
+   "median": 174.91,
    "p25": 170.0,
    "p75": 198.36,
    "min": 163.0,
-   "max": 218.0,
+   "max": 198.36,
    "newest": "2026-10-21",
    "sales": [
     {
@@ -8114,46 +8334,33 @@
      "offer": true,
      "grade": "Raw",
      "ph": 1
-    },
-    {
-     "title": "Roronoa Zoro SP EB04-007 SR Parallel The World's Strongest Warriors Japanese",
-     "url": "https://www.ebay.com/itm/318765956741?nordt=true",
-     "price": 218.0,
-     "sold": "2026-09-19",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
     }
    ],
    "none": false,
    "days": {
-    "from": "2026-09-19",
+    "from": "2026-10-07",
     "p": [
      [
       0,
-      218.0
-     ],
-     [
-      18,
       170.0
      ],
      [
-      27,
+      9,
       198.36
      ],
      [
-      28,
+      10,
       179.82
      ],
      [
-      32,
+      14,
       163.0
      ]
     ]
    },
    "v": 3,
    "pc": [
-    5,
+    4,
     0,
     0,
     0
@@ -8626,15 +8833,24 @@
   },
   "j:OP01-016_p2": {
    "q": "one piece OP01-016 Nami japanese parallel",
-   "at": "2026-12-16T21:48+00:00",
-   "count": 24,
-   "median": 66.5,
-   "p25": 32.41,
+   "at": "2026-12-19T21:47+00:00",
+   "count": 22,
+   "median": 77.0,
+   "p25": 33.34,
    "p75": 115.9,
-   "min": 25.14,
-   "max": 162.0,
-   "newest": "2026-12-11",
+   "min": 25.25,
+   "max": 180.0,
+   "newest": "2026-12-17",
    "sales": [
+    {
+     "title": "Nami (Parallel) OP01-016 R 25th Edition ONE PIECE Card Game Japanese",
+     "url": "https://www.ebay.com/itm/267672634981?nordt=true",
+     "price": 110.0,
+     "sold": "2026-12-17",
+     "offer": true,
+     "grade": "Raw",
+     "ph": 1
+    },
     {
      "title": "Bandai One Piece Nami Romance Dawn OP01-016 Japanese Parallel Alt Art",
      "url": "https://www.ebay.com/itm/960294192526?nordt=true",
@@ -8708,19 +8924,10 @@
      "ph": 1
     },
     {
-     "title": "Nami 25th Edition Parallel OP01-016 R ONE PIECE Card Game Japanese NM",
-     "url": "https://www.ebay.com/itm/198283180241?nordt=true",
-     "price": 30.42,
-     "sold": "2026-10-24",
-     "offer": false,
-     "grade": "Raw",
-     "ph": 1
-    },
-    {
-     "title": "Nami 25th Edition Parallel OP01-016 R ONE PIECE Card Game Japanese",
-     "url": "https://www.ebay.com/itm/168099494018?nordt=true",
-     "price": 26.99,
-     "sold": "2026-10-23",
+     "title": "Nami (Parallel) OP01-016 Romance Dawn Foil Japanese",
+     "url": "https://www.ebay.com/itm/820118239785?nordt=true",
+     "price": 180.0,
+     "sold": "2026-10-27",
      "offer": false,
      "grade": "Raw",
      "ph": 1
@@ -8728,81 +8935,77 @@
    ],
    "none": false,
    "days": {
-    "from": "2026-09-18",
+    "from": "2026-09-26",
     "p": [
      [
       0,
-      110.0
-     ],
-     [
-      1,
-      25.49
-     ],
-     [
-      8,
       125.0
      ],
      [
-      9,
+      1,
       40.73
      ],
      [
-      10,
+      2,
       66.5
      ],
      [
-      11,
+      3,
       142.0
      ],
      [
-      20,
+      12,
       118.89
      ],
      [
-      35,
+      27,
       26.99
      ],
      [
-      36,
+      28,
       30.42
      ],
      [
-      39,
-      115.9
+      31,
+      147.95
      ],
      [
-      43,
+      35,
       25.25
      ],
      [
-      51,
+      43,
       33.34
      ],
      [
-      54,
+      46,
       32.41
      ],
      [
-      58,
+      50,
       134.42
      ],
      [
-      71,
+      63,
       115.82
      ],
      [
-      72,
+      64,
       84.15
      ],
      [
-      84,
+      76,
       81.64
+     ],
+     [
+      82,
+      110.0
      ]
     ]
    },
    "v": 3,
    "pc": [
-    14,
+    27,
     0,
     0,
     0
@@ -16488,16 +16691,6 @@
    "v": 2,
    "sweep": true
   },
-  "j:ST37-011_p1": {
-   "median": null,
-   "count": 0,
-   "newest": "",
-   "none": true,
-   "at": "2026-12-18T21:47+00:00",
-   "q": "one piece ST37-011 Smoker japanese parallel",
-   "v": 2,
-   "sweep": true
-  },
   "j:ST37-012_p1": {
    "median": null,
    "count": 0,
@@ -16615,16 +16808,6 @@
    "none": true,
    "at": "2026-12-18T21:47+00:00",
    "q": "one piece ST38-013 Mr.5 japanese parallel",
-   "v": 2,
-   "sweep": true
-  },
-  "j:ST38-015_p1": {
-   "median": null,
-   "count": 0,
-   "newest": "",
-   "none": true,
-   "at": "2026-12-18T21:47+00:00",
-   "q": "one piece ST38-015 Don't Be So Full of Yourself. Fish Bait. japanese parallel",
    "v": 2,
    "sweep": true
   },
@@ -17697,19 +17880,1659 @@
    "q": "one piece PRB02-013 Gecko Moria japanese parallel",
    "v": 2,
    "sweep": true
+  },
+  "j:ST38-006_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST38-006 Miss.Valentine japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST38-007_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST38-007 Miss.MerryChristmas japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST38-009_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST38-009 Mr.1 japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST38-012_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST38-012 Mr.4 japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-014_p1": {
+   "median": 8.84,
+   "count": 1,
+   "newest": "2026-10-19",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece PRB02-014 Sabo japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-015_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece PRB02-015 Shiryu japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-016_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece PRB02-016 Otama japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-017_p1": {
+   "median": 26.09,
+   "count": 7,
+   "newest": "2026-12-16",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece PRB02-017 Boa Hancock japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:PRB02-018_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece PRB02-018 Portgas.D.Ace japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-011_p5": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-011 Brook japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST02-007_p4": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST02-007 Jewelry Bonney japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST06-008_p2": {
+   "median": 5.99,
+   "count": 1,
+   "newest": "2026-09-30",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST06-008 Hina japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST10-005_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST10-005 Jinbe japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST10-008_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST10-008 Shachi & Penguin japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST12-005_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST12-005 Perona japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST12-017_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST12-017 Plastic Surgery Shot japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST13-004_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST13-004 Edward.Newgate japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST13-007_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST13-007 Sabo japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST13-010_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST13-010 Portgas.D.Ace japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST13-014_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST13-014 Monkey.D.Luffy japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST13-019_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST13-019 The Three Brothers' Bond japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST14-007_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST14-007 Nico Robin japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST14-010_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST14-010 Brook japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST14-013_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST14-013 Roronoa Zoro japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST14-016_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST14-016 I Have My Crew japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST14-017_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST14-017 Thousand Sunny japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST15-002_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST15-002 Edward.Newgate japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST16-003_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST16-003 Charlotte Katakuri japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST16-004_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST16-004 Shanks japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST16-005_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST16-005 Monkey.D.Luffy japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST17-002_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST17-002 Trafalgar Law japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST17-003_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST17-003 Buggy japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST17-005_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST17-005 Marshall.D.Teach japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST18-001_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST18-001 Uso-Hachi japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST18-001_p3": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST18-001 Uso-Hachi japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST18-002_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST18-002 O-Nami japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST18-003_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST18-003 San-Gorou japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST19-002_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST19-002 Sengoku japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST20-003_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST20-003 Charlotte Brulee japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST21-003_p2": {
+   "median": 10.82,
+   "count": 1,
+   "newest": "2026-09-27",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST21-003 Sanji japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-001_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-001 Monkey.D.Luffy japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-002_r1": {
+   "median": 6.91,
+   "count": 9,
+   "newest": "2026-12-17",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-002 Usopp japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-004_r1": {
+   "median": 2.5,
+   "count": 2,
+   "newest": "2026-11-09",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-004 Sanji japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-005_r1": {
+   "median": 2.12,
+   "count": 2,
+   "newest": "2026-10-14",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-005 Jinbe japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-006_r1": {
+   "median": 2.04,
+   "count": 5,
+   "newest": "2026-12-16",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-006 Tony Tony.Chopper japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-007_r1": {
+   "median": 2.41,
+   "count": 10,
+   "newest": "2026-11-09",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-007 Nami japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-008_r1": {
+   "median": 3.31,
+   "count": 6,
+   "newest": "2026-12-15",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-008 Nico Robin japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-009_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-009 Nefeltari Vivi japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-010_r1": {
+   "median": 3.25,
+   "count": 6,
+   "newest": "2026-12-13",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-010 Franky japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-011_r1": {
+   "median": 2.78,
+   "count": 9,
+   "newest": "2026-11-10",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-011 Brook japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-012_r1": {
+   "median": 4.04,
+   "count": 5,
+   "newest": "2026-12-12",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-012 Monkey.D.Luffy japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-013_r1": {
+   "median": 3.68,
+   "count": 16,
+   "newest": "2026-12-06",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-013 Roronoa Zoro japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-014_r2": {
+   "median": 2.72,
+   "count": 3,
+   "newest": "2026-10-17",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-014 Guard Point japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-015_r2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-015 Gum-Gum Jet Pistol japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-016_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-016 Diable Jambe japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST01-017_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST01-017 Thousand Sunny japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST02-001_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST02-001 Eustass\"Captain\"Kid japanese parallel",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST02-004_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST02-004 Capone\"Gang\"Bege japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST02-005_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST02-005 Killer japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST02-007_r1": {
+   "median": 2.89,
+   "count": 1,
+   "newest": "2026-11-13",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST02-007 Jewelry Bonney japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST02-008_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST02-008 Scratchmen Apoo japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST02-009_r1": {
+   "median": 1.41,
+   "count": 3,
+   "newest": "2026-11-10",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST02-009 Trafalgar Law japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST02-010_r1": {
+   "median": 5.41,
+   "count": 3,
+   "newest": "2026-12-06",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST02-010 Basil Hawkins japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST02-013_r1": {
+   "median": 1.5,
+   "count": 3,
+   "newest": "2026-12-19",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST02-013 Eustass\"Captain\"Kid japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST02-014_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST02-014 X.Drake japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST02-015_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST02-015 Scalpel japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST02-016_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST02-016 Repel japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST02-017_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST02-017 Straw Sword japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST05-002_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST05-002 Ain japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST05-004_r1": {
+   "median": 1.41,
+   "count": 1,
+   "newest": "2026-10-24",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST05-004 Uta japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST05-008_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST05-008 Shiki japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:ST05-014_r1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece ST05-014 Buena Festa japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:EB01-007_p1": {
+   "median": 11.0,
+   "count": 1,
+   "newest": "2026-11-14",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece EB01-007 Yamato japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:EB01-023_p1": {
+   "median": 25.33,
+   "count": 2,
+   "newest": "2026-10-04",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece EB01-023 Edward Weevil japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:EB01-043_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece EB01-043 Spandine japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:EB01-043_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece EB01-043 Spandine japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:EB02-010_p2": {
+   "median": 2.84,
+   "count": 1,
+   "newest": "2026-10-26",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece EB02-010 Monkey.D.Luffy japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:EB02-041_p1": {
+   "median": 3.99,
+   "count": 1,
+   "newest": "2026-11-14",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece EB02-041 Merry Go japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:EB04-028_p1": {
+   "median": 2.05,
+   "count": 2,
+   "newest": "2026-10-04",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece EB04-028 Ice Time japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-001_p1": {
+   "median": 5.25,
+   "count": 5,
+   "newest": "2026-11-03",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP01-001 Roronoa Zoro japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-001_p3": {
+   "median": 5.25,
+   "count": 5,
+   "newest": "2026-11-03",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP01-001 Roronoa Zoro japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-005_p2": {
+   "median": 1.34,
+   "count": 2,
+   "newest": "2026-10-04",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP01-005 Uta japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-005_p3": {
+   "median": 1.34,
+   "count": 2,
+   "newest": "2026-10-04",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP01-005 Uta japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-006_p4": {
+   "median": 1.12,
+   "count": 2,
+   "newest": "2026-11-25",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP01-006 Otama japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-013_p1": {
+   "median": 8.43,
+   "count": 4,
+   "newest": "2026-12-02",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP01-013 Sanji japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-014_p2": {
+   "median": 1.51,
+   "count": 1,
+   "newest": "2026-10-14",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP01-014 Jinbe japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-016_p1": {
+   "median": 17.0,
+   "count": 3,
+   "newest": "2026-12-18",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP01-016 Nami japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-017_p2": {
+   "median": 1.56,
+   "count": 2,
+   "newest": "2026-12-06",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP01-017 Nico Robin japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-021_p4": {
+   "median": 6.73,
+   "count": 1,
+   "newest": "2026-10-29",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP01-021 Franky japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-022_p1": {
+   "median": 6.26,
+   "count": 3,
+   "newest": "2026-12-13",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP01-022 Brook japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-029_p2": {
+   "median": 1.25,
+   "count": 1,
+   "newest": "2026-11-22",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP01-029 Radical Beam japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-030_p1": {
+   "median": 20.3,
+   "count": 4,
+   "newest": "2026-12-06",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP01-030 In Two Years At the Sabaody Archipelago japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-057_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP01-057 Paradise Waterfall japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP01-114_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP01-114 X.Drake japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP02-001_p3": {
+   "median": 4.25,
+   "count": 1,
+   "newest": "2026-11-05",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP02-001 Edward.Newgate japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP02-005_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP02-005 Curly.Dadan japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP02-013_p5": {
+   "median": 3.31,
+   "count": 1,
+   "newest": "2026-10-25",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP02-013 Portgas.D.Ace japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP02-015_p3": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP02-015 Makino japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP02-036_p3": {
+   "median": 4.16,
+   "count": 29,
+   "newest": "2026-12-10",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP02-036 Nami japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP02-106_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP02-106 Tsuru japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP02-117_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP02-117 Ice Age japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP02-120_p3": {
+   "median": 6.11,
+   "count": 16,
+   "newest": "2026-12-13",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP02-120 Uta japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP03-001_p2": {
+   "median": 38.5,
+   "count": 1,
+   "newest": "2026-10-22",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP03-001 Portgas.D.Ace japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP03-013_p3": {
+   "median": 3.99,
+   "count": 5,
+   "newest": "2026-10-26",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP03-013 Marco japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP03-044_p3": {
+   "median": 1.79,
+   "count": 3,
+   "newest": "2026-10-26",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP03-044 Kaya japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP03-055_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP03-055 Gum-Gum Giant Gavel japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP03-121_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP03-121 Thunder Bolt japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP04-032_p3": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP04-032 Baby 5 japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP04-083_p5": {
+   "median": 1.0,
+   "count": 8,
+   "newest": "2026-12-18",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP04-083 Sabo japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP04-095_p1": {
+   "median": 0.05,
+   "count": 1,
+   "newest": "2026-11-21",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP04-095 Barrier japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP04-105_p2": {
+   "median": 0.9,
+   "count": 2,
+   "newest": "2026-10-26",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP04-105 Charlotte Amande japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-004_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP05-004 Emporio.Ivankov japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-005_p1": {
+   "median": 2.08,
+   "count": 1,
+   "newest": "2026-10-10",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP05-005 Karasu japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-011_p1": {
+   "median": 0.99,
+   "count": 1,
+   "newest": "2026-11-10",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP05-011 Bartholomew Kuma japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-019_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP05-019 Fire Fist japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-030_p1": {
+   "median": 10.62,
+   "count": 4,
+   "newest": "2026-11-23",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP05-030 Donquixote Rosinante japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-093_p3": {
+   "median": 1.66,
+   "count": 11,
+   "newest": "2026-12-08",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP05-093 Rob Lucci japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-093_p4": {
+   "median": 1.66,
+   "count": 11,
+   "newest": "2026-12-08",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP05-093 Rob Lucci japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-098_p4": {
+   "median": 10.0,
+   "count": 21,
+   "newest": "2026-12-19",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP05-098 Enel japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-114_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP05-114 El Thor japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP05-119_p8": {
+   "median": 8.41,
+   "count": 24,
+   "newest": "2026-12-19",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP05-119 Monkey.D.Luffy japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-016_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP06-016 Raise Max japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-021_p3": {
+   "median": 2.63,
+   "count": 7,
+   "newest": "2026-12-19",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP06-021 Perona japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-022_p4": {
+   "median": 3.49,
+   "count": 10,
+   "newest": "2026-12-17",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP06-022 Yamato japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-038_p1": {
+   "median": 0.99,
+   "count": 1,
+   "newest": "2026-09-20",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP06-038 The Billion-fold World Trichiliocosm japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-090_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP06-090 Dr. Hogback japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-104_p1": {
+   "median": 1.4,
+   "count": 1,
+   "newest": "2026-11-22",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP06-104 Kikunojo japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP06-118_p4": {
+   "median": 4.99,
+   "count": 11,
+   "newest": "2026-12-14",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP06-118 Roronoa Zoro japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-019_p4": {
+   "median": 14.38,
+   "count": 4,
+   "newest": "2026-12-17",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP07-019 Jewelry Bonney japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-037_p1": {
+   "median": 2.99,
+   "count": 3,
+   "newest": "2026-11-26",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP07-037 More Pizza japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-040_p3": {
+   "median": 0.99,
+   "count": 4,
+   "newest": "2026-10-28",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP07-040 Crocodile japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-044_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP07-044 Dracule Mihawk japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-047_p3": {
+   "median": 1.69,
+   "count": 3,
+   "newest": "2026-12-04",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP07-047 Trafalgar Law japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-048_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP07-048 Donquixote Doflamingo japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-051_p4": {
+   "median": 3.89,
+   "count": 15,
+   "newest": "2026-12-07",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP07-051 Boa Hancock japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-051_p5": {
+   "median": 3.89,
+   "count": 15,
+   "newest": "2026-12-07",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP07-051 Boa Hancock japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-057_p1": {
+   "median": 2.0,
+   "count": 5,
+   "newest": "2026-11-27",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP07-057 Perfume Femur japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-064_p2": {
+   "median": 2.11,
+   "count": 17,
+   "newest": "2026-12-10",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP07-064 Sanji japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-097_p3": {
+   "median": 0.64,
+   "count": 1,
+   "newest": "2026-10-25",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP07-097 Vegapunk japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-109_p2": {
+   "median": 3.61,
+   "count": 10,
+   "newest": "2026-12-16",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP07-109 Monkey.D.Luffy japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-116_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP07-116 Blaze Slice japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP07-118_p3": {
+   "median": 2.19,
+   "count": 22,
+   "newest": "2026-12-12",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP07-118 Sabo japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP08-001_p3": {
+   "median": 2.4,
+   "count": 3,
+   "newest": "2026-10-31",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP08-001 Tony Tony.Chopper japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP08-002_p3": {
+   "median": 2.09,
+   "count": 1,
+   "newest": "2026-10-06",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP08-002 Marco japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP08-036_p1": {
+   "median": 2.09,
+   "count": 3,
+   "newest": "2026-12-05",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP08-036 Electrical Luna japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP08-040_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP08-040 Atmos japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP08-069_p2": {
+   "median": 7.49,
+   "count": 4,
+   "newest": "2026-12-09",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP08-069 Charlotte Linlin japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP08-099_p2": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP08-099 Kalgara japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP08-105_p2": {
+   "median": 1.13,
+   "count": 14,
+   "newest": "2026-12-06",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP08-105 Jewelry Bonney japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP08-105_p3": {
+   "median": 1.13,
+   "count": 14,
+   "newest": "2026-12-06",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP08-105 Jewelry Bonney japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-001_p3": {
+   "median": 9.21,
+   "count": 10,
+   "newest": "2026-10-16",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP09-001 Shanks japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-004_p7": {
+   "median": 4.0,
+   "count": 22,
+   "newest": "2026-12-16",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP09-004 Shanks japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-008_p1": {
+   "median": 3.25,
+   "count": 2,
+   "newest": "2026-11-09",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP09-008 Building Snake japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-042_p3": {
+   "median": 11.21,
+   "count": 14,
+   "newest": "2026-12-17",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP09-042 Buggy japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-051_p4": {
+   "median": 3.25,
+   "count": 3,
+   "newest": "2026-11-11",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP09-051 Buggy japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-061_p3": {
+   "median": 37.27,
+   "count": 4,
+   "newest": "2026-11-06",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP09-061 Monkey.D.Luffy japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-070_p1": {
+   "median": 0.08,
+   "count": 4,
+   "newest": "2026-12-05",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP09-070 Nami japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-077_p2": {
+   "median": 0.01,
+   "count": 7,
+   "newest": "2026-12-08",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP09-077 Gum-Gum Lightning japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-081_p3": {
+   "median": 7.5,
+   "count": 3,
+   "newest": "2026-11-07",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP09-081 Marshall.D.Teach japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-093_p6": {
+   "median": 26.45,
+   "count": 3,
+   "newest": "2026-10-14",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP09-093 Marshall.D.Teach japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-095_p1": {
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP09-095 Laffitte japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-117_p1": {
+   "median": 1.94,
+   "count": 2,
+   "newest": "2026-12-15",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP09-117 Dereshi japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP09-119_p4": {
+   "median": 6.55,
+   "count": 11,
+   "newest": "2026-12-01",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP09-119 Monkey.D.Luffy japanese",
+   "v": 2,
+   "sweep": true
+  },
+  "j:OP10-003_p2": {
+   "median": 9.87,
+   "count": 9,
+   "newest": "2026-12-16",
+   "none": false,
+   "at": "2026-12-19T21:47+00:00",
+   "q": "one piece OP10-003 Sugar japanese",
+   "v": 2,
+   "sweep": true
   }
  },
  "usage": {
   "plan": "starter",
-  "monthly_used": 1689,
+  "monthly_used": 1907,
   "monthly_quota": 5000,
   "rpm_limit": 120,
-  "day_utc": "2026-12-18",
-  "used": 1689,
+  "day_utc": "2026-12-19",
+  "used": 1907,
   "daily_cap": null,
   "expires": null,
   "trial_hours": null,
   "trial_started": null
  },
- "updated": "2026-12-18"
+ "updated": "2026-12-19"
 }
