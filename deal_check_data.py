@@ -29,6 +29,7 @@ import re
 import sys
 import time
 
+import checked_sold
 import deal_finder as df
 import ebay_value as ev
 import ebay_watch as ew
@@ -98,12 +99,24 @@ def _sold(x, comps, checks, fx, now):
     return [s["median"], s["n"], s.get("p25"), s.get("p75")]
 
 
+def _sweep_sold(item, fx, now):
+    """One sweep entry's own sales (the sweep half of top_pick.sold_for, without guessing the key from words)."""
+    t = tp.TIERS[2]
+    if not item or (item.get("v") or 0) < 2 or (item.get("count") or 0) < t["min_sold"] or not item.get("median"):
+        return None
+    if tp._days_ago(item.get("newest") or item.get("at"), now) > t["sold_days"]:
+        return None
+    p25, p75 = item.get("p25"), item.get("p75")
+    return [round(float(item["median"]) * fx, 2), int(item["count"]),
+            round(float(p25) * fx, 2) if p25 else None, round(float(p75) * fx, 2) if p75 else None]
+
+
 def _item_no(iid):
     m = re.match(r"v1\|(\d+)\|", str(iid or ""))
     return m.group(1) if m else ""
 
 
-def table(cat, comps, checks, feed, names, now):
+def table(cat, comps, checks, feed, names, now, *, jp=None):
     """key -> [app key, name, market A$, sold, asking]."""
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
     out = {}
@@ -129,15 +142,47 @@ def table(cat, comps, checks, feed, names, now):
                     for _away, market, k, name in vs]
             k, name, market, sold, where = full[0]
             out[key_of("en", num, t)] = [k, name, market, sold, None] + ([full[1:ALTS_MAX + 1], where] if len(full) > 1 else [])
+    # Only catalogue-unique Japanese groups can use a number/tag lookup.
+    # A missing _p2 price never proves that _p2 does not exist.
+    blocked = checked_sold.mixed_artwork(feed)
+    japanese = {}
+    if jp is not None:
+        for num, variants in checked_sold.versions(jp, cat).items():
+            for product, tags in variants:
+                japanese.setdefault(key_of("ja", num, tags), []).append(product)
     # Japanese: the plain card and the parallel, from the daily sweep
-    for k in (comps.get("items") or {}):
-        m = re.fullmatch(r"j:([A-Z0-9-]+?)(_p1)?", str(k))
-        if not m:
-            continue
-        num, tags = m.group(1), (["aa"] if m.group(2) else [])
-        s = _sold({"lang": "ja", "num": num, "vtags": tags}, comps, None, fx, now)
-        if s:
-            out[key_of("ja", num, tags)] = [k, names.get(num) or "", None, s, None]
+    items = comps.get("items") or {}
+    if jp is None:
+        for k in items:
+            m = re.fullmatch(r"j:([A-Z0-9-]+?)(_p1)?", str(k))
+            if not m:
+                continue
+            num, tags = m.group(1), (["aa"] if m.group(2) else [])
+            s = _sold({"lang": "ja", "num": num, "vtags": tags}, comps, None, fx, now)
+            if s:
+                out[key_of("ja", num, tags)] = [k, names.get(num) or "", None, s, None]
+    else:
+        # 20 Dec 2026: each sweep entry goes to the key the CATALOGUE gives its product, when that product is the only
+        # one with those version words. "_p1" is not always the alt art: for 21 numbers on the 19 Dec data it is the
+        # SP (ST18-005_p1), and its sales had been valuing "alt art" listings. Two guards: a group whose matched
+        # pictures conflict is left out, and so is an entry that shares its exact median and count with another
+        # product of the number (one pool of sales saved under several printings).
+        home = {products[0]: key for key, products in japanese.items() if len(products) == 1}
+        pools = {}
+        for k, e in items.items():
+            if str(k).startswith("j:") and "|" not in str(k) and isinstance(e, dict) and e.get("median"):
+                pools.setdefault((str(k)[2:].split("_")[0], e.get("median"), e.get("count")), []).append(k)
+        for k, e in items.items():
+            key = home.get(k)
+            # a title with no version words is the least exact: that key only ever takes the number's own base card
+            # (never a reprint id such as j:P-014_r1 that happens to be the one product with no words)
+            if key and key.endswith("|") and k != "j:" + key.split("|")[1]:
+                continue
+            if not key or key in blocked or len(pools.get((str(k)[2:].split("_")[0], e.get("median"), e.get("count")), [])) > 1:
+                continue
+            s = _sweep_sold(e, fx, now)
+            if s:
+                out[key] = [k, names.get(key.split("|")[1]) or "", None, s, None]
     # Japanese asking prices kept by the feed (median of the other Japanese listings of that number + version)
     for rk, ref in (feed.get("refs") or {}).items():
         num, _, tg = rk.partition("|")
@@ -154,7 +199,22 @@ def table(cat, comps, checks, feed, names, now):
         x = xs[0]
         row = out.setdefault(key, [x.get("card") or (tp.ja_key(x, comps) if x["lang"] == "ja" else None),
                                    x.get("ref_name") or names.get(str(x["num"]).upper()) or "", None, None, None])
-        s = _sold(x, comps, checks, fx, now)      # a plain Japanese listing never uses its live check (top_pick.plain_ja)
+        # Keep the per-product sweep intact for English reprints. Never put
+        # the first feed item's sales or all sellers' asks on a shared row.
+        if x["lang"] == "en":
+            if (len(row) > 5 and row[5]) or not row[0] or any(i.get("card") != row[0] for i in xs):
+                continue
+        elif jp is not None:
+            products = japanese.get(key, [])
+            if len(products) != 1 or key in blocked:
+                out[key] = [None, names.get(x["num"]) or "", None, None, None]
+                continue
+            row[0] = products[0]
+            # Do not let a live check fall back to the wrong Japanese sweep key.
+            if tp.ja_key(x, comps) != row[0] and (tp.plain_ja(x) or
+                    now - ((checks or {}).get(tp.check_key(x), {}).get("at") or 0) >= tp.KEEP_CHECK_DAYS * 86400):
+                continue
+        s = _sold(x, comps, checks, fx, now)
         if s:
             row[3] = s
         best = {}
@@ -166,6 +226,10 @@ def table(cat, comps, checks, feed, names, now):
                 best[who] = [i["total"], who, _item_no(i.get("id"))]
         if best:
             row[4] = sorted(best.values())[:ASKING_MAX]
+    if jp is not None:
+        for key, row in out.items():
+            if key.startswith("ja|") and (not row[0] or japanese.get(key) != [row[0]]):
+                row[0] = row[2] = row[3] = row[4] = None
     return out
 
 
@@ -179,8 +243,8 @@ def build(here=HERE, now=None):
             return {}
     cat, feed = load("market_catalog.json"), load("ebay_value.json")
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
-    cards = table(cat, tp.load_comps(here), tp.load_checks(here), feed, ev.jp_names(os.path.join(here, "jp_catalog.json")), now)
-    return {"updated": int(now), "feed": feed.get("updated"), "rules": rules(fx), "cards": cards}
+    cards = table(cat, tp.load_comps(here), tp.load_checks(here), feed, ev.jp_names(os.path.join(here, "jp_catalog.json")), now, jp=load("jp_catalog.json"))
+    return {"printingSchema": 2, "updated": int(now), "feed": feed.get("updated"), "rules": rules(fx), "cards": cards}
 
 
 def main():

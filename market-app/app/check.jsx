@@ -1,3 +1,4 @@
+import { uniquePicture } from '../src/printingSafety';
 // Check a deal (16 Dec 2026, Pro only): paste an eBay link, or the title and price of a listing anywhere else, and
 // get Good buy / Fair / Overpriced / Can't tell with every number behind it. The reading and the maths are in
 // src/dealcheck.js, on the deals feed's own rules and prices (deal_check.json, written by deal_check_data.py).
@@ -19,16 +20,24 @@ import { openBuy, usePlan } from '../src/earn';
 import { BetaNote, useTester } from '../src/beta';
 import { fromEbay, fromText, parseInput, verdict, verdictWord, versionWords } from '../src/dealcheck';
 import { canMatch, matchCard } from '../src/artmatchweb';
-import { versionTag } from '../src/find';
-import { clean } from '../src/data';
 
 export const DAILY = 30;
 // The function's name in Supabase. Lee deployed it from the dashboard on 16 Dec 2026 and Supabase named it
 // "smooth-task"; the code is supabase/functions/check-deal/index.ts.
 const FUNCTION = 'smooth-task';
-let file = null;
-export const loadCheckData = () => (file = file || fetch(RAW_BASE + 'deal_check.json?h=' + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.json() : null)).catch(() => null)
-  .then(j => { if (!j || !j.rules || !j.cards) file = null; return j && j.rules && j.cards ? j : null; }));
+let file = null, loadedHour = -1;
+export const loadCheckData = () => {
+  const hour = Math.floor(Date.now() / 36e5);
+  if (file && loadedHour === hour) return file;
+  loadedHour = hour;
+  file = fetch(RAW_BASE + 'deal_check.json?h=' + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.json() : null)).catch(() => null)
+  .then(j => {
+    if (j?.rules && j.cards) return j;
+    if (loadedHour === hour) file = null;
+    return null;
+  });
+  return file;
+};
 
 const A = (v, dp) => (v == null ? '–' : 'A$' + Number(v).toLocaleString('en-AU', { minimumFractionDigits: dp ?? (Number(v) % 1 ? 2 : 0), maximumFractionDigits: 2 }));
 const LANG = { en: 'English', ja: 'Japanese' };
@@ -72,6 +81,11 @@ export function Result({ r, x, onLang, onPick, pic }) {
     : r.v === 'good' ? `${A(r.diff)} under ${from} (${Math.round(r.pct)}% under)`
     : r.v === 'over' ? `${A(Math.abs(r.diff))} over ${from} (${Math.round(Math.abs(r.pct))}% over)`
     : r.v === 'fair' ? (r.diff >= 0 ? `${A(r.diff)} under ${from}: about the going rate` : `${A(Math.abs(r.diff))} over ${from}: about the going rate`)
+    : r.why === 'ambiguous' ? (many ? 'Choose the printing' : r.confirm ? 'Is this the card?' : 'These printings can’t be told apart yet')
+    : r.why === 'photo' ? 'The photo shows another printing'
+    : r.why === 'conflict' ? 'Check the language details'
+    : r.why === 'delivery' ? 'Delivered price unavailable'
+    : r.why === 'stale' ? 'Price list needs updating'
     : r.why === 'cheap' ? 'Too cheap to trust' : r.why === 'flag' ? 'Not one clean, raw card' : r.why === 'version' || r.why === 'printing' || r.why === 'unknown' ? 'We can’t price this exact version' : r.why === 'language' ? 'Pick the language' : 'Not enough sales to judge it';
   const card = r.card;
   return (
@@ -106,11 +120,20 @@ export function Result({ r, x, onLang, onPick, pic }) {
             : r.photo && r.photo.other ? null
             : pic && (pic.status === 'unsure' || pic.status === 'none') ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} testID="pic-unsure"><Ionicons name="help-circle-outline" size={17} color={c.mute} /><T mute size={12.5} style={{ flex: 1 }}>We couldn’t match the photo to our pictures. Compare them yourself before you buy.</T></View>
             : null}
+          {/* 20 Dec 2026: one printing, but the photo couldn't confirm it (always so in the iPhone app, which has no
+              picture matching): the member looks at our picture and confirms, the same as picking from several */}
+          {r.confirm ? (
+            <Pressable onPress={() => onPick(r.confirm)} accessibilityRole="button" accessibilityLabel="Yes, this is the card" testID="confirm-version"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 8, backgroundColor: c.raise }}>
+              <CardArt k={r.confirm} width={48} noZoom />
+              <T size={13} style={{ flex: 1 }}>{`${r.versions[0].name || card.num}: we couldn’t match the listing’s photo to our picture. `}<T size={13} w="semi" style={{ color: c.brand }}>Yes, this is the card</T></T>
+            </Pressable>
+          ) : null}
           {many ? (
             <Pressable onPress={() => setChoose(true)} accessibilityRole="button" accessibilityLabel="Choose the version" testID="choose-version"
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 8, backgroundColor: c.raise }}>
               <Ionicons name="copy-outline" size={17} color={c.brand} />
-              <T size={13} style={{ flex: 1 }}>{`${r.versions.length} printings share this number. ${r.picked.how === 'you' ? 'You picked this one.' : r.picked.how === 'photo' ? 'The photo matches this one.' : r.picked.how === 'title' ? 'The title names this one.' : 'We used the original set printing.'} `}<T size={13} w="semi" style={{ color: c.brand }}>Not the same picture? Choose</T></T>
+              <T size={13} style={{ flex: 1 }}>{`${r.versions.length} printings share this number. ${r.picked.how === 'you' ? 'You picked this one.' : r.picked.how === 'photo' ? 'The photo matches this one.' : r.picked.how === 'title' ? 'The title names this one.' : 'Select the matching artwork.'} `}<T size={13} w="semi" style={{ color: c.brand }}>Not the same picture? Choose</T></T>
             </Pressable>
           ) : null}
           {many ? (
@@ -160,7 +183,7 @@ export function Result({ r, x, onLang, onPick, pic }) {
 }
 
 const HOW = [
-  ['The exact card', 'We read the card number, the language and the version words (alt art, manga, SP, promo printings and so on) the same way the deals board does. A different version is a different card and is never compared. Where several printings share a number, we use the original set printing unless the title names another, show the listing’s photo beside our picture, and let you pick the right one.'],
+  ['The exact card', 'If several printings fit the listing, choose the artwork that matches your card. We withhold the verdict when the sales cannot be separated.'],
   ['What it really sells for', 'Recent eBay sales of that exact card: 3 or more raw copies in the last 90 days. No sales, no verdict: we say “Can’t tell” and show what sellers are asking instead.'],
   ['What it costs you', 'The card, the postage to Australia, and the 10% GST eBay adds at checkout on anything posted from overseas.'],
   ['The verdict', 'Good buy: 10% or more under what it sells for (or under what established sellers ask now, if that’s lower). Fair: within 10% either way. Overpriced: 10% or more over. 55% or more under is treated as too cheap to trust.'],
@@ -192,39 +215,43 @@ export default function Check() {
   const isText = !!(parsed && parsed.text);
   const typed = Number(String(price).replace(/[^0-9.]/g, '')) || (isText && parsed.price) || 0;
 
-  // The listing's photo against our picture of every printing of that number (website only). It can confirm the
-  // card, switch to the printing the photo shows, or stop the verdict when the photo shows another version.
-  const lookAtPhoto = async (id, x, r, opts) => {
-    if (!x.image || !canMatch() || !r.card || r.v === 'nocard' || !d.cat) { setPic(null); return; }
+  // Save only after any photo check completes. A newer request cancels the old result.
+  useEffect(() => () => { picRun.current++; }, [uid]);
+  const finish = async (id, x, opts = {}, manual = false, prices = data) => {
     const run = ++picRun.current;
-    setPic({ status: 'busy' });
-    const num = r.card.num, ja = r.card.lang === 'ja';
-    const all = ((ja ? d.cat.jpList : d.cat.list) || []).filter(cd => String(cd.num || '').toUpperCase() === num && /^[tj]:/.test(cd.k) && !cd.k.startsWith('t:x-'));
-    const row = (r.versions || []).map(v => v.k).filter(Boolean);
-    // which of our cards the title means: the row's card, or for a Japanese row with no card the plain / parallel one
-    const meant = r.card.k || (ja ? (r.card.tags.length === 0 ? 'j:' + num : r.card.tags.join() === 'aa' ? `j:${num}_p1` : null) : null);
-    const keys = [...new Set([meant, ...row, ...all.map(cd => cd.k)].filter(Boolean))];
-    const m = await matchCard({ url: x.image }, keys);
+    const initial = verdict(x, prices, opts);
+    const card = initial.card;
+    let result = initial;
+    setPic(null);
+    if (!manual && x.src === 'ebay' && card && !['flag', 'delivery', 'stale'].includes(initial.why)) {
+      setRes(null);
+      setPic({ status: 'busy' });
+      const all = (card.lang === 'ja' ? d.cat?.jpList : d.cat?.list) || [];
+      const ids = all.filter(c => String(c.num || '').toUpperCase() === card.num && /^[tj]:/.test(c.k) && !c.k.startsWith('t:x-')).map(c => c.k);
+      const row = (initial.versions || []).map(v => v.k).filter(Boolean);
+      const keys = [...new Set([...row, ...ids])];
+      let m = { status: 'off' };
+      if (ids.length && x.image && canMatch()) {
+        try { m = await matchCard({ url: x.image }, keys); } catch { /* ask below */ }
+      }
+      if (run !== picRun.current) return;
+      setPic(m);
+      const k = uniquePicture(m, keys);
+      if (!k) {
+        result = verdict(x, prices, { ...opts, photo: { uncertain: true } });
+      } else if (row.includes(k) && !(initial.picked?.how === 'title' && k !== card.k)) {
+        result = verdict(x, prices, { ...opts, k, how: 'photo', photo: { ok: true, shared: 1 } });
+      } else {
+        result = verdict(x, prices, { ...opts, photo: { other: d.cat?.byKey?.[k]?.n || 'another printing' } });
+      }
+    }
     if (run !== picRun.current) return;
-    setPic(m);
-    if (m.status !== 'match') return;
-    const shared = m.group.length;
-    if (m.group.includes(meant)) return finish(id, x, { ...opts, photo: { ok: true, shared } }, true);
-    const inRow = m.group.find(k => row.includes(k));
-    if (inRow) return finish(id, x, { ...opts, k: inRow, how: 'photo', photo: { ok: true, shared } }, true);
-    const cd = d.cat.byKey[m.k];
-    // a Japanese parallel when the title says parallel: several parallels share those words, any of them is "this card"
-    if (ja && cd && /^parallel/i.test(cd.ver || '') && r.card.tags.join() === 'aa') return finish(id, x, { ...opts, photo: { ok: true, shared } }, true);
-    if (!meant) return;                                   // we can't say which card the title means, so nothing to contradict
-    const what = cd ? [clean(cd.n).replace(/\s*\(.*$/, ''), versionTag(d.cat, cd)].filter(Boolean).join(', ') : 'another version';
-    return finish(id, x, { ...opts, photo: { other: what } }, true);
-  };
-  const finish = (id, x, opts = {}, fromPhoto = false) => {
-    const r = verdict(x, data, opts);
     last.current = { id, x, opts };
-    setRes({ r, x });
-    if (id && supabase) supabase.rpc('deal_check_save', { p_id: id, p_card: r.card ? r.card.key : null, p_verdict: r.v, p_total: x.total, p_value: r.worth }).then(loadMine, () => {});
-    if (!fromPhoto) lookAtPhoto(id, x, r, opts);
+    setRes({ r: result, x });
+    if (id && supabase) {
+      supabase.rpc('deal_check_save', { p_id: id, p_card: result.card?.key || null, p_verdict: result.v, p_total: x.total, p_value: result.worth })
+        .then(() => { if (run === picRun.current) loadMine(); }, () => {});
+    }
   };
   const check = async () => {
     if (busy || !parsed) return;
@@ -234,9 +261,10 @@ export default function Check() {
     if (parsed.shortLink) return setMsg(SORRY.page);
     setBusy(true);
     try {
-      const rules = (data || (await loadCheckData()) || {}).rules;
+      const prices = await loadCheckData();
+      const rules = prices?.rules;
       if (!rules) { setMsg('The price list didn’t load. Check your connection and try again.'); return; }
-      if (!data) setData(await loadCheckData());
+      if (prices !== data) setData(prices);
       if (parsed.item || parsed.link) {
         const { data: a, error } = await supabase.functions.invoke(FUNCTION, { body: parsed.item ? { item: parsed.item } : { link: parsed.link } });
         if (error || !a) { setMsg(parsed.link ? SORRY.short : SORRY.setup); return; }
@@ -244,7 +272,7 @@ export default function Check() {
         if (!a.ok) { if (a.why === 'pro') return goPro('check'); setMsg(SORRY[a.why] || SORRY.ebay); return; }
         if (a.listing.group) { setMsg(SORRY.options); return; }
         if (a.listing.price == null || a.listing.currency !== 'AUD') { setMsg(SORRY.price); return; }
-        finish(a.id, fromEbay(a.listing, rules));
+        await finish(a.id, fromEbay(a.listing, rules), {}, false, prices);
       } else {
         if (!typed) { setMsg('Add the price you’d pay for the card.'); return; }
         const { data: a, error } = await supabase.rpc('deal_check_start', { p_src: 'text', p_listing: parsed.text.slice(0, 200) });
@@ -252,7 +280,7 @@ export default function Check() {
         if (!a.ok) { if (a.why === 'pro') return goPro('check'); setMsg(SORRY[a.why] || SORRY.ebay); return; }
         setLeft(a.left);
         const p = String(post).trim() === '' ? 0 : Number(String(post).replace(/[^0-9.]/g, '')) || 0;
-        finish(a.id, fromText(parsed.text, typed, p, abroad, rules));
+        await finish(a.id, fromText(parsed.text, typed, p, abroad, rules), {}, false, prices);
       }
     } catch { setMsg(SORRY.ebay); } finally { setBusy(false); }
   };
@@ -297,6 +325,7 @@ export default function Check() {
         {msg ? <Note tone="warn" style={{ marginTop: 2 }}>{msg}</Note> : null}
         {left != null && !busy ? <T mute size={12}>{left} check{left === 1 ? '' : 's'} left today</T> : null}
       </View>
+      {pic?.status === 'busy' ? <Note>Comparing the artwork before pricing this listing…</Note> : null}
       {res ? <Result r={res.r} x={res.x} onLang={relang} onPick={repick} pic={pic} /> : null}
       {mine.length ? (
         <Panel title="Checked by you" style={{ marginTop: 16, gap: 0 }}>
@@ -305,7 +334,7 @@ export default function Check() {
             const word = { good: 'Good', fair: 'Fair', over: 'Over', cant: 'Can’t tell', nocard: 'No card' }[m.verdict];
             const isItem = m.src === 'ebay' && /^\d+$/.test(m.listing || '');
             return (
-              <Pressable key={m.id} onPress={() => { setText(isItem ? `https://www.ebay.com.au/itm/${m.listing}` : m.listing || ''); setRes(null); setMsg(null); }} accessibilityRole="button" accessibilityLabel="Check again"
+              <Pressable key={m.id} onPress={() => { setText(isItem ? `https://www.ebay.com.au/itm/${m.listing}` : m.listing || ''); picRun.current++; setPic(null); setRes(null); setMsg(null); }} accessibilityRole="button" accessibilityLabel="Check again"
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderTopWidth: 1, borderTopColor: c.line }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <T size={14} numberOfLines={1}>{m.card ? m.card.split('|')[1] + (m.card.split('|')[2] ? ' · ' + versionWords(m.card.split('|')[2].split(',')) : '') : isItem ? 'eBay ' + m.listing : m.listing}</T>

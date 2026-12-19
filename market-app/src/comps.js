@@ -3,7 +3,7 @@
 // ("v"): before that, a search for a card also counted its Alt Art / SP sales. An older copy (cached file) is ignored.
 export const checkedComps = items => {
   const out = {};
-  for (const k in items || {}) if (items[k] && items[k].v) out[k] = items[k];
+  for (const k in items || {}) if (items[k]?.v >= 2 && (!items[k].check || items[k].source_key)) out[k] = items[k];
   return out;
 };
 // 16 Dec 2026: ebay_checked_sold.json (checked_sold.py) lays the deals board's sold checks under the sweep, so a promo
