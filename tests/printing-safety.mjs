@@ -63,7 +63,11 @@ test('a previous card cannot leak its sales into the new card',()=>{
 test('legacy DON and unchecked special products withheld',()=>{
   assert.equal(displayableSale({t:'don'},{...sale,v:2}),null);
   assert.equal(displayableSale({t:'don'},sale),sale);
-  assert.equal(displayableSale({k:'t:x-nike-ope-ja',x:true},sale),null);
+  // 20 Dec 2026, integrating with master's title check for these cards (ebay_comps.extra_sale_why, v 3): an entry
+  // from before that check stays withheld, one looked up with it is shown.
+  assert.equal(displayableSale({k:'t:x-nike-ope-ja',x:true},{...sale,v:2}),null);
+  assert.equal(displayableSale({k:'t:x-nike-ope-ja',x:true},{...sale,v:2,dc:1}),null);
+  assert.equal(displayableSale({k:'t:x-nike-ope-ja',t:'don',x:true},sale),sale);
 });
 test('priced summaries need provenance and never invent detail rows',()=>{
   const entry = {check:true,source_key:'ja|OP12-031|aa',v:3,count:5,median:28};

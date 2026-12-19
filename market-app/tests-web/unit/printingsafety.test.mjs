@@ -31,8 +31,10 @@ test('DON!! and special cards: only sales looked up with their own check are sho
   assert.equal(displayableSale({ k: 't:1', t: 'card' }, { ...sale, v: 1 }), null);
   assert.equal(displayableSale(undefined, sale), null);                                       // not in the catalogue (or it hasn't loaded)
   const nike = { k: 't:x-nike-ope-en', t: 'don', x: true };
-  assert.equal(displayableSale(nike, sale), null);
-  assert.ok(displayableSale(nike, { ...sale, exactPrinting: nike.k }));
+  assert.equal(displayableSale(nike, { ...sale, v: 2 }), null);                               // looked up before the Nike title check
+  assert.equal(displayableSale(nike, { ...sale, v: 2, dc: 1 }), null);                        // cleaned, not looked up again yet
+  assert.equal(displayableSale(nike, sale), sale);                                            // looked up with it (ebay_comps.py EXTRA_CHECK)
+  assert.ok(displayableSale({ k: 't:x-promo', t: 'card', x: true }, { ...sale, v: 2, exactPrinting: 't:x-promo' }));      // or a source that names the exact card
   assert.ok(displayableSale(nike, { v: 3, none: true }));                                     // "looked up, nothing found" may still be said
 });
 test('a set file’s entry is only used for the card it was loaded for', () => {

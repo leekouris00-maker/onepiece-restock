@@ -11,7 +11,10 @@ export function uniquePicture(result, candidates) {
 export function displayableSale(card, entry) {
   if (!card || !entry || !(entry.v >= 2)) return null;
   if (card.t === 'don' && (entry.v < 3 || entry.dc)) return null;
-  if (card.x && !entry.none && entry.exactPrinting !== card.k) return null;
+  // Cards outside TCGplayer (ids "x-…", the Nike DON!! cards). 20 Dec 2026: ebay_comps.py now checks their titles
+  // (extra_sale_why) and marks those lookups v 3, the way DON!! lookups are marked; "dc" is an older entry cleaned
+  // once and still due for a new lookup. Entries from before that check stay hidden.
+  if (card.x && !entry.none && entry.exactPrinting !== card.k && (entry.v < 3 || entry.dc)) return null;
   return entry;
 }
 
