@@ -692,6 +692,9 @@ def verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log=pri
         v, best = ja_verdict(x, ph["scores"], ph.get("target"))
         names, _ = pick_photo.version_images(cat, jpc, x)
         ph = dict(ph, verdict=v, best=best, best_name=(names.get(best) or (None, None))[1])
+    # 19 Dec 2026: the scanner's matcher (art_match.py) has the say; pick_photo's answer above is kept for when it
+    # can't tell, and both are logged so they can be compared run by run
+    ph = art_look(x, cat, jpc, comps, full, ph, log=log)
     x["photo"] = {k: ph.get(k) for k in ("verdict", "best_name", "why")}
     log(f"  {x['num']} A${x['total']:.2f}: photo {ph['verdict']} {ph.get('scores') or ph.get('why') or ''} · next cheapest {nxt} ({n} copies)")
     if ph["verdict"] == "other":
@@ -699,6 +702,63 @@ def verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log=pri
     notes.append("Photo matches the official picture of this version" if ph["verdict"] == "match"
                  else "Photo not matched to the official picture: check it yourself")
     return "ok", notes, calls
+
+
+# ---------------------------------------------------------------- the scanner's matcher in the close look (19 Dec 2026)
+# Lee: "Are we able to utilise the card image recognition technology for the deals board? The upgrade we made to the
+# scanner". pick_photo counts shared points, and versions of one card share most of them: a stamped prize version
+# (Pre-Release, Winner, Championship) has the regular card's whole drawing. art_match.py runs the app's own matcher
+# (market-app/src/artmatch.js), which asks the photo only about the parts where the versions differ.
+#   it names a version       -> that is the verdict ("match", or "other": out)
+#   it can't tell / can't run -> pick_photo's verdict stands, as before
+#   it says "this artwork" and pick_photo saw another version of that artwork fit twice as well -> pick_photo's "other"
+#   it clearly says "this card" where pick_photo clearly saw another -> "unsure" (shown with "check it yourself")
+# Repo variable PHOTO_MATCH=old turns it off.
+def art_verdict(x, r, target):
+    """The matcher's answer r as (verdict, best key). A Japanese listing with no single valued-as version (SP, manga,
+    promo, a number with two parallels) is judged as in ja_verdict: the photo has to show the kind of card the title
+    says."""
+    import art_match
+    if x.get("lang") != "ja" or target:
+        return art_match.judge(r, target)
+    keys = art_match.shown(r)
+    if not keys:
+        return "unsure", None
+    if tp.printing_tags(x.get("title"), x.get("num")):          # magazine / event / box promos: any official art of it
+        return "match", r.get("k") or keys[0]
+    fancy = bool(df.tags_of(x.get("title")))
+    mine = [k for k in keys if ("_p" in k) == fancy]
+    return ("match", mine[0]) if mine else ("other", r.get("k") or keys[0])
+
+
+def art_look(x, cat, jpc, comps, full, ph, log=print, check=None):
+    """pick_photo's result ph, replaced by the scanner matcher's where that one can tell."""
+    if (os.environ.get("PHOTO_MATCH") or "").strip().lower() == "old":
+        return ph
+    if ph.get("why") in ("opencv not installed", "no official pictures", "listing photos didn't load"):
+        return ph          # nothing to look at: the same pictures wouldn't load a second time
+    try:
+        import art_match
+        target = tp.ja_key(x, comps) if x.get("lang") == "ja" else x.get("card")
+        r = (check or art_match.check)(x, cat, jpc, full, target if x.get("lang") == "ja" else None, log=log)
+        if x.get("lang") != "ja":
+            target = r.get("target")
+        v, best = ("unsure", None) if r.get("status") == "off" else art_verdict(x, r, target)
+        log(f"  {x['num']} picture match: {v} · {art_match.line(r)} · was {ph.get('verdict')} {ph.get('scores') or ph.get('why') or ''}")
+    except Exception as e:  # noqa: BLE001
+        log(f"  {x.get('num')} picture match: {type(e).__name__}: {e}")
+        return ph
+    if v == "unsure":
+        return ph
+    if v == "match" and ph.get("verdict") == "other":
+        # pick_photo saw another version's picture fit twice as well. Inside one artwork (a foil or reprint the
+        # matcher couldn't separate clearly) that stands; against a clear answer it is a disagreement
+        clear = r.get("by") == "part" and (r.get("sure") or 0) >= art_match.SURE
+        if ph.get("best") in (r.get("drawing") or []) and not clear:
+            return ph
+        log(f"  {x['num']} the two picture checks disagree (old: {ph.get('best_name')}, new: {(r.get('names') or {}).get(best)})")
+        return dict(ph, verdict="unsure", best=None, best_name=None, why="the two picture checks disagree")
+    return dict(ph, verdict=v, best=best, best_name=(r.get("names") or {}).get(best), why=None, art=True)
 
 
 # ---------------------------------------------------------------- how far each listing can be trusted (15 Dec 2026)
