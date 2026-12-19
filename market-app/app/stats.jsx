@@ -2,7 +2,7 @@
 // Numbers come from owner_stats() in supabase/2026-11-25-rewards.sql: sign-ups, who comes back, check-ins,
 // points owed, swaps to send, and which features get used.
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { supabase, useData } from '../src/data';
 import { useTheme } from '../src/theme';
@@ -11,6 +11,7 @@ import { loadTester } from '../src/beta';
 import { toast } from '../src/toast';
 import { audOf } from '../src/points';
 import { useSettings } from '../src/earn';
+import { HUB_SQL, ownerProofSet, ownerProofs, proofUrl } from '../src/tradehub';
 
 const FEATURE = { open: 'Opened the app', checkin: 'Daily check-in', search: 'Searched', card_add: 'Added to collection', scan_add: 'Scanned and added', trade_qr: 'Opened trade QR', trade_list: 'Viewed a trade list', alert_set: 'Set a price alert',
   import: 'Imported a CSV', export: 'Exported a CSV', trade: 'Trade calculator', deck: 'Deck price', sets: 'Set progress', sales: 'Sales report', watchlist: 'Watchlist',
@@ -107,6 +108,7 @@ export default function Stats() {
         </Panel>
 
         <Reports />
+        <Proofs />
 
         <Testers />
 
@@ -178,6 +180,68 @@ function Reports() {
         {done.length ? <Pressable onPress={() => setOlder(v => !v)} hitSlop={8} accessibilityRole="button"><T w="semi" size={13} style={{ color: c.mute }}>{older ? 'Hide dealt with' : `Show dealt with (${done.length})`}</T></Pressable> : null}
         {older ? done.map(row) : null}
       </> : null}
+    </Panel>
+  );
+}
+
+// Binder photos (18 Dec 2026, supabase/2026-12-18c-trades-hub.sql): people send one photo of a page of their trade binder
+// beside a handwritten note of their trade name and the date. A glance each: "Sighted" puts "Binder sighted · today"
+// beside their name; "Doesn't pass" tells them why. Their list is live either way, so nothing waits on this.
+const NO_WHY = ['Can’t read the name or date', 'No binder page in the photo', 'The name doesn’t match the trade name'];
+function Proofs() {
+  const c = useTheme();
+  const [st, setSt] = useState({ status: 'loading', list: [] });
+  const [urls, setUrls] = useState({}), [busy, setBusy] = useState(null), [why, setWhy] = useState(null), [older, setOlder] = useState(false);
+  const load = useCallback(async () => {
+    const r = await ownerProofs();
+    setSt(r);
+    const need = (r.list || []).filter(x => x.status === 'new').slice(0, 12);
+    const got = await Promise.all(need.map(x => proofUrl(x.path)));
+    setUrls(Object.fromEntries(need.map((x, i) => [x.user_id, got[i]])));
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const answer = async (x, ok, note) => {
+    if (busy) return;
+    setBusy(x.user_id);
+    try { await ownerProofSet(x.user_id, ok, note); toast(ok ? `${x.name}: binder sighted` : `${x.name}: told it didn’t pass`); setWhy(null); await load(); }
+    catch (e) { toast(e.message); }
+    setBusy(null);
+  };
+  const open = st.list.filter(x => x.status === 'new'), done = st.list.filter(x => x.status !== 'new');
+  const when = iso => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+  return (
+    <Panel title={st.status === 'ok' && open.length ? `Binder photos (${open.length} to look at)` : 'Binder photos'}>
+      <T mute size={12.5}>Look for a binder page and a handwritten note with their trade name and a recent date. It’s a sighting, not a check of the cards. Lists are live whether or not you’ve looked.</T>
+      {st.status === 'missing' ? <><T w="semi" size={14}>One step first</T><T mute size={13.5}>{`Run ${HUB_SQL} in Supabase → SQL Editor, then come back.`}</T></> : null}
+      {st.status === 'error' ? <T mute size={13}>{st.error}</T> : null}
+      {st.status === 'ok' && !open.length ? <T mute size={13.5}>No photos waiting.</T> : null}
+      {open.map(x => (
+        <View key={x.user_id} testID={`proof-${x.user_id}`} style={{ gap: 8, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.line }}>
+          <T w="semi" size={14}>{[x.name, [x.place, x.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</T>
+          <T mute size={12}>{[x.email, `sent ${when(x.sent_at)}`, x.sighted_at ? `sighted before on ${when(x.sighted_at)}` : null].filter(Boolean).join(' · ')}</T>
+          {urls[x.user_id] ? <Pressable onPress={() => Linking.openURL(urls[x.user_id])} accessibilityRole="imagebutton" accessibilityLabel="Open the photo full size">
+            <Image source={{ uri: urls[x.user_id] }} resizeMode="contain" style={{ width: '100%', height: 280, borderRadius: 8, backgroundColor: c.soft }} /></Pressable>
+            : <T mute size={12.5}>The photo didn’t load. Pull down to try again.</T>}
+          {why === x.user_id ? <View style={{ gap: 6 }}>
+            <T mute size={12.5}>Why? They’ll see this.</T>
+            {NO_WHY.map(n => <Button key={n} small ghost disabled={busy === x.user_id} onPress={() => answer(x, false, n)}>{n}</Button>)}
+            <Pressable onPress={() => setWhy(null)} hitSlop={8} accessibilityRole="button"><T mute size={13}>Cancel</T></Pressable>
+          </View> : <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button small disabled={busy === x.user_id} onPress={() => answer(x, true)} style={{ flexGrow: 1 }}>Sighted</Button>
+            <Button small ghost disabled={busy === x.user_id} onPress={() => setWhy(x.user_id)} style={{ flexGrow: 1 }}>Doesn’t pass</Button>
+          </View>}
+        </View>
+      ))}
+      {done.length ? <Pressable onPress={() => setOlder(v => !v)} hitSlop={8} accessibilityRole="button"><T w="semi" size={13} style={{ color: c.mute }}>{older ? 'Hide answered' : `Show answered (${done.length})`}</T></Pressable> : null}
+      {older ? done.map(x => (
+        <View key={x.user_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.line }}>
+          <View style={{ flex: 1 }}>
+            <T size={13.5}>{x.name}</T>
+            <T mute size={12}>{x.status === 'ok' ? `Sighted ${when(x.sighted_at || x.seen_at)}` : `Didn’t pass${x.note ? `: ${x.note}` : ''}`}</T>
+          </View>
+          {x.status === 'ok' ? <Button small ghost disabled={busy === x.user_id} onPress={() => answer(x, false, 'Badge removed')}>Remove badge</Button> : null}
+        </View>
+      )) : null}
     </Panel>
   );
 }

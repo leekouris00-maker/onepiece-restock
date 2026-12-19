@@ -1,7 +1,7 @@
 // My trade QR (30 Nov 2026): show a QR code at a trade night; the other person scans it with their phone camera
 // and sees the cards you're happy to trade, with today's prices, and can send their picks to the trade calculator.
 // You choose which collection groups and binders are on it. Off until you switch it on.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, Switch, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -17,6 +17,8 @@ import { QR } from '../src/qr';
 import { usePref } from '../src/prefs';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
+import { pickWholePhoto } from '../src/photo';
+import { SIGHTED_MEANS, myProof, sendProof } from '../src/tradehub';
 
 export default function TradeQR() {
   useTrack('trade_qr');
@@ -109,6 +111,8 @@ export default function TradeQR() {
         </View>
       </Panel>
 
+      <Sighted session={d.session} live={!!row?.live} name={shown || poster || ''} />
+
       <Panel title="What’s on it" style={{ marginTop: 14 }}>
         <T mute size={12.5}>Switch on the groups and binders you’re happy to trade from. Cards you add to them later show up by themselves.</T>
         <T w="semi" size={13} mute style={{ marginTop: 6 }}>COLLECTION GROUPS</T>
@@ -138,6 +142,40 @@ export default function TradeQR() {
         {row?.id ? <Button ghost danger onPress={newLink}>Make a new link (old QR codes stop working)</Button> : null}
       </Panel>
     </Screen>
+  );
+}
+
+// "Binder sighted" (18 Dec 2026, src/tradehub.js): one photo of a page of your trade binder beside a handwritten note
+// of your trade name and the date. OneMate's owner looks at it; yes puts "Binder sighted · date" beside your name in
+// Market › Trades, Find traders and on your list, and lists with it come first. Your list is live either way.
+const day = iso => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+function Sighted({ session, live, name }) {
+  const c = useTheme();
+  const [p, setP] = useState(undefined), [busy, setBusy] = useState(false);
+  useEffect(() => { let on = true; myProof().then(x => { if (on) setP(x || null); }); return () => { on = false; }; }, [session?.user?.id]);
+  const send = () => pickWholePhoto(async uri => {
+    setBusy(true);
+    try { setP(await sendProof(uri, session)); haptic('success'); toast('Photo sent. We’ll take a look and your badge shows once it’s been seen.'); }
+    catch (e) { toast(e.message); }
+    setBusy(false);
+  }, 'Photo of your binder page');
+  const st = p?.status;
+  return (
+    <Panel title="Binder sighted" style={{ marginTop: 14 }} right={p?.sighted_at ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <Ionicons name="shield-checkmark" size={14} color={c.brand} /><T w="medium" size={12.5}>{day(p.sighted_at)}</T></View> : null}>
+      {p?.sighted_at ? <T size={13.5}>{`People see “Binder sighted · ${day(p.sighted_at)}” beside your name, and your list comes ahead of lists without it.`}</T>
+        : <T mute size={13}>Your list is already live. This adds a badge beside your name so people know the binder is real, and puts your list ahead of lists without it.</T>}
+      {st === 'new' ? <T size={13.5} testID="proof-waiting">{`Photo sent ${day(p.sent_at)}. We’ll take a look soon${p.sighted_at ? '; your badge stays in the meantime' : ''}.`}</T> : null}
+      {st === 'no' ? <T size={13.5} style={{ color: c.down }}>{`That photo didn’t pass${p.note ? `: ${p.note}` : '.'} Send another when you’re ready.`}</T> : null}
+      {st !== 'new' ? <View style={{ gap: 3 }}>
+        <T mute size={13}>1. Open your trade binder to any page.</T>
+        <T mute size={13}>{`2. Put a handwritten note beside it with your trade name${name ? ` (“${name}”)` : ''} and today’s date.`}</T>
+        <T mute size={13}>3. Take one photo with the page and the note both in it.</T>
+      </View> : null}
+      <Button ghost icon="camera-outline" disabled={!live || busy || p === undefined} onPress={send}>{busy ? 'Sending…' : st === 'new' ? 'Send a different photo' : p?.sighted_at ? 'Send a new photo (updates the date)' : 'Send a photo'}</Button>
+      {!live ? <T mute size={12}>Switch your trade list on first.</T> : null}
+      <T mute size={12}>{`Only you and OneMate can open the photo. ${SIGHTED_MEANS}`}</T>
+    </Panel>
   );
 }
 
