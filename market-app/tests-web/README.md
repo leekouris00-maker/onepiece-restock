@@ -60,3 +60,12 @@
   Market, matches, wanted cards, the feed, signed out, before the SQL, trust lines, My trade QR › Binder sighted and
   Owner stats › Binder photos.
 - `tests/test_binder_photo_alerts.py` (repo root): the owner's phone notification for new binder photos.
+
+## Active deck and possible upgrades (19 Dec 2026)
+
+- `unit/upgrades.test.mjs`: the rules in `src/upgrades.js` (which cards count as an upgrade, which of yours each could
+  replace, short decks, banned cards, too few lists).
+- `active_deck_test.py`: the built site in Chrome (`RAW` = the repo root): Market › Meta → Your deck with no decks, with
+  decks and none active, picking one, the upgrades and the card sheet, changing and clearing it; the ACTIVE badge in
+  Collection › Decks; a deck's own page (set as active, the upgrades line, stop); a leader with too few lists; a free
+  account while Pro is on (first two, then the Pro line), Pro off, and computer width.

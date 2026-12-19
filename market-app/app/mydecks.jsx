@@ -8,12 +8,12 @@ import { Button, CardArt, Empty, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
 import { Progress } from '../src/progress';
 import { deckRows } from '../src/game';
-import { useDecks } from '../src/decks';
+import { useActiveDeck, useDecks } from '../src/decks';
 import { toast } from '../src/toast';
 
 export default function MyDecks() {
   useTrack('decks');
-  const d = useData(), c = useTheme(), ds = useDecks();
+  const d = useData(), c = useTheme(), ds = useDecks(), act = useActiveDeck();
   const [busy, setBusy] = useState(false);
   const priced = useMemo(() => new Map(ds.decks.map(x => [x.id, deckRows(d, x)])), [ds.decks, d.cat, d.owned]);
   const make = async () => {
@@ -37,7 +37,10 @@ export default function MyDecks() {
               <Panel style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                 <CardArt k={lead?.k} photo={lead ? d.photoOf(lead.k) : null} num={p?.leader?.num} width={62} />
                 <View style={{ flex: 1, gap: 4 }}>
-                  <T w="bold" size={17} numberOfLines={1}>{x.name}</T>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <T w="bold" size={17} numberOfLines={1} style={{ flexShrink: 1 }}>{x.name}</T>
+                    {act.id === x.id ? <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, backgroundColor: c.accentDim }}><T w="medium" size={11} style={{ color: c.accent, letterSpacing: 0.6 }}>ACTIVE</T></View> : null}
+                  </View>
                   <T mute size={13} numberOfLines={1}>{[lead ? lead.n.replace(/\s*\(.*$/, '') : null, `${p?.count || 0} cards`].filter(Boolean).join(' · ')}</T>
                   {p && p.count ? <>
                     <T size={13}>{`Worth ${d.money(p.total)}`}{d.session ? <T mute size={13}>{` · you have ${p.have}/${p.count}`}</T> : null}</T>

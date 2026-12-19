@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase, useData, newId } from './data';
 import { parseDeck } from './deckparse';
+import { usePref } from './prefs';
 
 const fromRow = r => ({ id: r.id, name: r.name || 'My deck', cards: Array.isArray(r.cards) ? r.cards : [], note: r.note || '', position: r.position || 0, updated: r.updated_at || null });
 const toRow = x => ({ id: x.id, name: x.name, cards: x.cards, note: x.note || null, position: x.position || 0, updated_at: new Date().toISOString() });
@@ -15,7 +16,15 @@ const subs = new Set();
 const publish = next => { cache = { ...cache, ...next }; subs.forEach(f => f(cache)); };
 const localKey = uid => 'decks:' + (uid || 'guest');
 
-async function load(uid) {
+// one load at a time per account: two parts of a page asking at once (the Meta tab and its Your deck panel) share it
+let loading = null;
+function load(uid) {
+  if (loading && loading.uid === uid) return loading.p;
+  const p = load1(uid).finally(() => { if (loading && loading.p === p) loading = null; });
+  loading = { uid, p };
+  return p;
+}
+async function load1(uid) {
   publish({ uid, ready: cache.uid === uid && cache.ready });
   if (supabase && uid) {
     const r = await supabase.from('decks').select('*').order('position').order('created_at');
@@ -74,3 +83,12 @@ export function cardsFromText(text, byNum) {
   return [...rows.filter(([n]) => isLeader(n)), ...rows.filter(([n]) => !isLeader(n))];
 }
 export const deckCount = cards => cards.reduce((s, [, n]) => s + n, 0);
+
+// Active deck (19 Dec 2026): the one deck you're playing right now. Market › Meta checks it against what the
+// published lists for its leader run (src/upgrades.js) and the ban list. Kept on this device, like other settings.
+export function useActiveDeck() {
+  const ds = useDecks();
+  const [id, setId] = usePref('activeDeck', '');
+  const deck = (id && ds.decks.find(x => x.id === id)) || null;
+  return { id: deck ? deck.id : '', deck, decks: ds.decks, ready: ds.ready, set: x => setId(x || '') };
+}

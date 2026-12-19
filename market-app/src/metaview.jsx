@@ -11,15 +11,20 @@ import { ChipRow } from './screen';
 import { usePlan } from './earn';
 import { ProNote, ProTag, lockedFor } from './buy';
 import { usePref } from './prefs';
-import { affected, banText, basisText, beforeSpike, cardsFor, deckWord, fieldBasis, foundIn, leaderIdFor, matchupsFor, myNums, nameFor, newsWithin, niceDate, profilesOf, retryMeta, shortLeader, todayIso, useGame } from './game';
+import { affected, banText, basisText, beforeSpike, cardsFor, deckText as textOf, deckWord, fieldBasis, foundIn, leaderIdFor, matchupsFor, myNums, nameFor, newsWithin, niceDate, profilesOf, retryMeta, shortLeader, todayIso, useGame } from './game';
 import { useMetaSheet } from './metasheets';
+import { useActiveDeck } from './decks';
+import { YourDeck } from './yourdeck';
 
 const pct = v => `${Math.round((v || 0) * 100)}%`;
 
 export function MetaView() {
   const d = useData(), c = useTheme();
   const { game, meta, metaFailed, checking, ready } = useGame();
-  const [deckText] = usePref('deckText', '');
+  const [pasted] = usePref('deckText', '');
+  // 19 Dec 2026: the active deck (Your deck, below) is the deck the ban list is checked against; else the one pasted into Deck price
+  const active = useActiveDeck().deck;
+  const deckText = active ? textOf(active) : pasted;
   useTrack('meta');
   const { own, deck } = useMemo(() => myNums(d, deckText), [d.owned, d.cat, deckText]);
   const hits = useMemo(() => affected(game, own, deck), [game, own, deck]);
@@ -45,17 +50,20 @@ export function MetaView() {
       <T mute size={14}>What changed in the game, and what it means for your cards.</T>
       {!ready ? <T mute>Loading…</T> : null}
 
+      {/* your active deck and the cards its leader's published lists run that it doesn't (src/yourdeck.jsx) */}
+      {meta && d.session ? <YourDeck meta={meta} game={game} onCard={num => sheet.card(num)} /> : null}
+
       {/* affects you */}
       {game ? <Panel title="Affects you">
         {!d.session ? <T mute size={13.5}>Sign in and add cards (or paste a deck into Deck price) to see which of yours are affected.</T>
-          : !hits.length ? <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Ionicons name="checkmark-circle" size={20} color={c.accent} /><T size={14}>None of your cards or your saved deck are on the ban list.</T></View>
+          : !hits.length ? <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Ionicons name="checkmark-circle" size={20} color={c.accent} /><T size={14}>{active ? 'None of your cards or your active deck are on the ban list.' : 'None of your cards or your saved deck are on the ban list.'}</T></View>
           : hits.map(h => (
             <Pressable key={h.num} onPress={() => open(h.num)} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
               <CardArt k={cardsFor(d, h.num)[0]?.k} num={h.num} width={34} />
               <View style={{ flex: 1 }}>
                 <T w="semi" size={14}>{`${nameFor(d, h.num)} · ${h.num}`}</T>
                 <T size={12.5} style={{ color: h.clash ? c.down : c.mute }}>{banText(h.info)}</T>
-                <T mute size={11.5}>{[h.owned ? 'In your collection' : null, h.inDeck ? 'In your saved deck' : null, h.clash ? 'Your deck breaks this rule' : null].filter(Boolean).join(' · ')}</T>
+                <T mute size={11.5}>{[h.owned ? 'In your collection' : null, h.inDeck ? (active ? 'In your active deck' : 'In your saved deck') : null, h.clash ? 'Your deck breaks this rule' : null].filter(Boolean).join(' · ')}</T>
               </View>
               <T size={13} w="semi">{price(h.num)}</T>
             </Pressable>
