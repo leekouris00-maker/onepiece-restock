@@ -177,7 +177,7 @@ const isOnline = () => (typeof navigator === 'undefined' || navigator.onLine !==
 
 // database rows <-> app objects
 // Columns added by later database updates: only sent once the database has them (supabase/2026-11-24.sql)
-export const cols = { soldAt: false, notified: false, deal: false };
+export const cols = { soldAt: false, notified: false, deal: false, dealNm: false };
 const fromOwned = r => ({ id: r.id, card: r.card, name: r.name, qty: r.qty, kind: r.kind, cond: r.cond, lang: r.lang, group: r.grp || 'Other', paid: r.paid, value: r.value, notes: r.notes || '', status: r.status, soldFor: r.sold_for, added: r.added, num: r.num, photo: r.photo,
   soldAt: r.sold_at || null, updated: r.updated_at ? String(r.updated_at).slice(0, 10) : null });
 const toOwned = o => {
@@ -401,6 +401,8 @@ export function DataProvider({ children }) {
     if (!supabase || !session) return local();
     const r = await supabase.from('watchlist').select('*');
     if (r.error) return local();                       // table not created yet (run supabase/watchlist.sql)
+    cols.dealNm = r.data?.length ? 'deal_nm' in r.data[0] :
+      !(await supabase.from('watchlist').select('deal_nm').limit(1)).error;
     if (r.data && r.data[0]) { cols.notified = 'notified' in r.data[0]; cols.deal = 'deal_below' in r.data[0]; }
     else if (!r.error) {
       const known = JSON.parse((await AsyncStorage.getItem('cols:watchlist').catch(() => null)) || '{}');
@@ -509,6 +511,7 @@ export function DataProvider({ children }) {
       const pick = k => (f && k in f ? f[k] : old[k] ?? null);
       const row = { card, below: pick('below'), above: pick('above'), created_at: old.created_at || new Date().toISOString() };
       if (cols.deal) row.deal_below = pick('deal_below');
+      if (cols.dealNm) row.deal_nm = !!pick('deal_nm');
       if (cols.notified) { row.notified = null; row.notified_at = null; }   // a new price = a new alert
       const next = [...favs.filter(x => x.card !== card), row];
       if (!favLocal && supabase && session) { need(); check(await supabase.from('watchlist').upsert(row, { onConflict: 'user_id,card' })); if (row.below != null || row.above != null) track('alert_set'); }

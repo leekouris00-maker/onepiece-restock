@@ -45,7 +45,7 @@ export default function Watchlist() {
                     {ds.map.get(String(card.num || '').toUpperCase()) ? (() => { const st = ds.map.get(String(card.num).toUpperCase()); return (
                       <T size={12} style={{ color: c.up }} onPress={() => router.navigate({ pathname: '/market', params: { tab: 'decks', card: String(card.num).toUpperCase() } })}>
                         {`In ${st.decks} of ${ds.total} decklists${st.wins ? ` · ${st.wins} win${st.wins === 1 ? '' : 's'}` : ''}`}</T>); })() : null}
-                    {f.below != null || f.above != null || f.deal_below != null ? <T size={12} style={{ color: c.accent }}>{[f.below != null && `alert below ${d.aud(Number(f.below))}`, f.above != null && `above ${d.aud(Number(f.above))}`, f.deal_below != null && `deals under A$${Number(f.deal_below)}`].filter(Boolean).join(' · ')}</T> : null}
+                    {f.below != null || f.above != null || f.deal_below != null ? <T size={12} style={{ color: c.accent }}>{[f.below != null && `alert below ${d.aud(Number(f.below))}`, f.above != null && `above ${d.aud(Number(f.above))}`, f.deal_below != null && `up to A$${Number(f.deal_below)} incl. postage · ${f.deal_nm ? "NM stated" : "raw"}`].filter(Boolean).join(' · ')}</T> : null}
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 2 }}>
                     <T w="bold" size={14.5}>{d.money(r.usd)}</T>
@@ -61,7 +61,7 @@ export default function Watchlist() {
           })}
         </Panel>}
         <TcgCredit style={{ marginTop: 0 }} />
-        <T mute size={12}>Alerts are checked each time you open the app (prices update once a day). Phone notifications aren’t set up yet.</T>
+        <T mute size={12}>Market price alerts use daily prices. eBay alerts use separate listing checks. Enable phone notifications in Profile on supported devices.</T>
       </View>
     </Screen>
   );
