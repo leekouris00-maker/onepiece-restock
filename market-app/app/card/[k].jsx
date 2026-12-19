@@ -1,3 +1,4 @@
+import { saleSummary } from '../../src/printingSafety';
 import React, { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, View, useWindowDimensions, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -299,11 +300,12 @@ function LastSold({ card, cp, w, search, onTrack }) {
   const d = useData(), c = useTheme();
   const [asked, setAsked] = useState(false);
   const has = cp && !cp.none && cp.sales && cp.sales.length;
+  const summary = saleSummary(cp);
   // queued = asked for since the last lookup (or a new search not looked up yet)
   const queued = asked || (w && (!cp || cp.q !== w.q || (w.updated_at && cp.at && new Date(w.updated_at) > new Date(cp.at))));
   const label = !d.session ? 'Sign in to get eBay sold prices'
     : queued ? 'Queued for the next morning update'
-    : has || (cp && cp.none) ? 'Refresh eBay sold prices' : 'Get eBay sold prices';
+    : has || summary || (cp && cp.none) ? 'Refresh eBay sold prices' : 'Get eBay sold prices';
   const press = async () => {
     if (!d.session) { router.push('/account'); return; }
     if (queued) return;
@@ -316,6 +318,10 @@ function LastSold({ card, cp, w, search, onTrack }) {
         {has && cp.median != null ? <T mute size={12.5}>Median {d.money(cp.median)} over the last 90 days · checked {agoDay(String(cp.at).slice(0, 10))}</T> : null}
         {has && cp.median != null ? <View style={{ marginTop: 4 }}><Confidence n={cp.count} /></View> : null}
       </View>
+      {summary ? <View style={{ gap: 4 }} testID="sold-summary">
+        <T w="bold" size={17}>{d.money(cp.median)} median · {cp.count} sales</T>
+        <T mute size={13}>Summary from the Deals board, checked {String(cp.at).slice(0, 10)}. Individual sale links are unavailable.</T>
+      </View> : null}
       {has ? <PriceGuide cp={cp} money={d.money} /> : null}
       {has && !card.jp && cp.median != null && card.m != null && card.m >= 3 && (cp.median < card.m / 4 || cp.median > card.m * 4)
         ? <T size={13} style={{ color: c.down }}>Very different from TCGplayer ({d.money(card.m)}): the eBay search may be catching another version of this card. Adjust it under "eBay sold prices: search settings" below.</T> : null}
@@ -331,7 +337,7 @@ function LastSold({ card, cp, w, search, onTrack }) {
           </Pressable>
         ))}
         <T mute size={12}>Checked {String(cp.at).slice(0, 10)}{w ? '' : ' · looked up automatically'} · tap a sale to open it</T>
-      </> : <T mute size={13.5}>{cp && cp.none ? `No eBay sales matched in the last 90 days (checked ${String(cp.at).slice(0, 10)}).` : 'No eBay sold prices fetched for this card yet.'}</T>}
+      </> : summary ? null : <T mute size={13.5}>{cp && cp.none ? `No eBay sales matched in the last 90 days (checked ${String(cp.at).slice(0, 10)}).` : 'No eBay sold prices fetched for this card yet.'}</T>}
       <Button onPress={press} ghost={queued} disabled={queued && !!d.session} icon={queued ? 'time-outline' : has ? 'refresh' : 'pricetags-outline'}>{label}</Button>
       {queued && d.session ? <T mute size={12}>Looked up each morning (about 9am); cards you asked for go first.</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>

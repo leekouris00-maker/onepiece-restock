@@ -44,7 +44,15 @@ async function refOf(k) {
   if (refCache.has(k)) { const hit = refCache.get(k); refCache.delete(k); refCache.set(k, hit); return hit; }
   refCache.set(k, (async () => { const p = await firstReadable(cardPictures(k), refSide); return p ? prepareRef(k, p.rgba, p.w, p.h) : null; })());
   while (refCache.size > KEEP) refCache.delete(refCache.keys().next().value);
-  return refCache.get(k);
+  const pending = refCache.get(k);
+  try {
+    const ref = await pending;
+    if (!ref && refCache.get(k) === pending) refCache.delete(k);
+    return ref;
+  } catch (error) {
+    if (refCache.get(k) === pending) refCache.delete(k);
+    throw error;
+  }
 }
 const keysOf = cards => [...new Set((cards || []).map(c => (typeof c === 'string' ? c : c && c.k)).filter(k => k && /^[tj]:/.test(k)))].slice(0, MAX_CARDS);
 async function shotOf(photo) {

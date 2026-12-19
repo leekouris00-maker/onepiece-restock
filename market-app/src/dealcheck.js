@@ -150,7 +150,7 @@ export function fromEbay(e, rules) {
   const country = String(e.country || '').toUpperCase();
   return { src: 'ebay', id: String(e.id || ''), title: String(e.title || '').replace(/[[\]]/g, '').trim(), url: e.url || null, image: e.image || null,
     country, where: rules.countries[country] || country, aspects: e.aspects || [], offers: !!e.offers,
-    seller: e.seller || null, sellerId: e.sellerId || null, ended: !!e.ended, group: !!e.group, currency: e.currency || 'AUD',
+    seller: e.seller || null, sellerId: e.sellerId || null, ended: !!e.ended, auction: !!e.auction, group: !!e.group, currency: e.currency || 'AUD',
     ...landed(e.price, e.post, !!country && country !== 'AU', rules) };
 }
 export const fromText = (title, price, post, overseas, rules) => ({ src: 'text', title: String(title || '').trim(), country: '', aspects: [], seller: null, ...landed(price, post, overseas, rules) });
@@ -199,8 +199,15 @@ export function verdict(listing, data, opts = {}) {
   const out = { v: 'cant', sure: false, read, total: listing.total, flags: [], notes: [], card: null, sold: null, asking: null, market: null, worth: null, worthFrom: null, pct: null, diff: null, offer: null };
   if (read.nums.length !== 1) return { ...out, v: 'nocard', why: read.nums.length ? 'more than one card number' : 'no card number' };
   const num = read.nums[0];
+  const [titleLanguage, titleSource] = language(listing.title, '', [], rules);
+  if (listing.src === 'ebay' && (!titleLanguage || !read.lang ||
+      (titleSource === 'title' && titleLanguage !== read.lang))) {
+    out.why = 'conflict';
+    out.notes.push('The listing contains unsupported or conflicting language details. Check the original listing.');
+    return out;
+  }
   let lang = opts.lang || read.lang, by = opts.lang ? 'you' : read.by;
-  if (!lang) { out.why = 'language'; out.notes.push('The language isn’t clear from the listing: pick English or Japanese.'); return { ...out, num }; }
+  if (!lang || by === 'guess' || by === 'seller') { out.why = 'language'; out.notes.push('The language isn’t clear from the listing: pick English or Japanese.'); return { ...out, num }; }
   const tags = [...new Set([...read.tags, ...read.ptags])].sort();
   const key = keyOf(lang, num, tags);
   let row = data.cards[key] || null, marketOnly = false;
@@ -213,7 +220,7 @@ export function verdict(listing, data, opts = {}) {
     const v = pickVersion(listing.title, row, opts.k, num, opts.how), a = v.all[v.at];
     out.versions = v.all.map(x => ({ k: x[0], name: x[1], market: x[2], set: x[4] }));
     out.picked = { k: a[0], how: v.how, set: a[4] };
-    row = [a[0], a[1], a[2], a[3], row[4]];
+    row = [a[0], a[1], a[2], a[3], v.all.length === 1 ? row[4] : null];
   }
   out.card = { num, lang, by, tags, key, k: row ? row[0] : null, name: row ? row[1] : '', known: !!row && !marketOnly };
   // not one clean, raw card: our prices are for raw single cards, so there is nothing to compare it with
@@ -223,9 +230,15 @@ export function verdict(listing, data, opts = {}) {
     out.notes.push('Our prices are for one raw, undamaged card, so this listing can’t be compared with them.');
     return out;
   }
-  if (row && lang === 'en' && !marketOnly) {
+  if (!Number.isFinite(listing.total) || listing.total <= 0 || listing.postGuess || listing.ended || listing.group ||
+      listing.auction || (listing.src === 'ebay' && (!listing.country || listing.currency !== 'AUD'))) {
+    out.why = 'delivery';
+    out.notes.push('Check that the listing is active and has one fixed price with known postage to Australia.');
+    return out;
+  }
+  if (row && lang === 'en' && !marketOnly && out.picked?.how !== 'home') {
     // a printing chosen by its set ("PRB01") or by the member is already the reprint: only the automatic pick is checked
-    const auto = !out.picked || out.picked.how === 'home' || out.picked.how === 'only';
+    const auto = !out.picked || out.picked.how === 'only';
     const cf = chaseFlag(listing.title, row[1], rules), rf = auto ? reprintFlag(listing.title, row[1], num, rules) : null;
     if (cf || rf) { out.card.known = false; out.why = 'version'; out.notes.push(cf ? `“${cf}” is in one of the title and ${row[1]} but not the other: this looks like a different version of the card.` : `Looks like a different printing (${rf}).`); return out; }
   }
@@ -238,6 +251,21 @@ export function verdict(listing, data, opts = {}) {
     out.card.known = !!row && !marketOnly; out.why = 'photo';
     out.flags.push(`The photo shows ${opts.photo.other}, not the card the title describes`);
     out.notes.push('The price can’t be judged until it’s clear which card this is. Open the listing and look at the photos.');
+    return out;
+  }
+  if (row && !marketOnly && (out.picked?.how === 'home' || !out.card.k ||
+      (opts.k && out.card.k !== opts.k) || (opts.photo?.uncertain && !opts.k))) {
+    out.why = 'ambiguous';
+    out.card.known = false;
+    out.card.k = null;
+    out.card.name = '';
+    out.picked = { how: 'unresolved' };
+    out.notes.push(out.versions?.length > 1 ? 'Choose the printing that matches your listing.' : 'We could not confirm this printing. No price comparison has been made.');
+    return out;
+  }
+  if (row && !marketOnly && data.printingSchema !== 2 && (lang === 'ja' || out.versions?.length > 1)) {
+    out.why = 'stale';
+    out.notes.push('This price list predates printing checks. Refresh after the next price update.');
     return out;
   }
   if (!row) { out.why = 'unknown'; out.notes.push('We don’t have prices for this exact version yet.'); }
@@ -258,18 +286,14 @@ export function verdict(listing, data, opts = {}) {
   if (others.length) out.asking = { n: others.length, low: others[0], list: others.slice(0, 3) };
   const going = goingPrice(others, total);
   let sold = row[3] ? { median: row[3][0], n: row[3][1], p25: row[3][2], p75: row[3][3] } : null;
+  if (sold && (!Number.isFinite(sold.median) || sold.median <= 0 || !(sold.n >= rules.min_sold))) sold = null;
   if (sold && sold.p25 && sold.p75 && sold.p75 > rules.spread * sold.p25) {
     out.notes.push(`Recent sales range from about A$${Math.round(sold.p25)} to A$${Math.round(sold.p75)}: too wide to be one version, so they aren’t used.`);
     out.soldMixed = sold; sold = null;
   }
   out.sold = sold;
   if (!sold) {
-    // no sales of the exact card: only say something when established sellers clearly beat it
-    if (others.length && others[0] < rules.much_less * total) {
-      out.v = 'over'; out.worth = others[0]; out.worthFrom = 'going'; out.diff = r2(total - others[0]); out.pct = r2((others[0] - total) / others[0] * 100);
-      out.notes.push(`An established seller has the same card for A$${others[0].toFixed(2)} delivered.`);
-      return out;
-    }
+    // Asking prices alone cannot establish value.
     out.why = out.why || 'nosales';
     out.notes.push(`Fewer than ${rules.min_sold} recent eBay sales of this exact card, so there’s no sold price to judge it on.`);
     return out;

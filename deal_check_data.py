@@ -29,6 +29,7 @@ import re
 import sys
 import time
 
+import checked_sold
 import deal_finder as df
 import ebay_value as ev
 import ebay_watch as ew
@@ -103,7 +104,7 @@ def _item_no(iid):
     return m.group(1) if m else ""
 
 
-def table(cat, comps, checks, feed, names, now):
+def table(cat, comps, checks, feed, names, now, *, jp=None):
     """key -> [app key, name, market A$, sold, asking]."""
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
     out = {}
@@ -129,12 +130,22 @@ def table(cat, comps, checks, feed, names, now):
                     for _away, market, k, name in vs]
             k, name, market, sold, where = full[0]
             out[key_of("en", num, t)] = [k, name, market, sold, None] + ([full[1:ALTS_MAX + 1], where] if len(full) > 1 else [])
+    # Only catalogue-unique Japanese groups can use a number/tag lookup.
+    # A missing _p2 price never proves that _p2 does not exist.
+    blocked = checked_sold.mixed_artwork(feed)
+    japanese = {}
+    if jp is not None:
+        for num, variants in checked_sold.versions(jp, cat).items():
+            for product, tags in variants:
+                japanese.setdefault(key_of("ja", num, tags), []).append(product)
     # Japanese: the plain card and the parallel, from the daily sweep
     for k in (comps.get("items") or {}):
         m = re.fullmatch(r"j:([A-Z0-9-]+?)(_p1)?", str(k))
         if not m:
             continue
         num, tags = m.group(1), (["aa"] if m.group(2) else [])
+        if jp is not None and japanese.get(key_of("ja", num, tags)) != [k]:
+            continue
         s = _sold({"lang": "ja", "num": num, "vtags": tags}, comps, None, fx, now)
         if s:
             out[key_of("ja", num, tags)] = [k, names.get(num) or "", None, s, None]
@@ -154,7 +165,22 @@ def table(cat, comps, checks, feed, names, now):
         x = xs[0]
         row = out.setdefault(key, [x.get("card") or (tp.ja_key(x, comps) if x["lang"] == "ja" else None),
                                    x.get("ref_name") or names.get(str(x["num"]).upper()) or "", None, None, None])
-        s = _sold(x, comps, checks, fx, now)      # a plain Japanese listing never uses its live check (top_pick.plain_ja)
+        # Keep the per-product sweep intact for English reprints. Never put
+        # the first feed item's sales or all sellers' asks on a shared row.
+        if x["lang"] == "en":
+            if (len(row) > 5 and row[5]) or not row[0] or any(i.get("card") != row[0] for i in xs):
+                continue
+        elif jp is not None:
+            products = japanese.get(key, [])
+            if len(products) != 1 or key in blocked:
+                out[key] = [None, names.get(x["num"]) or "", None, None, None]
+                continue
+            row[0] = products[0]
+            # Do not let a live check fall back to the wrong Japanese sweep key.
+            if tp.ja_key(x, comps) != row[0] and (tp.plain_ja(x) or
+                    now - ((checks or {}).get(tp.check_key(x), {}).get("at") or 0) >= tp.KEEP_CHECK_DAYS * 86400):
+                continue
+        s = _sold(x, comps, checks, fx, now)
         if s:
             row[3] = s
         best = {}
@@ -166,6 +192,10 @@ def table(cat, comps, checks, feed, names, now):
                 best[who] = [i["total"], who, _item_no(i.get("id"))]
         if best:
             row[4] = sorted(best.values())[:ASKING_MAX]
+    if jp is not None:
+        for key, row in out.items():
+            if key.startswith("ja|") and (not row[0] or japanese.get(key) != [row[0]]):
+                row[0] = row[2] = row[3] = row[4] = None
     return out
 
 
@@ -179,8 +209,8 @@ def build(here=HERE, now=None):
             return {}
     cat, feed = load("market_catalog.json"), load("ebay_value.json")
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
-    cards = table(cat, tp.load_comps(here), tp.load_checks(here), feed, ev.jp_names(os.path.join(here, "jp_catalog.json")), now)
-    return {"updated": int(now), "feed": feed.get("updated"), "rules": rules(fx), "cards": cards}
+    cards = table(cat, tp.load_comps(here), tp.load_checks(here), feed, ev.jp_names(os.path.join(here, "jp_catalog.json")), now, jp=load("jp_catalog.json"))
+    return {"printingSchema": 2, "updated": int(now), "feed": feed.get("updated"), "rules": rules(fx), "cards": cards}
 
 
 def main():

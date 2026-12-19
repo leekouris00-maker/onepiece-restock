@@ -109,7 +109,7 @@ export function DestPicker({ auto, onDone, onTray }) {
   const groups = useMemo(() => [...new Set(d.owned.map(o => o.group || 'Other'))].sort(), [d.owned]);
   const [group, setGroup] = useState(cur.kind === 'group' ? cur.group : groups[0] || 'Scanned');
   const [cond, setCond] = useState(cur.cond || 'Raw'), [lang, setLang] = useState(cur.lang || 'EN');
-  const [versions, setVersions] = useState(cur.versions === 'match' && !canMatch() ? 'regular' : cur.versions || (canMatch() ? 'match' : 'regular'));
+  const [versions, setVersions] = useState(cur.versions === 'match' && !canMatch() ? 'ask' : cur.versions || (canMatch() ? 'match' : 'ask'));
   const binders = auto.binders || [];
   const go = () => {
     if (kind === 'binder') {
@@ -152,7 +152,7 @@ export function DestPicker({ auto, onDone, onTray }) {
       <Choice label="Language" value={lang} onChange={setLang} options={['EN', 'JP']} />
       {/* 17 Dec 2026: on the website the camera's view can be set against each version's picture (src/artmatch.js) */}
       <Choice label="Cards with several versions" value={versions} onChange={setVersions} options={[...(canMatch() ? [['match', 'Match the picture']] : []), ['regular', 'Add the regular one'], ['ask', 'Ask me each time']]} />
-      {versions === 'match' ? <T mute size={12}>The alt art, parallel or stamped version goes in when the picture shows it clearly; the regular one when it can’t tell. A misread number is put right by the picture too.</T> : null}
+      {versions === 'match' ? <T mute size={12}>A clear match adds the card automatically. If the picture is unclear, you choose the printing.</T> : null}
       <Pressable onPress={go} accessibilityRole="button" style={{ height: 48, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
         <T w="bold" size={15} style={{ color: c.onAccent }}>Start scanning</T>
       </Pressable>
