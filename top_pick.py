@@ -393,7 +393,7 @@ def sold_for(x, tier, comps, checks, fx, now, days=CHECK_DAYS):
                 p25=round(float(p25) * fx, 2) if p25 else None, p75=round(float(p75) * fx, 2) if p75 else None)
 
 
-def assess(x, tier, rows, comps, fx, now, supply=None, checks=None, presold=False):
+def assess(x, tier, rows, comps, fx, now, supply=None, checks=None, presold=False, *, exact_sales=None):
     """(score, facts) if listing x passes this tier's checks, else (None, the reason it doesn't).
     presold=True: every check except the eBay sales (used to choose which listings get a live sold check)."""
     t = TIERS[tier]
@@ -430,7 +430,7 @@ def assess(x, tier, rows, comps, fx, now, supply=None, checks=None, presold=Fals
         if few or spread:
             # 13 Dec 2026: a thin or mixed market of asking prices no longer rules a card out when eBay sales of this
             # exact printing value it (verify() still checks it isn't alone at the bottom). Without those sales: out.
-            if not sold_for(x, tier, comps, checks, fx, now):
+            if exact_sales is None and not sold_for(x, tier, comps, checks, fx, now):
                 return None, "too few Japanese copies to compare" if few else "Japanese prices too spread out"
             # a few copies of the same version listed cheaper: this one isn't the buy (a mixed spread proves nothing)
             if few and p25 and total > p25 * t["ja_p25"]:
@@ -476,7 +476,7 @@ def assess(x, tier, rows, comps, fx, now, supply=None, checks=None, presold=Fals
         if worth < t["min_value"] or not t["min_pct"] <= pct < t["max_pct"]:
             return None, "not a candidate"
         return pct, dict(facts, worth=worth, pct_under=pct)
-    sold = sold_for(x, tier, comps, checks, fx, now)
+    sold = exact_sales if exact_sales is not None else sold_for(x, tier, comps, checks, fx, now)
     if not sold:
         c = (checks or {}).get(check_key(x))
         if c and not c.get("sales") and ja and (x.get("ref_n") or 0) >= DEAD_LISTINGS:
