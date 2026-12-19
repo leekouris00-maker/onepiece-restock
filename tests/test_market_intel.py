@@ -277,6 +277,18 @@ class LedgerFiles(unittest.TestCase):
         self.assertEqual(out["t:1"]["warn"][0][0], "printing")
         self.assertLessEqual(out["t:1"]["conf"]["score"], 39)
 
+    def test_entries_the_card_page_has_on_hold_never_reach_the_ledger(self):
+        # printing safety (upgrade 2): the same rules as the app's displayableSale
+        self.assertFalse(mi.trusted("t:1", {"v": 1}))                          # before the version check
+        self.assertTrue(mi.trusted("t:1", {"v": 2}))
+        self.assertFalse(mi.trusted("t:9", {"v": 2}, don=True))                # DON!! needs its own check
+        self.assertFalse(mi.trusted("t:9", {"v": 3, "dc": 1}, don=True))       # cleaned once, not looked up again
+        self.assertTrue(mi.trusted("t:9", {"v": 3}, don=True))
+        self.assertFalse(mi.trusted("t:x-nike-gomu-en", {"v": 2}))             # outside TCGplayer: title check first
+        self.assertTrue(mi.trusted("t:x-nike-gomu-en", {"v": 3}))
+        self.assertFalse(mi.trusted("j:EB05-055_p2", {"v": 2}))
+        self.assertTrue(mi.trusted("t:1|PSA 10", {"v": 2}))
+
     def test_old_japanese_parallel_entries_are_not_trusted(self):
         self.write({}, {"j:OP01-001_p1": self.entry(steady(6), v=2)})
         s = mi.build(self.d, D, log=lambda *_: None)

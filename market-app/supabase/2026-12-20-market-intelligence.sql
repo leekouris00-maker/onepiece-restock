@@ -1,5 +1,6 @@
 -- 20 Dec 2026: Market intelligence (upgrade 6). The Top Pick performance record, its follow-ups and owner flags,
--- and the deal rejection funnel. One file. Safe to run more than once. Nothing existing is changed or dropped.
+-- and the deal rejection funnel. One file. Safe to run more than once. Nothing existing is changed or dropped
+-- (one column is added to watchlist for upgrade 5's alerts, see below).
 --
 -- Needs (already in the database): public._is_owner(uuid) and public._me_owner() from the earlier updates.
 --
@@ -15,6 +16,11 @@
 --   deal_funnel_days    one row a day: where the day's eBay listings stopped in the deal pipeline.
 --   deal_funnel_reviews the owner's verdict on a rejected example ("correct" or "too strict").
 -- Everything here is owner-only: no member, Pro or free, and no signed-out visitor can read any of it.
+
+-- ---------------------------------------------------------------- intelligent alerts (upgrade 5)
+-- The one line from supabase/intelligent-alerts.sql, repeated here so this is the only file to run for the branch.
+-- Does nothing if you have already run it.
+alter table if exists public.watchlist add column if not exists deal_nm boolean not null default false;
 
 -- ---------------------------------------------------------------- pick_records
 create table if not exists public.pick_records (

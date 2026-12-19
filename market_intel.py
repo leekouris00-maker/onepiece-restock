@@ -73,10 +73,19 @@ def versions(cat, jp):
     return out
 
 
-def trusted(key, entry):
-    """Is this ebay_comps entry's printing match one the app itself trusts?"""
+def trusted(key, entry, don=False):
+    """Is this ebay_comps entry's printing match one the app itself shows? The same rules as the app's printing
+    safety (market-app/src/printingSafety.js, displayableSale): looked up with the version check (v 2+); a DON!! card
+    or a card outside TCGplayer (ids "x-...") only once looked up with its own title check (v 3, and not an old entry
+    cleaned once, "dc"); a Japanese parallel only from the 13 Dec version check on (v 3). Anything else stays out of
+    the ledger, so a price the card page has on hold can never come back as a market value."""
     base = str(key).split("|")[0]
-    if base.startswith("j:") and "_p" in base and int(entry.get("v") or 0) < JP_VERSION_CHECK:
+    v = int(entry.get("v") or 0)
+    if v < 2:
+        return False
+    if (don or base.startswith("t:x-")) and (v < 3 or entry.get("dc")):
+        return False
+    if base.startswith("j:") and "_p" in base and v < JP_VERSION_CHECK:
         return False
     return True
 
@@ -91,6 +100,7 @@ class Ledger:
         cat = cat if cat is not None else _load(os.path.join(here, "market_catalog.json"), {})
         jp = jp if jp is not None else _load(os.path.join(here, "jp_catalog.json"), {})
         self.bucket_of = buckets(cat, jp)
+        self.don = {"t:" + str(c[0]) for c in cat.get("cards") or [] if len(c) > 5 and c[5] == "don"}
         self.today = mv.day_of(today) or dt.datetime.now(dt.timezone.utc).date()
         self.files, self.dirty, self.added = {}, set(), 0
 
@@ -165,7 +175,7 @@ class Ledger:
             for key, e in items.items():
                 if not isinstance(e, dict) or not e.get("at"):
                     continue
-                if not trusted(key, e):
+                if not trusted(key, e, str(key).split("|")[0] in self.don):
                     skipped += 1
                     continue
                 if "sales" not in e:                     # a compact price-only copy (Japanese sweep): the set file has the sales

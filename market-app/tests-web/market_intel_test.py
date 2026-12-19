@@ -110,7 +110,7 @@ async def run(case, steps, member=False, tester=False, owner=False, intel='ok', 
                 if intel == 'gone': return await route.fulfill(status=404, body='')
                 if intel == 'slow': await asyncio.sleep(12)
             if path == 'market_config.json' and cfg == 'gone': return await route.fulfill(status=404, body='')
-            if path == 'deal_check.json': return await route.fulfill(json={'updated': 1, 'rules': RULES, 'cards': CARDS})
+            if path == 'deal_check.json': return await route.fulfill(json={'updated': 1, 'printingSchema': 2, 'rules': RULES, 'cards': CARDS})
             f = REPO + path
             if os.path.isfile(f): return await route.fulfill(path=f, content_type='application/json')
             return await route.fulfill(status=404, body='')
@@ -222,6 +222,9 @@ async def checker(t):
     await t['pg'].goto('http://localhost:8765/check'); await t['pg'].wait_for_timeout(5000)
     await t['pg'].get_by_test_id('check-input').fill('https://www.ebay.com.au/itm/999999999999')
     await t['tap']('Check this deal', 2500, exact=True); w = await t['txt']()
+    # printing safety: no photo to compare, so the checker asks first, and there is no guide while it does
+    t['check']('If you bought it to resell' not in w and await t['pg'].get_by_test_id('confirm-version').count() == 1, 'Deal Checker: no buying guide until the printing is confirmed')
+    await t['pg'].get_by_test_id('confirm-version').click(); await t['pg'].wait_for_timeout(1500); w = await t['txt']()
     t['check']('If you bought it to resell' in w and 'Break-even purchase' in w, 'Deal Checker: the buying guide sits under the verdict')
     t['check']('A$74.75' in w and 'A$54.75' in w, 'sells for A$100: break-even A$74.75, pay up to A$54.75 for 20%')
     t['check']('−A$0.25' in w and 'margin' in w and 'ROI' in w, 'at the listing’s A$75 delivered: a A$0.25 loss, shown with margin and ROI')

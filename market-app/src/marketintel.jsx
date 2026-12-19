@@ -111,8 +111,12 @@ export function MarketIntel({ card }) {
       <View testID="intel-loading" accessibilityLabel="Loading market intelligence" style={{ gap: 10 }}><Skel h={22} w="60%" /><Skel /><Skel w="85%" /><Skel w="70%" /></View>
     </Panel>;
   }
-  const v = view(s.e, { pro, money });
-  const ev = pro && s.e ? evidence(s.e, { money }) : null;
+  // printing safety: a card whose sold prices are on hold (looked up before its own title check) gets no value here either
+  const held = !!(d.withheld && d.withheld.has(card.k));
+  const e = held ? null : s.e;
+  const v = view(e, { pro, money });
+  if (held) v.note = 'The sales we have for this card are on hold until each one is checked as this exact printing.';
+  const ev = pro && e ? evidence(e, { money }) : null;
   return (
     <Panel title="Market intelligence" right={right} style={{ marginTop: 14 }}>
       <View testID="intel" style={{ gap: 6 }}>
@@ -123,9 +127,9 @@ export function MarketIntel({ card }) {
       {!pro && v.locked.length ? <ProNote>{`Pro adds ${v.locked.map(l => l.label.toLowerCase()).join(', ')}${v.state === 'ok' ? ', the sales behind the value and a buying guide' : ''}.`}</ProNote> : null}
       {ev ? <>
         <More open={open} onPress={() => setOpen(o => !o)}>{open ? 'Hide the evidence' : 'See the evidence'}</More>
-        {open ? <Evidence ev={ev} e={s.e} money={money} /> : null}
+        {open ? <Evidence ev={ev} e={e} money={money} /> : null}
       </> : null}
-      {pro && v.state === 'ok' && s.e.sc ? <><Rule /><BuyingGuide sc={s.e.sc} fx={fx} /></> : null}
+      {pro && v.state === 'ok' && e.sc ? <><Rule /><BuyingGuide sc={e.sc} fx={fx} /></> : null}
       <T mute size={11.5}>From completed eBay sales of this exact printing. Asking prices and accepted offers with no price shown are never counted as sales. The confidence rating is OneMate’s own guide to how much data backs the value, not a probability. Not financial advice.</T>
       {INTEL_LIVE ? null : <BetaNote what="Market intelligence" />}
     </Panel>
