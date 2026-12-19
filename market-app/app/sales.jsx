@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { clean, cols, today, useData, useTrack } from '../src/data';
+import { clean, today, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Button, CardArt, Chip, Empty, Note, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
@@ -11,7 +11,7 @@ import { ChipRow } from '../src/screen';
 import { saveFile, toCSV } from '../src/csv';
 import { toast } from '../src/toast';
 
-const soldDay = o => o.soldAt || o.updated || o.added || '';
+import { saleDate as soldDay, sale, totals } from '../src/collectionInsights';
 const fyOf = day => { const y = Number(day.slice(0, 4)), m = Number(day.slice(5, 7)); return m >= 7 ? y + 1 : y; };   // FY2027 = Jul 2026 – Jun 2027
 
 export default function Sales() {
@@ -24,19 +24,18 @@ export default function Sales() {
   const now = mode === 'fy' ? fyOf(today()) : new Date().getFullYear();
   const [year, setYear] = useState(null);
   const y = year ?? years[0] ?? now;
-  const label = v => (mode === 'fy' ? `FY ${v - 1}–${String(v).slice(2)}` : String(v));
-  const rows = useMemo(() => sold.filter(o => yearOf(o) === y).sort((a, b) => soldDay(b).localeCompare(soldDay(a))), [d.owned, y, mode]);
-  const t = rows.reduce((a, o) => {
-    const q = Number(o.qty) || 1, got = (Number(o.soldFor) || 0) * q, paid = o.paid != null && o.paid !== '' ? Number(o.paid) * q : null;
-    a.got += got; if (paid != null) { a.paid += paid; a.profit += got - paid; } else a.unknown++;
-    return a;
-  }, { got: 0, paid: 0, profit: 0, unknown: 0 });
+  const label = v => v === 'unknown' ? 'Undated' : (mode === 'fy' ? `FY ${v - 1}–${String(v).slice(2)}` : String(v));
+  const rows = useMemo(() => sold.filter(o => (yearOf(o) ?? 'unknown') === y).sort((a, b) => soldDay(b).localeCompare(soldDay(a))), [d.owned, y, mode]);
+  const entries = rows.map(sale), t = totals(entries);
+  const fmt = n => n == null ? '' : n.toFixed(2);
 
   const exportIt = async () => {
     const head = ['Date sold', 'Name', 'Number', 'Quantity', 'Sold for each (A$)', 'Total received (A$)', 'Paid each (A$)', 'Total paid (A$)', 'Profit (A$)', 'Group', 'Notes'];
-    const body = rows.map(o => { const q = Number(o.qty) || 1, s = Number(o.soldFor) || 0, p = o.paid != null && o.paid !== '' ? Number(o.paid) : null;
-      return [soldDay(o), clean(o.name), d.card(o.card)?.num || o.num || '', q, s.toFixed(2), (s * q).toFixed(2), p == null ? '' : p.toFixed(2), p == null ? '' : (p * q).toFixed(2), p == null ? '' : ((s - p) * q).toFixed(2), o.group || '', o.notes || '']; });
-    body.push([], ['Total', '', '', '', '', t.got.toFixed(2), '', t.paid.toFixed(2), t.profit.toFixed(2)]);
+    const body = entries.map(({o,q,s,p,got,paid,d:profit}) => [
+      soldDay(o), clean(o.name), d.card(o.card)?.num || o.num || '', q ?? '', fmt(s), fmt(got),
+      fmt(p), fmt(paid), fmt(profit), o.group || '', o.notes || ''
+    ]);
+    body.push([], ['Total', '', '', '', '', fmt(t.got), '', fmt(t.paid), fmt(t.profit), '', 'Paid and profit totals include only entries with both prices.']);
     if (await saveFile(`sales-${label(y).replace(/\s+/g, '')}.csv`, toCSV([head, ...body]))) toast('Sales exported');
   };
 
@@ -48,28 +47,28 @@ export default function Sales() {
         <Chip on={mode === 'cal'} onPress={() => { setMode('cal'); setYear(null); }}>Calendar year</Chip>
       </ChipRow>
       <ChipRow style={{ marginTop: 10 }}>
-        {(years.length ? years : [now]).map(v => <Chip key={v} on={v === y} onPress={() => setYear(v)}>{label(v)}</Chip>)}
+        {[...(years.length ? years : [now]), ...(sold.some(o => !soldDay(o)) ? ['unknown'] : [])].map(v => <Chip key={v} on={v === y} onPress={() => setYear(v)}>{label(v)}</Chip>)}
       </ChipRow>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
         <Box label="Received" value={d.aud(t.got)} />
-        <Box label="Paid for those" value={d.aud(t.paid)} />
-        <Box label="Profit" value={(t.profit >= 0 ? '+' : '-') + d.aud(Math.abs(t.profit))} tone={t.profit >= 0 ? c.up : c.down} />
+        <Box label="Matched cost" value={d.aud(t.paid)} />
+        <Box label="Profit" value={t.profit == null ? '–' : (t.profit >= 0 ? '+' : '-') + d.aud(Math.abs(t.profit))} tone={t.profit == null ? null : t.profit >= 0 ? c.up : c.down} />
       </View>
-      {t.unknown ? <Note style={{ marginTop: 12 }} title={`${t.unknown} sold ${t.unknown === 1 ? 'item has' : 'items have'} no price paid`}>They count as received but not in the profit. Open them below to add what you paid.</Note> : null}
-      {!cols.soldAt && sold.length ? <Note style={{ marginTop: 12 }}>Sale dates are estimated from when each item was last changed. Run the 24 Nov database update so new sales keep their exact date.</Note> : null}
+      {t.unknown ? <Note style={{ marginTop: 12 }} title={t.unknown + (t.unknown === 1 ? ' incomplete entry' : ' incomplete entries')}>Received includes all known proceeds. Cost and profit require both prices and a valid quantity. Blank amounts in the export are unknown.</Note> : null}
+      {sold.some(o => !soldDay(o)) ? <Note style={{ marginTop: 12 }}>Sales without recorded dates are listed under Undated and left out of yearly reports.</Note> : null}
       <Panel style={{ marginTop: 14, gap: 2 }}>
         {!rows.length ? <Empty>Nothing sold in {label(y)}.</Empty> : rows.map(o => {
-          const q = Number(o.qty) || 1, got = (Number(o.soldFor) || 0) * q, paid = o.paid != null && o.paid !== '' ? Number(o.paid) * q : null;
+          const { q, got, paid, d: profit } = sale(o);
           return (
             <View key={o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
               <CardArt k={o.card} photo={d.ownPhoto(o)} num={d.card(o.card)?.num || o.num} width={32} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T w="semi" size={14} numberOfLines={1} onPress={() => router.push({ pathname: '/item/[id]', params: { id: o.id } })}>{clean(o.name)}{q > 1 ? ` ×${q}` : ''}</T>
-                <T mute size={12}>{soldDay(o)}{paid != null ? ` · paid ${d.aud(paid)}` : ' · price paid unknown'}</T>
+                <T mute size={12}>{soldDay(o) || 'Undated'}{paid != null ? ` · paid ${d.aud(paid)}` : ' · price paid unknown'}</T>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <T w="bold" size={14}>{d.aud(got)}</T>
-                {paid != null ? <T size={12} w="semi" style={{ color: got - paid >= 0 ? c.up : c.down }}>{got - paid >= 0 ? '▲ +' : '▼ -'}{d.aud(Math.abs(got - paid))}</T> : null}
+                {profit != null ? <T size={12} w="semi" style={{ color: profit >= 0 ? c.up : c.down }}>{profit >= 0 ? '▲ +' : '▼ -'}{d.aud(Math.abs(profit))}</T> : null}
               </View>
             </View>
           );

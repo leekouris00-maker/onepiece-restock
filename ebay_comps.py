@@ -372,6 +372,12 @@ def _don_who(name, codes):
 def don_targets(catalog):
     """lookup key -> target for DON!! cards (no number) that can be checked: ones with a set code or naming words."""
     codes_of, rows = set_codes(catalog), []
+    names_of = {}
+    for g in catalog.get("sets") or []:
+        if isinstance(g, dict) and ":" in str(g.get("name") or ""):
+            nm = " ".join(re.findall(r"[a-z0-9]+", str(g["name"]).split(":", 1)[1].lower()))
+            if len(nm) >= 10:
+                names_of[str(g.get("id"))] = nm
     for c in catalog.get("cards") or []:
         pid, g, num, name, _r, kind, m = (list(c) + [None] * 7)[:7]
         if kind != "don" or num or str(pid).startswith("x-") or not str(name).startswith("DON!! Card"):
@@ -386,6 +392,9 @@ def don_targets(catalog):
         same = [x for x in rows if x is not r and x["gold"] == r["gold"]]
         sib = [x for x in same if x["g"] == r["g"]]
         d = {"gold": r["gold"], "alt": r["alt"], "codes": sorted(r["codes"]), "who": sorted(r["who"]),
+             # the set's only DON!! with this gold / alt art combination, and the set's name as sellers copy it from
+             # TCGplayer ("The Dominance of God"): see don_sale_why (20 Dec 2026)
+             "only": not any(x["alt"] == r["alt"] for x in sib), "set": names_of.get(r["g"], ""),
              "rivals": [sorted(x["who"]) for x in sib if x["who"]],
              # another set has a DON!! of the same character (Nami: EB03 and PRB-02): the title must say which set
              "shared": any(x["g"] != r["g"] and x["who"] & r["who"] for x in same),
@@ -413,10 +422,11 @@ def don_sale_why(title, t, graded=False):
     if bool(re.search(r"gold|ゴールド", low)) != d["gold"]:
         return "version"
     mine, said = set(d["codes"]), {(a + b).upper() for a, b in DON_CODE.findall(s)}
+    named = False                              # the title names this card's set outright (its code, or its name)
     if said:
         if not (said & mine):
             return "version"
-        in_set = True
+        in_set = named = True
     else:
         def says(code):
             must, never = DON_SET_WORDS.get(code) or (None, None)
@@ -424,10 +434,17 @@ def don_sale_why(title, t, graded=False):
         in_set = any(says(c) for c in mine)
         if not in_set and any(says(c) for c in DON_SET_WORDS if c not in mine):
             return "version"
+        if not in_set and d.get("set") and d["set"] in " ".join(re.findall(r"[a-z0-9]+", low)):
+            in_set = named = True
     words, who = set(re.findall(r"[a-z]+|\d+", low)), set(d["who"])
     if who:
         if not (who & words):
-            return "version"
+            # 20 Dec 2026: the OP18 gold alt art DON!! ("Luffy live") lost all its own sales to this line: sellers write
+            # "OP18 Gold Alternate Art", not who is on it. A title that names the set, says "alt art" and is gold can
+            # only be this card when it is the set's one gold alt art DON!!. A title that doesn't say "alt art" could
+            # be either of a set's two, so those still need the character.
+            if not (d["alt"] and d.get("only") and named and DON_ALT.search(s)):
+                return "version"
         for r in d["rivals"]:
             r = set(r)
             if (r - who) & words and not ((who - r) & words):
@@ -439,6 +456,62 @@ def don_sale_why(title, t, graded=False):
             return "version"
         if d["pair"] and bool(DON_ALT.search(s)) != d["alt"]:
             return "version"
+    return None
+
+
+# ------------------------------------------------- cards outside TCGplayer (extra_cards.json), 20 Dec 2026
+# The six Nike x One Piece DON!! cards (ids "x-...") had no title check at all: a "3 DON!! Cards Set Gomu Mera Ope"
+# bundle was saved as a sale of each of the three cards, a "(Japanese)" Ope Ope under the English card, and a
+# sealed Gomu Gomu with no language at Japanese money under the English one (English copies sell for about three
+# times the Japanese). Now a sale has to be one raw card, name the collaboration, name this card and none of its
+# set-mates, and say its language.
+EXTRA_CHECK = 3           # entries["v"] for lookups made with this check
+EXTRA_EN = re.compile(r"\b(english|eng|en)\b", re.I)
+EXTRA_SKIP = {"x", "one", "piece", "english", "japanese", "card", "cards", "don", "the", "and"}
+
+
+def extra_targets(catalog):
+    """lookup key -> target for the catalogue's own extra cards (no card number, id "x-...")."""
+    rows = []
+    for c in catalog.get("cards") or []:
+        pid, g, num, name = (list(c) + [None] * 4)[:4]
+        if not str(pid).startswith("x-") or num:
+            continue
+        name = str(name or "")
+        inside = re.findall(r"\(([^)]*)\)", name)
+        toks = lambda text: [w for w in re.findall(r"[a-z0-9]+", str(text).lower()) if w not in EXTRA_SKIP]   # noqa: E731
+        lang = "ja" if any(x.strip().lower() == "japanese" for x in inside) else "en" if any(x.strip().lower() == "english" for x in inside) else ""
+        rows.append({"k": "t:" + str(pid), "g": str(g), "name": name, "own": sorted(set(toks(name.split("(")[0]))),
+                     "coll": sorted(set(w for x in inside for w in toks(x))), "lang": lang, "don": c[5] == "don" if len(c) > 5 else False})
+    out = {}
+    for r in rows:
+        if not r["own"]:
+            continue                          # nothing to tell it by: left unchecked
+        mates = {w for x in rows if x["g"] == r["g"] for w in x["own"]} - set(r["own"])
+        out[r["k"]] = {"num": "", "tags": frozenset(), "ref": r["name"], "lang": r["lang"] or "en", "market": None, "others": [],
+                       "extra": {"own": r["own"], "coll": r["coll"], "mates": sorted(mates), "lang": r["lang"], "don": r["don"]},
+                       "jv": EXTRA_CHECK}
+    return out
+
+
+def extra_sale_why(title, t, graded=False):
+    """Why this sale's title doesn't put it on exactly this extra card, or None when it does."""
+    tp, e = _tp(), t["extra"]
+    s = str(title or "")
+    low = s.lower()
+    words = set(re.findall(r"[a-z0-9]+", low))
+    if e["don"] and not DON_RX.search(s):
+        return "number"
+    if not set(e["own"]) <= words or (e["coll"] and not set(e["coll"]) & words):
+        return "version"
+    if DON_JUNK.search(low) or set(e["mates"]) & words:      # a lot, a damaged card, or several cards of the set at once
+        return "junk"
+    if not graded and DON_SLAB.search(s):
+        return "flag"
+    if e["lang"]:
+        en, ja = bool(EXTRA_EN.search(low)), bool(tp.JA_HINT.search(low))
+        if (en and ja) or (e["lang"] == "en" and not en) or (e["lang"] == "ja" and not ja):
+            return "language"                 # the other language, both, or none said: not counted
     return None
 
 
@@ -484,6 +557,7 @@ def targets(catalog, jpc):
         sib = [x for x in by_num.get((e["lang"], e["num"]), []) if x is not e]
         e["others"] = [(x["tags"], x["market"]) for x in sib]
     out.update(don_targets(catalog))          # DON!! cards: no number, their own title check (don_sale_why)
+    out.update(extra_targets(catalog))        # cards outside TCGplayer (the Nike DON!! cards): extra_sale_why
     return out
 
 
@@ -498,6 +572,8 @@ def sale_why(title, price, t, graded=False):
     price point at another printing: the two a photo of the card can overrule, see sold_photo.py)."""
     if t.get("don"):
         return don_sale_why(title, t, graded)
+    if t.get("extra"):
+        return extra_sale_why(title, t, graded)
     tp, df = _tp(), _tp().df
     title = str(title or "")
     if t["num"] not in df.card_numbers(title):
@@ -677,7 +753,8 @@ def clean_old(items, tg):
         if not t:                                # sealed / custom items: nothing to tell apart
             e.setdefault("v", VERSION_CHECK)
             continue
-        don = bool(t.get("don"))             # DON!! entries from before their check (19 Dec 2026): cleaned the same way
+        # DON!! entries from before their check (19 Dec 2026), and extra cards' from before theirs (20 Dec): cleaned the same way
+        don = bool(t.get("don") or t.get("extra"))
         if (e.get("v") or 0) >= (DON_CHECK if don else 1) or (don and e.get("dc")):
             continue
         graded = "|" in k
@@ -912,7 +989,7 @@ def main():
             continue
         if t and t.get("don"):                   # a DON!! card: titles only (no number for the photo and field checks)
             t = dict(t, want=w.get("lang") or "en")
-        got = (version_entry(resp.get("items"), t, bool(w.get("graded")), w.get("grade"), None if t.get("don") else ph,
+        got = (version_entry(resp.get("items"), t, bool(w.get("graded")), w.get("grade"), None if t.get("don") or t.get("extra") else ph,
                              str(w["id"]).split("|")[0])
                if t else {**slim(resp), "v": VERSION_CHECK})
         items[w["id"]] = {"q": w["q"], "at": now.isoformat(timespec="minutes"), **({"auto": True} if w.get("auto") else {}),

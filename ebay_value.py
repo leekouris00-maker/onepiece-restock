@@ -258,7 +258,7 @@ def sold_targets(comps, cat, tg, now, checks=None):
             out.append((-len(prices), k, c["q"]))
     for k, e in ((comps or {}).get("items") or {}).items():
         t = tg.get(k)
-        if "|" in k or not t or t.get("don") or (e.get("v") or 0) < 2 or (e.get("count") or 0) < tp.MIN_SOLD or not e.get("median"):
+        if "|" in k or not t or t.get("don") or t.get("extra") or (e.get("v") or 0) < 2 or (e.get("count") or 0) < tp.MIN_SOLD or not e.get("median"):
             continue
         if float(e["median"]) * fx < tp.TIERS[2]["min_value"] or tp._days_ago(e.get("newest"), now) > tp.SOLD_DAYS:
             continue
@@ -476,7 +476,7 @@ def jp_names(path=os.path.join(HERE, "jp_catalog.json")):
     return out
 
 
-def sold_checks(key, out, cat, comps, old, now, log=print, call=None):
+def sold_checks(key, out, cat, comps, old, now, log=print, call=None, reserve=0):
     """Live eBay sold check (CompsAPI) for the best top pick candidates that don't have a fresh one. Returns
     ({check key: check}, CompsAPI calls). Checks are kept CHECK_DAYS; the day's count is kept in the same file."""
     call = call or ec.call
@@ -491,9 +491,9 @@ def sold_checks(key, out, cat, comps, old, now, log=print, call=None):
         first = tp.needs_check(out["items"], cat, comps, checks, now)
         # then listings of any age that look like solid value on the asking side and have no sales to confirm it
         more = tp.needs_check_solid(out["items"], cat, comps, checks, now, lambda x: feed_copies(x, out["items"]), skip=first)
-        for x in (first + more)[:CHECKS_PER_RUN]:
-            if used[1] >= CHECKS_PER_DAY:
-                log(f"sold checks: {CHECKS_PER_DAY} used today")
+        for x in (first + more)[:CHECKS_PER_RUN - reserve]:
+            if used[1] >= CHECKS_PER_DAY - reserve:
+                log(f"sold checks: {used[1]} used today, {reserve} reserved for Top Pick")
                 break
             names = names if names is not None else jp_names()
             q = tp.check_query(x, names)
@@ -644,7 +644,7 @@ def not_the_deal(x, tots):
     return None
 
 
-def verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log=print):
+def verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log=print, *, live=None):
     """A close look at one listing. (verdict, notes, calls): verdict "ok", "gone", "repriced" (x updated) or the
     reason it's out."""
     calls = 1
@@ -671,9 +671,13 @@ def verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log=pri
     calls += 1
     try:
         tots = other_copies(cid, secret, x, now, names)
+        comparison_ok = True
     except ew.EbayError as e:
+        comparison_ok = False
         tots = []
         log(f"  next-cheapest search: {e}")
+    if live is not None:
+        live.update(item=full, search_ok=comparison_ok, next=min(tots, default=None))
     nxt, n = (tots[0] if tots else None), len(tots)
     no = not_the_deal(x, tots)
     if no:
@@ -996,11 +1000,14 @@ def lang_pass(out, old_reads, now, log=print, fetch=None, read=None, budget=LANG
 QUEUE_MAX = 3               # 14 Dec 2026: up to 3 deal picks wait for Lee at once (was 1)
 
 
-def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, reviews=None, jpc=None, cache=None, queue=None):
+def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, reviews=None, jpc=None, cache=None, queue=None, *, evidence=None):
     """(pick, pending, eBay calls). pick: the best listing that passes every check and, when approval is set up,
     that Lee posted. pending: the best one that passes and he hasn't reviewed (None without approval).
     queue (14 Dec 2026): when given a list, every passing listing he hasn't reviewed is added to it (best first, up to
     QUEUE_MAX), so the app can show him several to post or skip."""
+    if evidence is not None and reviews is None:
+        log("Top Pick withheld because owner approval is unavailable")
+        return None, None, 0
     calls, looked, out_ids, cache = 0, 0, set(), cache if cache is not None else {}
     queue = queue if queue is not None else []
     names = None
@@ -1010,6 +1017,8 @@ def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, re
         best = tp.ranked(pool, cat, comps, now, None, checks)
         if not best:
             break
+        if evidence is not None and reviews:
+            best.sort(key=lambda r: (evidence.deferred(r[2], now), r[2]["id"] not in reviews["approved"]))
         tier, score, x, facts = best[0]
         no = not_the_deal(x, feed_copies(x, out["items"]))
         if no:                                   # no eBay call needed: the feed already shows it isn't a deal
@@ -1017,7 +1026,9 @@ def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, re
             log(f"top pick {x['num']} A${x['total']:.2f} out: {no}")
             continue
         approved = reviews is None or x["id"] in reviews["approved"]
-        v = cache.get(x["id"])
+        # Legacy verification caches may contain an unsure photo or a stale listing.
+        live = {}
+        v = cache.get(x["id"]) if evidence is None else None
         if v and v.get("total") == x["total"] and now - v.get("at", 0) < VERIFY_HOURS * 3600 and not approved:
             verdict, notes = v["verdict"], v.get("notes") or []
         elif v and approved and v.get("total") == x["total"] and now - v.get("at", 0) < 3600:
@@ -1027,7 +1038,7 @@ def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, re
                 break
             looked += 1
             names = names if names is not None else jp_names()
-            verdict, notes, n = verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log)
+            verdict, notes, n = verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log, **({"live": live} if evidence is not None else {}))
             calls += n
             if verdict == "repriced":
                 log(f"top pick {x['num']} is now A${x['total']:.2f}; judging it again")
@@ -1041,15 +1052,35 @@ def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, re
         if verdict != "ok":
             log(f"top pick {x['num']} A${x['total']:.2f} out: {verdict}")
             continue
-        p = tp.make(tier, score, x, facts, now, since=prev.get("picked") if prev and prev.get("id") == x["id"] else None)
+        since = prev.get("picked") if prev and prev.get("id") == x["id"] else None
+        if evidence is None:
+            p = tp.make(tier, score, x, facts, now, since=since)
+        else:
+            try:
+                p = evidence.evaluate(x, live, now)
+            except Exception as exc:
+                p = f"verification unavailable ({type(exc).__name__})"
+            if not isinstance(p, dict):
+                log(f"top pick {x['num']} withheld: {p}")
+                if evidence.calls:
+                    evidence.defer(x, now)
+                    break
+                continue
+            if since:
+                p["picked"] = since
+            notes = [n for n in notes if not n.startswith("Photo")]
+
         p["why"] = p["why"] + notes
-        p.update(seller_id=x.get("seller_id"), photo=(x.get("photo") or (cache.get(x["id"]) or {}).get("photo") or {}).get("verdict"))
+        photo = x.get("photo") or (cache.get(x["id"]) or {}).get("photo") or {}
+        p.update(seller_id=x.get("seller_id"), photo="match" if evidence is not None else photo.get("verdict"))
         if approved:
             pick = pick or p
             if reviews is None:
                 break                 # no approval step: the best passing listing goes live, nothing waits
         elif len(queue) < QUEUE_MAX:
             queue.append(p)
+        if evidence is not None and evidence.calls:
+            break
         if pick and len(queue) >= QUEUE_MAX:
             break
     return pick, (queue[0] if queue else None), calls
@@ -1308,8 +1339,14 @@ def main():
         old_checks = {}
     ckey = (os.environ.get("COMPSAPI_KEY") or "").strip()
     if not ckey:
-        print("::notice::No COMPSAPI_KEY, so top pick candidates get no live sold check (only the daily sweep's prices).")
-    checked, sold_calls = sold_checks(ckey, out, cat, comps, old_checks, time.time())
+        print("::notice::No COMPSAPI_KEY, so Top Pick will be withheld.")
+    # The Top Pick's final check needs one sold search. It is only held back from the other checks when a listing
+    # could use it (20 Dec 2026): on the 19 Dec feed nothing reached that step, and a slot kept back on every run
+    # would have cost the board and Solid value one of their six checks for nothing.
+    prev = old_checks.get("checks") or {}
+    reserve = 1 if ckey and (tp.ranked(out["items"], cat, comps, time.time(), None, prev)
+                             or tp.needs_check(out["items"], cat, comps, prev, time.time())) else 0
+    checked, sold_calls = sold_checks(ckey, out, cat, comps, old_checks, time.time(), reserve=reserve)
     reviews = reviews_now()
     try:
         jpc = ec.jp_cards(json.load(open(os.path.join(HERE, "jp_catalog.json"), encoding="utf-8")), cat)
@@ -1325,8 +1362,12 @@ def main():
     print(f"listing checks: {grades['A']} checked, {grades['B']} fair, {grades['C']} caution")
     cache = {k: v for k, v in (old_checks.get("verified") or {}).items() if time.time() - v.get("at", 0) < 86400}
     queue = []
+    from pick_evidence import Evidence
+    evidence = Evidence(cat, jpc, comps, checked, ckey, language, CHECKS_PER_DAY, reserved=bool(reserve))
+    evidence.restore(old_checks, now)
     out["pick"], out["pending"], more = pick_now(cid, secret, out, cat, comps, old.get("pick"), time.time(), checks=checked["checks"],
-                                                 reviews=reviews, jpc=jpc, cache=cache, queue=queue)
+                                                 reviews=reviews, jpc=jpc, cache=cache, queue=queue, evidence=evidence)
+    sold_calls += evidence.calls
     out["queue"] = queue
     # Solid value (15 Dec 2026): the list under the top pick, live without waiting for Lee
     out["solid"], more_solid = solid_now(cid, secret, out, cat, comps, old.get("solid"), time.time(), checks=checked["checks"],
