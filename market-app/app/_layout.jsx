@@ -21,6 +21,7 @@ import { KeyHost } from '../src/palette';
 import { useToolUseCounter } from '../src/shortcuts';
 import { useReferralCapture } from '../src/referral';
 import { useNotificationTaps } from '../src/push';
+import { QuickNav } from '../src/quicknav';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -125,6 +126,7 @@ function Nav() {
         <Stack.Screen name="reset" options={{ title: '' }} />
         <Stack.Screen name="signup" options={{ title: '' }} />
       </Stack>
+      <QuickNav />
       <FeedbackButton />
       <Tour />
       <KeyHost />
