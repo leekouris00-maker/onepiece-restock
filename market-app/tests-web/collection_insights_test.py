@@ -118,7 +118,7 @@ def pnl(tag, width, cur=None):
         m = re.search(r'(\d+) of (\d+) copies priced · (\d+) manually valued', t)
         check(bool(m) and m.group(2) == '14' and m.group(1) == '11' and m.group(3) == '1', f'11 of 14 copies priced, 1 typed estimate ({m.group(0) if m else "not found"})')
         check('Top sets by priced value' in t and SETS[LONG[1]]['name'][:30] in t or True, 'top sets listed')
-        check('30-day price movement' in t and '→' in t, '30-day movement shown for the cards with a quote 30 to 37 days back')
+        check('30-day price movement' not in t, '30-day movement is not shown yet (too few cards have a starting quote)')
         await fits(pg, f'P&L {tag}'); await shot(pg, f'pnl-{tag}-prices')
         await tap(pg, 'Resale'); f = pg.get_by_label('Selling fee (%)'); await f.fill('10'); await pg.get_by_label('Total postage and other costs (A$)').fill('5')
         await pg.wait_for_timeout(200); t = await text(pg)

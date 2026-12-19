@@ -1,3 +1,4 @@
+import { uniquePicture } from '../src/printingSafety';
 // Card scanner: point the camera at a card, read the number in its bottom-right corner (OP13-120, P-105…),
 // then show every version of that card with prices and a one-tap add to the collection.
 // With Pro switched on (30 Nov 2026, like Collectr): free accounts get a number of scans a month (src/scans.js)
@@ -149,9 +150,7 @@ export default function Scan() {
   const liveSnap = () => { const v = video.current; return v && v.videoWidth ? snapOf(v, outlineIn(v.videoWidth, v.videoHeight)) : null; };
   // the other numbers a read number could really be: the ones also read, then the usual one-digit mix-ups
   const othersOf = (code, also) => [...new Set([...(also || []), ...mixups(code, byNumRef.current)])].filter(k => k !== code && byNumRef.current.has(k)).slice(0, 12).map(k => [k, byNumRef.current.get(k)]);
-  // Stack straight into a binder or group, "Match the picture": the card is checked against its pictures before it
-  // goes in. The picture names the version (and the number, when a digit was misread); if it can't tell, the regular
-  // one goes in as before. A card whose picture fits nothing is read once more before that.
+  // In picture mode uncertainty opens the existing version chooser.
   const checking = useRef(false), unsure = useRef({ code: '', n: 0 });
   const addByPicture = async (label, list, also, snap) => {
     checking.current = true;
@@ -163,18 +162,19 @@ export default function Scan() {
       }
       unsure.current = { code: '', n: 0 };
       const from = m.other ? (byNumRef.current.get(m.other) || []) : list;
-      // the versions the picture leaves: the ones it named or, when a stamp or the text named one but only just,
-      // every version of that drawing. The regular one of those goes in.
-      let pool = from;
-      if (m.status === 'match') {
-        const weak = m.by === 'part' && (m.sure ?? 0) < 1.5;
-        const keys = weak ? (m.drawing || m.group) : m.group;
-        pool = from.filter(x => keys.includes(x.k));
+      const key = uniquePicture(m, from);
+      const one = key && from.find(x => x.k === key);
+      if (!one) {
+        show([m.other || label], also, null, false, {
+          snap, look: { ...m, status: 'unsure', group: [] }, was: m.other ? label : null,
+        });
+        return;
       }
-      const one = baseVersion(pool.length ? pool : from, catRef.current) || from[0];
       if (m.other) { lastAdd.current = { code: m.other, t: Date.now() }; picks.current[m.other] = [m.other]; setHistory(h => [m.other, ...h.filter(x => x !== m.other)].slice(0, 12)); }
       if (one) await autoAdd(one);
-    } catch { const one = baseVersion(list, catRef.current); if (one) await autoAdd(one); } finally { checking.current = false; }
+    } catch {
+      toast('Could not confirm the scan. Check your collection before trying again.');
+    } finally { checking.current = false; }
   };
 
   // show the results for one number, or for several (a card name printed on more than one card).
@@ -190,8 +190,8 @@ export default function Scan() {
       if (lastAdd.current.code === label && Date.now() - lastAdd.current.t < 2500) { lastAdd.current.t = Date.now(); return; }
       lastAdd.current = { code: label, t: Date.now() };
       const how = autoRef.current.dest?.versions;
-      if (directRef.current && how === 'match' && codes.length === 1 && list.length && snap) { addByPicture(label, list, also, snap); setSeen(''); return; }
-      const one = list.length === 1 ? list[0] : directRef.current && how !== 'ask' ? baseVersion(list, catRef.current) : null;
+      if (directRef.current && how === 'match' && codes.length === 1 && list.length) { addByPicture(label, list, also, snap); setSeen(''); return; }
+      const one = directRef.current && how === 'match' ? null : list.length === 1 ? list[0] : directRef.current && how === 'regular' ? baseVersion(list, catRef.current) : null;
       if (one) { if (directRef.current) autoAdd(one); else addToTray(one); setSeen(''); return; }
     }
     haptic(auto ? 'success' : 'light');

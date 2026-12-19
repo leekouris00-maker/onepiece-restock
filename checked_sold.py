@@ -87,7 +87,17 @@ def entry(check, now):
             "sales": [{"price": round(float(s[1]), 2), "sold": s[0], "offer": False, "grade": "Raw"} for s in newest]}
 
 
-def build(checks, vers, comps, old, now):
+def mixed_artwork(feed):
+    """A single title group with conflicting identified pictures is unsafe."""
+    names = {}
+    for item in feed.get("items") or []:
+        pic = item.get("pcheck") or {}
+        if item.get("lang") == "ja" and pic.get("v") == "match" and pic.get("name"):
+            names.setdefault(tp.check_key(item), set()).add(pic["name"])
+    return {key for key, pictures in names.items() if len(pictures) > 1}
+
+
+def build(checks, vers, comps, old, now, *, blocked=frozenset()):
     """{app key: entry}. old: the entries from the last run (kept KEEP_DAYS, while their newest sale is still recent)."""
     items, skipped = {}, {"plain": 0, "shared": 0, "unknown": 0, "few": 0, "swept": 0}
     sweep = (comps or {}).get("items") or {}
@@ -101,7 +111,7 @@ def build(checks, vers, comps, old, now):
             skipped["plain"] += 1
             continue
         fits = [k for k, tags in vers.get(num.upper(), []) if tags == want]
-        if len(fits) != 1:
+        if len(fits) != 1 or key in blocked:
             skipped["shared" if fits else "unknown"] += 1
             continue
         if has_price(sweep.get(fits[0]), now):
@@ -111,16 +121,25 @@ def build(checks, vers, comps, old, now):
         if not e:
             skipped["few"] += 1
             continue
+        e["source_key"] = key
         items[fits[0]] = e
+    # Historical summaries expire immediately if the catalogue gains a rival
+    # printing or changes the product associated with the original check.
+    eligible = {}
+    for num, variants in vers.items():
+        for product, tags in variants:
+            if tags:
+                source = f"ja|{num}|{','.join(sorted(tags))}"
+                eligible.setdefault(source, []).append(product)
     for k, e in (old or {}).items():
-        if k in items or has_price(sweep.get(k), now) or not isinstance(e, dict):
+        if k in items or has_price(sweep.get(k), now) or not isinstance(e, dict) or e.get("source_key") in blocked:
             continue
         try:
             made = datetime.datetime.strptime(e["at"], "%Y-%m-%dT%H:%M%z").timestamp()
         except (KeyError, ValueError):
             continue
         if now - made <= KEEP_DAYS * 86400 and tp._days_ago(e.get("newest"), now) <= tp.LOOSE_SOLD_DAYS and (e.get("count") or 0) >= MIN_SALES \
-                and any(k == kk and tags for vs in vers.values() for kk, tags in vs):
+                and eligible.get(e.get("source_key")) == [k]:
             items[k] = e
     return items, skipped
 
@@ -132,7 +151,8 @@ def main(here=HERE, now=None):
         print("::warning::Checked sold prices: no Japanese catalogue; the old file is kept.")
         return 0
     old = (_load(here, OUT).get("items") or {})
-    items, skipped = build(tp.load_checks(here), vers, tp.load_comps(here), old, now)
+    blocked = mixed_artwork(_load(here, "ebay_value.json"))
+    items, skipped = build(tp.load_checks(here), vers, tp.load_comps(here), old, now, blocked=blocked)
     with open(os.path.join(here, OUT), "w", encoding="utf-8") as f:
         json.dump({"updated": int(now), "items": items}, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     print(f"Checked sold prices: {len(items)} cards priced from the board's sold checks "
