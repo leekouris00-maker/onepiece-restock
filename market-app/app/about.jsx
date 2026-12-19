@@ -44,7 +44,8 @@ export default function About() {
         </> : null}
         {delMsg ? <T size={13.5} style={{ color: /deleted/.test(delMsg) ? c.accent : c.down }}>{delMsg}</T> : null}
       </Section>
-      <T mute size={11.5} style={{ textAlign: 'center', marginTop: 10 }}>Version {VERSION}</T>
+      <T mute size={11.5} style={{ textAlign: 'center', marginTop: 10 }}>OneMate is an unofficial, fan-made app. It isn’t affiliated with, endorsed by or sponsored by Bandai, Shueisha, Toei Animation, TCGplayer or eBay. ONE PIECE and all card names and images belong to their owners and are shown only to identify cards.</T>
+      <T mute size={11.5} style={{ textAlign: 'center' }}>Version {VERSION}</T>
     </View></Screen>
   );
 }
