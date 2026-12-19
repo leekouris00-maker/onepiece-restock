@@ -64,3 +64,10 @@ class PrintingBoundaries(unittest.TestCase):
         item = dict(sold()["items"]["t:1"])
         table = dc.table(CAT, {"items": {"j:OP01-001_p1": item, "j:OP01-001_p2": dict(item)}}, {}, {"items": []}, {}, NOW, jp=jp)
         self.assertFalse([k for k, r in table.items() if k.startswith("ja|") and r[3]])
+
+    def test_a_plain_title_is_never_priced_as_a_reprint(self):
+        jp = {"cards": [["P-014", "s", "P-014", "Luffy", "", "", "", 0, "Promo", "Jump Festa"],
+                        ["P-014_r1", "s", "P-014", "Luffy", "", "", "", 0, "", ""]]}
+        item = dict(sold()["items"]["t:1"])
+        table = dc.table(CAT, {"items": {"j:P-014_r1": item}}, {}, {"items": []}, {}, NOW, jp=jp)
+        self.assertFalse((table.get("ja|P-014|") or [None] * 5)[3])

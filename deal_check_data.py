@@ -174,6 +174,10 @@ def table(cat, comps, checks, feed, names, now, *, jp=None):
                 pools.setdefault((str(k)[2:].split("_")[0], e.get("median"), e.get("count")), []).append(k)
         for k, e in items.items():
             key = home.get(k)
+            # a title with no version words is the least exact: that key only ever takes the number's own base card
+            # (never a reprint id such as j:P-014_r1 that happens to be the one product with no words)
+            if key and key.endswith("|") and k != "j:" + key.split("|")[1]:
+                continue
             if not key or key in blocked or len(pools.get((str(k)[2:].split("_")[0], e.get("median"), e.get("count")), [])) > 1:
                 continue
             s = _sweep_sold(e, fx, now)
