@@ -299,6 +299,9 @@ def grading_watch(catalog, skip):
 # for raw copies, its price isn't nearer another printing of the same number than this one. Stats are worked out
 # from the sales that count. Entries made before this ("v" missing) are cleaned and looked up again first.
 VERSION_CHECK = 2          # entries["v"]: 2 = looked up with the version check; 1 = old entry cleaned, re-look-up due
+# 20 Dec 2026 (market_intel.py): when set, called with (card key, grade or None, every sale counted for the card) at
+# each lookup, so the sales ledger keeps all of them and not only the newest ten saved for the app. None: nothing changes.
+SALES_SINK = None
 SOLD_SIZE = 200
 
 
@@ -684,6 +687,11 @@ def version_entry(items, t, graded=False, grade=None, ph=None, key=None):
     if grade:
         keep = [x for x in keep if _grade_norm(x["grade"]) == _grade_norm(grade)]
     pc = {"pc": [n_ok, n_out, n_in, n_field]} if (n_ok or n_out or n_in or n_field) else {}
+    if SALES_SINK is not None and key:
+        try:
+            SALES_SINK(key, grade, keep)
+        except Exception as e:  # noqa: BLE001  (the ledger is extra: a lookup never fails because of it)
+            print(f"::warning::sales ledger skipped for {key}: {type(e).__name__}")
     return {**summarize(keep), **({"grade": grade} if grade else {}), **pc}
 
 
@@ -949,6 +957,15 @@ def main():
         cid, secret = os.environ.get("EBAY_CLIENT_ID", "").strip(), os.environ.get("EBAY_CLIENT_SECRET", "").strip()
         ph = sp.Checker(catalog, jpc, sp.load(), now.timestamp(), numbers=_tp().df.card_numbers,
                         ebay=sp.ebay_lookup(cid, secret) if cid and secret else None)
+    ledger = None
+    if not a.dry_run:
+        try:                                     # 20 Dec 2026: every counted sale also goes to market_ledger/
+            import market_intel as mi
+            global SALES_SINK
+            ledger = mi.Ledger(cat=catalog, jp=load("jp_catalog.json", {}), today=now.date()).load_all()
+            SALES_SINK = ledger.sink
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::sales ledger not available: {type(e).__name__}")
     for w in due[:budget]:
         params = {"q": w["q"][:300], "days": 90, "exclude": "junk", "best_offer": 1}   # accepted-offer prices
         if w.get("lang") in ("ja", "zh", "ko"):      # "en" would drop titles that don't say English
@@ -995,6 +1012,9 @@ def main():
         print(f"sold checks: {ph.summary()}; {sp.save(ph) // 1024} KB saved")
     if not a.dry_run:
         save_split(out, items, {w["id"] for w in watch if w.get("sweep")}, buckets(catalog, load("jp_catalog.json", {})))
+        if ledger is not None:
+            SALES_SINK = None
+            print(f"sales ledger: {ledger.added} new sale(s), {ledger.save()} file(s)")
     return 0
 
 
