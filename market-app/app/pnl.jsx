@@ -110,7 +110,6 @@ function Portfolio({ r, d }) {
   const [tab, setTab] = useState('Prices');
   const [limit, setLimit] = useState(5);
   const net = resale(r.value, fee.trim().replace(',', '.'), post.trim().replace(',', '.'));
-  const history = r.history;
   const open = o => router.push({ pathname: '/item/[id]', params: { id: o.id } });
   const rows = tab === 'Review' ? r.review : r.duplicates;
   return (
@@ -123,13 +122,7 @@ function Portfolio({ r, d }) {
       {tab === 'Prices' ? <>
         {r.sets.length ? <T w="bold">Top sets by priced value</T> : null}
         {r.sets.slice(0, 5).map(g => <T key={String(g.key)} size={13}>{g.name} · {d.aud(g.value)}{r.value ? ' · ' + Math.round(100 * g.value / r.value) + '%' : ''}</T>)}
-        <T w="bold">30-day price movement · {r.tracked} copies</T>
-        {history.length ? <>
-          <T>{d.aud(history[0])} → {d.aud(history[30])} ({((history[30] / history[0] - 1) * 100).toFixed(1)}%)</T>
-          <T mute size={13}>Low {d.aud(Math.min(...history))} · high {d.aud(Math.max(...history))} · range {((Math.max(...history) - Math.min(...history)) / history[0] * 100).toFixed(1)}% of starting value</T>
-          <T mute size={13}>21 days ago {d.aud(history[9])} · 14 days ago {d.aud(history[16])} · 7 days ago {d.aud(history[23])}</T>
-          <T mute size={12}>Today’s quantities and exchange rate, using TCGplayer history with a starting quote 30–37 days ago. Missing days use the last quote. Purchases and sales are excluded.</T>
-        </> : <T mute size={13}>No eligible TCGplayer starting prices for this window.</T>}
+        {/* 30-day price movement (r.history, r.tracked) is worked out but not shown yet: only cards with a TCGplayer quote 30 to 37 days back count, about a third of the list, so the % would mislead. */}
       </> : tab === 'Resale' ? <>
         <T mute size={13}>If every priced copy sold at its estimated value, what would you keep? Enter 0 for any cost that does not apply.</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginVertical: 8 }}>
