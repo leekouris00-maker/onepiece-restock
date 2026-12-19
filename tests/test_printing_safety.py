@@ -47,3 +47,20 @@ class PrintingBoundaries(unittest.TestCase):
         old, _ = cs.build(checks, versions, {}, {}, NOW)
         self.assertTrue(old)
         self.assertEqual(cs.build(checks, versions, {}, old, NOW, blocked=blocked)[0], {})
+
+    def test_a_sweep_price_goes_to_its_own_catalogue_printing(self):
+        """_p1 is the SP here, not the alt art: its sales belong to the SP key and never to "alt art"."""
+        jp = {"cards": [["ST18-005", "s", "ST18-005", "Luffy-Tarou", "", "", "", 0, "", ""],
+                        ["ST18-005_p1", "s", "ST18-005", "Luffy-Tarou", "", "", "", 0, "SP", ""]]}
+        item = dict(sold()["items"]["t:1"])
+        table = dc.table(CAT, {"items": {"j:ST18-005_p1": item}}, {}, {"items": []}, {}, NOW, jp=jp)
+        self.assertNotIn("ja|ST18-005|aa", table)
+        self.assertEqual(table["ja|ST18-005|sp"][0], "j:ST18-005_p1")
+        self.assertTrue(table["ja|ST18-005|sp"][3])
+
+    def test_one_pool_saved_under_two_printings_prices_neither(self):
+        jp = {"cards": [["OP01-001_p1", "s", "OP01-001", "Zoro", "", "", "", 0, "SP", ""],
+                        ["OP01-001_p2", "s", "OP01-001", "Zoro", "", "", "", 0, "Manga", ""]]}
+        item = dict(sold()["items"]["t:1"])
+        table = dc.table(CAT, {"items": {"j:OP01-001_p1": item, "j:OP01-001_p2": dict(item)}}, {}, {"items": []}, {}, NOW, jp=jp)
+        self.assertFalse([k for k, r in table.items() if k.startswith("ja|") and r[3]])

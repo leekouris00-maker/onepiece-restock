@@ -235,16 +235,19 @@ export function DataProvider({ children }) {
   const [jpRaw, setJpRaw] = useState(null);            // Japanese cards (jp_catalog.json), priced below
   const [jpCm, setJpCm] = useState(null);              // Japanese prices from Cardmarket (jp_cardmarket.json)
   const [loadedComps, setComps] = useState({});
-  const comps = useMemo(() => {
-    const out = {};
+  // withheld: cards that have a sold price we are not showing yet (looked up before their own title check), so the
+  // card page can say so instead of "not fetched yet"
+  const [comps, withheld] = useMemo(() => {
+    const out = {}, held = new Set();
     for (const [key, entry] of Object.entries(loadedComps)) {
       const id = key.split('|')[0];
       if (id.startsWith('t:')) {
         const safe = displayableSale(base0?.byKey[id], entry);
         if (safe) out[key] = safe;
+        else if (base0?.byKey[id] && !entry.none && entry.median != null) held.add(key);
       } else if (!entry.check || entry.source_key) out[key] = entry;
     }
-    return out;
+    return [out, held];
   }, [base0, loadedComps]);
   const compsRaw = useRef({}), extraRaw = useRef({});        // ebay_comps.json items, ebay_checked_sold.json items
   const putComps = () => setComps(mergeComps(compsRaw.current, extraRaw.current));
@@ -795,7 +798,7 @@ export function DataProvider({ children }) {
   }).filter(Boolean), [favs, cat, comps, cards, fx]);
 
   const value = {
-    cat, catError, comps, loadCatalog, cur, setCur, session, authReady, configured: !!supabase, busy, refresh, refreshSoft, loadError, loaded,
+    cat, catError, comps, withheld, loadCatalog, cur, setCur, session, authReady, configured: !!supabase, busy, refresh, refreshSoft, loadError, loaded,
     stale, offline, cachedAt, favs, favLocal, isFav, alerts, refPrice, valCount,
     owned, sales, cards, watch, custom, card, fx, ownCount, watchOf, compOf, salesOf, toUsd, photoOf, ownPhoto, ownVal, money, aud, move, priceAt, unitAt, series, ...api,
   };

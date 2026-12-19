@@ -336,8 +336,10 @@ function LastSold({ card, cp, w, search, onTrack }) {
             </View>
           </Pressable>
         ))}
-        <T mute size={12}>Checked {String(cp.at).slice(0, 10)}{w ? '' : ' · looked up automatically'} · tap a sale to open it</T>
-      </> : summary ? null : <T mute size={13.5}>{cp && cp.none ? `No eBay sales matched in the last 90 days (checked ${String(cp.at).slice(0, 10)}).` : 'No eBay sold prices fetched for this card yet.'}</T>}
+        <T mute size={12}>Checked {String(cp.at).slice(0, 10)}{w ? '' : ' · looked up automatically'}{cp.sales.some(x => x.url) ? ' · tap a sale to open it' : ''}</T>
+      </> : summary ? null : <T mute size={13.5} testID={!cp && d.withheld && d.withheld.has(card.k) ? 'sold-withheld' : undefined}>{cp && cp.none ? `No eBay sales matched in the last 90 days (checked ${String(cp.at).slice(0, 10)}).`
+        : !cp && d.withheld && d.withheld.has(card.k) ? 'The sales we have for this card were found before we checked each one is this exact card, so they’re on hold. They’ll show again after its next lookup.'
+        : 'No eBay sold prices fetched for this card yet.'}</T>}
       <Button onPress={press} ghost={queued} disabled={queued && !!d.session} icon={queued ? 'time-outline' : has ? 'refresh' : 'pricetags-outline'}>{label}</Button>
       {queued && d.session ? <T mute size={12}>Looked up each morning (about 9am); cards you asked for go first.</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
