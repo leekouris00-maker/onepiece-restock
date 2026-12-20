@@ -54,3 +54,22 @@ export function evidence(e, { money }) {
     liq: e.liq, counts: e.n, ask: e.ask || null,
     sales: (e.ev || []).map(([day, price, offer, ph, id]) => ({ day, price: money(price), offer: !!offer, photo: !!ph, url: id ? `https://www.ebay.com/itm/${id}` : null })) };
 }
+
+// The sales behind one Top Pick (20 Dec 2026). m: the pick's "market" snapshot, frozen when the pick was checked
+// (pick_evidence.market_snapshot): every sale in it was photo-matched to this exact printing, ungraded, and accepted
+// offers were left out. Same engine and wording as a card page, but only this pick's own check, so it can never
+// disagree with the pick about which sales were counted. null when the pick carries no snapshot (older picks).
+export function pickView(m, { money }) {
+  if (!m || m.v !== 1 || !m.w || !m.n || !m.conf) return null;
+  const v = m.w['90'], n = m.n['90'] || 0;
+  const rows = [{ key: 'sales', label: 'Photo-matched sales', value: `${n} in 90 days` }];
+  if (m.ok && v) rows.push({ key: 'range', label: v.range_kind === 'quartiles' ? 'Typical selling range' : 'Observed range (3 sales)', value: `${money(v.low)}–${money(v.high)}` });
+  rows.push({ key: 'confidence', label: 'Confidence', value: `${m.conf.label} · ${m.conf.score}/100`, tone: TONE[m.conf.band] });
+  if (m.last) rows.push({ key: 'last', label: 'Newest sale', value: m.age === 0 ? 'the day it was checked' : `${m.age} day${m.age === 1 ? '' : 's'} before the check` });
+  return { rows, checked: m.day,
+    warnings: (m.warn || []).map(w => ({ code: w[0], text: w[1] })),
+    win: ['7', '30', '90'].map(d => { const w = m.w[d]; return { days: d, n: m.n[d] || 0, median: w ? money(w.median) : null, range: w ? `${money(w.low)}–${money(w.high)}` : null }; }),
+    why: (m.conf.why || []).map(([code, pts, max, text]) => ({ code, pts, max, text })), cap: m.conf.cap || null,
+    sales: (m.ev || []).map(([day, price, id]) => ({ day, price: money(price), url: id ? `https://www.ebay.com/itm/${id}` : null })),
+    sc: m.ok ? m.sc : null, fx: m.fx };
+}

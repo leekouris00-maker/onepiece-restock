@@ -69,3 +69,11 @@
   decks and none active, picking one, the upgrades and the card sheet, changing and clearing it; the ACTIVE badge in
   Collection › Decks; a deck's own page (set as active, the upgrades line, stop); a leader with too few lists; a free
   account while Pro is on (first two, then the Pro line), Pro off, and computer width.
+
+## Sales behind a Top Pick (20 Dec 2026)
+
+- `pick_evidence_test.py`: the built site in Chrome at 360, 390 and 1280 px with a tester account. The feed's pick is
+  swapped for one made in the test, with a snapshot from the real `pick_evidence.market_snapshot`: the section on the
+  Top Pick card, "See the sales" (periods, confidence parts, the sales, the buying guide), no sideways scroll, nothing
+  for a pick with no snapshot, nothing for a non-tester. `REPO` = the repository root (default: two folders up).
+- `tests/intel-view.mjs` (`pickView`) and `tests/test_pick_evidence.py` cover the rules without a browser.

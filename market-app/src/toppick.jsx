@@ -18,6 +18,7 @@ import { openBuy, usePlan } from './earn';
 import { useWide } from './layout';
 import { ProTag, goPro, lockedFor } from './buy';
 import { BetaTag, useTester } from './beta';
+import { PickEvidence } from './marketintel';
 
 const aud = n => 'A$' + Number(n).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const whole = n => 'A$' + Math.round(Number(n)).toLocaleString('en-AU');
@@ -319,6 +320,7 @@ export function TopPickCard({ style, more, quiet }) {
           : <Stat label={comps ? 'Below comps' : 'Below value'} value={`${Math.round(p.pct)}%`} sub={`${whole(saved)} under`} good />}
       </View>
       <Landed p={p} />
+      <PickEvidence p={p} />
       <Why lines={p.why || []} />
       <Button icon="open-outline" onPress={() => { track('pick_open'); openBuy(p.url, 'pick:' + (p.card || p.num)); }}>{`Open on eBay · ${aud(p.total)}`}</Button>
       <OurPrice p={p} />

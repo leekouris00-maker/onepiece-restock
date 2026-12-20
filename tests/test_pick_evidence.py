@@ -48,6 +48,37 @@ class Proof(unittest.TestCase):
         self.assertEqual(len(p["sale_ids"]),5)
         self.assertEqual(self.checked["used"][1],6)
 
+    def test_accepted_offers_never_value_a_pick(self):
+        # 20 Dec 2026: an accepted offer isn't a known price. Two of five sales are offers at a silly price: they
+        # are left out, the price doesn't move, and three sales are too few for a Top pick (Best right now takes 3).
+        for i, flag in ((0, "best_offer"), (1, "offer")):
+            self.sales[i].update({flag: True, "price": 500})
+        p = self.result()
+        self.assertEqual((p["sold_n"], p["sold"], p["tier"]), (3, 135, 2))
+        self.assertEqual(len(p["market"]["ev"]), 3)
+        self.sales[2]["accepted_offer"] = 1
+        self.gate.calls = 0                      # a new run (one sold search a run)
+        self.assertEqual(self.result(), "insufficient independent photo-matched sales")
+
+    def test_pick_carries_its_sales_evidence(self):
+        self.sales[4].update(sold=str(DAY-dt.timedelta(days=40)), price=100)
+        p = self.result()
+        m = p["market"]
+        self.assertEqual((m["v"], m["day"], m["fx"], m["ok"], m["age"]), (1, str(DAY), 1.5, True, 1))
+        self.assertEqual(m["n"], {"7": 4, "30": 4, "90": 5})          # the 40-day-old sale is in the 90-day window only
+        self.assertEqual((m["w"]["90"]["n"], m["w"]["90"]["median"], m["w"]["7"]["median"]), (5, 90, 90))
+        self.assertEqual(sorted(e[2] for e in m["ev"]), sorted(s["item_id"] for s in self.sales))
+        self.assertTrue(all(e[1] in (90, 100) for e in m["ev"]))       # US$, as sold: the app converts with m["fx"]
+        self.assertEqual(m["sc"]["typical"], 90)
+        self.assertIn(m["conf"]["band"], ("very_high", "high", "moderate", "limited"))
+        self.assertNotIn(self.x["id"].split("|")[1], [e[2] for e in m["ev"]])   # never the pick's own listing
+
+    def test_snapshot_failure_never_stops_a_pick(self):
+        with patch.object(pe.mv, "valuation", side_effect=RuntimeError("boom")):
+            p = self.result()
+        self.assertEqual(p["tier"], 1)
+        self.assertNotIn("market", p)
+
     def test_wrong_printing_cannot_move_price(self):
         self.sales[0]["price"]=500
         self.art.side_effect=[match(),match("t:2")]+[match()]*4

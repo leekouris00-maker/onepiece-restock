@@ -6,6 +6,7 @@ import statistics
 import time
 from urllib.parse import urlsplit
 
+import market_value as mv
 import pick_photo
 import art_match
 import deal_finder as df
@@ -55,6 +56,11 @@ def sold_row(it, x, language, today):
     iid = sold_photo.item_id(it)
     if not re.fullmatch(r"\d{9,15}", iid) or iid in str(x["id"]).split("|"):
         return
+    # 20 Dec 2026: an accepted best offer is not a price anybody is known to have paid, so it can't value a pick.
+    # The same rule as the card pages' value (market_value.split). The sold search still asks for them (best_offer=1)
+    # so they can be seen and left out here, not silently mixed in.
+    if it.get("best_offer") or it.get("offer") or it.get("accepted_offer"):
+        return
     if card.get("graded") not in (False, 0) or card.get("grader") or card.get("grade"):
         return
     if sold_photo.card_reason(it, x) or not raw_title(title, x["num"]):
@@ -88,6 +94,27 @@ def sold_row(it, x, language, today):
         return
     if url and 0 <= age <= 90:
         return (age, iid, usd, url, seller)
+
+
+def market_snapshot(matched, today, fx):
+    """What the pick's own sales say, worked out by the same engine as the card pages (market_value.py), frozen with
+    the pick so the Top Pick card can show its evidence. matched: Evidence.evaluate's rows (age in days, eBay item,
+    US$, seller), every one photo-matched to this printing, ungraded, one per transaction, offers already left out.
+    Prices stay in US$ with the rate used (fx), like market_intel's files. Never raises into the pick: None instead."""
+    try:
+        sales = [mv.norm_sale(dict(id=r[1], price=r[2], day=today - dt.timedelta(days=r[0]), grade="Raw", ph=True))
+                 for r in matched]
+        val = mv.valuation(sales, today)
+        conf = mv.confidence(val)
+        keep = ("n", "median", "estimate", "low", "high", "range_kind")
+        return dict(v=1, day=today.isoformat(), fx=fx, ok=val["ok"], age=val["age"], last=val["last"],
+                    w={d: ({k: w[k] for k in keep} if w else None) for d, w in val["windows"].items()},
+                    n=val["counts"]["confirmed"],
+                    conf={k: conf[k] for k in ("score", "band", "label", "why", "cap")},
+                    warn=mv.warnings(val), sc=mv.scenarios(val),
+                    ev=[[s["day"].isoformat(), s["price"], s["id"]] for s in val["priced"]])
+    except Exception:  # noqa: BLE001
+        return None
 
 
 class Evidence:
@@ -229,6 +256,9 @@ class Evidence:
             p = tp.make(tier, score, current, facts, now)
             named = sum(1 for r in recent if r[3])
             p.update(printing_key=key, sale_ids=[r[1] for r in recent], evidence_version=2, sellers_named=named)
+            market = market_snapshot(matched, today, self.fx)     # shown on the pick; decides nothing
+            if market:
+                p["market"] = market
             if x["lang"] == "ja":
                 p["ref"] = facts["sold"]
                 p["ref_kind"] = "sold"

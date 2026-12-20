@@ -18,7 +18,7 @@ import { ProNote, ProTag, lockedFor } from './buy';
 import { usePlan } from './earn';
 import { usePref } from './prefs';
 import { BetaNote, BetaTag, useTester } from './beta';
-import { INTEL_LIVE, evidence, view } from './intelview';
+import { INTEL_LIVE, evidence, pickView, view } from './intelview';
 import { defaults, problems, scenarioPlans } from './buycalc';
 
 const hour = () => Math.floor(Date.now() / 36e5);
@@ -175,6 +175,53 @@ function Evidence({ ev, e, money }) {
             {x.url ? <Ionicons name="open-outline" size={13} color={c.mute} /> : null}
           </Pressable>
         ))}
+      </View> : null}
+    </View>
+  );
+}
+
+// ---------- the sales behind a Top Pick ----------
+// On the Top Pick card (src/toppick.jsx, which already decides who sees the pick). p: the pick. Shows nothing for a
+// pick with no snapshot. Amounts are A$ at the rate saved with the pick, card only, before postage.
+export function PickEvidence({ p }) {
+  const c = useTheme();
+  const [open, setOpen] = useState(false);
+  useEffect(() => { setOpen(false); }, [p?.id]);
+  const m = p && p.market;
+  const v = pickView(m, { money: usd => aud(usd * ((m && m.fx) || 1.5)) });
+  if (!v) return null;
+  const cell = { flex: 1 };
+  return (
+    <View testID="pick-evidence" style={{ gap: 6 }}>
+      <T w="semi" size={14.5}>Sales behind this pick</T>
+      {v.rows.map(r => <Row key={r.key} label={r.label} value={r.value} tone={r.tone} />)}
+      {v.warnings.length ? <View testID="pick-evidence-warnings" style={{ gap: 6 }}>{v.warnings.map(w => <Warn key={w.code} text={w.text} strong={w.code === 'printing'} />)}</View> : null}
+      <More open={open} onPress={() => setOpen(o => !o)}>{open ? 'Hide the sales' : 'See the sales'}</More>
+      {open ? <View testID="pick-evidence-open" style={{ gap: 12 }}>
+        <View style={{ gap: 4 }}>
+          <View style={{ flexDirection: 'row', gap: 8 }}><T mute size={12} style={cell}>Period</T><T mute size={12} style={cell}>Sales</T><T mute size={12} style={cell}>Median</T><T mute size={12} style={[cell, { flex: 1.4 }]}>Range</T></View>
+          {v.win.map(w => <View key={w.days} style={{ flexDirection: 'row', gap: 8 }}>
+            <T size={13} style={cell}>{`${w.days} days`}</T><T size={13} style={cell}>{String(w.n)}</T>
+            <T size={13} style={cell}>{w.median || '–'}</T><T size={13} mute={!w.range} style={[cell, { flex: 1.4 }]}>{w.range || '–'}</T>
+          </View>)}
+        </View>
+        <View style={{ gap: 4 }}>
+          <T w="semi" size={13}>How the confidence is scored</T>
+          {v.why.map(w => <View key={w.code} style={{ flexDirection: 'row', gap: 8 }}><T mono size={12} style={{ width: 46, color: c.mute }}>{`${w.pts}/${w.max}`}</T><T size={13} style={{ flex: 1 }}>{w.text}</T></View>)}
+          {v.cap ? <T size={13} style={{ color: c.gold }}>{`Held at ${v.cap[1]} or under: ${v.cap[2]}.`}</T> : null}
+        </View>
+        {v.sales.length ? <View style={{ gap: 2 }}>
+          <T w="semi" size={13}>The sales</T>
+          {v.sales.map((x, i) => (
+            <Pressable key={i} disabled={!x.url} onPress={() => Linking.openURL(x.url)} accessibilityRole={x.url ? 'link' : undefined} style={{ flexDirection: 'row', gap: 8, minHeight: 28, alignItems: 'center' }}>
+              <T mono size={12} style={{ width: 84, color: c.mute }}>{x.day}</T>
+              <T size={13} style={{ flex: 1 }}>{x.price}</T>
+              {x.url ? <Ionicons name="open-outline" size={13} color={c.mute} /> : null}
+            </Pressable>
+          ))}
+        </View> : null}
+        {v.sc && p.total > 0 ? <><Rule /><BuyingGuide sc={v.sc} fx={v.fx} buy={p.total} title="If you bought it to resell" testID="pick-buying-guide" /></> : null}
+        <T mute size={11.5}>{`Completed eBay sales checked ${shortDay(v.checked)}, each photo-matched to this exact printing. Accepted offers are left out. A$, card only, before postage. The confidence rating is OneMate’s own guide to how much data backs the value, not a probability.`}</T>
       </View> : null}
     </View>
   );
