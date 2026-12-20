@@ -1,7 +1,7 @@
 # Deal Hunter (upgrade 7, deal_hunter.py): matches the listings ebay_value.py already fetched to each person's
 # hunting profiles. Makes no eBay or CompsAPI calls and sends no notifications.
 # Every hour it saves each person's recommendations and coverage to Supabase (testers and the owner only, until
-# app_settings 'hunt_live' is true). Until supabase/2026-12-20b-deal-hunter.sql has been run it finds no tables,
+# app_settings 'hunt_live' is true). Until supabase/2026-12-20c-deal-hunter.sql has been run it finds no tables,
 # says so and stops. A manual run is a dry run unless "write" is ticked.
 name: Deal hunter
 

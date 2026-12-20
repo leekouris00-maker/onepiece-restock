@@ -887,7 +887,7 @@ def run(write=False, out=print):
     try:
         profiles = P.sb("GET", "hunting_profiles?select=id,user_id,name,enabled,filters&enabled=is.true&order=created_at&limit=5000") or []
     except RuntimeError as e:
-        out(f"Deal Hunter tables not found (run supabase/2026-12-20b-deal-hunter.sql): {str(e)[:120]}")
+        out(f"Deal Hunter tables not found (run supabase/2026-12-20c-deal-hunter.sql): {str(e)[:120]}")
         return 0
     if not profiles:
         out("No hunting profiles.")

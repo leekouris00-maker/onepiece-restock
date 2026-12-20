@@ -222,7 +222,7 @@ export function DealHunter() {
     return () => { on = false; };
   }, [uid]);
   if (!uid || !access) return null;
-  if (access.missing) return plan.owner ? <Panel title="Deal Hunter"><T mute size={13}>One step first: run supabase/2026-12-20b-deal-hunter.sql in Supabase. Only you can see this note.</T></Panel> : null;
+  if (access.missing) return plan.owner ? <Panel title="Deal Hunter"><T mute size={13}>One step first: run supabase/2026-12-20c-deal-hunter.sql in Supabase. Only you can see this note.</T></Panel> : null;
   if (!access.allowed) return null;
   return (
     <Panel title="Deal Hunter" style={{ gap: 10 }}>

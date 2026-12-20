@@ -134,7 +134,7 @@ async def no_sql_member(t):
 
 async def no_sql_owner(t):
     w = await t['go']()
-    t['check']('Deal Hunter' in w and '2026-12-20b-deal-hunter.sql' in w, 'the owner sees the one step that is missing')
+    t['check']('Deal Hunter' in w and '2026-12-20c-deal-hunter.sql' in w, 'the owner sees the one step that is missing')
     t['check']('Find deals for me' not in w, 'and nothing that would fail')
 
 async def free(t):

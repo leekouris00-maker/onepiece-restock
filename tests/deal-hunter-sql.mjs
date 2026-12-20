@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 
-const sql = readFileSync(new URL('../market-app/supabase/2026-12-20b-deal-hunter.sql', import.meta.url), 'utf8');
+const sql = readFileSync(new URL('../market-app/supabase/2026-12-20c-deal-hunter.sql', import.meta.url), 'utf8');
 let PGlite = null;
 try {
   const req = createRequire(path.join(process.env.PGLITE || process.cwd(), 'x.js'));
