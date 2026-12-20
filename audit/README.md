@@ -1,5 +1,9 @@
 # Card-matching audit, Phase 1 (20 Dec 2026)
 
+> **Round 2 (later on 20 Dec): see `audit/PRINTING_SAFETY.md`.** The pooled parallels, the shared live checks and the
+> cheapest-printing rule below are fixed or enforced there by one shared rule (`printing_identity.py`); none of the
+> known failures listed here is left.
+
 Branch `audit/card-matching-regression-tests`. **Nothing in the matching code is changed here.** This phase adds
 tests, an offline replay tool and a baseline, so that later fixes can be measured.
 
