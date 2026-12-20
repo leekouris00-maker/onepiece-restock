@@ -53,6 +53,11 @@ export default function Stats() {
         <Button onPress={claim}>Make me the owner</Button>
       </Panel> : null}
 
+      {st.status === 'ok' ? <Panel title="Top Pick accuracy and rejected deals">
+        <T mute size={12.5}>Every recommendation published, what the card sold for afterwards, and where eBay listings stop on the way to a deal.</T>
+        <Button ghost icon="analytics-outline" onPress={() => router.push('/picks')}>Open</Button>
+      </Panel> : null}
+
       {s ? <>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <Big label="Accounts" value={s.users} sub={`${s.new7} new this week`} />

@@ -20,7 +20,7 @@ jobs:
     # Supabase starts this on time (supabase/2026-12-08d-on-time-starts.sql); GitHub's own late schedule then stands down
     if: github.event_name != 'schedule' || vars.ON_TIME_STARTS != 'on'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
@@ -28,7 +28,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install --quiet pywebpush cryptography
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - run: pip install --quiet pywebpush cryptography numpy opencv-python-headless
 
       - name: Look for deals
         env:

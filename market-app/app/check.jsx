@@ -20,6 +20,7 @@ import { openBuy, usePlan } from '../src/earn';
 import { BetaNote, useTester } from '../src/beta';
 import { fromEbay, fromText, parseInput, verdict, verdictWord, versionWords } from '../src/dealcheck';
 import { canMatch, matchCard } from '../src/artmatchweb';
+import { DealBuyingGuide } from '../src/marketintel';
 
 export const DAILY = 30;
 // The function's name in Supabase. Lee deployed it from the dashboard on 16 Dec 2026 and Supabase named it
@@ -175,6 +176,9 @@ export function Result({ r, x, onLang, onPick, pic }) {
         </View>
       ) : null}
       {r.notes.map(n => <T key={n} mute size={13} style={{ marginTop: 8 }}>{n}</T>)}
+      {/* 20 Dec 2026: what you could pay and still resell at a profit, from the same sales the verdict used.
+          Only beside a verdict: while the printing isn't confirmed (printing safety) there is no price to plan on. */}
+      {r.sold && x && ['good', 'fair', 'over'].includes(r.v) ? <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.line }}><DealBuyingGuide sold={r.sold} total={x.total} /></View> : null}
       {r.v === 'good' && !r.sure && !r.flags.length ? <T mute size={13} style={{ marginTop: 8 }}>The price is good. We couldn’t check the seller or the photos for a listing pasted as text, so check those yourself.</T> : null}
       {x && x.url ? <Button ghost icon="open-outline" style={{ marginTop: 14 }} onPress={() => openBuy(x.url, card ? card.num : undefined)}>Open on eBay</Button> : null}
       <T mute size={12} style={{ marginTop: 12 }}>{r.photo && r.photo.ok ? 'Only the main photo is compared, and not the card’s condition: look at every photo yourself.' : 'Check the photos show this exact version and its condition.'} A price check, not financial advice.</T>
