@@ -13,6 +13,7 @@ import { Button, Chip, Panel, T } from './ui';
 import { aud, loadShopPrices, readAgo, shopPlan } from './shopprices';
 import { earns, ebaySearch, openBuy, usePlan, useSettings } from './earn';
 import { DECK_SHOPS_LIVE } from './soon';
+import { BasketComparison } from './personalDeals';
 
 const open = url => Linking.openURL(url).catch(() => {});
 const nameOf = r => { const c = r.card || r.cheap; return c ? clean(c.n).replace(/\s*\(.*$/, '') : r.num; };
@@ -23,13 +24,14 @@ export function DeckShops({ rows, signedIn, style }) {
   const c = useTheme(), d = useData(), st = useSettings();
   const [data, setData] = useState(null);
   const [need, setNeed] = useState(false), [openShop, setOpenShop] = useState(null), [ebayOpen, setEbayOpen] = useState(false);
-  const shopsOn = DECK_SHOPS_LIVE || usePlan(d.session).owner;
+  const memberPlan = usePlan(d.session);
+  const shopsOn = DECK_SHOPS_LIVE || memberPlan.owner;
   useEffect(() => { if (!shopsOn) { setData(null); return undefined; } let on = true; loadShopPrices().then(j => { if (on) setData(j); }); return () => { on = false; }; }, [shopsOn]);
   const missing = (rows || []).reduce((s, r) => s + (r.miss || 0), 0), count = (rows || []).reduce((s, r) => s + r.n, 0);
   const canNeed = !!signedIn && missing > 0 && missing < count;
   const onlyNeed = canNeed && need;
-  const plan = useMemo(() => shopPlan(data, (rows || []).map(r => ({ num: r.num, n: onlyNeed ? (r.miss || 0) : r.n, name: nameOf(r) }))),
-    [data, rows, onlyNeed]);
+  const plan = useMemo(() => shopPlan(shopsOn ? data : null, (rows || []).map(r => ({ num: r.num, n: onlyNeed ? (r.miss || 0) : r.n, name: nameOf(r) }))),
+    [shopsOn, data, rows, onlyNeed]);
   const wants = (rows || []).map(r => ({ num: r.num, n: onlyNeed ? (r.miss || 0) : r.n, name: nameOf(r), each: r.each })).filter(w => w.n > 0);
   if (!wants.length) return null;
   const copies = wants.reduce((s, w) => s + w.n, 0);
@@ -60,6 +62,7 @@ export function DeckShops({ rows, signedIn, style }) {
           ))}
         </View> : null}
       </View>
+      {shopsOn && plan.length ? <BasketComparison plan={plan} /> : null}
       {plan.map(s => {
         const shown = openShop === s.name;
         return (

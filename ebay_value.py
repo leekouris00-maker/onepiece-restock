@@ -112,6 +112,26 @@ def language(title, country, aspects=None):
 MORE_JUNK = re.compile(r"\b(diy|(psa|bgs|cgc) ?\d+|damage|deck parts|\d ?piece set)\b")
 
 
+PROXY = re.compile(r"\b(orica|metal|gold plated|fan art|inspired|unofficial|diy|proxy|custom)\b")
+
+
+def junk_parts(title):
+    """Which of junk()'s checks fire for a title, as deal_funnel reason codes (counting only; junk() decides)."""
+    t = df._plain(title)
+    out = []
+    if df.GRADED.search(t) or re.search(r"\b(psa|bgs|cgc) ?\d+\b", t):
+        out.append("grading")
+    if df.LOTS.search(t) or re.search(r"\b\d ?piece set\b", t):
+        out.append("bundle")
+    if df.DAMAGED.search(t) or re.search(r"\bdamage\b", t):
+        out.append("condition")
+    if PROXY.search(t):
+        out.append("proxy")                       # 6B: counted apart from other non-cards (same decision as before)
+    elif df.FAKES.search(t) or re.search(r"\bdeck parts\b", t) or any(ew._has(ew._norm(title), w) for w in ew.SKIP_ALL):
+        out.append("not_card")
+    return out
+
+
 def junk(title):
     t = df._plain(title)
     return any(rx.search(t) for rx in (df.GRADED, df.LOTS, df.DAMAGED, df.FAKES, MORE_JUNK)) or \
@@ -294,7 +314,14 @@ def sold_queries(targets, slot):
     return [q for _, q in (targets[start:] + targets[:start])[:SOLD_PER_RUN]]
 
 
-def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=None, au_qs=(), lang_known=None):
+def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=None, au_qs=(), lang_known=None, funnel=None):
+    # funnel (deal_funnel.Funnel, 20 Dec 2026): counts where each search result stops. It only counts: every
+    # "if funnel" line below sits beside a decision that was already there and changes none of them.
+    fresh = set()
+
+    def stop(b, reasons, words=None):
+        if funnel is not None and b["id"] in fresh:
+            funnel.reject(b, reasons, words)
     idx = catalog_index(cat)
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
     hour = int(now // 1800)          # half-hour slot: runs are every 30 min, and two runs in one hour searched the same things
@@ -315,18 +342,29 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
                     return None, calls
                 continue
             for it in items:
+                new = funnel is not None and funnel.new(it)
                 b = basics(it)
                 if not b or b["id"] in ids:
+                    if new and not b:
+                        import deal_funnel as dfn
+                        funnel.reject(it, dfn.basics_why(it, junk_parts, lambda i: ew.seller_ok(i, SELLER), lambda i: ew.cost(i, add_gst=True)))
                     continue
                 ids.add(b["id"])
+                if new:
+                    fresh.add(b["id"])
+                    funnel.stage("parsed")
                 lang, by = language(b["title"], b["country"])
                 if by == "guess" and (lang_known or {}).get(b["id"]):
                     lang, by = lang_known[b["id"]], "photo"     # read off the card in its photo on an earlier run (lang_pass)
                 if not lang:
+                    stop(b, ["language"], "language can't be told")
                     continue
                 nums = df.card_numbers(b["title"])
                 if len(nums) != 1:
+                    stop(b, ["bundle" if nums else "no_number"], "several card numbers in the title" if nums else "no card number in the title")
                     continue
+                if new:
+                    funnel.stage("numbered")
                 num = next(iter(nums))
                 # Japanese copies are compared only with the same version AND printing (magazine, storage box, event pack...)
                 tags = df.tags_of(b["title"]) | (tp.printing_tags(b["title"], num) if lang == "ja" else frozenset())
@@ -337,10 +375,15 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
     for b in seen_en:
         v = en_value(idx, b["title"])
         if not v:
+            stop(b, ["no_printing"], "no catalogue version fits the title")
             continue
         (m, key, name), num = v
         if m < EN["min_value"] or not tp.name_ok(b["title"], name):     # wrong number on the listing
+            stop(b, ["no_printing" if not tp.name_ok(b["title"], name) else "low_value"],
+                 "card name doesn't match the number" if not tp.name_ok(b["title"], name) else f"worth under A${EN['min_value']:.0f}")
             continue
+        if funnel is not None and b["id"] in fresh:
+            funnel.stage("printing")
         pct = (m - b["total"]) / m * 100
         ok = pct >= EN["min_pct"] and m - b["total"] >= EN["min_save"]
         if not ok and b["total"] <= m and (comps or checks):
@@ -349,12 +392,15 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
             ok = bool(s) and (s["median"] - b["total"]) / s["median"] * 100 >= SOLD_MIN_PCT \
                 and s["median"] - b["total"] >= tp.SOLID["min_save"]
         if not ok or b["total"] < m * EN["floor_pct"] / 100:
+            stop(b, ["savings"] if not ok else ["too_cheap"], "not far enough under its value" if not ok else "under a fifth of its value")
             continue
         found.append(dict(b, card=key, ref=m, ref_kind="tcgplayer", ref_n=None, ref_name=name, pct=round(pct, 1),
                           profit=round(m * (1 - EN["sell_fee"] / 100) - b["total"], 2), warn=pct >= 100 - EN["warn_pct"]))
     # Japanese: against other Japanese listings of the same number + version
     searched = 0
     for b in seen_ja:
+        if funnel is not None and b["id"] in fresh and tp.ja_key(b, comps):
+            funnel.stage("printing")
         k = ref_key(b["num"], b["tags"])
         med, n, _low, p25 = ja_ref(seen_ja, b["num"], b["tags"], b["id"])
         if n < JA["min_others"] and k in refs:
@@ -391,16 +437,29 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
         # not enough under the other listings (or too few of them): what does this exact printing sell for?
         s = tp.sold_for(dict(b, lang="ja"), 2, comps, checks, fx, now, tp.KEEP_CHECK_DAYS) if (comps or checks) else None
         if not s or s["median"] < JA["min_value"]:
+            if s:
+                stop(b, ["low_value"], f"sells for under A${JA['min_value']:.0f}")
+            elif med is None or n < JA["min_others"]:
+                stop(b, ["no_sales"], "too few other copies listed and no sales of this exact printing")
+            elif med < JA["min_value"]:
+                stop(b, ["low_value", "no_sales"], f"other copies ask under A${JA['min_value']:.0f}")
+            else:
+                stop(b, ["too_cheap" if pct >= JA["min_pct"] and b["total"] < med * JA["floor_pct"] / 100 else "savings", "no_sales"],
+                     "not far enough under the other copies listed, and no sales of this exact printing")
             continue
         sm = s["median"]
         spct = (sm - b["total"]) / sm * 100
         if spct < SOLD_MIN_PCT or spct >= tp.TIERS[2]["max_pct"] or sm - b["total"] < tp.SOLID["min_save"] \
                 or b["total"] < sm * JA["floor_pct"] / 100:
+            stop(b, ["too_cheap" if spct >= tp.TIERS[2]["max_pct"] or b["total"] < sm * JA["floor_pct"] / 100 else "savings"],
+                 "not far enough under its recent sales" if spct < tp.TIERS[2]["max_pct"] and b["total"] >= sm * JA["floor_pct"] / 100
+                 else "too far under its sales to trust")
             continue
         # 2+ other copies of the same version listed at about this price or less: that's the going price, and the
         # sales are out of date or mix versions (13 Dec 2026: five Nami EB05-055 parallels at A$36-50, "sold" A$107)
         if sum(1 for y in seen_ja if y["id"] != b["id"] and y["num"] == b["num"] and y["tags"] == b["tags"]
                and y["total"] <= b["total"] * GOING_PRICE) >= 2:
+            stop(b, ["savings"], "two or more other copies listed at about this price: it's the going price")
             continue
         found.append(dict(b, card=None, ref=sm, ref_kind="sold", ref_n=n, ref_name=None, pct=round(spct, 1),
                           profit=None, warn=False, ref_p25=p25, ask_med=med, sold_n=s["n"]))
@@ -434,7 +493,10 @@ def run(cid, secret, cat, old, now, log=print, sold_qs=(), comps=None, checks=No
     for x in found:
         if x.pop("drop", False):
             keep.pop(x["id"], None)
+            stop(x, ["language"], "eBay's own fields give another language, or the listing has ended")
             continue
+        if funnel is not None and x["id"] in fresh:
+            funnel.stage("kept")
         tags = x.pop("tags", None)
         if tags is not None:
             x["vtags"] = sorted(tags)          # the exact version (top_pick matches Japanese sold prices on it)
@@ -1206,6 +1268,33 @@ def board_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, r
     return rows + fill, calls
 
 
+def conflict_hold(out, held, comps=None, log=print):
+    """Upgrade 6B: keep a recommendation back while its card's sold prices share sales with another printing
+    (printing_conflicts.py found the same eBay item under both, and the owner hasn't settled it). held: {printing
+    key: [conflict keys]}. A Top Pick that passed the evidence check is left alone: every sale behind it was matched
+    to its own printing by photo, so it doesn't lean on the shared pool. Nothing is deleted: the listings stay in the
+    feed and come back when the conflict is settled. Returns the listings held back."""
+    if not held:
+        return []
+    import pick_tracker as pt
+
+    def hit(p):
+        key = pt.printing_of(p, comps) if p else None
+        return bool(key) and str(key).split("|")[0] in held
+    back = []
+    if out.get("pick") and not out["pick"].get("evidence_version") and hit(out["pick"]):
+        back.append(out["pick"])
+        out["pick"] = None
+    for part in ("solid", "board"):
+        keep = []
+        for p in out.get(part) or []:
+            (back if hit(p) and not p.get("evidence_version") else keep).append(p)
+        out[part] = keep
+    for p in {x.get("id"): x for x in back}.values():
+        log(f"::warning::held back (its sold prices share sales with another printing): {str(p.get('title'))[:90]}")
+    return back
+
+
 def remind_due(last, now):
     """Is it time to remind the owner about picks still waiting? (last = when he was last told, 0 = never recorded)"""
     if now - (last or 0) < REMIND_HOURS * 3600:
@@ -1350,7 +1439,10 @@ def main():
     au_qs = au_queries(cat, int(now // 1800))
     print(f"Australian listings: searching {au_qs}")
     lang_known = {k: v["lg"] for k, v in (old.get("lreads") or {}).items() if v.get("lg")}
-    out, calls = run(cid, secret, cat, old, now, sold_qs=sold_qs, comps=comps, checks=prev_checks, au_qs=au_qs, lang_known=lang_known)
+    import deal_funnel as dfn
+    funnel = dfn.Funnel()
+    out, calls = run(cid, secret, cat, old, now, sold_qs=sold_qs, comps=comps, checks=prev_checks, au_qs=au_qs, lang_known=lang_known,
+                     funnel=funnel)
     if out is None:
         print("::warning::eBay refused the key or the day's limit is used up; nothing written.")
         return 0
@@ -1409,6 +1501,33 @@ def main():
         print(f"::warning::suggested pick skipped this run: {e}")
         out["suggest"], out["suggest_queue"], out["suggest_checks"] = old.get("suggest"), old.get("suggest_queue") or [], old.get("suggest_checks") or {}
     out["approval"] = reviews is not None
+    try:
+        import printing_conflicts as pcf
+        conflict_hold(out, pcf.held_keys(HERE), comps)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::printing conflict hold skipped this run: {type(e).__name__}: {str(e)[:160]}")
+    # 20 Dec 2026: where this run's listings stopped (deal_funnel.py, owner only), and the permanent record of every
+    # recommendation that is live (pick_tracker.py). Neither can change a pick or stop the job.
+    out["recorded"] = list(old.get("recorded") or [])
+    try:
+        intake, feed = funnel.to_json(), dfn.feed_view(out, cat, comps, checked["checks"], time.time(), reviews)
+        print(dfn.text(intake, "This run's search results", "retrieved"))
+        print(dfn.text(feed, "Feed after this run", "feed"))
+        if not a.dry:
+            dfn.save(intake, feed, now)
+            # 6B: one row per run (populations kept apart, what the run used), and the versions in force
+            import algo_versions as av
+            dfn.save_run(funnel, out, feed, now, versions=av.stamp(), took=time.time() - now, usage={
+                "ebay_calls": calls, "sold_calls": sold_calls, "sold_day_used": (checked.get("used") or [None, 0])[1],
+                "sold_day_cap": CHECKS_PER_DAY, "photo_checks": pdone, "photo_cap": PHOTO_PER_RUN, "language_reads": ldone,
+                "language_cap": LANG_PER_RUN, "approval_set_up": reviews is not None, "sold_key": bool(ckey)})
+            av.sync()
+            import pick_tracker as pt
+            done = pt.record([out["pick"]] if out["pick"] else [], "top", now, out["recorded"], comps, cat, approval=reviews is not None)
+            done += pt.record(out["solid"], "solid", now, out["recorded"] + done, comps, cat)
+            out["recorded"] = (out["recorded"] + done)[-300:]
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::deal analytics skipped this run: {type(e).__name__}: {str(e)[:160]}")
     # Lee hears about each pick waiting for him once (deal picks and suggestions together)
     sent = old.get("review_sent") or ([old["pending_sent"]] if old.get("pending_sent") else [])
     new = [q for q in queue + out["suggest_queue"] if q["id"] not in sent]

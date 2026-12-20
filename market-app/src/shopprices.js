@@ -9,10 +9,20 @@ import { RAW_BASE } from './data';
 export const SHOP_STALE_HOURS = 36;     // older than this: the section says when the prices were read
 export const SHOP_HIDE_DAYS = 7;        // older than this: the shop isn't shown at all
 
-let file = null;
-export const loadShopPrices = () => (file = file || fetch(RAW_BASE + 'shop_prices.json?h=' + Math.floor(Date.now() / 36e5))
-  .then(r => (r.ok ? r.json() : null)).catch(() => null)
-  .then(j => { const ok = j && Array.isArray(j.shops) && j.cards; if (!ok) file = null; return ok ? j : null; }));
+let file = null, cachedHour = -1;
+export function loadShopPrices(refresh = false) {
+  const hour = Math.floor(Date.now() / 36e5);
+  if (!refresh && file && hour === cachedHour) return file;
+  cachedHour = hour;
+  file = fetch(RAW_BASE + 'shop_prices.json?h=' + (refresh ? Date.now() : hour))
+    .then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(j => {
+      if (j && Array.isArray(j.shops) && j.cards) return j;
+      if (cachedHour === hour) file = null;
+      return null;
+    });
+  return file;
+}
 
 export const aud = v => (v == null ? '–' : 'A$' + Number(v).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const r2 = v => Math.round(v * 100) / 100;
@@ -32,20 +42,30 @@ export function readAgo(read, now = Date.now()) {
 //     cards (copies it covers), of (copies wanted), cost, cart (one link that fills the shop's cart) }
 export function shopPlan(data, wants, now = Date.now()) {
   if (!data || !Array.isArray(data.shops) || !data.cards) return [];
-  const list = (wants || []).filter(w => w && w.num && w.n > 0);
+  const merged = new Map();
+  for (const w of wants || []) {
+    const id = String(w?.num || '').toUpperCase();
+    if (!id || !Number.isSafeInteger(w.n) || w.n <= 0) continue;
+    const prev = merged.get(id);
+    merged.set(id, { ...w, num: id, n: (prev?.n || 0) + w.n });
+  }
+  const list = [...merged.values()];
   const of = list.reduce((s, w) => s + w.n, 0);
   if (!of) return [];
   const out = [];
   data.shops.forEach((shop, idx) => {
-    const base = String(shop.base || '');
+    if (!shop || !Number.isFinite(shop.read)) return;
+    const base = String(shop.base || '').replace(/\/+$/, '');
     const age = now / 1000 - (shop.read || 0);
-    if (!/^https:\/\//.test(base) || age > SHOP_HIDE_DAYS * 86400) return;
+    if (!/^https:\/\/[a-z0-9.-]+$/i.test(base) || age < 0 || age > SHOP_HIDE_DAYS * 86400) return;
     const lines = [], missing = [], cart = [];
     for (const w of list) {
-      const e = (data.cards[String(w.num).toUpperCase()] || []).find(x => x[0] === idx);
+      const rows = data.cards[w.num];
+      const e = Array.isArray(rows) && rows.find(x => Array.isArray(x) && x[0] === idx &&
+        Number.isFinite(x[1]) && x[1] > 0 && x[1] <= 20000 && /^[a-z0-9][a-z0-9-]*$/.test(x[2] || ''));
       if (!e) { missing.push({ num: w.num, n: w.n, name: w.name || '' }); continue; }
       lines.push({ num: w.num, n: w.n, name: w.name || '', each: e[1], cost: r2(e[1] * w.n), ver: e[4] || '', url: `${base}/products/${e[2]}` });
-      if (e[3]) cart.push(`${e[3]}:${w.n}`);
+      if (Number.isSafeInteger(e[3]) && e[3] > 0) cart.push(`${e[3]}:${w.n}`);
     }
     if (!lines.length) return;
     out.push({

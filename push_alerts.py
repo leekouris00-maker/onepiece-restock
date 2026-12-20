@@ -61,7 +61,7 @@ def sb(method, path, body=None, prefer=None):
         raise RuntimeError(f"{method} {path}: {e.code} {e.read().decode()[:300]}")
 
 
-def pro_state():
+def pro_state(strict=False):
     """(pro_live, ids) from the app's Pro switch (market-app/supabase/2026-11-29-earn.sql). While Pro is off, or
     before that update is run, live is False and everyone gets every feature. ids = members until now + owners."""
     try:
@@ -74,6 +74,8 @@ def pro_state():
         ids |= {r["user_id"] for r in (sb("GET", "owners?select=user_id") or [])}
         return True, ids
     except RuntimeError:
+        if strict:
+            raise
         return False, set()
 
 

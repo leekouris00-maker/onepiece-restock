@@ -33,6 +33,7 @@ import { FeaturedShop } from '../../src/sponsors';
 import { useSold } from '../../src/soldlazy';
 import { alertsBonus, usePoints } from '../../src/points';
 import { CardSignals } from '../../src/signals';
+import { MarketIntel } from '../../src/marketintel';
 
 // Let long names wrap after the dots in "Monkey.D.Luffy" (an invisible break point) instead of mid-word
 const breakable = s => s.replace(/\.(?=\S)/g, '.​');
@@ -198,6 +199,8 @@ export default function CardScreen() {
       <LastSold key={card.k} card={card} cp={cp} w={w} search={search}
         onTrack={() => run(() => d.setTrack(card.k, { q: (w?.q || q).trim(), lang: w ? w.lang || null : lang || null, graded: w ? w.graded ?? null : graded === 'any' ? null : graded === 'true' }))} />
       {wide ? null : chart(Math.min(width, 820) - 40)}
+      {/* 20 Dec 2026: value, confidence, activity and a buying guide from completed sales of this exact printing */}
+      <MarketIntel card={card} />
       {!card.mine && !card.x ? <CardSignals card={card} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 12 }}>
         {!card.mine && !card.jp && <T style={{ color: c.link }} onPress={() => openBuy(`https://www.tcgplayer.com/product/${card.k.slice(2)}`)}>Open on TCGplayer</T>}
@@ -402,38 +405,53 @@ function PriceGuide({ cp, money }) {
 }
 
 // Price alert for this card: tell me when it drops below / rises above an A$ price
+function canWatchDeal(card) {
+  return !card.x && !card.mine && card.t === 'card' && /^(?:t:\d+|j:.+)$/.test(card.k) &&
+    /^(?:(?:OP|EB|ST|PRB)\d{2}|P)-\d{3}$/.test(card.num || '');
+}
+
 function AlertBox({ card, fav, refA, src, run }) {
   const pts = usePoints();
   const d = useData(), c = useTheme();
   const [below, setBelow] = useState(fav?.below != null ? String(fav.below) : '');
   const [above, setAbove] = useState(fav?.above != null ? String(fav.above) : '');
   const [deal, setDeal] = useState(fav?.deal_below != null ? String(fav.deal_below) : '');
-  if (refA == null) return null;
+  const [nm, setNm] = useState(!!fav?.deal_nm);
+  const budget = deal.trim().replace(',', '.');
+  const invalid = budget !== '' && (!/^\d{1,7}(?:\.\d{1,2})?$/.test(budget) || Number(budget) <= 0);
   const num = v => { const x = parseFloat(String(v).replace(',', '.')); return isNaN(x) ? null : x; };
   const has = fav && (fav.below != null || fav.above != null || fav.deal_below != null);
   // with Pro switched on: deal alerts are Pro, and free accounts keep up to FREE_ALERTS price alerts
   const plan = usePlan(d.session), free = plan.live && !plan.pro;
-  const dealOk = cols.deal && !free;
+  const eligible = canWatchDeal(card);
+  const dealOk = eligible && cols.deal && cols.dealNm && !d.favLocal && !!d.session && !free;
   const others = d.favs.filter(f => f.card !== card.k && (f.below != null || f.above != null)).length;
   const limit = FREE_ALERTS + alertsBonus(pts.unlocks, pts.alertsExtra);      // +5 from the points shop (12 Dec 2026)
   const full = free && others >= limit && !(fav && (fav.below != null || fav.above != null));
   return (
     <Section title="Price alert" right={<Ionicons name={has ? 'notifications' : 'notifications-outline'} size={18} color={has ? c.accent : c.mute} />}>
-      <T mute size={13.5}>Now {d.aud(refA)} ({src}). When it passes your price, it shows at the top of Home and in your watchlist.</T>
+      {refA != null ? <><T mute size={13.5}>Now {d.aud(refA)} ({src}). When it passes your price, it shows at the top of Home and in your watchlist.</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <Field label="Tell me if it drops to (A$)" value={below} onChangeText={setBelow} keyboardType="decimal-pad" placeholder={(refA * 0.85).toFixed(0)} />
         <Field label="Or rises to (A$)" value={above} onChangeText={setAbove} keyboardType="decimal-pad" placeholder={(refA * 1.2).toFixed(0)} />
-        {!card.mine && !free ? <Field label="Deal alert: someone lists it on eBay AU for (A$, with postage) or less" value={deal} onChangeText={setDeal} keyboardType="decimal-pad" placeholder={(refA * 0.8).toFixed(0)} style={{ flexBasis: '100%' }} /> : null}
-      </View>
+      </View></> : null}
+      {dealOk ? <>
+        <T w="bold">{card.num} · {card.jp ? 'Japanese' : 'English'} · {clean(card.n)}</T>
+        <Field label="Maximum including quoted postage (A$)" value={deal} onChangeText={setDeal} keyboardType="decimal-pad" placeholder="e.g. 45.50" />
+        {invalid ? <T mute size={12}>Enter a positive amount with up to two decimal places, or leave blank to clear.</T> : null}
+        <Choice label="Raw single condition" value={nm} onChange={setNm} options={[[false, 'No stated damage'], [true, 'Near mint stated']]} />
+        <T mute size={12}>Checks eBay AU about every two hours. Requires a unique photo match and stated language. Near mint requires NM or near mint in the title. Check the seller’s photos and final delivery charge.</T>
+      </> : null}
       {full ? <ProNote>{`You have ${others === 1 ? "a price alert" : `${others} price alerts`} on other cards, the free limit. Pro has unlimited alerts${limit === FREE_ALERTS ? ', or unlock +5 in the points shop' : ''}.`}</ProNote> : null}
-      {!card.mine && free ? <ProNote>eBay deal alerts: get told when someone lists this card under your price.</ProNote> : null}
-      {!card.mine && !free ? <T mute size={12}>{cols.deal ? 'Deal alerts check eBay AU Buy It Now listings every 2 hours (raw cards, matching this card number).' : 'Deal alerts switch on once eBay is connected (see Profile → Deal alerts).'}</T> : null}
+      {eligible && free ? <ProNote>eBay deal alerts: get told when someone lists this card under your price.</ProNote> : null}
+      {eligible && !free && !dealOk ? <T mute size={12}>Deal alerts need a signed-in account with online watchlist support.</T> : null}
+      {!eligible ? <T mute size={12}>Deal alerts support numbered English and Japanese singles only.</T> : null}
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-        <Button disabled={full && (num(below) != null || num(above) != null)} onPress={() => run(async () => { await d.setFav(card.k, { below: full ? null : num(below), above: full ? null : num(above), ...(dealOk ? { deal_below: num(deal) } : {}) }); haptic('success'); toast('Alert saved'); })}>{has ? 'Update alert' : 'Set alert'}</Button>
+        <Button disabled={(dealOk && invalid) || (refA == null && (!dealOk || !budget)) || (full && (num(below) != null || num(above) != null))} onPress={() => run(async () => { await d.setFav(card.k, { below: full ? null : num(below), above: full ? null : num(above), ...(dealOk ? { deal_below: budget ? Number(budget) : null, deal_nm: !!budget && nm } : {}) }); haptic('success'); toast('Alert saved'); })}>{has ? 'Update alert' : 'Set alert'}</Button>
         {has ? <Button ghost onPress={() => run(async () => {
-          const was = { below: fav.below ?? null, above: fav.above ?? null, ...(cols.deal ? { deal_below: fav.deal_below ?? null } : {}) };
-          await d.setFav(card.k, { below: null, above: null, ...(cols.deal ? { deal_below: null } : {}) }); setBelow(''); setAbove(''); setDeal('');
-          toast('Alert removed', { action: { label: 'Undo', onPress: () => d.setFav(card.k, was).then(() => { setBelow(was.below == null ? '' : String(was.below)); setAbove(was.above == null ? '' : String(was.above)); setDeal(was.deal_below == null ? '' : String(was.deal_below)); }, e => toast(e.message)) } });
+          const was = { below: fav.below ?? null, above: fav.above ?? null, ...(cols.deal ? { deal_below: fav.deal_below ?? null, deal_nm: !!fav.deal_nm } : {}) };
+          await d.setFav(card.k, { below: null, above: null, ...(cols.deal ? { deal_below: null, deal_nm: false } : {}) }); setBelow(''); setAbove(''); setDeal(''); setNm(false);
+          toast('Alert removed', { action: { label: 'Undo', onPress: () => d.setFav(card.k, was).then(() => { setBelow(was.below == null ? '' : String(was.below)); setAbove(was.above == null ? '' : String(was.above)); setNm(!!was.deal_nm); setDeal(was.deal_below == null ? '' : String(was.deal_below)); }, e => toast(e.message)) } });
         })}>Remove alert</Button> : null}
       </View>
       {d.favLocal ? <T mute size={12}>Saved on this device only for now.</T> : null}
@@ -445,14 +463,14 @@ function AlertBox({ card, fav, refA, src, run }) {
 function Tools({ card, ref_: ref, fav, run }) {
   const d = useData(), c = useTheme();
   const box = card.t === 'sealed' && /booster box$/i.test(clean(card.n));
-  const list = ref.usd == null ? [] : [['buy', 'Buying'], ['sell', 'Selling'], ...(box ? [['open', 'Open or keep']] : []), ...(card.t === 'card' ? [['grade', 'Grading']] : []), ['alert', 'Price alert']];
+  const list = ref.usd == null ? (canWatchDeal(card) ? [['alert', 'Price alert']] : []) : [['buy', 'Buying'], ['sell', 'Selling'], ...(box ? [['open', 'Open or keep']] : []), ...(card.t === 'card' ? [['grade', 'Grading']] : []), ['alert', 'Price alert']];
   const [tool, setTool] = usePref('cardTool', 'buy');
   const wideT = useWindowDimensions().width >= 1000;
-  const t = list.some(([k]) => k === tool) ? tool : box ? 'open' : 'buy';
+  const t = ref.usd == null ? 'alert' : list.some(([k]) => k === tool) ? tool : box ? 'open' : 'buy';
   const tRef = useRef(null); tRef.current = { list, t };
   useEffect(() => on('card-tool', by => { const { list: l, t: cur } = tRef.current; if (!l.length) return; const i = l.findIndex(([k]) => k === cur); setTool(l[(i + by + l.length) % l.length][0]); }), []);
   if (!list.length) return null;
-  const a = ref.usd * d.fx;
+  const a = ref.usd == null ? null : ref.usd * d.fx;
   return (
     <View style={{ marginTop: 16, gap: 10 }}>
       <ChipRow>{list.map(([k, l]) => <Chip key={k} on={t === k} onPress={() => setTool(k)}>{l}</Chip>)}</ChipRow>
@@ -461,7 +479,7 @@ function Tools({ card, ref_: ref, fav, run }) {
         : t === 'sell' ? <SellCalc value={a} paid={null} title="If you sold one" />
         : t === 'open' ? <BoxEV setId={card.g} />
         : t === 'grade' ? <GradeCalc card={card} raw={a} />
-        : <AlertBox card={card} fav={fav} refA={a} src={ref.src} run={run} />}
+        : <AlertBox key={JSON.stringify([card.k, fav?.below, fav?.above, fav?.deal_below, fav?.deal_nm])} card={card} fav={fav} refA={a} src={ref.src} run={run} />}
     </View>
   );
 }

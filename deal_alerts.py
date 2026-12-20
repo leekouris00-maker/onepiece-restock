@@ -8,12 +8,13 @@ in the app) and send a phone notification for each new one. Each listing is anno
 Needs repo secrets EBAY_CLIENT_ID and EBAY_CLIENT_SECRET (a free eBay developer keyset, Production) plus
 the SUPABASE_URL / SUPABASE_SERVICE_KEY already used by the other jobs. Optional EBAY_CAMPAIGN_ID (eBay
 Partner Network) turns listing links into affiliate links. Without the eBay keys it does nothing.
-Listings are filtered to the card's number in the title, raw cards only (no PSA/BGS/CGC), no proxies.
+Only raw singles with an explicit language, known postage and one matching catalogue photo qualify.
 """
+from collections import Counter
+import time
 import base64
 import json
 import os
-import re
 import sys
 import urllib.error
 import urllib.parse
@@ -23,8 +24,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import push_alerts as P  # noqa: E402  (database helper, notification sender, key pair)
 
-SITE = P.SITE
-BAD = re.compile(r"\b(psa|bgs|cgc|beckett|graded|slab|proxy|orica|custom|fan ?art|replica|reprint card|digital|lot of|bundle|x\s?\d{2,})\b", re.I)
+import art_match
+import deal_finder
+from alert_rules import JP, NM, cents, delivered, eligible, consistent, exact, destination
 
 
 def token(cid, secret):
@@ -47,15 +49,108 @@ def search(tok, q, max_aud, campaign=None):
         return json.loads(r.read()).get("itemSummaries") or []
 
 
-def total_aud(it):
-    p = it.get("price") or {}
-    if p.get("currency") != "AUD":
-        return None
-    v = float(p.get("value") or 0)
-    ship = (it.get("shippingOptions") or [{}])[0].get("shippingCost") or {}
-    if ship.get("currency") == "AUD":
-        v += float(ship.get("value") or 0)
-    return round(v, 2)
+def pages(path):
+    offset = 0
+    while True:
+        rows = P.sb("GET", f"{path}&limit=500&offset={offset}") or []
+        if not rows:
+            return
+        yield from rows
+        offset += len(rows)
+
+
+def record(person, item, amount, num, name, pem, subs):
+    uid, iid = person["user_id"], item["itemId"]
+    url = destination(item)
+    row = dict(user_id=uid, card=person["card"], item_id=iid, title=item["title"],
+               price=amount/100, url=url, image=item["image"]["imageUrl"])
+    inserted = P.sb("POST", "deals", [row], prefer="resolution=ignore-duplicates,return=representation")
+    if not inserted:
+        return 0, 0
+    payload = {"title": f"{name} · A${amount/100:,.2f} incl. postage",
+               "body": f"{num} · limit A${float(person['deal_below']):,.2f} · check condition and checkout total",
+               "url": url, "tag": "deal-" + iid}
+    sent = 0
+    for sub in subs:
+        if sub["user_id"] == uid and P.send(pem, sub["sub"], payload) == "ok":
+            sent += 1
+    return 1, sent
+
+
+def process(rows, cat, jp, tok, campaign, pem, subs, seen, deadline, *, preview=False):
+    cards = {"t:" + str(c[0]): c for c in cat["cards"] if c[5] == "card" and str(c[0]).isdigit()}
+    cards.update({"j:" + c[0]: c for c in jp["cards"]})
+    sets = {s["id"]: s for s in cat["sets"] + jp["sets"]}
+    jpc = {"j:" + c[0]: (c[2], c[3], c[8]) for c in jp["cards"]}
+    groups, counts = {}, Counter()
+    for person in rows:
+        c = cards.get(person["card"])
+        if not c or not c[2] or deal_finder.card_numbers(c[2]) != {c[2]} or not cents(person["deal_below"]):
+            counts["unsupported"] += 1
+            continue
+        groups.setdefault(c[2], []).append(person)
+    # Rotate the first number so a busy run does not always favour the same cards.
+    numbers = sorted(groups)
+    start = int(time.time() // 7200) % max(1, len(numbers))
+    for num in numbers[start:] + numbers[:start]:
+        if time.monotonic() >= deadline:
+            counts["time_budget"] += 1
+            break
+        people = groups[num]
+        top = max(cents(p["deal_below"]) for p in people)
+        try:
+            items = search(tok, "one piece " + num, top / 100, campaign)
+        except (OSError, ValueError):
+            counts["search_error"] += 1
+            continue
+        refs = {}
+        for it in items:
+            if time.monotonic() >= deadline:
+                counts["time_budget"] += 1
+                break
+            counts["listings"] += 1
+            amount = delivered(it)
+            if not amount or amount > top:
+                counts["price_or_postage"] += 1
+                continue
+            lang = "jp" if JP.search(it.get("title") or "") else "en"
+            reason = eligible(it, num, lang)
+            if reason:
+                counts[reason] += 1
+                continue
+            candidates = []
+            for p in people:
+                key = p["card"]
+                if key.startswith("j:") != (lang == "jp") or (p["user_id"], it["itemId"]) in seen:
+                    continue
+                if amount > cents(p["deal_below"]) or (p.get("deal_nm") and not NM.search(it["title"])):
+                    continue
+                c = cards[key]
+                st = sets.get(c[1], {})
+                desc = " ".join([c[3], (c[8] or "") if lang == "jp" else "", st.get("name",""), st.get("code","")])
+                if consistent(it["title"], num, desc):
+                    candidates.append(p)
+            if not candidates:
+                counts["preferences_or_seen"] += 1
+                continue
+            target = candidates[0]["card"]
+            x = dict(num=num, lang="ja" if lang == "jp" else "en", card=target, image=it["image"]["imageUrl"])
+            result = art_match.check(x, cat, jpc, ja_key=target, refs=refs, log=lambda *_: None)
+            key = result.get("k")
+            matches = [p for p in candidates if p["card"] == key and exact(result, key)]
+            if not matches:
+                counts["ambiguous_or_other" if result.get("status") == "match" else "photo_" + str(result.get("status"))] += 1
+                continue
+            for person in matches:
+                if preview:
+                    counts["would_alert"] += 1
+                    seen.add((person["user_id"], it["itemId"]))
+                    continue
+                added, sent = record(person, it, amount, num, cards[key][3], pem, subs)
+                seen.add((person["user_id"], it["itemId"]))
+                counts["new"] += added
+                counts["pushes"] += sent
+    return counts
 
 
 def main():
@@ -73,11 +168,11 @@ def main():
         print(f"::warning::eBay didn't accept the keys ({e.code}): {e.read().decode()[:200]}")
         return 1
     try:
-        rows = P.sb("GET", "watchlist?select=user_id,card,deal_below&deal_below=not.is.null") or []
-    except RuntimeError as e:
-        print(f"::notice::deal alerts not set up in the database yet (run market-app/supabase/2026-11-24b.sql): {e}")
-        return 0
-    live, pro = P.pro_state()
+        rows = list(pages("watchlist?select=user_id,card,deal_below,deal_nm&deal_below=gt.0&order=user_id,card"))
+    except RuntimeError:
+        print("::error::Unable to load deal preferences. Check the deal_nm migration.")
+        return 1
+    live, pro = P.pro_state(strict=True)
     if live:                                  # Pro is on: deal alerts are a Pro feature
         before = len(rows)
         rows = [r for r in rows if r["user_id"] in pro]
@@ -85,67 +180,25 @@ def main():
     if not rows:
         print("no deal prices set")
         return 0
-    cat = json.load(open(os.path.join(HERE, "market_catalog.json")))
-    sets = {s["id"]: s for s in cat["sets"]}
-    cards = {"t:" + c[0]: c for c in cat["cards"]}
+    if not art_match.available():
+        raise RuntimeError("Node and art_match_node.mjs are required for alerts")
+    with open(os.path.join(HERE, "market_catalog.json"), encoding="utf-8") as f:
+        cat = json.load(f)
+    with open(os.path.join(HERE, "jp_catalog.json"), encoding="utf-8") as f:
+        jp = json.load(f)
     campaign = os.environ.get("EBAY_CAMPAIGN_ID", "").strip() or None
-    pem, _ = P.keys()
-    subs = P.sb("GET", "push_subs?select=endpoint,user_id,sub") or []
-    seen = {(r["user_id"], r["item_id"]) for r in (P.sb("GET", "deals?select=user_id,item_id") or [])}
-
-    # one search per card, at the highest deal price anyone set for it
-    by = {}
-    for r in rows:
-        if r["card"] in cards:
-            by.setdefault(r["card"], []).append(r)
-    found = sent = 0
-    for k, people in by.items():
-        c = cards[k]
-        pid, g, num, name = c[0], c[1], c[2], re.sub(r"\s*\((?:\d{3})\)", "", c[3])
-        base = re.sub(r"\s*\(.*$", "", name)
-        q = f"one piece {num} {base}".strip()
-        sname = (sets.get(g) or {}).get("name", "").lower()
-        if "release event" in sname:
-            q += " release event"
-        if re.search(r"alternate art|parallel", name, re.I):
-            q += " alt art"
-        if re.search(r"\(sp\)", name, re.I):
-            q += " sp"
-        if re.search(r"manga", name, re.I):
-            q += " manga"
-        top = max(float(p["deal_below"]) for p in people)
-        try:
-            items = search(tok, re.sub(r"[\[\]()!]", " ", q), top, campaign)
-        except urllib.error.HTTPError as e:
-            print(f"  ! {num}: eBay said {e.code} {e.read().decode()[:160]}")
-            continue
-        want = num.replace("-", "").lower()
-        hits = []
-        for it in items:
-            title = it.get("title") or ""
-            if want not in re.sub(r"[^a-z0-9]", "", title.lower()) or BAD.search(title):
-                continue
-            t = total_aud(it)
-            if t is not None:
-                hits.append((t, it))
-        for person in people:
-            limit = float(person["deal_below"])
-            for t, it in hits:
-                if t > limit or (person["user_id"], it["itemId"]) in seen:
-                    continue
-                url = it.get("itemAffiliateWebUrl") or it.get("itemWebUrl")
-                img = ((it.get("image") or {}).get("imageUrl")) or None
-                P.sb("POST", "deals", [{"user_id": person["user_id"], "card": k, "item_id": it["itemId"], "title": it.get("title"), "price": t,
-                                        "url": url, "image": img}], prefer="resolution=ignore-duplicates")
-                seen.add((person["user_id"], it["itemId"]))
-                found += 1
-                payload = {"title": f"Deal: {base} for A${t:,.2f}", "body": f"{num} · your deal price A${limit:,.2f} · {it.get('title', '')[:80]}",
-                           "url": url or (SITE + "deals"), "tag": "deal-" + it["itemId"]}
-                for s in subs:
-                    if s["user_id"] == person["user_id"] and P.send(pem, s["sub"], payload) == "ok":
-                        sent += 1
-        print(f"{num}: {len(items)} listings under A${top:.0f}, {len(hits)} matched")
-    print(f"{found} new deals, {sent} notifications")
+    preview = "--preview" in sys.argv
+    if preview:
+        pem, subs = None, []
+        print("Preview only. No writes or pushes.")
+    else:
+        pem, _ = P.keys()
+        subs = list(pages("push_subs?select=endpoint,user_id,sub&order=endpoint"))
+    seen = {(r["user_id"], r["item_id"]) for r in pages("deals?select=user_id,item_id&order=user_id,item_id")}
+    counts = process(rows, cat, jp, tok, campaign, pem, subs, seen, time.monotonic() + 420, preview=preview)
+    print("Deal checks", dict(counts))
+    if counts["time_budget"] or counts["search_error"] or counts["photo_off"]:
+        print("::warning::Some listings could not be checked this run")
     return 0
 
 

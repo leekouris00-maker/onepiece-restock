@@ -1,0 +1,33 @@
+{
+  "note": "Assumptions for OneMate's buying guide and Top Pick follow-ups. One place, read by the app (calculator defaults; people can change every figure) and by pick_tracker.py. Change the numbers here when eBay or Australia Post change theirs, and update 'checked'.",
+  "checked": "2026-11",
+  "source": "eBay Australia seller fees page and Australia Post tracked letter rate, as already used in market-app/src/money.jsx and src/signals.jsx",
+  "selling": {
+    "private": {"label": "eBay, free selling", "note": "Private sellers under A$25k of sales a year", "fee_pct": 0, "fee_fixed": 0},
+    "store": {"label": "eBay Pro Starter", "note": "13.4% of item + postage, plus A$0.30", "fee_pct": 13.4, "fee_fixed": 0.3}
+  },
+  "default_selling": "store",
+  "postage_out": 10.55,
+  "packaging": 1.0,
+  "other": 0,
+  "margin_pct": 20,
+  "followup": {
+    "horizons_days": [1, 7, 14, 30, 60, 90],
+    "grace_days": 35,
+    "min_sales": 3,
+    "supported_at": 1.05,
+    "break_even_from": 0.95,
+    "discount_kept_share": 0.5
+  },
+  "deal_hunter": {
+    "note": "Deal Hunter (upgrade 7) starting values: hypotheses to test against results, not proven settings. Weights are relative (they need not add to 100). Read by deal_hunter.py; anything left out falls back to DEFAULTS there.",
+    "weights": {"financial": 30, "relevance": 25, "evidence": 15, "activity": 10, "seller": 10, "freshness": 5, "completion": 5},
+    "min_deal_pct": 10,
+    "seen_max_age_h": 6,
+    "feed_max_age_h": 3,
+    "full_marks_pct": 40,
+    "full_marks_roi": 50,
+    "top_picks": 5,
+    "limits": {"free_profiles": 1, "pro_profiles": 10, "free_preview": 1, "max_rows": 60}
+  }
+}
