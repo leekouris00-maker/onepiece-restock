@@ -175,17 +175,37 @@
   },
   "t:725432": {
    "q": "one piece OP13-051 Boa Hancock OP13-051 Mini Case Set Vol. 3 Sunohara Artwork",
-   "at": "2026-12-18T21:47+00:00",
-   "held": "twins",
-   "n": 13,
-   "v": 1
+   "at": "2026-12-20T21:47+00:00",
+   "count": 0,
+   "median": null,
+   "p25": null,
+   "p75": null,
+   "min": null,
+   "max": null,
+   "newest": "",
+   "sales": [],
+   "none": true,
+   "v": 2,
+   "held": "same-art",
+   "found": 7,
+   "raw": 21
   },
   "t:735246": {
    "q": "one piece OP18-093 Sleeptids These Things Are a Vision of the World...",
-   "at": "2026-12-18T21:47+00:00",
-   "held": "twins",
-   "n": 4,
-   "v": 1
+   "at": "2026-12-20T21:47+00:00",
+   "count": 0,
+   "median": null,
+   "p25": null,
+   "p75": null,
+   "min": null,
+   "max": null,
+   "newest": "",
+   "sales": [],
+   "none": true,
+   "v": 2,
+   "held": "same-art",
+   "found": 4,
+   "raw": 4
   },
   "t:709836": {
    "q": "one piece OP17-118 Rocks.D.Xebec",
@@ -571,10 +591,20 @@
   },
   "t:725427": {
    "q": "one piece P-108 Monkey.D.Luffy P-108 Mini Case Set Vol. 3 Sunohara Artwork",
-   "at": "2026-12-18T21:47+00:00",
-   "held": "twins",
-   "n": 30,
-   "v": 1
+   "at": "2026-12-20T21:47+00:00",
+   "count": 0,
+   "median": null,
+   "p25": null,
+   "p75": null,
+   "min": null,
+   "max": null,
+   "newest": "",
+   "sales": [],
+   "none": true,
+   "v": 2,
+   "held": "same-art",
+   "found": 24,
+   "raw": 25
   },
   "t:723150": {
    "q": "one piece EB05-057 Nojiko Alternate Art",
@@ -2748,11 +2778,21 @@
   },
   "t:583768": {
    "q": "one piece P-069 Koala Event Pack Vol. 5",
-   "at": "2026-12-18T21:47+00:00",
+   "at": "2026-12-20T21:47+00:00",
    "auto": true,
-   "held": "twins",
-   "n": 1,
-   "v": 1
+   "count": 0,
+   "median": null,
+   "p25": null,
+   "p75": null,
+   "min": null,
+   "max": null,
+   "newest": "",
+   "sales": [],
+   "none": true,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2
   },
   "t:694655": {
    "q": "one piece OP16-060 Sengoku Alternate Art",
@@ -3967,24 +4007,90 @@
   },
   "j:ST10-006_p3": {
    "q": "one piece ST10-006 Monkey.D.Luffy japanese",
-   "at": "2026-12-18T21:47+00:00",
-   "held": "words",
-   "n": 4,
-   "v": 1
+   "at": "2026-12-20T21:47+00:00",
+   "count": 2,
+   "median": 107.18,
+   "p25": 2.5,
+   "p75": 211.86,
+   "min": 2.5,
+   "max": 211.86,
+   "newest": "2026-11-23",
+   "sales": [
+    {
+     "title": "One Piece Promotion Cards ST10-006 Monkey.D.Luffy Japanese NM",
+     "url": "https://www.ebay.com/itm/800775686250?nordt=true",
+     "price": 2.5,
+     "sold": "2026-11-23",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "One Piece CCG TCG Monkey.D.Luffy ST10-006 Promo Japanese",
+     "url": "https://www.ebay.com/itm/147617709100?nordt=true",
+     "price": 211.86,
+     "sold": "2026-10-05",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    }
+   ],
+   "none": false,
+   "days": {
+    "from": "2026-10-05",
+    "p": [
+     [
+      0,
+      211.86
+     ],
+     [
+      49,
+      2.5
+     ]
+    ]
+   },
+   "v": 4,
+   "pc": [
+    2,
+    0,
+    0,
+    0
+   ],
+   "raw": 13
   },
   "t:725434": {
    "q": "one piece OP13-051 Boa Hancock OP13-051 Mini Case Set Vol. 3 Ryuda Artwork",
-   "at": "2026-12-18T21:47+00:00",
-   "held": "twins",
-   "n": 12,
-   "v": 1
+   "at": "2026-12-20T21:47+00:00",
+   "count": 0,
+   "median": null,
+   "p25": null,
+   "p75": null,
+   "min": null,
+   "max": null,
+   "newest": "",
+   "sales": [],
+   "none": true,
+   "v": 2,
+   "held": "same-art",
+   "found": 12,
+   "raw": 17
   },
   "t:725409": {
    "q": "one piece OP12-008 Shanks OP12-008 Mini Case Set Vol. 3 Ryuda Artwork",
-   "at": "2026-12-18T21:47+00:00",
-   "held": "twins",
-   "n": 10,
-   "v": 1
+   "at": "2026-12-20T21:47+00:00",
+   "count": 0,
+   "median": null,
+   "p25": null,
+   "p75": null,
+   "min": null,
+   "max": null,
+   "newest": "",
+   "sales": [],
+   "none": true,
+   "v": 2,
+   "held": "same-art",
+   "found": 8,
+   "raw": 8
   },
   "t:733596": {
    "q": "one piece OP18-065 Saint Gunko Holy Knights of God Super-Alt Art",
@@ -7703,11 +7809,16 @@
    "sweep": true
   },
   "j:OP08-002_p2": {
-   "at": "2026-12-18T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP08-002 Marco japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 8,
+   "v": 2,
+   "held": "same-art",
+   "found": 5,
+   "raw": 5,
    "sweep": true
   },
   "j:OP18-031_p2": {
@@ -7721,11 +7832,16 @@
    "sweep": true
   },
   "j:OP09-004_p6": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP09-004 Shanks japanese sp gold",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 3,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP11-118_p2": {
@@ -7769,11 +7885,16 @@
    "sweep": true
   },
   "j:OP09-051_p6": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP09-051 Buggy japanese sp gold",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 3,
+   "held": "same-art",
+   "found": 1,
+   "raw": 3,
    "sweep": true
   },
   "j:OP05-022_p2": {
@@ -7817,11 +7938,16 @@
    "sweep": true
   },
   "j:OP09-004_p5": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP09-004 Shanks japanese sp silver",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 3,
+   "held": "same-art",
+   "found": 2,
+   "raw": 4,
    "sweep": true
   },
   "j:OP17-005_p2": {
@@ -7945,11 +8071,16 @@
    "sweep": true
   },
   "j:OP09-051_p5": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP09-051 Buggy japanese sp",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 3,
+   "held": "same-art",
+   "found": 1,
+   "raw": 17,
    "sweep": true
   },
   "j:OP07-019_p2": {
@@ -8083,11 +8214,16 @@
    "sweep": true
   },
   "j:OP18-060_p2": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP18-060 Saint Gunko japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 4,
+   "v": 3,
+   "held": "unproven",
+   "found": 0,
+   "raw": 3,
    "sweep": true
   },
   "j:OP18-119_p2": {
@@ -8111,11 +8247,16 @@
    "sweep": true
   },
   "j:OP01-016_p4": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-016 Nami japanese sp",
-   "v": 1,
-   "held": "twins",
-   "n": 31,
+   "v": 3,
+   "held": "same-art",
+   "found": 33,
+   "raw": 60,
    "sweep": true
   },
   "j:OP01-016_p2": {
@@ -8262,11 +8403,16 @@
    "sweep": true
   },
   "j:OP13-091_p2": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP13-091 St. Marcus Mars japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 3,
+   "held": "same-art",
+   "found": 4,
+   "raw": 4,
    "sweep": true
   },
   "j:EB03-024_p2": {
@@ -8290,11 +8436,16 @@
    "sweep": true
   },
   "j:OP13-080_p2": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP13-080 St. Ethanbaron V. Nusjuro japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 3,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP12-014_p2": {
@@ -8318,11 +8469,16 @@
    "sweep": true
   },
   "j:OP13-089_p2": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP13-089 St. Topman Warcury japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 3,
+   "held": "same-art",
+   "found": 2,
+   "raw": 2,
    "sweep": true
   },
   "j:OP14-084_p2": {
@@ -8386,19 +8542,27 @@
    "sweep": true
   },
   "j:ST01-012_p1": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece ST01-012 Monkey.D.Luffy japanese parallel",
-   "v": 1,
-   "held": "words",
-   "n": 2,
+   "v": 4,
+   "raw": 1,
    "sweep": true
   },
   "j:OP13-084_p2": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP13-084 St. Shepherd Ju Peter japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 3,
+   "held": "same-art",
+   "found": 2,
+   "raw": 2,
    "sweep": true
   },
   "j:ST26-005_p1": {
@@ -8442,11 +8606,16 @@
    "sweep": true
   },
   "j:OP01-016_p9": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-016 Nami japanese sp",
-   "v": 1,
-   "held": "twins",
-   "n": 31,
+   "v": 3,
+   "held": "same-art",
+   "found": 33,
+   "raw": 60,
    "sweep": true
   },
   "j:ST18-005_p1": {
@@ -8460,11 +8629,16 @@
    "sweep": true
   },
   "j:OP01-025_p1": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-025 Roronoa Zoro japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 26,
+   "v": 3,
+   "held": "same-art",
+   "found": 18,
+   "raw": 19,
    "sweep": true
   },
   "j:OP13-031_p1": {
@@ -8488,11 +8662,16 @@
    "sweep": true
   },
   "j:OP01-060_p1": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": 43.27,
+   "count": 3,
+   "newest": "2026-11-02",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-060 Donquixote Doflamingo japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 3,
+   "xp": 1,
+   "pv": 3,
+   "raw": 4,
    "sweep": true
   },
   "j:OP02-120_p2": {
@@ -8506,11 +8685,16 @@
    "sweep": true
   },
   "j:OP01-024_p1": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-024 Monkey.D.Luffy japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 3,
+   "held": "same-art",
+   "found": 3,
+   "raw": 3,
    "sweep": true
   },
   "j:ST18-004_p1": {
@@ -8534,11 +8718,16 @@
    "sweep": true
   },
   "j:OP14-041_p2": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": 92.18,
+   "count": 27,
+   "newest": "2026-12-11",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP14-041 Boa Hancock japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 28,
+   "v": 2,
+   "xp": 1,
+   "pv": 13,
+   "raw": 15,
    "sweep": true
   },
   "j:EB03-031_p2": {
@@ -8612,11 +8801,16 @@
    "sweep": true
   },
   "j:OP11-041_p2": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": 63.25,
+   "count": 10,
+   "newest": "2026-12-06",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP11-041 Nami japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 25,
+   "v": 2,
+   "xp": 1,
+   "pv": 10,
+   "raw": 23,
    "sweep": true
   },
   "j:OP18-084_p2": {
@@ -8860,11 +9054,16 @@
    "sweep": true
   },
   "j:OP01-121_p1": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": 35.49,
+   "count": 11,
+   "newest": "2026-12-10",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-121 Yamato japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 23,
+   "v": 3,
+   "xp": 1,
+   "pv": 11,
+   "raw": 23,
    "sweep": true
   },
   "j:ST14-003_p1": {
@@ -8948,11 +9147,16 @@
    "sweep": true
   },
   "j:EB03-001_p2": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": 27.88,
+   "count": 5,
+   "newest": "2026-12-20",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece EB03-001 Nefeltari Vivi japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 6,
+   "v": 2,
+   "xp": 1,
+   "pv": 5,
+   "raw": 12,
    "sweep": true
   },
   "j:OP10-065_p1": {
@@ -9046,11 +9250,16 @@
    "sweep": true
   },
   "j:OP03-099_p1": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP03-099 Charlotte Katakuri japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 3,
+   "held": "same-art",
+   "found": 2,
+   "raw": 2,
    "sweep": true
   },
   "j:ST18-001_p1": {
@@ -9104,11 +9313,16 @@
    "sweep": true
   },
   "j:OP07-038_p1": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP07-038 Boa Hancock japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 3,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP05-100_p2": {
@@ -9164,11 +9378,16 @@
    "sweep": true
   },
   "j:OP11-022_p2": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": 27.84,
+   "count": 11,
+   "newest": "2026-12-19",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP11-022 Shirahoshi japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 11,
+   "v": 2,
+   "xp": 1,
+   "pv": 8,
+   "raw": 14,
    "sweep": true
   },
   "j:ST15-005_p1": {
@@ -9182,11 +9401,16 @@
    "sweep": true
   },
   "j:EB02-061_p1": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece EB02-061 Monkey.D.Luffy japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 3,
+   "held": "same-art",
+   "found": 2,
+   "raw": 3,
    "sweep": true
   },
   "j:EB02-035_p1": {
@@ -9200,19 +9424,29 @@
    "sweep": true
   },
   "j:OP01-078_p1": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-078 Boa Hancock japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 10,
+   "v": 3,
+   "held": "same-art",
+   "found": 7,
+   "raw": 20,
    "sweep": true
   },
   "j:OP01-120_p1": {
-   "at": "2026-12-13T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-120 Shanks japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 3,
+   "held": "same-art",
+   "found": 3,
+   "raw": 5,
    "sweep": true
   },
   "j:ST24-004_p1": {
@@ -9308,11 +9542,14 @@
    "sweep": true
   },
   "j:ST04-003_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": 34.17,
+   "count": 2,
+   "newest": "2026-10-28",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece ST04-003 Kaido japanese parallel",
-   "v": 1,
-   "held": "words",
-   "n": 2,
+   "v": 4,
+   "raw": 9,
    "sweep": true
   },
   "j:OP09-062_p1": {
@@ -9346,11 +9583,16 @@
    "sweep": true
   },
   "j:OP06-021_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-021 Perona japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 8,
+   "v": 3,
+   "held": "same-art",
+   "found": 7,
+   "raw": 8,
    "sweep": true
   },
   "j:OP15-086_p1": {
@@ -9384,11 +9626,16 @@
    "sweep": true
   },
   "j:OP08-001_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP08-001 Tony Tony.Chopper japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 3,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:EB01-003_p3": {
@@ -9402,19 +9649,27 @@
    "sweep": true
   },
   "j:OP14-041_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": 91.9,
+   "count": 1,
+   "newest": "2026-11-27",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP14-041 Boa Hancock japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 28,
+   "v": 3,
+   "xp": 1,
+   "pv": 1,
+   "raw": 15,
    "sweep": true
   },
   "j:OP01-051_p2": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-051 Eustass\"Captain\"Kid japanese parallel",
-   "v": 1,
-   "held": "words",
-   "n": 1,
+   "v": 4,
+   "raw": 1,
    "sweep": true
   },
   "j:OP14-001_p1": {
@@ -9478,11 +9733,16 @@
    "sweep": true
   },
   "j:OP13-100_p2": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": 16.29,
+   "count": 13,
+   "newest": "2026-12-08",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP13-100 Jewelry Bonney japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 6,
+   "v": 2,
+   "xp": 1,
+   "pv": 5,
+   "raw": 8,
    "sweep": true
   },
   "j:OP14-120_p1": {
@@ -9526,11 +9786,16 @@
    "sweep": true
   },
   "j:OP18-060_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": 40.86,
+   "count": 4,
+   "newest": "2026-12-08",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP18-060 Saint Gunko japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 4,
+   "v": 3,
+   "xp": 1,
+   "pv": 3,
+   "raw": 3,
    "sweep": true
   },
   "j:OP10-082_p2": {
@@ -9656,11 +9921,16 @@
    "sweep": true
   },
   "j:OP01-047_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-047 Trafalgar Law japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 6,
+   "v": 3,
+   "held": "same-art",
+   "found": 3,
+   "raw": 5,
    "sweep": true
   },
   "j:OP09-042_p1": {
@@ -9736,11 +10006,16 @@
    "sweep": true
   },
   "j:OP11-041_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP11-041 Nami japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 25,
+   "v": 3,
+   "held": "same-art",
+   "found": 5,
+   "raw": 23,
    "sweep": true
   },
   "j:EB01-001_p1": {
@@ -9814,19 +10089,25 @@
    "sweep": true
   },
   "j:ST03-004_p2": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": 28.5,
+   "count": 11,
+   "newest": "2026-12-16",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece ST03-004 Gecko Moria japanese sp",
-   "v": 1,
-   "held": "shared",
-   "n": 11,
+   "v": 3,
+   "raw": 13,
    "sweep": true
   },
   "j:OP09-005_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": 42.22,
+   "count": 6,
+   "newest": "2026-11-29",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP09-005 Silvers Rayleigh japanese sp",
-   "v": 1,
-   "held": "shared",
-   "n": 6,
+   "v": 3,
+   "raw": 8,
    "sweep": true
   },
   "j:OP02-049_p1": {
@@ -9890,19 +10171,29 @@
    "sweep": true
   },
   "j:OP18-119_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP18-119 Saint Shamrock japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 4,
+   "v": 3,
+   "held": "same-art",
+   "found": 6,
+   "raw": 6,
    "sweep": true
   },
   "j:OP15-039_p3": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": 16.33,
+   "count": 15,
+   "newest": "2026-12-20",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP15-039 Rebecca japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 17,
+   "v": 2,
+   "xp": 1,
+   "pv": 10,
+   "raw": 19,
    "sweep": true
   },
   "j:OP01-035_p2": {
@@ -9996,11 +10287,16 @@
    "sweep": true
   },
   "j:OP07-019_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP07-019 Jewelry Bonney japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 3,
+   "held": "same-art",
+   "found": 2,
+   "raw": 4,
    "sweep": true
   },
   "j:OP11-040_p1": {
@@ -10064,11 +10360,16 @@
    "sweep": true
   },
   "j:OP08-058_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": 26.99,
+   "count": 7,
+   "newest": "2026-12-04",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP08-058 Charlotte Pudding japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 8,
+   "v": 3,
+   "xp": 1,
+   "pv": 7,
+   "raw": 8,
    "sweep": true
   },
   "j:OP12-020_p1": {
@@ -10182,11 +10483,16 @@
    "sweep": true
   },
   "j:OP06-001_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": 36.78,
+   "count": 5,
+   "newest": "2026-12-17",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-001 Uta japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 4,
+   "v": 3,
+   "xp": 1,
+   "pv": 6,
+   "raw": 6,
    "sweep": true
   },
   "j:OP01-013_p2": {
@@ -10370,11 +10676,14 @@
    "sweep": true
   },
   "j:P-153": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece P-153 Portgas.D.Ace japanese",
-   "v": 1,
-   "held": "words",
-   "n": 3,
+   "v": 4,
+   "raw": 10,
    "sweep": true
   },
   "j:OP16-119": {
@@ -10410,11 +10719,16 @@
    "sweep": true
   },
   "j:OP09-081_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP09-081 Marshall.D.Teach japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 3,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP13-001_p2": {
@@ -10438,11 +10752,16 @@
    "sweep": true
   },
   "j:OP13-091_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP13-091 St. Marcus Mars japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 3,
+   "held": "same-art",
+   "found": 4,
+   "raw": 4,
    "sweep": true
   },
   "j:OP03-077_p1": {
@@ -10516,19 +10835,29 @@
    "sweep": true
   },
   "j:OP13-089_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP13-089 St. Topman Warcury japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 3,
+   "held": "same-art",
+   "found": 2,
+   "raw": 2,
    "sweep": true
   },
   "j:OP11-106_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": 21.38,
+   "count": 3,
+   "newest": "2026-12-12",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP11-106 Zeus japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 3,
+   "xp": 1,
+   "pv": 3,
+   "raw": 6,
    "sweep": true
   },
   "j:OP15-032_p1": {
@@ -10674,11 +11003,16 @@
    "sweep": true
   },
   "j:OP01-070_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-070 Dracule Mihawk japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 21,
+   "v": 3,
+   "held": "same-art",
+   "found": 11,
+   "raw": 14,
    "sweep": true
   },
   "j:OP15-058_p1": {
@@ -10742,11 +11076,16 @@
    "sweep": true
   },
   "j:OP11-022_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": 16.55,
+   "count": 3,
+   "newest": "2026-11-25",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP11-022 Shirahoshi japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 11,
+   "v": 3,
+   "xp": 1,
+   "pv": 3,
+   "raw": 14,
    "sweep": true
   },
   "j:OP18-079_p1": {
@@ -10760,11 +11099,14 @@
    "sweep": true
   },
   "j:EB01-048_p1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece EB01-048 Laboon japanese parallel",
-   "v": 1,
-   "held": "shared",
-   "n": 1,
+   "v": 3,
+   "raw": 14,
    "sweep": true
   },
   "j:OP12-034_p1": {
@@ -10858,27 +11200,42 @@
    "sweep": true
   },
   "j:OP05-119": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-119 Monkey.D.Luffy japanese",
-   "v": 1,
-   "held": "twins",
-   "n": 49,
+   "v": 2,
+   "held": "same-art",
+   "found": 25,
+   "raw": 43,
    "sweep": true
   },
   "j:OP05-119_r1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-119 Monkey.D.Luffy japanese",
-   "v": 1,
-   "held": "twins",
-   "n": 49,
+   "v": 2,
+   "held": "same-art",
+   "found": 25,
+   "raw": 43,
    "sweep": true
   },
   "j:OP05-119_r2": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-119 Monkey.D.Luffy japanese",
-   "v": 1,
-   "held": "twins",
-   "n": 49,
+   "v": 2,
+   "held": "same-art",
+   "found": 25,
+   "raw": 43,
    "sweep": true
   },
   "j:EB01-021_p1": {
@@ -10912,19 +11269,29 @@
    "sweep": true
   },
   "j:EB01-006": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece EB01-006 Tony Tony.Chopper japanese",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 19,
    "sweep": true
   },
   "j:EB01-006_r1": {
-   "at": "2026-12-14T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece EB01-006 Tony Tony.Chopper japanese",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 19,
    "sweep": true
   },
   "j:EB02-022_p1": {
@@ -11150,11 +11517,16 @@
    "sweep": true
   },
   "j:P-072": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece P-072 Ryuma japanese",
-   "v": 1,
-   "held": "twins",
-   "n": 9,
+   "v": 4,
+   "held": "same-art",
+   "found": 0,
+   "raw": 13,
    "sweep": true
   },
   "j:OP17-114_p1": {
@@ -11218,27 +11590,42 @@
    "sweep": true
   },
   "j:EB02-061": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece EB02-061 Monkey.D.Luffy japanese",
-   "v": 1,
-   "held": "twins",
-   "n": 8,
+   "v": 2,
+   "held": "same-art",
+   "found": 7,
+   "raw": 25,
    "sweep": true
   },
   "j:EB02-061_r1": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece EB02-061 Monkey.D.Luffy japanese",
-   "v": 1,
-   "held": "twins",
-   "n": 8,
+   "v": 2,
+   "held": "same-art",
+   "found": 7,
+   "raw": 25,
    "sweep": true
   },
   "j:OP10-119_p1": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP10-119 Trafalgar Law japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 6,
+   "v": 3,
+   "held": "same-art",
+   "found": 8,
+   "raw": 12,
    "sweep": true
   },
   "j:ST29-001_p1": {
@@ -11252,11 +11639,16 @@
    "sweep": true
   },
   "j:OP17-119_p2": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP17-119 Loki japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 14,
+   "v": 3,
+   "held": "same-art",
+   "found": 10,
+   "raw": 12,
    "sweep": true
   },
   "j:EB01-013_p1": {
@@ -11430,11 +11822,14 @@
    "sweep": true
   },
   "j:EB01-046_p1": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": 9.96,
+   "count": 4,
+   "newest": "2026-12-07",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece EB01-046 Brook japanese parallel",
-   "v": 1,
-   "held": "shared",
-   "n": 5,
+   "v": 3,
+   "raw": 12,
    "sweep": true
   },
   "j:EB01-040_p1": {
@@ -11478,11 +11873,16 @@
    "sweep": true
   },
   "j:OP17-119_p1": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP17-119 Loki japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 14,
+   "v": 3,
+   "held": "same-art",
+   "found": 10,
+   "raw": 12,
    "sweep": true
   },
   "j:OP18-100_p1": {
@@ -11506,11 +11906,16 @@
    "sweep": true
   },
   "j:OP06-069_p1": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-069 Vinsmoke Reiju japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 6,
+   "v": 3,
+   "held": "same-art",
+   "found": 6,
+   "raw": 10,
    "sweep": true
   },
   "j:OP07-005_p1": {
@@ -11734,11 +12139,16 @@
    "sweep": true
   },
   "j:OP01-051_p1": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-051 Eustass\"Captain\"Kid japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 3,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:EB02-052_p1": {
@@ -11762,11 +12172,16 @@
    "sweep": true
   },
   "j:OP13-080_p1": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP13-080 St. Ethanbaron V. Nusjuro japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 3,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP08-106_p1": {
@@ -11850,11 +12265,16 @@
    "sweep": true
   },
   "j:OP04-112_p1": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP04-112 Yamato japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 18,
+   "v": 3,
+   "held": "same-art",
+   "found": 12,
+   "raw": 17,
    "sweep": true
   },
   "j:P-141": {
@@ -11878,11 +12298,16 @@
    "sweep": true
   },
   "j:OP05-001_p1": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-001 Sabo japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 4,
+   "v": 3,
+   "held": "same-art",
+   "found": 3,
+   "raw": 3,
    "sweep": true
   },
   "j:EB03-045_p1": {
@@ -11918,19 +12343,29 @@
    "sweep": true
   },
   "j:OP03-122": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP03-122 Sogeking japanese",
-   "v": 1,
-   "held": "twins",
-   "n": 12,
+   "v": 2,
+   "held": "same-art",
+   "found": 14,
+   "raw": 32,
    "sweep": true
   },
   "j:OP03-122_r1": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP03-122 Sogeking japanese",
-   "v": 1,
-   "held": "twins",
-   "n": 12,
+   "v": 2,
+   "held": "same-art",
+   "found": 14,
+   "raw": 32,
    "sweep": true
   },
   "j:OP14-080_p1": {
@@ -11982,19 +12417,29 @@
    "sweep": true
   },
   "j:OP01-016_p3": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-016 Nami japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 24,
+   "v": 2,
+   "held": "same-art",
+   "found": 27,
+   "raw": 64,
    "sweep": true
   },
   "j:OP01-025_p2": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-025 Roronoa Zoro japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 25,
+   "v": 2,
+   "held": "same-art",
+   "found": 18,
+   "raw": 19,
    "sweep": true
   },
   "j:OP02-028_p2": {
@@ -12188,11 +12633,16 @@
    "sweep": true
   },
   "j:OP01-060_p2": {
-   "at": "2026-12-15T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-060 Donquixote Doflamingo japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 2,
+   "held": "same-art",
+   "found": 0,
+   "raw": 4,
    "sweep": true
   },
   "j:OP01-086_r1": {
@@ -12256,19 +12706,29 @@
    "sweep": true
   },
   "j:OP03-099_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP03-099 Charlotte Katakuri japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 2,
+   "raw": 2,
    "sweep": true
   },
   "j:OP03-115_r1": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP03-115 Streusen japanese",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP09-001_p2": {
@@ -12292,11 +12752,16 @@
    "sweep": true
   },
   "j:OP07-019_p3": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP07-019 Jewelry Bonney japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 2,
+   "held": "same-art",
+   "found": 2,
+   "raw": 4,
    "sweep": true
   },
   "j:OP07-036_p1": {
@@ -12380,11 +12845,16 @@
    "sweep": true
   },
   "j:OP09-081_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP09-081 Marshall.D.Teach japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP06-022_p3": {
@@ -12430,11 +12900,16 @@
    "sweep": true
   },
   "j:OP01-016_p8": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-016 Nami japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 24,
+   "v": 2,
+   "held": "same-art",
+   "found": 27,
+   "raw": 64,
    "sweep": true
   },
   "j:OP04-016_p3": {
@@ -12578,11 +13053,16 @@
    "sweep": true
   },
   "j:ST01-012_p3": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece ST01-012 Monkey.D.Luffy japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:ST01-012_p4": {
@@ -12610,11 +13090,16 @@
    "sweep": true
   },
   "j:OP09-004_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP09-004 Shanks japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 5,
+   "v": 2,
+   "held": "same-art",
+   "found": 7,
+   "raw": 9,
    "sweep": true
   },
   "j:OP09-004_p3": {
@@ -12640,11 +13125,16 @@
    "sweep": true
   },
   "j:OP09-051_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP09-051 Buggy japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 5,
+   "v": 2,
+   "held": "same-art",
+   "found": 5,
+   "raw": 11,
    "sweep": true
   },
   "j:OP09-051_p3": {
@@ -12700,11 +13190,16 @@
    "sweep": true
   },
   "j:OP09-118_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP09-118 Gol.D.Roger japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 2,
+   "held": "same-art",
+   "found": 3,
+   "raw": 4,
    "sweep": true
   },
   "j:OP09-119_p1": {
@@ -12742,19 +13237,29 @@
    "sweep": true
   },
   "j:OP13-118_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP13-118 Monkey.D.Luffy japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 2,
+   "held": "same-art",
+   "found": 3,
+   "raw": 4,
    "sweep": true
   },
   "j:OP13-118_p3": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP13-118 Monkey.D.Luffy japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 2,
+   "held": "same-art",
+   "found": 3,
+   "raw": 4,
    "sweep": true
   },
   "j:OP13-118_p4": {
@@ -12780,19 +13285,29 @@
    "sweep": true
   },
   "j:OP13-119_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP13-119 Portgas.D.Ace japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP13-119_p3": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP13-119 Portgas.D.Ace japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP13-119_p4": {
@@ -12818,27 +13333,42 @@
    "sweep": true
   },
   "j:OP13-120_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP13-120 Sabo japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 2,
+   "held": "same-art",
+   "found": 5,
+   "raw": 10,
    "sweep": true
   },
   "j:OP13-120_p3": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP13-120 Sabo japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 2,
+   "held": "same-art",
+   "found": 5,
+   "raw": 10,
    "sweep": true
   },
   "j:OP13-120_p4": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP13-120 Sabo japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "unproven",
+   "found": 4,
+   "raw": 10,
    "sweep": true
   },
   "j:OP14-090_p1": {
@@ -12892,11 +13422,16 @@
    "sweep": true
   },
   "j:EB04-061_p3": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece EB04-061 Monkey.D.Luffy japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "unproven",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP17-033_p1": {
@@ -12910,27 +13445,42 @@
    "sweep": true
   },
   "j:OP17-062_p1": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP17-062 Kaido japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 5,
+   "v": 2,
+   "held": "same-art",
+   "found": 9,
+   "raw": 12,
    "sweep": true
   },
   "j:OP17-062_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP17-062 Kaido japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 5,
+   "v": 2,
+   "held": "same-art",
+   "found": 9,
+   "raw": 12,
    "sweep": true
   },
   "j:OP17-062_p3": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP17-062 Kaido japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 5,
+   "v": 2,
+   "held": "same-art",
+   "found": 9,
+   "raw": 12,
    "sweep": true
   },
   "j:OP18-064_p1": {
@@ -12964,11 +13514,16 @@
    "sweep": true
   },
   "j:OP05-001_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-001 Sabo japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 4,
+   "v": 2,
+   "held": "same-art",
+   "found": 3,
+   "raw": 3,
    "sweep": true
   },
   "j:OP05-060_p4": {
@@ -12982,75 +13537,120 @@
    "sweep": true
   },
   "j:OP06-001_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-001 Uta japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 4,
+   "v": 2,
+   "held": "same-art",
+   "found": 0,
+   "raw": 6,
    "sweep": true
   },
   "j:OP06-021_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-021 Perona japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 8,
+   "v": 2,
+   "held": "same-art",
+   "found": 0,
+   "raw": 8,
    "sweep": true
   },
   "j:OP06-022_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-022 Yamato japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 11,
+   "raw": 12,
    "sweep": true
   },
   "j:OP07-038_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP07-038 Boa Hancock japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP07-079_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP07-079 Rob Lucci japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP08-001_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP08-001 Tony Tony.Chopper japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP08-021_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP08-021 Carrot japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 6,
+   "v": 2,
+   "held": "same-art",
+   "found": 2,
+   "raw": 2,
    "sweep": true
   },
   "j:OP08-057_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP08-057 King japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 2,
+   "held": "same-art",
+   "found": 2,
+   "raw": 2,
    "sweep": true
   },
   "j:OP08-058_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP08-058 Charlotte Pudding japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 7,
+   "v": 2,
+   "held": "same-art",
+   "found": 0,
+   "raw": 8,
    "sweep": true
   },
   "j:EB01-023_p2": {
@@ -13254,19 +13854,29 @@
    "sweep": true
   },
   "j:EB04-061_p1": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece EB04-061 Monkey.D.Luffy japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "unproven",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP11-106_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP11-106 Zeus japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 2,
+   "held": "unproven",
+   "found": 0,
+   "raw": 6,
    "sweep": true
   },
   "j:PRB02-006_p2": {
@@ -13280,75 +13890,120 @@
    "sweep": true
   },
   "j:PRB02-014_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece PRB02-014 Sabo japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "unproven",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:EB05-055_p1": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece EB05-055 Nami japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 58,
+   "v": 2,
+   "held": "same-art",
+   "found": 30,
+   "raw": 37,
    "sweep": true
   },
   "j:EB05-055_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece EB05-055 Nami japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 58,
+   "v": 2,
+   "held": "unproven",
+   "found": 30,
+   "raw": 37,
    "sweep": true
   },
   "j:EB05-055_p3": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece EB05-055 Nami japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 58,
+   "v": 2,
+   "held": "unproven",
+   "found": 30,
+   "raw": 37,
    "sweep": true
   },
   "j:OP01-006_p1": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-006 Otama japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP01-006_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-006 Otama japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP01-006_p3": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-006 Otama japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP01-016_p7": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-016 Nami japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 2,
+   "held": "unproven",
+   "found": 0,
+   "raw": 64,
    "sweep": true
   },
   "j:OP01-024_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-024 Monkey.D.Luffy japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 2,
+   "held": "same-art",
+   "found": 3,
+   "raw": 3,
    "sweep": true
   },
   "j:OP01-029_p3": {
@@ -13432,19 +14087,29 @@
    "sweep": true
   },
   "j:OP01-047_p3": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-047 Trafalgar Law japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 2,
+   "held": "same-art",
+   "found": 3,
+   "raw": 5,
    "sweep": true
   },
   "j:OP01-051_p3": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-051 Eustass\"Captain\"Kid japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP01-052_p1": {
@@ -13468,35 +14133,55 @@
    "sweep": true
   },
   "j:OP01-070_p3": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-070 Dracule Mihawk japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 13,
+   "v": 2,
+   "held": "same-art",
+   "found": 11,
+   "raw": 14,
    "sweep": true
   },
   "j:OP01-078_p3": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-078 Boa Hancock japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 7,
+   "v": 2,
+   "held": "same-art",
+   "found": 7,
+   "raw": 20,
    "sweep": true
   },
   "j:OP01-120_p5": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-120 Shanks japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 2,
+   "held": "unproven",
+   "found": 0,
+   "raw": 5,
    "sweep": true
   },
   "j:OP01-121_p3": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": 10.79,
+   "count": 1,
+   "newest": "2026-12-15",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP01-121 Yamato japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 16,
+   "v": 2,
+   "xp": 1,
+   "pv": 1,
+   "raw": 23,
    "sweep": true
   },
   "j:OP02-004_p4": {
@@ -13530,27 +14215,42 @@
    "sweep": true
   },
   "j:OP02-018_p3": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP02-018 Marco japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP02-018_p4": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP02-018 Marco japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP02-018_p5": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP02-018 Marco japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP02-089_p1": {
@@ -13584,19 +14284,29 @@
    "sweep": true
   },
   "j:OP02-096_p4": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP02-096 Kuzan japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 2,
+   "held": "same-art",
+   "found": 3,
+   "raw": 3,
    "sweep": true
   },
   "j:OP02-099_p5": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP02-099 Sakazuki japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 4,
    "sweep": true
   },
   "j:OP02-106_p4": {
@@ -13620,11 +14330,16 @@
    "sweep": true
   },
   "j:OP02-114_p4": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP02-114 Borsalino japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 4,
+   "v": 2,
+   "held": "same-art",
+   "found": 3,
+   "raw": 3,
    "sweep": true
   },
   "j:OP02-117_p4": {
@@ -13648,11 +14363,16 @@
    "sweep": true
   },
   "j:OP02-121_p2": {
-   "at": "2026-12-16T21:48+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP02-121 Kuzan japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 6,
+   "v": 2,
+   "held": "same-art",
+   "found": 7,
+   "raw": 8,
    "sweep": true
   },
   "j:OP03-003_p3": {
@@ -13886,11 +14606,16 @@
    "sweep": true
   },
   "j:OP03-108_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP03-108 Charlotte Cracker japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 2,
+   "held": "same-art",
+   "found": 3,
+   "raw": 3,
    "sweep": true
   },
   "j:OP03-110_p2": {
@@ -13924,11 +14649,16 @@
    "sweep": true
   },
   "j:OP03-113_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP03-113 Charlotte Perospero japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 2,
+   "held": "same-art",
+   "found": 2,
+   "raw": 2,
    "sweep": true
   },
   "j:OP03-116_p2": {
@@ -13972,11 +14702,16 @@
    "sweep": true
   },
   "j:OP03-123_p3": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP03-123 Charlotte Katakuri japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 5,
+   "v": 2,
+   "held": "same-art",
+   "found": 5,
+   "raw": 7,
    "sweep": true
   },
   "j:OP04-029_p1": {
@@ -14000,11 +14735,16 @@
    "sweep": true
   },
   "j:OP04-031_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP04-031 Donquixote Doflamingo japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 2,
+   "held": "same-art",
+   "found": 2,
+   "raw": 2,
    "sweep": true
   },
   "j:OP04-032_p1": {
@@ -14048,11 +14788,16 @@
    "sweep": true
   },
   "j:OP04-044_p3": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP04-044 Kaido japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 2,
+   "held": "same-art",
+   "found": 2,
+   "raw": 3,
    "sweep": true
   },
   "j:OP04-056_p1": {
@@ -14166,35 +14911,55 @@
    "sweep": true
   },
   "j:OP04-104_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP04-104 Sanji japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 4,
+   "v": 2,
+   "held": "same-art",
+   "found": 4,
+   "raw": 6,
    "sweep": true
   },
   "j:OP04-112_p3": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP04-112 Yamato japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 18,
+   "v": 2,
+   "held": "same-art",
+   "found": 12,
+   "raw": 17,
    "sweep": true
   },
   "j:OP05-006_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-006 Koala japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP05-007_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-007 Sabo japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 2,
+   "raw": 2,
    "sweep": true
   },
   "j:OP05-010_p1": {
@@ -14218,59 +14983,94 @@
    "sweep": true
   },
   "j:OP05-015_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-015 Belo Betty japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP05-015_p3": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-015 Belo Betty japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP05-015_p4": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-015 Belo Betty japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP05-034_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-034 Baby 5 japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP05-034_p3": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-034 Baby 5 japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP05-034_p4": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-034 Baby 5 japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP05-043_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-043 Ulti japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 2,
+   "held": "same-art",
+   "found": 2,
+   "raw": 3,
    "sweep": true
   },
   "j:OP05-057_p1": {
@@ -14304,19 +15104,29 @@
    "sweep": true
   },
   "j:OP05-073_p1": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-073 Miss Doublefinger japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP05-073_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-073 Miss Doublefinger japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP05-073_r1": {
@@ -14330,11 +15140,16 @@
    "sweep": true
   },
   "j:OP05-074_p4": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-074 Eustass\"Captain\"Kid japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 7,
    "sweep": true
   },
   "j:OP05-081_p1": {
@@ -14368,27 +15183,42 @@
    "sweep": true
   },
   "j:OP05-082_p1": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-082 Shirahoshi japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 2,
+   "held": "same-art",
+   "found": 3,
+   "raw": 5,
    "sweep": true
   },
   "j:OP05-082_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-082 Shirahoshi japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 2,
+   "held": "same-art",
+   "found": 3,
+   "raw": 5,
    "sweep": true
   },
   "j:OP05-082_p3": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-082 Shirahoshi japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 2,
+   "held": "same-art",
+   "found": 3,
+   "raw": 5,
    "sweep": true
   },
   "j:OP05-105_p1": {
@@ -14502,11 +15332,16 @@
    "sweep": true
   },
   "j:OP05-118_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP05-118 Kaido japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 22,
+   "v": 2,
+   "held": "unproven",
+   "found": 19,
+   "raw": 21,
    "sweep": true
   },
   "j:OP06-003_p1": {
@@ -14530,59 +15365,94 @@
    "sweep": true
   },
   "j:OP06-023_p1": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-023 Arlong japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP06-023_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-023 Arlong japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP06-023_p3": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-023 Arlong japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP06-035_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-035 Hody Jones japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP06-036_p1": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-036 Ryuma japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 3,
    "sweep": true
   },
   "j:OP06-036_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-036 Ryuma japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 3,
    "sweep": true
   },
   "j:OP06-036_p3": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-036 Ryuma japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 3,
    "sweep": true
   },
   "j:OP06-038_p2": {
@@ -14766,11 +15636,16 @@
    "sweep": true
   },
   "j:OP06-069_p3": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-069 Vinsmoke Reiju japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 6,
+   "v": 2,
+   "held": "same-art",
+   "found": 6,
+   "raw": 10,
    "sweep": true
   },
   "j:OP06-079_p1": {
@@ -14814,19 +15689,29 @@
    "sweep": true
   },
   "j:OP06-091_p1": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-091 Victoria Cindry japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP06-091_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-091 Victoria Cindry japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:OP06-100_p2": {
@@ -14840,11 +15725,16 @@
    "sweep": true
   },
   "j:OP06-106_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-106 Kouzuki Hiyori japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 6,
+   "v": 2,
+   "held": "same-art",
+   "found": 3,
+   "raw": 3,
    "sweep": true
   },
   "j:OP06-110_p1": {
@@ -15158,19 +16048,27 @@
    "sweep": true
   },
   "j:ST04-003_p4": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": 6.53,
+   "count": 2,
+   "newest": "2026-11-06",
+   "none": false,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece ST04-003 Kaido japanese parallel",
-   "v": 1,
-   "held": "shared",
-   "n": 2,
+   "v": 2,
+   "raw": 9,
    "sweep": true
   },
   "j:ST04-003_r1": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece ST04-003 Kaido japanese",
-   "v": 1,
-   "held": "twins",
-   "n": 4,
+   "v": 2,
+   "held": "same-art",
+   "found": 4,
+   "raw": 35,
    "sweep": true
   },
   "j:ST04-005_p4": {
@@ -15254,19 +16152,29 @@
    "sweep": true
   },
   "j:ST07-007_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece ST07-007 Charlotte Brulee japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:ST07-007_p3": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece ST07-007 Charlotte Brulee japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 1,
    "sweep": true
   },
   "j:ST09-014_p1": {
@@ -15300,19 +16208,29 @@
    "sweep": true
   },
   "j:ST12-014_p1": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece ST12-014 Duval japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 3,
    "sweep": true
   },
   "j:ST12-014_p2": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece ST12-014 Duval japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 3,
    "sweep": true
   },
   "j:EB01-009_p1": {
@@ -15376,19 +16294,29 @@
    "sweep": true
   },
   "j:EB01-061_r1": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece EB01-061 Mr.2.Bon.Kurei japanese",
-   "v": 1,
-   "held": "twins",
-   "n": 3,
+   "v": 2,
+   "held": "same-art",
+   "found": 5,
+   "raw": 17,
    "sweep": true
   },
   "j:EB02-061_p3": {
-   "at": "2026-12-17T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece EB02-061 Monkey.D.Luffy japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 2,
+   "v": 2,
+   "held": "unproven",
+   "found": 0,
+   "raw": 3,
    "sweep": true
   },
   "j:OP01-039_p2": {
@@ -15618,16 +16546,6 @@
    "none": true,
    "at": "2026-12-18T21:47+00:00",
    "q": "one piece ST37-015 You're the One Who's a Minnow japanese parallel",
-   "v": 2,
-   "sweep": true
-  },
-  "j:ST37-016_p1": {
-   "median": null,
-   "count": 0,
-   "newest": "",
-   "none": true,
-   "at": "2026-12-18T21:47+00:00",
-   "q": "one piece ST37-016 You Still Don't Get It japanese parallel",
    "v": 2,
    "sweep": true
   },
@@ -15972,11 +16890,16 @@
    "sweep": true
   },
   "j:OP06-119_p3": {
-   "at": "2026-12-18T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP06-119 Sanji japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "unproven",
+   "found": 6,
+   "raw": 20,
    "sweep": true
   },
   "j:OP07-014_p1": {
@@ -16020,11 +16943,16 @@
    "sweep": true
   },
   "j:OP07-040_p1": {
-   "at": "2026-12-18T21:47+00:00",
+   "median": null,
+   "count": 0,
+   "newest": "",
+   "none": true,
+   "at": "2026-12-20T21:47+00:00",
    "q": "one piece OP07-040 Crocodile japanese parallel",
-   "v": 1,
-   "held": "twins",
-   "n": 1,
+   "v": 2,
+   "held": "same-art",
+   "found": 1,
+   "raw": 2,
    "sweep": true
   },
   "j:OP07-040_p2": {
@@ -18242,15 +19170,15 @@
  },
  "usage": {
   "plan": "starter",
-  "monthly_used": 1907,
+  "monthly_used": 2144,
   "monthly_quota": 5000,
   "rpm_limit": 120,
-  "day_utc": "2026-12-19",
-  "used": 1907,
+  "day_utc": "2026-12-20",
+  "used": 2144,
   "daily_cap": null,
   "expires": null,
   "trial_hours": null,
   "trial_started": null
  },
- "updated": "2026-12-19"
+ "updated": "2026-12-20"
 }
