@@ -159,7 +159,11 @@ this work touches SQL).
    `ebay_comps.py`, and the data files are regenerated with `python printing_identity.py --apply`,
    `python checked_sold.py`, `python deal_check_data.py`).
 2. Set the repository variable `SOLD_PHOTO_SECONDS=1800` for the first week and run "eBay sold prices" once by hand.
-3. Check: `python printing_identity.py` prints 0 pools and 0 entries to hold; the job log shows "photo-proven" and
+3. Run "Card signals" once by hand as well. The saved signals file still shows the pooled sales as each card's
+   liquidity (Nami EB05-055 Parallel 1: "58 in 90d, High liquidity"); the job rebuilds it from the guarded prices,
+   and a card on hold then has no liquidity reading instead of a borrowed one. It was not regenerated on the branch
+   because a rebuild on another day also rewrites 2,200 unrelated lifecycle fields.
+4. Check: `python printing_identity.py` prints 0 pools and 0 entries to hold; the job log shows "photo-proven" and
    "ON HOLD" lines; the deals feed log shows photo results being re-made (60 a run).
 
 Backwards compatibility with the site that is live during stage 1 (checked against master's app code):

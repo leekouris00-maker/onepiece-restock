@@ -180,6 +180,8 @@ class Readers(unittest.TestCase):
         import card_signals
         d = self.folder({"j:EB05-055_p1": priced(), "j:EB05-055": priced(3.0, 9)})
         self.assertEqual(set(card_signals.comps_items(d)), {"j:EB05-055"})
+        # ...and a card whose price is on hold has no liquidity reading at all (it used to keep "58 sales, high")
+        self.assertIsNone(card_signals.liquidity({"v": 1, "held": "twins", "n": 58, "at": DAY + "T00:00+00:00"}, None))
         src = open(os.path.join(os.path.dirname(pid.__file__), "push_alerts.py"), encoding="utf-8").read()
         self.assertIn("tp.load_comps(HERE)", src)
         self.assertNotIn('json.load(open(os.path.join(HERE, "ebay_comps.json")))', src)
