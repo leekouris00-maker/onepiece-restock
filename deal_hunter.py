@@ -226,7 +226,7 @@ def _cents(v):
     return int(round(v * 100)) if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 1e6 else None
 
 
-def eligible(x, cat, now, cfg=DEFAULTS):
+def eligible(x, cat, now, cfg=DEFAULTS, pchecks=None):
     """Mandatory checks, the same for everyone. (printing or None, reason or None).
     Nothing personal is looked at here, so no preference can make up for a failed check."""
     m = ITEM_URL.match(str(x.get("url") or ""))
@@ -253,6 +253,11 @@ def eligible(x, cat, now, cfg=DEFAULTS):
         key = x.get("card") if str(x.get("card") or "").startswith("t:") else None
     p = cat.p.get(key) if key else None
     if not p or p["num"] != num or p["lang"] != x["lang"]:
+        return None, "printing"
+    # The photo check's own record (feed "pchecks") names the printing it matched. When it is there it must be for
+    # this listing's picture and agree with the printing worked out above; it never picks between two printings.
+    rec = (pchecks or {}).get(x.get("id"))
+    if rec and (rec.get("v") != "match" or rec.get("img") != x.get("image") or (rec.get("best") and rec["best"] != p["key"])):
         return None, "printing"
     if x["lang"] == "en" and label(p["name"]) != label(pc["name"]):
         return None, "printing"
@@ -309,7 +314,7 @@ def shared_pass(feed, cat, intel, now, cfg=DEFAULTS):
         if not isinstance(x, dict) or x.get("id") in seen:
             continue
         seen.add(x.get("id"))
-        p, why = eligible(x, cat, now, cfg)
+        p, why = eligible(x, cat, now, cfg, feed.get("pchecks"))
         rows.append({"x": x, "p": p, "why": why, "v": appraise(x, p, intel) if p else None})
     return rows
 
@@ -529,6 +534,9 @@ def hunt(rows, prof, ctx, cat, now, cfg=DEFAULTS, market_cfg=None):
         cov["verified"] += 1
         if x.get("id") in ctx.get("hidden", ()):
             stop("dismissed")
+            continue
+        if ctx.get("known", {}).get(x.get("id"), p["key"]) != p["key"]:
+            stop("changed")                           # saved or reported as one printing, now matched as another: say nothing
             continue
         have = int(ctx.get("owned", {}).get(p["key"], 0) or 0)
         if prof["owned"] == "exclude" and have >= prof["copies"]:
@@ -876,7 +884,11 @@ def run(write=False, out=print):
         feed = json.load(f)
     now = dt.datetime.now(dt.timezone.utc).timestamp()
     feed_ok = isinstance(feed.get("updated"), (int, float)) and now - feed["updated"] <= cfg["feed_max_age_h"] * 3600
-    profiles = P.sb("GET", "hunting_profiles?select=id,user_id,name,enabled,filters&enabled=is.true&limit=5000") or []
+    try:
+        profiles = P.sb("GET", "hunting_profiles?select=id,user_id,name,enabled,filters&enabled=is.true&order=created_at&limit=5000") or []
+    except RuntimeError as e:
+        out(f"Deal Hunter tables not found (run supabase/2026-12-20b-deal-hunter.sql): {str(e)[:120]}")
+        return 0
     if not profiles:
         out("No hunting profiles.")
         return 0
@@ -886,7 +898,7 @@ def run(write=False, out=print):
     setting = P.sb("GET", "app_settings?select=value&key=eq.hunt_live") or []
     open_to_all = bool(setting) and setting[0].get("value") is True
     users = sorted({p["user_id"] for p in profiles})
-    watch, owned, hidden, sellers = {}, {}, {}, {}
+    watch, owned, hidden, sellers, known = {}, {}, {}, {}, {}
     stamp_now = dt.datetime.now(dt.timezone.utc).isoformat()
 
     def fetch(table, query):
@@ -905,13 +917,20 @@ def run(write=False, out=print):
         if r.get("card"):
             o = owned.setdefault(r["user_id"], {})
             o[r["card"]] = o.get(r["card"], 0) + int(r.get("qty") or 1)
-    for r in fetch("hunt_feedback", "select=user_id,listing_id,seller_id,action,expires_at&order=id"):
+    for r in fetch("hunt_feedback", "select=user_id,listing_id,printing_key,seller_id,action,expires_at&order=id"):
         if r.get("expires_at") and r["expires_at"] < stamp_now:
             continue
+        if r["action"] in ("save", "interested", "bought") and r.get("printing_key"):
+            known.setdefault(r["user_id"], {})[r["listing_id"]] = r["printing_key"]
         if r["action"] == "hide_seller" and r.get("seller_id"):
             sellers.setdefault(r["user_id"], set()).add(r["seller_id"])
         elif r["action"] in ("not_interested", "own", "too_expensive", "wrong_printing", "wrong_language", "bought", "fewer"):
             hidden.setdefault(r["user_id"], set()).add(r["listing_id"])
+    for r in fetch("hunt_saved", "select=user_id,listing_id,printing_key:snapshot->>printing_key&order=listing_id"):
+        if r.get("printing_key"):
+            known.setdefault(r["user_id"], {})[r["listing_id"]] = r["printing_key"]
+    for r in fetch("hunt_purchases", "select=user_id,listing_id&order=id"):
+        hidden.setdefault(r["user_id"], set()).add(r["listing_id"])               # bought: no longer a recommendation
     rows = shared_pass(feed, cat, intel, now, cfg) if feed_ok else []
     lim = cfg["limits"]
     done = 0
@@ -925,7 +944,7 @@ def run(write=False, out=print):
         if per_user[uid] > (lim["pro_profiles"] if pro else lim["free_profiles"]):
             continue
         prof, _ = clean_profile(dict(pr.get("filters") or {}, name=pr.get("name")), cat)
-        ctx = {"watch": watch.get(uid, set()), "owned": owned.get(uid, {}), "hidden": hidden.get(uid, set()), "hidden_sellers": sellers.get(uid, set())}
+        ctx = {"watch": watch.get(uid, set()), "owned": owned.get(uid, {}), "hidden": hidden.get(uid, set()), "hidden_sellers": sellers.get(uid, set()), "known": known.get(uid, {})}
         res = hunt(rows, prof, ctx, cat, now, cfg, market) if feed_ok else {"recs": [], "coverage": {}}
         recs = res["recs"][:lim["max_rows"]]
         shown = recs if pro else recs[:lim["free_preview"]]

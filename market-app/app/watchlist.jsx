@@ -11,6 +11,7 @@ import { versionTag } from '../src/find';
 import { toast } from '../src/toast';
 import { AlertList } from '../src/alerts';
 import { PersonalDeals } from '../src/personalDeals';
+import { DealHunter } from '../src/DealHunter';
 import { deckStats, useGame } from '../src/game';
 import { TcgCredit } from '../src/credit';
 
@@ -27,6 +28,7 @@ export default function Watchlist() {
       {d.favLocal && d.session ? <Note style={{ marginTop: 12 }}>Your watchlist is saved on this device only for now. Once supabase/watchlist.sql has been run in Supabase, it saves to your account.</Note> : null}
       <View style={{ marginTop: 14, gap: 14 }}>
         <AlertList />
+        <DealHunter />
         <PersonalDeals watched={list} />
         {!list.length ? <View style={{ gap: 12 }}>
           <Empty>Nothing on your watchlist yet.</Empty>

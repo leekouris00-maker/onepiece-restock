@@ -109,6 +109,14 @@ class SharedChecks(unittest.TestCase):
         x = ja(num="ST06-006", title="Tashigi ST06-006 SP Parallel Japanese", vtags=["sp"], pcheck={"v": "match", "name": "Tashigi (Parallel)"})
         self.assertIsNone(self.reason(x))
 
+    def test_the_photo_checks_own_record_must_agree(self):
+        x = listing()
+        ok = {x["id"]: {"v": "match", "best": "t:2", "img": x["image"]}}
+        self.assertIsNone(H.eligible(x, CAT, NOW, CFG, ok)[1])
+        for rec in ({"v": "match", "best": "t:1", "img": x["image"]}, {"v": "match", "best": "t:2", "img": "https://i.ebayimg.com/other.jpg"},
+                    {"v": "unsure", "best": "t:2", "img": x["image"]}):
+            self.assertEqual(H.eligible(x, CAT, NOW, CFG, {x["id"]: rec})[1], "printing", rec)
+
     def test_far_below_every_sale_is_suspect_not_a_bargain(self):
         self.assertEqual(self.reason(listing(tr={"g": "C", "w": ["cheap"]})), "suspect")
 
@@ -225,6 +233,10 @@ class Matching(unittest.TestCase):
     def test_feedback_hides_a_listing_for_that_person_only(self):
         self.assertEqual(go([listing()], prof(), {"hidden": {"v1|111111111111|0"}})["coverage"]["stops"], {"dismissed": 1})
         self.assertEqual(len(go([listing()], prof(), {"hidden": {"v1|other|0"}})["recs"]), 1)
+
+    def test_a_listing_saved_as_another_printing_is_withheld(self):
+        self.assertEqual(go([listing()], prof(), {"known": {"v1|111111111111|0": "t:1"}})["coverage"]["stops"], {"changed": 1})
+        self.assertEqual(len(go([listing()], prof(), {"known": {"v1|111111111111|0": "t:2"}})["recs"]), 1)
 
     def test_unavailable_filters_are_refused_out_loud(self):
         _, bad = H.clean_profile({"graded": True, "auctions": True, "don": True}, CAT)

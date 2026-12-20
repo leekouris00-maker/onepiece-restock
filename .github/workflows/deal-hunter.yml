@@ -1,11 +1,13 @@
 # Deal Hunter (upgrade 7, deal_hunter.py): matches the listings ebay_value.py already fetched to each person's
 # hunting profiles. Makes no eBay or CompsAPI calls and sends no notifications.
-# Manual only for now: it has no schedule until the owner has checked the results. "write" off = a dry run that
-# reads the profiles and prints counts; on = saves each person's recommendations and coverage to Supabase.
-# Needs supabase/2026-12-20b-deal-hunter.sql to have been run.
+# Every hour it saves each person's recommendations and coverage to Supabase (testers and the owner only, until
+# app_settings 'hunt_live' is true). Until supabase/2026-12-20b-deal-hunter.sql has been run it finds no tables,
+# says so and stops. A manual run is a dry run unless "write" is ticked.
 name: Deal hunter
 
 on:
+  schedule:
+    - cron: "41 * * * *"
   workflow_dispatch:
     inputs:
       write:
@@ -40,4 +42,4 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-        run: python deal_hunter.py --run ${{ inputs.write && '--write' || '' }}
+        run: python deal_hunter.py --run ${{ (github.event_name == 'schedule' || inputs.write) && '--write' || '' }}
