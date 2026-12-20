@@ -886,16 +886,27 @@ def run(write=False, out=print):
     setting = P.sb("GET", "app_settings?select=value&key=eq.hunt_live") or []
     open_to_all = bool(setting) and setting[0].get("value") is True
     users = sorted({p["user_id"] for p in profiles})
-    ids = ",".join(users)
     watch, owned, hidden, sellers = {}, {}, {}, {}
-    for r in P.sb("GET", f"watchlist?select=user_id,card&user_id=in.({ids})&limit=20000") or []:
+    stamp_now = dt.datetime.now(dt.timezone.utc).isoformat()
+
+    def fetch(table, query):
+        """Every row for these people, 100 accounts and 1,000 rows at a time (a long id list won't fit in one address)."""
+        for i in range(0, len(users), 100):
+            ids, offset = ",".join(users[i:i + 100]), 0
+            while True:
+                got = P.sb("GET", f"{table}?{query}&user_id=in.({ids})&limit=1000&offset={offset}") or []
+                yield from got
+                if len(got) < 1000:
+                    break
+                offset += 1000
+    for r in fetch("watchlist", "select=user_id,card&order=user_id,card"):
         watch.setdefault(r["user_id"], set()).add(r["card"])
-    for r in P.sb("GET", f"owned?select=user_id,card,qty,status&user_id=in.({ids})&status=eq.owned&limit=50000") or []:
+    for r in fetch("owned", "select=user_id,card,qty,status&status=eq.owned&order=id"):
         if r.get("card"):
             o = owned.setdefault(r["user_id"], {})
             o[r["card"]] = o.get(r["card"], 0) + int(r.get("qty") or 1)
-    for r in P.sb("GET", f"hunt_feedback?select=user_id,listing_id,seller_id,action,expires_at&user_id=in.({ids})&limit=50000") or []:
-        if r.get("expires_at") and r["expires_at"] < dt.datetime.now(dt.timezone.utc).isoformat():
+    for r in fetch("hunt_feedback", "select=user_id,listing_id,seller_id,action,expires_at&order=id"):
+        if r.get("expires_at") and r["expires_at"] < stamp_now:
             continue
         if r["action"] == "hide_seller" and r.get("seller_id"):
             sellers.setdefault(r["user_id"], set()).add(r["seller_id"])
