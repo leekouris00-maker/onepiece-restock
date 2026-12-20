@@ -75,6 +75,7 @@ def reason_kind(why):
              ("postage not shown", "postage not shown"),
              ("language not confirmed", "language not confirmed"),
              ("photo shows another version", "photo shows another version"),
+             ("printing not confirmed", "printing not confirmed"),
              ("seller feedback", "seller feedback"),
              ("listed over", "listing too old for this tier"),
              ("card not in the catalog", "card not in the catalogue"),
@@ -117,8 +118,11 @@ def all_reasons(x, tp, rows, comps, fx, now, others, supply, checks, rules):
         out.append("postage not shown")
     if x.get("lang_by") not in tp.LANG_TRUST:
         out.append("language not confirmed")
+
     if (x.get("photo") or {}).get("verdict") == "other":
         out.append("photo shows another version")
+    if tp.printing_unconfirmed(x, comps):        # 20 Dec 2026: printing_identity.py
+        out.append("printing not confirmed")
     try:
         sp, sn = float((x.get("seller") or [0, 0])[0] or 0), int((x.get("seller") or [0, 0])[1] or 0)
     except (TypeError, ValueError):

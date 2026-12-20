@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import checked_sold as cs  # noqa: E402
 import ebay_comps as ec  # noqa: E402
 import ebay_value as ev  # noqa: E402
+import printing_identity as pid  # noqa: E402
 import top_pick as tp  # noqa: E402
 
 # A small catalogue in market_catalog.json's shape: [product id, set id, number, name, rarity, kind, market US$]
@@ -155,7 +156,9 @@ class KnownFailures(unittest.TestCase):
     """What the audit found wrong or undecided. Each test states the behaviour we want; the ones still marked
     @unittest.expectedFailure fail today, and the marker keeps the suite green. Do not delete a marker without the
     fix: unittest flags an unexpected success. Fixed on 20 Dec 2026 (markers removed): the Nike DON!! title check,
-    the OP18 gold alt art DON!!, and checked sold prices carrying their sales."""
+    the OP18 gold alt art DON!!, and checked sold prices carrying their sales. Later the same day, with
+    printing_identity.py, the last three (one sale counted for two parallels, a live check shared by two parallels, an
+    English listing valued as the cheapest printing) were each investigated and are ordinary tests now: none is left."""
 
     def test_nike_don_cards_have_a_title_check(self):
         """Cards outside TCGplayer (extra_cards.json, ids "x-…") are skipped by don_targets, so their sales are never
@@ -171,32 +174,63 @@ class KnownFailures(unittest.TestCase):
         self.assertIsNotNone(t, "no title check exists for this card")
         self.assertIsNotNone(ec.sale_why(NIKE_OPE_JA, 45.0, t))
 
-    @unittest.expectedFailure
     def test_one_sale_is_not_counted_for_two_japanese_parallels(self):
-        """Parallel 1 and Parallel 2 of EB05-055 are different drawings, but a title only says "parallel". Today the
-        same sale is accepted for both, so both cards show one price (US$14.36 from 58 sales on 16 Dec). Wanted: a
-        sale the title can't place on one printing is "ambiguous" until a photo settles it, and is counted for neither."""
+        """Parallel 1 and Parallel 2 of EB05-055 are different drawings, but a title only says "parallel". The same
+        sale used to be accepted for both, so both cards showed one price (US$14.36 from 58 sales on 16 Dec).
+        Fixed 20 Dec 2026 (printing_identity.py): a sale the title can't place on one printing is "ambiguous" until
+        its own photo settles it, and is counted for neither."""
         title = "ONE PIECE Nami EB05-055 SR Parallel Japanese Heroines Edition Vol.2"
         ok = [k for k in ("j:EB05-055_p1", "j:EB05-055_p2") if ec.sale_ok(title, 14.0, TG[k])]
-        self.assertLessEqual(len(ok), 1, f"accepted as a sale of {ok}")
+        self.assertEqual(ok, [], f"accepted as a sale of {ok}")
+        self.assertEqual({ec.sale_why(title, 14.0, TG[k]) for k in ("j:EB05-055_p1", "j:EB05-055_p2")}, {"ambiguous"})
+        self.assertEqual(ec.version_entry([{"title": title, "price": 14.0, "last_sold": "2026-12-01"}], TG["j:EB05-055_p1"])["held"], "unproven")
 
-    @unittest.expectedFailure
-    def test_a_live_sold_check_is_keyed_by_the_printing_the_photo_matched(self):
-        """top_pick.check_key is number + version words. The feed already knows which official picture a listing's
-        photo matched (pcheck), but two parallels still share one check, and one pool of sales."""
+    def test_two_parallels_never_share_a_live_sold_check(self):
+        """top_pick.check_key is number + version words, so one live check pools both parallels' sales. First written
+        as "the key must include the photo-matched printing". Investigated 20 Dec 2026: a per-printing key would not
+        help, because the check's sales are still chosen by title and so are the same pool under two names. What is
+        enforced instead: a pooled check is NEVER used for a number whose words fit several printings. With no photo
+        answer the listing has no sold value at all; with one (pcheck.k) it is valued on that printing's own sweep
+        entry, which must itself be proven sale by sale ("xp")."""
+        ident = pid.Catalogue(CAT, JP)
         a = {"lang": "ja", "num": "EB05-055", "title": "Nami EB05-055 SR Parallel Japanese", "pcheck": {"v": "match", "name": "Nami (Parallel 1)"}}
-        b = dict(a, pcheck={"v": "match", "name": "Nami (Parallel 2)"})
-        self.assertNotEqual(tp.check_key(a), tp.check_key(b))
+        check = {"at": 1e9, "sales": [["2026-12-18", 14.0 + i] for i in range(8)]}
+        checks = {tp.check_key(a): check}
+        day = "2026-12-18"
+        items = {"j:EB05-055_p1": {"v": 2, "xp": 1, "pv": 6, "count": 6, "median": 12.0, "newest": day},
+                 "j:EB05-055_p2": {"v": 2, "xp": 1, "pv": 5, "count": 5, "median": 40.0, "newest": day}}
+        comps = {"items": items, "ident": ident}
+        now = 1e9 + 3600
+        self.assertTrue(tp.sold_for(a, 2, {"items": {}}, checks, 1.5, now))             # the old behaviour: pooled check used
+        self.assertIsNone(tp.sold_for(a, 2, comps, checks, 1.5, now))                   # now: which parallel? no value
+        self.assertIn("several printings", tp.printing_unconfirmed(a, comps))
+        import calendar
+        import time
+        now = calendar.timegm(time.strptime("2026-12-19", "%Y-%m-%d"))
+        one = tp.sold_for(dict(a, pcheck={"v": "match", "k": "j:EB05-055_p1"}), 2, comps, checks, 1.5, now)
+        two = tp.sold_for(dict(a, pcheck={"v": "match", "k": "j:EB05-055_p2"}), 2, comps, checks, 1.5, now)
+        self.assertEqual((one["median"], one["src"], two["median"], two["src"]), (18.0, "sweep", 60.0, "sweep"))
+        # ...and an unproven sweep entry never gets that far: the guard holds it
+        safe, held = pid.guard({"j:EB05-055_p1": {"v": 2, "count": 58, "median": 14.36}}, ident)
+        self.assertEqual((safe, held), ({}, {"j:EB05-055_p1": "twins"}))
 
-    @unittest.expectedFailure
-    def test_an_english_listing_that_names_no_printing_is_not_valued_as_the_cheapest_one(self):
+    def test_an_english_listing_that_names_no_printing_is_not_picked_as_the_cheapest_one(self):
         """ebay_value.en_value takes the cheapest product that shares the title's words (the US$0.49 starter-deck Nami
-        for any plain "Nami OP01-016"). Chosen on 16 Dec as the cautious side for deal-finding: it never invents a
-        deal, but it also hides every real deal on the dearer printing and attaches the wrong card to the listing.
-        DECISION PENDING: wanted is "ambiguous" (or the photo-matched printing), not a silent pick."""
+        for any plain "Nami OP01-016"). Lee, 20 Dec 2026: "Never assign ambiguous sales to a printing simply because
+        it is the cheapest or most common version." en_value still gives that cautious provisional value (it can
+        never invent a deal), but the listing is now ambiguous everywhere it matters: it can't be a Top pick, Solid
+        value or board row, and no sold check is used for it, until its photo names the printing it is valued as."""
         idx = ev.catalog_index(CAT)
-        (market, key, _name), _num = ev.en_value(idx, "One Piece Nami OP01-016 R Romance Dawn English NM")
-        self.assertNotEqual(key, "t:706310", f"valued as the cheapest printing (market {market})")
+        title = "One Piece Nami OP01-016 R Romance Dawn English NM"
+        (_market, key, _name), _num = ev.en_value(idx, title)
+        self.assertEqual(ev.en_fits(idx, title), 2)
+        comps = {"items": {}, "ident": pid.Catalogue(CAT, JP)}
+        x = {"lang": "en", "num": "OP01-016", "title": title, "card": key, "lang_by": "title", "seller": ["100", 500], "total": 1.0}
+        self.assertIn("several printings", tp.printing_unconfirmed(x, comps))
+        self.assertIn("printing not confirmed", tp.solid(x, {}, comps, 1.5, 1e9)[1])
+        self.assertIn("printing not confirmed", tp.assess(x, 2, {}, comps, 1.5, 1e9)[1])
+        self.assertIsNone(tp.printing_unconfirmed(dict(x, pcheck={"v": "match", "k": key}), comps))      # the photo is that printing
+        self.assertIsNotNone(tp.printing_unconfirmed(dict(x, pcheck={"v": "match", "k": "t:454534"}), comps))
 
     def test_a_checked_sold_price_carries_the_sales_it_was_made_from(self):
         """checked_sold.entry keeps the median and count but not the sales, and the card page only shows "Last sold"

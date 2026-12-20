@@ -86,10 +86,33 @@ class SoldPhoto(unittest.TestCase):
         # the reprint (104) has the regular card's artwork: a "Reprint" title can't be pulled onto the regular card
         s = [self.sale("Monkey D. Luffy EB02-061 SEC Reprint Premium Booster The Best", 18.0, shows="101")]
         self.assertTrue(self.entry("t:101", s)["none"])
-        # ...and a regular-titled sale isn't thrown out because the reprint's picture matches as well
+        # ...and a regular-titled sale: the reprint has the same words AND the same artwork, so neither the title nor
+        # the photo can say which of the two was sold. 20 Dec 2026 (printing_identity.py): it used to count for the
+        # regular card (and, looked up from the reprint, for the reprint too). Now it counts for neither, and the
+        # entry says why, so the app can say "Multiple printings detected" instead of showing a shared price.
         s = [self.sale("Monkey D. Luffy EB02-061 SEC One Piece", 18.0, shows="101")]
-        r = self.entry("t:101", s)
-        self.assertEqual((r["count"], r["sales"][0].get("ph")), (1, 1))
+        for k in ("t:101", "t:104"):
+            r = self.entry(k, s)
+            self.assertEqual((r["count"], r["none"], r["held"], r["found"]), (0, True, "same-art", 1), k)
+
+    def test_twin_printings_with_different_artwork_are_split_by_the_photo(self):
+        # Japanese Parallel 1 and Parallel 2: one title, two drawings. Each sale goes to the printing its photo shows,
+        # a sale with no photo goes to neither, and the entries are marked proven ("xp").
+        jp = dict(JP, **{"j:OP05-098_p2": ("OP05-098", "Enel", "Parallel 2", None, "")})
+        jp["j:OP05-098_p1"] = ("OP05-098", "Enel", "Parallel 1", None, "")
+        self.pics["OP05-098_p2"] = art(23)
+        tg = ec.targets(CAT, jp)
+        self.assertTrue(tg["j:OP05-098_p1"].get("twin") and tg["j:OP05-098_p2"].get("twin"))
+        title = "Enel OP05-098 SEC Parallel Japanese One Piece"
+        sales = [self.sale(title, 40.0, shows="OP05-098_p1", day=10), self.sale(title, 90.0, shows="OP05-098_p2", day=11),
+                 self.sale(title, 60.0, day=12)]
+        ph = sp.Checker(CAT, jp, None, NOW, fetch=self.fetch, log=lambda *_: None, numbers=ec._tp().df.card_numbers)
+        one = ec.version_entry(sales, tg["j:OP05-098_p1"], ph=ph, key="j:OP05-098_p1")
+        two = ec.version_entry(sales, tg["j:OP05-098_p2"], ph=ph, key="j:OP05-098_p2")
+        self.assertEqual(([x["price"] for x in one["sales"]], one["xp"], one["pv"]), ([40.0], 1, 1))
+        self.assertEqual(([x["price"] for x in two["sales"]], two["xp"], two["pv"]), ([90.0], 1, 1))
+        # titles alone (no photo checker): nothing is counted for either
+        self.assertEqual(ec.version_entry(sales, tg["j:OP05-098_p1"])["held"], "unproven")
 
     def test_price_rule_is_overruled_only_by_a_matching_photo(self):
         dear = self.sale("Boa Hancock OP14-112 SR One Piece Card", 60.0, shows="201")   # plain card, alt-art money

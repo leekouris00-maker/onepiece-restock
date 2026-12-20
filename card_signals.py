@@ -82,12 +82,10 @@ def day_of(s):
 
 
 def comps_items(here=HERE):
-    items = dict((load(os.path.join(here, "ebay_comps.json"), {}) or {}).get("items") or {})
-    d = os.path.join(here, "ebay_sold")
-    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
-        if f.endswith(".json"):
-            items.update((load(os.path.join(d, f), {}) or {}).get("items") or {})
-    return items
+    """Sold entries for the liquidity and grade signals. 20 Dec 2026: through top_pick.load_comps, so an entry two
+    printings share (printing_identity.guard) never becomes a card's sales count either."""
+    import top_pick as tp
+    return dict(tp.load_comps(here).get("items") or {})
 
 
 # ---------- liquidity ----------
