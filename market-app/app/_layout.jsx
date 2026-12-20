@@ -81,6 +81,7 @@ function Nav() {
         <Stack.Screen name="poster" options={{ title: 'Your bounty' }} />
         <Stack.Screen name="stats" options={{ title: '' }} />
         <Stack.Screen name="picks" options={{ title: '' }} />
+        <Stack.Screen name="owner" options={{ title: '' }} />
         <Stack.Screen name="meta" options={{ title: '' }} />
         <Stack.Screen name="decks" options={{ title: '' }} />
         <Stack.Screen name="topdeck/[id]" options={{ title: '' }} />

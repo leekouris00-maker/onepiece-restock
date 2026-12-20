@@ -1,7 +1,7 @@
 """Top Pick performance tracker (upgrade 6, 20 Dec 2026): a permanent record of every recommendation OneMate
 publishes, and what the market did afterwards.
 
-    python pick_tracker.py --assess          measure every recommendation whose 7 / 14 / 30 / 90 days are up
+    python pick_tracker.py --assess          measure every recommendation whose 1 / 7 / 14 / 30 / 60 / 90 days are up
     python pick_tracker.py --assess --dry    print what it would save; write nothing
     python pick_tracker.py --rules           print the outcome rules
 
@@ -14,6 +14,9 @@ second insert of the same recommendation is ignored, so a snapshot can't be edit
 Follow-ups. For each horizon, only sales dated AFTER the publication day and inside the horizon count, the pick's
 own eBay item never counts, and the value is worked out by market_value.py as of the end of the horizon. Nothing
 from before publication, and nothing the claim itself said, can make a recommendation look good.
+
+Horizons (upgrade 6B): 1 (the day after publication, "24 hours"), 7, 14, 30, 60 and 90 days. Sales are dated by
+day, so the 24-hour check is the calendar day after the publication day.
 
 Outcome (market_config.json "followup"; M = median of the later confirmed sales in A$, cost = total paid):
   supported_value          M >= 1.05 x cost
@@ -44,7 +47,7 @@ CONFIG = os.path.join(HERE, "market_config.json")
 
 def config(path=CONFIG):
     c = mi._load(path, {}) or {}
-    f = dict({"horizons_days": [7, 14, 30, 90], "grace_days": 35, "min_sales": 3, "supported_at": 1.05,
+    f = dict({"horizons_days": [1, 7, 14, 30, 60, 90], "grace_days": 35, "min_sales": 3, "supported_at": 1.05,
               "break_even_from": 0.95, "discount_kept_share": 0.5}, **(c.get("followup") or {}))
     sell = (c.get("selling") or {}).get(c.get("default_selling") or "store") or {"fee_pct": 13.4, "fee_fixed": 0.3}
     return {"followup": f, "fee_pct": float(sell.get("fee_pct") or 0), "fee_fixed": float(sell.get("fee_fixed") or 0),
@@ -71,9 +74,30 @@ def rarity_of(key, cat, jp):
     return None
 
 
-def snapshot_of(pick, kind, now, printing=None, intel=None, fx=None, rarity=None):
+def match_method(pick):
+    """How the listing was tied to its printing, in plain words (recorded with the recommendation, upgrade 6B)."""
+    parts = ["card number and version words in the title against the catalogue"]
+    if pick.get("evidence_version"):
+        parts.append(f"listing photo and each supporting sale's photo matched to one printing (evidence check v{pick['evidence_version']})")
+    elif pick.get("photo") == "match" or (pick.get("pcheck") or {}).get("v") == "match":
+        parts.append("listing photo matched the official picture of this version")
+    by = {"ebay": "language stated on the listing", "photo": "language read off the card in the photo", "guess": "language guessed from the title"}
+    if pick.get("lang_by") in by:
+        parts.append(by[pick["lang_by"]])
+    return "; ".join(parts)
+
+
+def approval_of(kind, approval):
+    """Owner approval status at publication: a Top Pick goes live only after the owner's Post when approval is set
+    up; Solid value goes live without it."""
+    if kind != "top":
+        return "not_required"
+    return "owner_approved" if approval else "approval_not_set_up" if approval is False else None
+
+
+def snapshot_of(pick, kind, now, printing=None, intel=None, fx=None, rarity=None, card=None, approval=None, versions=None, conflicts=None):
     """The immutable row for a published recommendation. intel: market_intel.snapshot() of the printing as of the
-    publication day (or None when the printing isn't known)."""
+    publication day (or None when the printing isn't known). card: {"name", "set"} of the printing (6B)."""
     when = dt.datetime.fromtimestamp(float(pick.get("picked") or now), dt.timezone.utc)
     total, worth = pick.get("total"), pick.get("worth")
     conf, liq = (intel or {}).get("conf") or {}, (intel or {}).get("liq") or {}
@@ -94,7 +118,29 @@ def snapshot_of(pick, kind, now, printing=None, intel=None, fx=None, rarity=None
                                                    "engine_value_usd": val.get("median"), "engine_n": val.get("n")},
         "algo": algo_version(pick), "tier": pick.get("tier"), "score": pick.get("score"),
         "rarity": rarity, "liquidity": liq.get("code"), "fx": fx, "snapshot": pick,
+        # upgrade 6B
+        "card_name": (card or {}).get("name") or pick.get("ref_name"), "set_code": (card or {}).get("set_code") or set_of_num(pick.get("num")),
+        "match_method": match_method(pick), "approval": approval_of(kind, approval), "algo_versions": versions,
+        "conflict_keys": conflicts or None,
     }
+
+
+def set_of_num(num):
+    """'OP17-020' -> 'OP17' (the set a card number belongs to), or None."""
+    n = str(num or "")
+    return n.split("-")[0].upper() if "-" in n else None
+
+
+def card_of(key, cat, jp):
+    """{"name", "set_code"} of a printing from the catalogues, or {}."""
+    base = str(key or "").split("|")[0]
+    for doc, pre, name_at in ((cat, "t:", 3), (jp, "j:", 3)):
+        if base.startswith(pre):
+            row = next((c for c in doc.get("cards") or [] if str(c[0]) == base[2:]), None)
+            if row:
+                code = next((str(x.get("code")) for x in doc.get("sets") or [] if isinstance(x, dict) and str(x.get("id")) == str(row[1])), None)
+                return {"name": str(row[name_at] or "") or None, "set_code": set_of_num(row[2]) or code}
+    return {}
 
 
 def printing_of(pick, comps=None):
@@ -109,7 +155,7 @@ def printing_of(pick, comps=None):
     return None
 
 
-def record(picks, kind, now, done=(), comps=None, cat=None, jp=None, here=HERE, post=None, log=print):
+def record(picks, kind, now, done=(), comps=None, cat=None, jp=None, here=HERE, post=None, log=print, approval=None):
     """Save recommendations not saved before. picks: pick dicts (ebay_value's). done: rec_keys already saved (kept in
     ebay_value.json so a run doesn't ask the database again). Returns the rec_keys saved or already there.
     Never raises: the deal job must not fail because the record couldn't be written."""
@@ -129,12 +175,16 @@ def record(picks, kind, now, done=(), comps=None, cat=None, jp=None, here=HERE, 
         ledger.absorb()
         keep, amb = mi.resolved(ledger)
         nver = mi.versions(cat, jp)
+        import algo_versions as av
+        import printing_conflicts as pc
+        vers, held = av.stamp(here), pc.held_keys(here)
         rows = []
         for p in todo:
             key = printing_of(p, comps)
             day = dt.datetime.fromtimestamp(float(p.get("picked") or now), dt.timezone.utc).date()
             intel = mi.snapshot(key, keep.get(key, []), amb.get(key, 0), day, ledger.card(key), nver.get(key, 1), seen_by=day) if key else None
-            rows.append(snapshot_of(p, kind, now, key, intel, fx, rarity_of(key, cat, jp)))
+            rows.append(snapshot_of(p, kind, now, key, intel, fx, rarity_of(key, cat, jp), card_of(key, cat, jp), approval, vers,
+                                    held.get(str(key).split("|")[0]) if key else None))
         post(rows)
         log(f"pick record: {len(rows)} {kind} recommendation(s) saved")
         return [r["rec_key"] for r in rows]
@@ -183,9 +233,11 @@ def follow_up(rec, horizon, sales, ambiguous, fx, cfg, today):
                "no exchange rate" if not fx else f"{n} later confirmed sale{'s' if n != 1 else ''} (needs {rules['min_sales']})")
         return dict(row, outcome="insufficient_evidence", note=why, median_aud=None, change_vs_cost_pct=None,
                     change_vs_worth_pct=None, net_outcome_aud=None, discount_supported=None, valuation_error_pct=None,
-                    outcome_confidence=None)
+                    outcome_confidence=None, p25_aud=None, p75_aud=None, proceeds_aud=None)
     m = round(statistics.median(s["price"] for s in priced) * fx, 2)
-    net = round(m - (m * cfg["fee_pct"] / 100 + cfg["fee_fixed"]) - cfg["postage_out"] - cfg["packaging"] - cfg["other"] - cost, 2)
+    proceeds = round(m - (m * cfg["fee_pct"] / 100 + cfg["fee_fixed"]) - cfg["postage_out"] - cfg["packaging"] - cfg["other"], 2)
+    net = round(proceeds - cost, 2)
+    prices = sorted(s["price"] for s in priced)
     kept = None
     if worth is not None and worth > cost:
         kept = m >= cost * rules["supported_at"] and (m - cost) >= rules["discount_kept_share"] * (worth - cost)
@@ -194,7 +246,10 @@ def follow_up(rec, horizon, sales, ambiguous, fx, cfg, today):
                 change_vs_worth_pct=round((m - worth) / worth * 100, 1) if worth else None,
                 net_outcome_aud=net, discount_supported=kept,
                 valuation_error_pct=round((worth - m) / m * 100, 1) if worth and m else None,
-                outcome_confidence=mv.confidence(val)["score"])
+                outcome_confidence=mv.confidence(val)["score"],
+                # 6B: the typical selling range, and the resale proceeds kept apart from the market value
+                p25_aud=round(mv.quantile(prices, 0.25) * fx, 2), p75_aud=round(mv.quantile(prices, 0.75) * fx, 2),
+                proceeds_aud=proceeds)
 
 
 def lookups(due_keys, ledger, key, here=HERE, log=print, call=None):
@@ -266,6 +321,7 @@ def assess(today=None, here=HERE, get=None, post=None, dry=False, log=print, loo
                          ledger, lookup_key, here, log, lookup_call)
         if looked:
             rows, pending = run()
+    rows = [dict(r, engine_version=f"v{r['engine']}") for r in rows]
     for r in rows:
         log(f"  {r['horizon_days']:>2}d  {r['outcome']:<22} n={r['n_sales']} median A${r['median_aud']} "
             f"vs cost {r['change_vs_cost_pct']}% net A${r['net_outcome_aud']}")
@@ -293,7 +349,7 @@ def main():
         try:
             assess(dry=a.dry, lookup_key=(os.environ.get("COMPSAPI_KEY") or "").strip() or None)
         except RuntimeError as e:
-            print(f"::notice::pick follow-ups skipped (run market-app/supabase/2026-12-20-market-intelligence.sql first): {str(e)[:200]}")
+            print(f"::notice::pick follow-ups skipped (run market-app/supabase/2026-12-20b-owner-intelligence.sql first): {str(e)[:200]}")
         return 0
     ap.print_help()
     return 0

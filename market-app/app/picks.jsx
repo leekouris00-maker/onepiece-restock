@@ -13,7 +13,7 @@ import { useTheme } from '../src/theme';
 import { Button, Chip, Choice, Field, Panel, Sheet, T } from '../src/ui';
 import { toast } from '../src/toast';
 import { saveFile } from '../src/csv';
-import { FUNNEL_ACCEPTED, FUNNEL_REASONS, FUNNEL_STAGES, GROUPS, HORIZONS, OUTCOMES, SAFETY, funnelRows, funnelSum, inRange, overStrict, rate, summary, toCsv } from '../src/pickstats';
+import { FUNNEL_ACCEPTED, FUNNEL_REASONS, FUNNEL_STAGES, GROUPS, HORIZONS, OUTCOMES, SAFETY, SMALL_SAMPLE, funnelRows, funnelSum, inRange, overStrict, horizonLabel, rate, summary, toCsv } from '../src/pickstats';
 
 const COLS = 'id,rec_key,kind,listing_id,printing_key,num,lang,condition,published_at,title,url,price,post,gst,total,worth,savings,pct_under,resale_profit,resale_claimed,confidence,confidence_band,sold_n,algo,tier,rarity,liquidity';
 const RANGES = [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [0, 'All time']];
@@ -65,13 +65,13 @@ export default function Picks() {
       {st.status === 'loading' ? <T mute>Loading…</T> : null}
       {st.status === 'signedout' ? <Panel><T>Sign in with the owner account to see this.</T><Button onPress={() => router.push({ pathname: '/account', params: { back: '1' } })}>Sign in</Button></Panel> : null}
       {st.status === 'notowner' ? <Panel><T testID="picks-denied">Only the owner can see this page.</T></Panel> : null}
-      {st.status === 'missing' ? <Panel><T w="semi">One step first</T><T mute size={14}>Run supabase/2026-12-20-market-intelligence.sql in Supabase → SQL Editor, then come back. Nothing is recorded until it has been run.</T><Button ghost onPress={load}>Check again</Button></Panel> : null}
+      {st.status === 'missing' ? <Panel><T w="semi">One step first</T><T mute size={14}>Run supabase/2026-12-20b-owner-intelligence.sql in Supabase → SQL Editor, then come back. Nothing is recorded until it has been run.</T><Button ghost onPress={load}>Check again</Button></Panel> : null}
       {st.status === 'error' ? <Panel><T w="semi">Couldn’t load it</T><T mute size={13}>{st.error}</T><Button ghost onPress={load}>Try again</Button></Panel> : null}
 
       {s ? <>
         <Panel>
           <Choice style={{ flexBasis: 'auto' }} label="Published" value={days} onChange={setDays} options={RANGES} />
-          <Choice style={{ flexBasis: 'auto' }} label="Measured after" value={horizon} onChange={setHorizon} options={HORIZONS.map(h => [h, `${h} days`])} />
+          <Choice style={{ flexBasis: 'auto' }} label="Measured after" value={horizon} onChange={setHorizon} options={HORIZONS.map(h => [h, horizonLabel(h)])} />
           <Choice style={{ flexBasis: 'auto' }} label="Recommendations" value={kind} onChange={setKind} options={KINDS} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
             <Button small ghost icon="download-outline" onPress={exportCsv}>Export CSV</Button>
@@ -81,12 +81,13 @@ export default function Picks() {
 
         {s.total === 0 ? <Panel><T w="semi" testID="picks-empty">No recommendations recorded in this period</T><T mute size={13}>A record is written when a Top Pick or Solid value listing goes live. The first results appear 7 days after that.</T></Panel> : <>
           <View testID="picks-headline" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            <Big label="Published" value={s.total} sub={`${s.eligible} old enough to assess at ${horizon} days`} />
+            <Big label="Published" value={s.total} sub={`${s.eligible} old enough to assess at ${horizonLabel(horizon)}`} />
             <Big label="Assessed" value={s.assessed} sub={`${s.awaiting} awaiting evidence · ${s.insufficient} with too few later sales`} />
             <Big label="Median net outcome" value={s.medianNet == null ? '–' : A(s.medianNet)} sub={`after costs, across ${s.assessed} assessed`} />
             <Big label="Median valuation error" value={s.medianError == null ? '–' : `${s.medianError > 0 ? '+' : ''}${Math.round(s.medianError * 10) / 10}%`} sub={s.medianAbsError == null ? 'over = we valued it too high' : `size of a typical miss: ${Math.round(s.medianAbsError * 10) / 10}%`} />
           </View>
-          <Panel title={`Outcomes at ${horizon} days`}>
+          <Panel title={`Outcomes at ${horizonLabel(horizon)}`}>
+            {s.smallSample ? <T size={12.5} testID="picks-small-sample" style={{ color: c.gold }}>{`Small sample: only ${s.assessed} assessed. Rates from fewer than ${SMALL_SAMPLE} can swing on one or two results.`}</T> : null}
             <Rate label="Above purchase cost (supported value)" r={s.aboveCost} tone={c.up} />
             <Rate label="Approximately break-even" r={s.breakEven} />
             <Rate label="Below purchase cost" r={s.belowCost} tone={c.down} />

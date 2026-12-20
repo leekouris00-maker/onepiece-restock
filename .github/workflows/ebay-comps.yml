@@ -67,6 +67,15 @@ jobs:
         continue-on-error: true
         run: python market_intel.py
 
+      # Upgrade 6B: the same eBay sale under two printings, and slabs in raw prices. Reads the saved files only;
+      # the secrets are for the owner's page. A failure here never stops the sold prices being saved.
+      - name: Printing conflicts
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python printing_conflicts.py
+
       - name: Save
         run: |
           git config user.name "market-data"
@@ -74,6 +83,7 @@ jobs:
           [ -f ebay_comps.json ] && git add ebay_comps.json
           [ -d market_ledger ] && git add -A market_ledger
           [ -d market_intel ] && git add -A market_intel
+          [ -f printing_conflicts.json ] && git add printing_conflicts.json
           [ -d ebay_sold ] && git add -A ebay_sold
           [ -f ebay_sold_checks.json ] && git add ebay_sold_checks.json
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi

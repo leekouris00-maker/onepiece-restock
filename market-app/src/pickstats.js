@@ -2,7 +2,10 @@
 // Input: rows of pick_records, pick_followups and pick_flags (owner-only tables). Every percentage comes back as
 // { n, of, pct } so the page always shows its denominator, and unresolved recommendations are never folded into a rate.
 
-export const HORIZONS = [7, 14, 30, 90];
+export const HORIZONS = [1, 7, 14, 30, 60, 90];          // 6B: 24 hours and 60 days added
+export const horizonLabel = h => (h === 1 ? '24 hours' : `${h} days`);
+// A rate from fewer assessed recommendations than this is shown with a small-sample warning (6B).
+export const SMALL_SAMPLE = 20;
 export const OUTCOMES = { supported_value: 'Supported value', break_even: 'Approximately break-even', below_cost: 'Below purchase cost',
   incorrect_printing: 'Incorrect printing', insufficient_evidence: 'Insufficient subsequent evidence', pending: 'Pending assessment' };
 export const RANGES = [['Under A$25', 0, 25], ['A$25–50', 25, 50], ['A$50–100', 50, 100], ['A$100–250', 100, 250], ['A$250+', 250, Infinity]];
@@ -32,9 +35,16 @@ export function resolve(records, followups, flags, horizon, now = Date.now()) {
   });
 }
 
+// days: a number of days back from now (0 = all time), or { from, to } in milliseconds (either may be null)
 export function inRange(records, days, now = Date.now()) {
+  if (days && typeof days === 'object') {
+    const { from, to } = days;
+    return (records || []).filter(r => { const t = Date.parse(r.published_at); return (from == null || t >= from) && (to == null || t < to); });
+  }
   return days ? (records || []).filter(r => now - Date.parse(r.published_at) <= days * 864e5) : (records || []);
 }
+const mean = xs => { const v = xs.filter(x => x != null && Number.isFinite(Number(x))).map(Number); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+const r1 = x => (x == null ? null : Math.round(x * 10) / 10);
 
 function block(lines) {
   const assessed = lines.filter(l => ['supported_value', 'break_even', 'below_cost'].includes(l.outcome));
@@ -55,18 +65,40 @@ function block(lines) {
     medianNet: median(assessed.map(l => l.f.net_outcome_aud)),
     medianError: median(assessed.map(l => l.f.valuation_error_pct)),
     medianAbsError: median(assessed.map(l => (l.f.valuation_error_pct == null ? null : Math.abs(l.f.valuation_error_pct)))),
+    // ---- upgrade 6B ----
+    positiveNet: rate(assessed.filter(l => l.f.net_outcome_aud != null && l.f.net_outcome_aud > 0).length, assessed.filter(l => l.f.net_outcome_aud != null).length),
+    medianSavings: median(lines.map(l => l.r.savings)),                       // what was claimed, across everything published
+    // valuation error in A$: value claimed at publication minus the later median (plus = we valued it too high)
+    meanAbsErrorAud: r1(mean(assessed.map(l => (l.r.worth == null || l.f.median_aud == null ? null : Math.abs(l.r.worth - l.f.median_aud))))),
+    largestOver: extreme(assessed, 1), largestUnder: extreme(assessed, -1),
+    best: byNet(assessed, -1), worst: byNet(assessed, 1),
+    avgEvidence: r1(mean(assessed.map(l => l.f.outcome_confidence))),
+    wrongHighConfidence: lines.filter(l => l.outcome === 'incorrect_printing' && l.r.confidence != null && l.r.confidence >= 75).length,
+    smallSample: n > 0 && n < SMALL_SAMPLE,
   };
+}
+// the assessed recommendation valued furthest too high (sign 1) or too low (sign -1), or null when none erred that way
+function extreme(assessed, sign) {
+  const v = assessed.filter(l => l.f.valuation_error_pct != null && l.f.valuation_error_pct * sign > 0).sort((a, b) => (b.f.valuation_error_pct - a.f.valuation_error_pct) * sign)[0];
+  return v ? { id: v.r.id, title: v.r.title || v.r.listing_id, pct: v.f.valuation_error_pct, worth: v.r.worth, median: v.f.median_aud } : null;
+}
+function byNet(assessed, dir) {
+  const v = assessed.filter(l => l.f.net_outcome_aud != null).sort((a, b) => (a.f.net_outcome_aud - b.f.net_outcome_aud) * dir)[0];
+  return v ? { id: v.r.id, title: v.r.title || v.r.listing_id, net: v.f.net_outcome_aud, outcome: v.outcome } : null;
 }
 
 const groupers = {
   confidence: l => (l.r.confidence == null ? 'Not scored' : BANDS.find(b => l.r.confidence >= b[1])[0]),
   algo: l => l.r.algo || 'unknown',
+  valuation: l => (l.f && l.f.engine_version ? `Valuation engine ${l.f.engine_version}` : l.r.algo_versions && l.r.algo_versions.valuation_engine ? `Valuation engine ${l.r.algo_versions.valuation_engine}` : 'Not recorded'),
+  matcher: l => (l.r.algo_versions ? `Printing ${l.r.algo_versions.printing_matcher || '?'} · image ${l.r.algo_versions.image_matcher || '?'}` : 'Not recorded'),
   price: l => (l.r.total == null ? 'Unknown' : RANGES.find(g => l.r.total >= g[1] && l.r.total < g[2])[0]),
   language: l => (l.r.lang === 'ja' ? 'Japanese' : l.r.lang === 'en' ? 'English' : 'Unknown'),
   rarity: l => l.r.rarity || 'Unknown',
   liquidity: l => ({ very_active: 'Very active', active: 'Active', moderate: 'Moderate', slow: 'Slow', rare: 'Rarely traded' }[l.r.liquidity] || 'Insufficient data'),
 };
-export const GROUPS = [['confidence', 'By confidence band'], ['algo', 'By algorithm version'], ['price', 'By card price range'],
+export const GROUPS = [['confidence', 'By confidence band'], ['algo', 'By algorithm version'], ['valuation', 'By valuation engine version'],
+  ['matcher', 'By matcher versions'], ['price', 'By card price range'],
   ['language', 'English vs Japanese'], ['rarity', 'By rarity'], ['liquidity', 'By liquidity']];
 
 export function summary(records, followups, flags, { horizon = 30, days = 0, kind = 'top', now = Date.now() } = {}) {
@@ -134,11 +166,14 @@ export const FUNNEL_REASONS = {
   seller: 'Rejected for seller requirements', no_number: 'No single card number in the title', no_printing: 'Card number didn’t match one exact printing',
   low_value: 'Card worth too little to be a deal', too_cheap: 'Too cheap to trust', not_card: 'Not a genuine single card',
   price: 'No Australian-dollar price', falling: 'Price falling', gone: 'Sold or ended', other: 'Other',
+  proxy: 'Suspected proxy or custom card', dispersion: 'Rejected for prices too spread out',
+  photo_unsure: 'Photo match inconclusive', owner_rejected: 'Rejected by the owner',
 };
-export const FUNNEL_ACCEPTED = { top: 'Accepted as Top Pick', solid: 'Accepted as Solid Value', board: 'On the deals board (lower tier)', eligible: 'Passes the rules, waiting for a live check' };
+export const FUNNEL_ACCEPTED = { top: 'Accepted as Top Pick', solid: 'Accepted as Solid Value', board: 'On the deals board (lower tier)', eligible: 'Passes the rules, waiting for a live check',
+  pending: 'Waiting for the owner’s approval' };
 // Checks that keep a price on its own printing, language and kind of item. However many "too strict" reviews one
 // collects, the page never suggests loosening it.
-export const SAFETY = new Set(['language', 'artwork', 'no_printing', 'no_number', 'grading', 'bundle', 'condition', 'not_card']);
+export const SAFETY = new Set(['language', 'artwork', 'no_printing', 'no_number', 'grading', 'bundle', 'condition', 'not_card', 'proxy', 'photo_unsure']);
 // a filter is worth a second look only with enough manual reviews behind it, and never a safety check
 export const REVIEW_MIN = 5, STRICT_SHARE = 0.5;
 export const overStrict = row => !SAFETY.has(row.code) && row.reviewed >= REVIEW_MIN && row.tooStrict / row.reviewed >= STRICT_SHARE;

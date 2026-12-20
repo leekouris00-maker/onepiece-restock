@@ -275,7 +275,7 @@ async def owner(t):
 
 async def owner_missing(t):
     w = await t['go']('/picks', 4500)
-    t['check']('One step first' in w and '2026-12-20-market-intelligence.sql' in w, 'before the SQL is run: says which file to run')
+    t['check']('One step first' in w and '2026-12-20b-owner-intelligence.sql' in w, 'before the SQL is run: says which file to run')
 async def owner_empty(t):
     w = await t['go']('/picks', 4500)
     t['check']('No recommendations recorded in this period' in w and 'Nothing saved for this period yet' in w, 'nothing recorded yet: says so, no zeros dressed as results')
