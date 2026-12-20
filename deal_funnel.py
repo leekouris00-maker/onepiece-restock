@@ -40,9 +40,12 @@ REASONS = {
     "no_number": "No single card number in the title", "no_printing": "Card number didn't match one exact printing",
     "low_value": "Card worth too little to be a deal", "too_cheap": "Too cheap to trust", "not_card": "Not a genuine single card",
     "price": "No Australian-dollar price", "falling": "Price falling", "gone": "Sold or ended", "other": "Other",
+    # upgrade 6B (20 Dec 2026): finer names for stops that used to share a code
+    "proxy": "Suspected proxy or custom card", "dispersion": "Rejected for prices too spread out",
+    "photo_unsure": "Photo match inconclusive", "owner_rejected": "Rejected by the owner",
 }
 ACCEPTED = {"top": "Accepted as Top Pick", "solid": "Accepted as Solid Value", "board": "On the deals board (lower tier)",
-            "eligible": "Passes the rules, waiting for a live check"}
+            "eligible": "Passes the rules, waiting for a live check", "pending": "Waiting for the owner's approval"}
 
 # top_pick.assess / verify wording -> reason code (first match wins)
 ASSESS = (
@@ -55,7 +58,8 @@ ASSESS = (
     (r"language not confirmed", "language"),
     (r"seller feedback|new seller", "seller"),
     (r"listed over \d+ hours ago", "stale"),
-    (r"too few Japanese copies|Japanese prices too spread|needs \d+\+ eBay sales|nothing to value it on|no price history|"
+    (r"too spread", "dispersion"),
+    (r"too few Japanese copies|needs \d+\+ eBay sales|nothing to value it on|no price history|"
      r"recent sales too spread out|nothing selling|not enough to go on", "no_sales"),
     (r"card not in the catalog|name doesn't match|differs between the title|reprint|a different version", "no_printing"),
     (r"price falling", "falling"),
@@ -88,10 +92,13 @@ class Funnel:
         self.words = {}
         self.examples = {}
         self._seen = set()
+        self.hits = 0                # every search result, repeats inside the run included
+        self.first_of = {}           # listing id -> the first reason that stopped it (for the "never seen before" view)
 
     def new(self, item):
         """A listing the search returned: True the first time it is seen this run."""
         iid = str((item or {}).get("itemId") or (item or {}).get("id") or "")
+        self.hits += 1
         if not iid or iid in self._seen:
             return False
         self._seen.add(iid)
@@ -106,6 +113,7 @@ class Funnel:
         reasons = [r if r in REASONS else "other" for r in reasons] or ["other"]
         first = reasons[0]
         self.first[first] += 1
+        self.first_of.setdefault(str((item or {}).get("itemId") or (item or {}).get("id") or ""), first)
         for r in dict.fromkeys(reasons):
             self.all[r] += 1
         if words:
@@ -139,7 +147,7 @@ def basics_why(item, junk_parts, seller_ok, cost):
     return out or ["other"]
 
 
-def feed_view(out, cat, comps, checks, now):
+def feed_view(out, cat, comps, checks, now, reviews=None):
     """The saved feed, listing by listing: accepted (and as what), or the Top Pick rules' first rejection plus every
     other concern on record. Pure: reads `out` (ebay_value.json), changes nothing."""
     import top_pick as tp
@@ -159,6 +167,9 @@ def feed_view(out, cat, comps, checks, now):
         if x["id"] == pick:
             acc["top"] += 1
             continue
+        if x["id"] in ((reviews or {}).get("rejected") or ()):
+            f.reject(x, ["owner_rejected"], "you rejected this listing")
+            continue
         score, why = None, "not a candidate"
         for tier in (1, 2):
             score, why = tp.assess(x, tier, rows, comps, fx, now, None, checks)
@@ -167,18 +178,72 @@ def feed_view(out, cat, comps, checks, now):
         extra = [TRUST[w] for w in ((x.get("tr") or {}).get("w") or []) if w in TRUST]
         pv = (x.get("pcheck") or {}).get("v")
         if pv in ("other", "unsure", "none"):
-            extra.append("artwork")
+            extra.append("artwork" if pv == "other" else "photo_unsure")
         if x["id"] in solid:
             acc["solid"] += 1
         elif x["id"] in board:
             acc["board"] += 1
         elif score is not None:
-            acc["eligible" if x["id"] not in queue else "eligible"] += 1
+            acc["pending" if x["id"] in queue else "eligible"] += 1
         else:
             f.reject(x, [reason_of(why)] + extra, why)
     j = f.to_json()
     j["accepted"] = dict(acc)
     return j
+
+
+def populations(funnel, out, now, new_ids=None):
+    """The four populations of one run, kept apart so no percentage mixes them (upgrade 6B):
+      results        every search result, repeats inside the run included
+      duplicates     the same listing returned again by another search in the same run
+      unique         different listings the run's searches returned
+      new            of those, never returned by any earlier run (None when the database couldn't say)
+      seen_before    of those, returned by an earlier run as well: looked at again, not a new listing
+      feed / feed_new / feed_retained   listings in the saved feed after the run: found this run, or kept from before
+      first_new      the first-stop counts for the never-seen-before listings only (None when "new" is unknown)"""
+    unique = len(funnel._seen)
+    items = (out or {}).get("items") or []
+    fresh = sum(1 for x in items if (x.get("found") or 0) >= now)
+    pop = {"results": funnel.hits, "duplicates": funnel.hits - unique, "unique": unique, "new": None, "seen_before": None,
+           "feed": len(items), "feed_new": fresh, "feed_retained": len(items) - fresh, "first_new": None}
+    if new_ids is not None:
+        new_ids = set(new_ids) & funnel._seen
+        first = collections.Counter(funnel.first_of[i] for i in new_ids if i in funnel.first_of)
+        pop.update(new=len(new_ids), seen_before=unique - len(new_ids), first_new=dict(first))
+    return pop
+
+
+def run_row(funnel, out, feed, now, new_ids=None, usage=None, versions=None, took=None):
+    """One pipeline run for Supabase (pipeline_runs): populations, where listings stopped, what was accepted and what
+    the run used. usage: measured counts only ({"ebay_calls", "sold_calls", "photo_checks", ...})."""
+    j = funnel.to_json()
+    return {"run_at": dt.datetime.fromtimestamp(now, dt.timezone.utc).isoformat(), "job": "ebay-value",
+            "populations": populations(funnel, out, now, new_ids), "stages": j["stages"], "first_stop": j["first"], "any_stop": j["all"],
+            "examples": j["examples"], "accepted": (feed or {}).get("accepted") or {}, "feed_first": (feed or {}).get("first") or {},
+            "usage": usage or {}, "versions": versions or {}, "seconds": round(took, 1) if took is not None else None}
+
+
+def save_run(funnel, out, feed, now, usage=None, versions=None, took=None, log=print, sb=None):
+    """Tell the database which listings this run saw (it answers which were never seen before), then save the run's
+    row. Returns the row, or None when the database isn't set up. Never raises; saving twice keeps the first row."""
+    try:
+        if sb is None:
+            if not os.environ.get("SUPABASE_URL") or not os.environ.get("SUPABASE_SERVICE_KEY"):
+                return None
+            import push_alerts as pa
+            sb = pa.sb
+        new_ids = None
+        try:
+            got = sb("POST", "rpc/funnel_seen", {"p_ids": sorted(funnel._seen)})
+            new_ids = (got or {}).get("new") if isinstance(got, dict) else None
+        except Exception as e:  # noqa: BLE001
+            log(f"::notice::new-listing count not available ({type(e).__name__}: {str(e)[:120]})")
+        row = run_row(funnel, out, feed, now, new_ids, usage, versions, took)
+        sb("POST", "pipeline_runs?on_conflict=job,run_at", row, prefer="resolution=ignore-duplicates,return=minimal")
+        return row
+    except Exception as e:  # noqa: BLE001
+        log(f"::notice::pipeline run not saved ({type(e).__name__}: {str(e)[:140]})")
+        return None
 
 
 def merge_day(old, intake, feed, run_at):
