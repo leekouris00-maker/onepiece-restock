@@ -142,6 +142,18 @@ class Guard(unittest.TestCase):
         self.assertEqual((m["held"], m["n"], m["v"], m.get("median"), m["q"]), ("twins", 58, pid.HELD_V, None, "q"))
         self.assertLess(m["v"], ec.VERSION_CHECK)                                              # ebay_comps.main's age(): looked up again first
 
+    def test_rollback_puts_the_held_entries_back_and_leaves_newer_lookups_alone(self):
+        pool = [sale(i, 10.0 + i) for i in range(5)]
+        items = {"j:EB05-055_p1": priced(sales=list(pool), sweep=True), "j:EB05-055_p2": priced(sales=list(pool), sweep=True),
+                 "j:EB05-055_p3": priced(sales=list(pool), sweep=True)}
+        before = json.loads(json.dumps(items))
+        photos = {pid._sale_id(pool[0]): [DAY, {"j:EB05-055_p2": 200}]}
+        kept, _n = pid.quarantine(items, IDENT, photos, None, NOW)
+        items["j:EB05-055_p3"] = priced(40.0, 6, xp=1, pv=6, at="2026-12-21T00:00+00:00")       # looked up again since, with proof
+        self.assertEqual(pid.restore(items, kept), 2)
+        self.assertEqual((items["j:EB05-055_p1"], items["j:EB05-055_p2"]), (before["j:EB05-055_p1"], before["j:EB05-055_p2"]))
+        self.assertEqual(items["j:EB05-055_p3"]["median"], 40.0)
+
     def test_old_evidence_is_dropped_after_the_keep_window(self):
         old = {"j:X": {"why": "twins", "held_on": "2026-01-01", "entry": {}}, "j:Y": {"why": "twins", "held_on": "2026-12-01", "entry": {}}}
         kept, _n = pid.quarantine({}, IDENT, {}, old, NOW)

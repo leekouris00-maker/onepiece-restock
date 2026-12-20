@@ -25,7 +25,8 @@ through the files those write, the app):
                  printing, or None with the reason. Several printings fit and no photo settles it: None.
 
 Offline. Nothing here calls eBay or CompsAPI. `python printing_identity.py` prints the audit; `--apply` rewrites the
-saved sold prices through quarantine() (the sold-prices job does the same at the start of every run).
+saved sold prices through quarantine() (the sold-prices job does the same at the start of every run); `--restore`
+puts the held evidence back (rollback only).
 """
 import collections
 import datetime as dt
@@ -345,6 +346,19 @@ def quarantine(items, catl, photos=None, old=None, now=None):
     return kept, n
 
 
+def restore(items, kept):
+    """ROLLBACK ONLY: put held evidence back where a marker (or an entry rebuilt from proven sales) still stands in
+    its place, as it was before quarantine(). Returns how many were put back. An entry looked up again since (no
+    marker, no "xp" from this file) is newer than the evidence and is left alone."""
+    n = 0
+    for k, q in (kept or {}).items():
+        cur = items.get(k)
+        if isinstance(q, dict) and isinstance(q.get("entry"), dict) and (cur is None or cur.get("held") or (cur.get("xp") and cur.get("at") == q["entry"].get("at"))):
+            items[k] = q["entry"]
+            n += 1
+    return n
+
+
 # ---------------------------------------------------------------- the audit (what the conflict monitor reads)
 def audit(items, catl):
     """Everything that looks like two printings sharing evidence, without changing anything:
@@ -378,6 +392,18 @@ def main(argv=None, here=HERE):
     print(f"{ALGO}: {len(items)} sold entries; {len(a['pools'])} pools covering {a['pool_cards']} cards; "
           f"{len(a['shared_sales'])} sales saved under 2+ cards ({len(a['shared_cards'])} cards); "
           f"{len(a['held'])} entries to hold; {len(a['proven'])} proven entries")
+    if "--restore" in argv:                    # rollback: see audit/PRINTING_SAFETY.md
+        n = restore(items, (_read(here, QUARANTINE, {}) or {}).get("items"))
+        sweep = {k for k, e in items.items() if e.get("sweep")}
+        cwd = os.getcwd()
+        os.chdir(here)
+        try:
+            ec.save_split(out, items, sweep, ec.buckets(_read(here, "market_catalog.json", {}), _read(here, "jp_catalog.json", {})))
+        finally:
+            os.chdir(cwd)
+        print(f"ROLLBACK: {n} held entries put back as they were. The guard in top_pick.load_comps still hides them "
+              f"until the code is rolled back too.")
+        return 0
     if "--apply" not in argv:
         return 0
     photos = (_read(here, "ebay_sold_checks.json", {}) or {}).get("photos") or {}
