@@ -13,8 +13,9 @@ const RAW = 'https://raw.githubusercontent.com/leekouris00-maker/onepiece-restoc
 const SB_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const SB_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
-export { checkedComps, mergeComps } from './comps';
-import { checkedComps, mergeComps } from './comps';
+export { checkedComps, heldMarkers, mergeComps } from './comps';
+import { checkedComps, heldMarkers, mergeComps } from './comps';
+import { coverage } from './pricestatus';
 export const RAW_BASE = RAW;
 // A Japanese card's version words for eBay, from its English printing's name (same as ebay_comps.py jp_words):
 // 'manga', 'sp gold' / 'sp silver' / 'sp', 'super', 'parallel', or '' for the plain card.
@@ -250,7 +251,8 @@ export function DataProvider({ children }) {
     return [out, held];
   }, [base0, loadedComps]);
   const compsRaw = useRef({}), extraRaw = useRef({});        // ebay_comps.json items, ebay_checked_sold.json items
-  const putComps = () => setComps(mergeComps(compsRaw.current, extraRaw.current));
+  const [held, setHeld] = useState({});                // sold prices on hold: key -> marker (comps.heldMarkers)
+  const putComps = () => { setComps(mergeComps(compsRaw.current, extraRaw.current)); setHeld(heldMarkers(compsRaw.current)); };
   const [catError, setCatError] = useState(null);
   const [cur, setCurState] = useState('AUD');
   const [session, setSession] = useState(null);
@@ -798,7 +800,7 @@ export function DataProvider({ children }) {
   }).filter(Boolean), [favs, cat, comps, cards, fx]);
 
   const value = {
-    cat, catError, comps, withheld, loadCatalog, cur, setCur, session, authReady, configured: !!supabase, busy, refresh, refreshSoft, loadError, loaded,
+    cat, catError, comps, withheld, held, coverage: () => coverage(owned.filter(o => o.status !== 'sold').map(o => ({ a: ownVal(o).a, held: !!(o.card && (held[o.card] || withheld.has(o.card))) }))), loadCatalog, cur, setCur, session, authReady, configured: !!supabase, busy, refresh, refreshSoft, loadError, loaded,
     stale, offline, cachedAt, favs, favLocal, isFav, alerts, refPrice, valCount,
     owned, sales, cards, watch, custom, card, fx, ownCount, watchOf, compOf, salesOf, toUsd, photoOf, ownPhoto, ownVal, money, aud, move, priceAt, unitAt, series, ...api,
   };

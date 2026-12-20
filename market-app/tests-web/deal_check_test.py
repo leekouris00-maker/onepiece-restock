@@ -144,10 +144,31 @@ async def run(case, member=True, fn='ok', wide=False, schema=2, slow=0, leave=Fa
                 check('Sells for' not in t, 'graded: no sold price is put beside it')
             elif case == 'old-table':
                 check('Can’t tell' in v and 'Price list needs updating' in v and 'Sells for' not in t and saved[-1]['p_value'] is None, f'a price table from before the printing checks: no Japanese verdict {saved[-1:]}')
-            elif case in ('auction', 'no-postage', 'ended'):
+            elif case in ('auction', 'ended'):
                 check('Can’t tell' in v and 'Delivered price unavailable' in v and 'Sells for' not in t and await pg.get_by_test_id('confirm-version').count() == 0, f'{case}: no verdict without one fixed, delivered price')
+                check(await pg.get_by_test_id('post-entry').count() == 0, f'{case}: no postage box (postage is not what is missing)')
+            elif case == 'no-postage':
+                # 20 Dec 2026: still no verdict on a guessed postage, but the member can type what the listing charges
+                check('Can’t tell' in v and 'Enter the postage' in v and 'Sells for' not in t and saved[-1]['p_value'] is None, f'no-postage: no verdict and nothing valued until postage is known {saved[-1:]}')
+                check(await pg.get_by_test_id('post-entry').count() == 1, 'no-postage: a box to enter the postage')
+                n = len(saved)
+                await pg.get_by_test_id('post-input').fill('5'); await pg.get_by_text('Use this postage').click(); await pg.wait_for_timeout(2500)
+                v = await pg.get_by_test_id('verdict').inner_text()
+                check('Is this the card?' in v and 'Good' not in v, 'no-postage: postage alone doesn’t skip the printing check (no photo here: the member confirms the card)')
+                await pg.get_by_test_id('confirm-version').click(); await pg.wait_for_timeout(1500)
+                t = await txt(); v = await pg.get_by_test_id('verdict').inner_text()
+                check('Good' in v and 'A$82.50' in t and 'postage A$5.00 (entered by you)' in t and 'GST A$7.50' in t, f'no-postage: with A$5 typed the delivered price is A$82.50 (GST on card + postage) and it is judged [{v[:60]}]')
+                check('Postage entered by you' in t and 'Good buy' not in v, 'no-postage: marked as entered by the member, and never the "sure" verdict')
+                check(len(saved) > n and saved[-1]['p_total'] == 82.5 and saved[-1]['p_value'] == 100, f'no-postage: the check is saved once more with the real total {saved[-1:]}')
             elif case == 'mixed-language':
-                check('Can’t tell' in v and 'Check the language details' in v and 'Sells for' not in t, 'English and Japanese both in the title: no verdict')
+                # 20 Dec 2026: no verdict until the language is settled, and one tap settles it
+                check('Can’t tell' in v and 'Pick the language' in v and 'Sells for' not in t and 'Which language is the card?' in t, 'English and Japanese both in the title: no verdict, a language choice instead')
+                await pg.get_by_text('Japanese', exact=True).last.click(); await pg.wait_for_timeout(2500)
+                v = await pg.get_by_test_id('verdict').inner_text()
+                check('Is this the card?' in v and 'Good' not in v, 'mixed-language: the language alone doesn’t skip the printing check')
+                await pg.get_by_test_id('confirm-version').click(); await pg.wait_for_timeout(1500)
+                t = await txt(); v = await pg.get_by_test_id('verdict').inner_text()
+                check('Good' in v and 'Good buy' not in v and 'Language picked by you' in t and 'Sells for' in t, f'mixed-language: one tap on Japanese gives the verdict, marked as picked by the member [{v[:60]}]')
             else:
                 check('Is this the card?' in v and 'Good' not in v, 'weak seller: nothing judged until the card is confirmed')
                 await pg.get_by_test_id('confirm-version').click(); await pg.wait_for_timeout(1500)

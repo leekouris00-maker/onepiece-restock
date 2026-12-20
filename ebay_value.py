@@ -917,7 +917,9 @@ def apply_photo(x, pc, idx):
         return x
     if pc["v"] != "match" and (x.get("pct") or 0) >= UNSURE_CHEAP:
         return None          # photo matches no official version AND far under its worth: a custom, fake or wrong card
-    x["pcheck"] = {"v": pc["v"], "name": pc.get("target") or pc.get("name"), **({"k": pc["x"]} if pc.get("x") else {})}
+    # "k": the one printing the photo shows; "x": this result was made with that test ("k" absent = not settled)
+    x["pcheck"] = {"v": pc["v"], "name": pc.get("target") or pc.get("name"),
+                   **({"k": pc["x"]} if pc.get("x") else {}), **({"x": 1} if "x" in pc else {})}
     return x
 
 

@@ -178,7 +178,9 @@ export const versionWords = tags => (tags.length ? tags.map(t => VERSION_NAMES[t
 const GENERIC = new Set(['alternate', 'art', 'parallel', 'sp', 'manga', 'the', 'of', 'version', 'english', 'japanese', 'card', 'cards', 'set', 'and', 'vol']);
 const words = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
 export function pickVersion(title, row, k, num, how) {
-  const all = [[row[0], row[1], row[2], row[3], row[6] || ''], ...(row[5] || [])];
+  // 20 Dec 2026: a Japanese row whose words fit several printings has no card of its own (row[0] is null): the
+  // printings in row[5] are the whole choice, each with only its own photo-proven sales (deal_check_data.py)
+  const all = row[0] == null && row[5] && row[5].length ? row[5] : [[row[0], row[1], row[2], row[3], row[6] || ''], ...(row[5] || [])];
   if (all.length === 1) return { all, at: 0, how: 'only' };
   if (k) { const i = all.findIndex(a => a[0] === k); if (i >= 0) return { all, at: i, how: how || 'you' }; }
   const tw = new Set(words(title)), flat = words(title).join(''), home = String(num || '').split('-')[0].toLowerCase();
@@ -196,15 +198,23 @@ export function pickVersion(title, row, k, num, how) {
 export function verdict(listing, data, opts = {}) {
   const rules = data.rules;
   const read = readTitle(listing.title, rules, listing.country, listing.aspects);
-  const out = { v: 'cant', sure: false, read, total: listing.total, flags: [], notes: [], card: null, sold: null, asking: null, market: null, worth: null, worthFrom: null, pct: null, diff: null, offer: null };
+  // 20 Dec 2026: postage the member typed for an eBay listing that doesn't show it (opts.post). The delivered price is
+  // worked out again with it (GST included for an overseas seller) and the verdict says where the postage came from.
+  if (opts.post != null && listing.postGuess && Number.isFinite(Number(opts.post)) && Number(opts.post) >= 0) {
+    const overseas = !!listing.country && listing.country !== 'AU';
+    listing = { ...listing, ...landed(listing.price, Number(opts.post), overseas, rules), postBy: 'you' };
+  }
+  const out = { v: 'cant', sure: false, read, total: listing.total, listing, flags: [], notes: [], card: null, sold: null, asking: null, market: null, worth: null, worthFrom: null, pct: null, diff: null, offer: null };
   if (read.nums.length !== 1) return { ...out, v: 'nocard', why: read.nums.length ? 'more than one card number' : 'no card number' };
   const num = read.nums[0];
   const [titleLanguage, titleSource] = language(listing.title, '', [], rules);
-  if (listing.src === 'ebay' && (!titleLanguage || !read.lang ||
+  // (20 Dec 2026: the member can settle it with one tap, opts.lang; the verdict then says the language was picked)
+  if (!opts.lang && listing.src === 'ebay' && (!titleLanguage || !read.lang ||
       (titleSource === 'title' && titleLanguage !== read.lang))) {
     out.why = 'conflict';
-    out.notes.push('The listing contains unsupported or conflicting language details. Check the original listing.');
-    return out;
+    out.askLang = true;
+    out.notes.push('The listing’s title and details don’t agree on the language, or don’t say it. Look at the card in the photos and pick English or Japanese.');
+    return { ...out, num };
   }
   let lang = opts.lang || read.lang, by = opts.lang ? 'you' : read.by;
   if (!lang || by === 'guess' || by === 'seller') { out.why = 'language'; out.notes.push('The language isn’t clear from the listing: pick English or Japanese.'); return { ...out, num }; }
@@ -233,7 +243,11 @@ export function verdict(listing, data, opts = {}) {
   if (!Number.isFinite(listing.total) || listing.total <= 0 || listing.postGuess || listing.ended || listing.group ||
       listing.auction || (listing.src === 'ebay' && (!listing.country || listing.currency !== 'AUD'))) {
     out.why = 'delivery';
-    out.notes.push('Check that the listing is active and has one fixed price with known postage to Australia.');
+    // postage is the only thing missing: the member can type it (app/check.jsx), and nothing else is assumed
+    out.needPost = !!listing.postGuess && Number.isFinite(listing.total) && listing.total > 0 && !listing.ended && !listing.group && !listing.auction
+      && !(listing.src === 'ebay' && (!listing.country || listing.currency !== 'AUD'));
+    out.notes.push(out.needPost ? 'This listing doesn’t show postage to Australia. Enter the postage from the listing to finish the check.'
+      : 'Check that the listing is active and has one fixed price with known postage to Australia.');
     return out;
   }
   if (row && lang === 'en' && !marketOnly && out.picked?.how !== 'home') {
@@ -281,6 +295,7 @@ export function verdict(listing, data, opts = {}) {
     if (!out.seller.ok) out.flags.push(`Seller has ${out.seller.pct}% positive from ${out.seller.n.toLocaleString('en-AU')} ratings (we look for ${rules.trusted[0]}%+ from ${rules.trusted[1]}+)`);
   }
   if (listing.postGuess) out.flags.push(`Postage isn’t shown: A$${rules.post_guess} assumed`);
+  if (listing.postBy === 'you') out.notes.push('Postage entered by you: check it against the listing.');
   if (by === 'guess') out.flags.push('The listing doesn’t say the language: English assumed');
   if (listing.ended) out.flags.push('This listing has ended');
   if (!row) return out;
@@ -302,6 +317,8 @@ export function verdict(listing, data, opts = {}) {
     // Asking prices alone cannot establish value.
     out.why = out.why || 'nosales';
     out.notes.push(`Fewer than ${rules.min_sold} recent eBay sales of this exact card, so there’s no sold price to judge it on.`);
+    // asking prices are shown for information only: what sellers hope for is not what the card sells for
+    if (out.asking) { out.askingOnly = true; out.notes.push('The asking prices above are what other sellers want right now. They are not a market value and no saving is worked out from them.'); }
     return out;
   }
   // worth = the lower of what it sells for and what established sellers ask right now (top_pick.solid)
@@ -316,7 +333,7 @@ export function verdict(listing, data, opts = {}) {
   }
   if (others.length && others[0] < rules.much_less * total) out.notes.push(`An established seller has the same card for A$${others[0].toFixed(2)} delivered.`);
   if (out.pct <= -rules.over_pct) out.v = 'over';
-  else if (out.pct >= rules.good_pct) { out.v = 'good'; out.sure = !out.flags.length && listing.src === 'ebay' && (by === 'ebay' || by === 'title'); }
+  else if (out.pct >= rules.good_pct) { out.v = 'good'; out.sure = !out.flags.length && listing.src === 'ebay' && (by === 'ebay' || by === 'title') && listing.postBy !== 'you'; }
   else out.v = 'fair';
   // an offer that would make it a good buy (only where the listing takes offers and it isn't one already)
   if (listing.offers && out.v !== 'good') {

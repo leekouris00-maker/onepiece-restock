@@ -381,6 +381,9 @@ def main(argv=None, here=HERE):
     if "--apply" not in argv:
         return 0
     photos = (_read(here, "ebay_sold_checks.json", {}) or {}).get("photos") or {}
+    cleaned, dropped = ec.clean_old(items, catl.targets)       # what the sold-prices job does first, on saved titles
+    if cleaned or dropped:
+        print(f"title checks: {cleaned} older entries cleaned to the sales that pass today's check, {dropped} dropped")
     kept, n = quarantine(items, catl, photos, (_read(here, QUARANTINE, {}) or {}).get("items"))
     with open(os.path.join(here, QUARANTINE), "w", encoding="utf-8") as f:
         json.dump({"updated": int(time.time()), "algo": ALGO, "items": kept}, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)

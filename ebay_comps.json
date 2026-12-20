@@ -144,30 +144,14 @@
   "t:728606": {
    "q": "one piece DON Card Gold",
    "at": "2026-12-18T21:47+00:00",
-   "count": 39,
-   "median": 28.68,
-   "p25": 14.31,
-   "p75": 53.29,
-   "min": 1.0,
-   "max": 125.0,
+   "count": 1,
+   "median": 24.0,
+   "p25": 24.0,
+   "p75": 24.0,
+   "min": 24.0,
+   "max": 24.0,
    "newest": "2026-12-18",
    "sales": [
-    {
-     "title": "[PRE-ORDER] One Piece Luffy WT100 Leader + 10 DON!! Set Gold Foil Shonen Jump JP",
-     "url": "https://www.ebay.com/itm/801015560104?nordt=true",
-     "price": 85.0,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "DON !! Card [Gold Frame] (Trafalger Law) ONE PIECE Card The Best PRB-01 Japanese",
-     "url": "https://www.ebay.com/itm/147196562754?nordt=true",
-     "price": 79.71,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
     {
      "title": "DON!! Card Gold Nami & Nico Robin Heroines Edition Vol.2 ONE PIECE Japanese NM",
      "url": "https://www.ebay.com/itm/147657486689?nordt=true",
@@ -175,66 +159,20 @@
      "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
-    },
-    {
-     "title": "DON!! Card Gold Maid Heroines Edition Vol.2 EB-05 ONE PIECE Card Japanese NM",
-     "url": "https://www.ebay.com/itm/147732800788?nordt=true",
-     "price": 27.55,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "DON !! Card Gold Frame Nami ONE PIECE Card The Best Vol.2 PRB-02 Japanese",
-     "url": "https://www.ebay.com/itm/397389751123?nordt=true",
-     "price": 52.72,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "2025 One Piece JP EB03 Gold Don!! Card Nami 10 PSA",
-     "url": "https://www.ebay.com/itm/960291658730?nordt=true",
-     "price": 50.53,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "2025 One Piece JP Carrying On His Will Alt. Art Gold Don!! Card 10 PSA",
-     "url": "https://www.ebay.com/itm/960291658506?nordt=true",
-     "price": 14.19,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "2024 One Piece TCG The Best Vol.2 JP Gold Frame Don!! Card Donquixote Doflamingo",
-     "url": "https://www.ebay.com/itm/960291455334?nordt=true",
-     "price": 14.19,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "2024 One Piece TCG The Best Vol.2 JP Gold Frame Don!! Card Nami #PRB-02 Foil",
-     "url": "https://www.ebay.com/itm/960291455347?nordt=true",
-     "price": 29.07,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Bandai One Piece Card Game | DON!! OP05-050 | Gol D. Roger | JP | Foil",
-     "url": "https://www.ebay.com/itm/336946727258?nordt=true",
-     "price": 3.22,
-     "sold": "2026-12-17",
-     "offer": false,
-     "grade": "Raw"
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-12-18",
+    "p": [
+     [
+      0,
+      24.0
+     ]
+    ]
+   },
+   "v": 2,
+   "dc": 1
   },
   "t:725432": {
    "q": "one piece OP13-051 Boa Hancock OP13-051 Mini Case Set Vol. 3 Sunohara Artwork",
@@ -3235,11 +3173,11 @@
    "q": "nike one piece gomu gomu don card english",
    "at": "2026-12-18T21:47+00:00",
    "always": true,
-   "count": 3,
-   "median": 322.23,
-   "p25": 104.99,
+   "count": 2,
+   "median": 331.29,
+   "p25": 322.23,
    "p75": 340.35,
-   "min": 104.99,
+   "min": 322.23,
    "max": 340.35,
    "newest": "2026-11-05",
    "sales": [
@@ -3252,14 +3190,6 @@
      "grade": "Raw"
     },
     {
-     "title": "ONE PIECE Card Game DON Card Nike Air Max Plus SP Gomu Gomu Promo (SEALED)",
-     "url": "https://www.ebay.com/itm/920018645689?nordt=true",
-     "price": 104.99,
-     "sold": "2026-10-25",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
      "title": "ONE PIECE TCG Nike Air Max Plus SP Gomu Gomu Don Card - English Promo Card",
      "url": "https://www.ebay.com/itm/377577308067?nordt=true",
      "price": 340.35,
@@ -3269,28 +3199,34 @@
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-10-18",
+    "p": [
+     [
+      0,
+      340.35
+     ],
+     [
+      18,
+      322.23
+     ]
+    ]
+   },
+   "v": 3,
+   "cleaned": 1
   },
   "t:x-nike-gomu-ja": {
    "q": "nike one piece gomu gomu don card",
    "at": "2026-12-18T21:47+00:00",
    "always": true,
-   "count": 5,
-   "median": 108.13,
-   "p25": 41.02,
-   "p75": 110.22,
-   "min": 18.99,
+   "count": 4,
+   "median": 109.04,
+   "p25": 108.13,
+   "p75": 110.5,
+   "min": 63.06,
    "max": 110.5,
    "newest": "2026-12-18",
    "sales": [
-    {
-     "title": "NIKE x ONE PIECE 3 DON!! Cards Set Gomu Mera Ope Japanese Promo NO LUFFY",
-     "url": "https://www.ebay.com/itm/366683562606?nordt=true",
-     "price": 18.99,
-     "sold": "2026-12-18",
-     "offer": true,
-     "grade": "Raw"
-    },
     {
      "title": "ONE PIECE Card Game DON Card Nike Air Max Plus SP Gomu Gomu Promo Sealed Japan",
      "url": "https://www.ebay.com/itm/178466209809?nordt=true",
@@ -3325,17 +3261,39 @@
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-09-22",
+    "p": [
+     [
+      0,
+      63.06
+     ],
+     [
+      4,
+      110.5
+     ],
+     [
+      12,
+      109.95
+     ],
+     [
+      87,
+      108.13
+     ]
+    ]
+   },
+   "v": 3,
+   "cleaned": 1
   },
   "t:x-nike-mera-en": {
    "q": "nike one piece mera mera don card english",
    "at": "2026-12-18T21:47+00:00",
    "always": true,
-   "count": 11,
-   "median": 153.61,
-   "p25": 120.0,
-   "p75": 175.5,
-   "min": 112.5,
+   "count": 8,
+   "median": 170.9,
+   "p25": 153.61,
+   "p75": 180.0,
+   "min": 125.0,
    "max": 200.0,
    "newest": "2026-12-12",
    "sales": [
@@ -3388,22 +3346,6 @@
      "grade": "Raw"
     },
     {
-     "title": "Bandai One Piece Card Game Mera Mera No Mi Nike DON!! Card Holo English DAMAGED",
-     "url": "https://www.ebay.com/itm/267801146696?nordt=true",
-     "price": 120.0,
-     "sold": "2026-10-06",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece Card Game x Nike DON!! Promo Card Mera Mera Fruit NOT FOR SALE Sealed",
-     "url": "https://www.ebay.com/itm/920006182305?nordt=true",
-     "price": 112.5,
-     "sold": "2026-10-05",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
      "title": "ONE PIECE TCG x Nike Mera Mera no Mi DON!! Promo Card English 2026",
      "url": "https://www.ebay.com/itm/178490730493?nordt=true",
      "price": 125.0,
@@ -3421,28 +3363,58 @@
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-09-21",
+    "p": [
+     [
+      0,
+      180.0
+     ],
+     [
+      3,
+      125.0
+     ],
+     [
+      22,
+      171.8
+     ],
+     [
+      26,
+      200.0
+     ],
+     [
+      32,
+      175.5
+     ],
+     [
+      44,
+      135.0
+     ],
+     [
+      55,
+      170.0
+     ],
+     [
+      82,
+      153.61
+     ]
+    ]
+   },
+   "v": 3,
+   "cleaned": 1
   },
   "t:x-nike-mera-ja": {
    "q": "nike one piece mera mera don card",
    "at": "2026-12-18T21:47+00:00",
    "always": true,
-   "count": 2,
-   "median": 34.84,
-   "p25": 18.99,
+   "count": 1,
+   "median": 50.69,
+   "p25": 50.69,
    "p75": 50.69,
-   "min": 18.99,
+   "min": 50.69,
    "max": 50.69,
-   "newest": "2026-12-18",
+   "newest": "2026-10-12",
    "sales": [
-    {
-     "title": "NIKE x ONE PIECE 3 DON!! Cards Set Gomu Mera Ope Japanese Promo NO LUFFY",
-     "url": "https://www.ebay.com/itm/366683562606?nordt=true",
-     "price": 18.99,
-     "sold": "2026-12-18",
-     "offer": true,
-     "grade": "Raw"
-    },
     {
      "title": "PRESALE Promo Card Nike x ONE PIECE TCG Mera Mera DON!! Ace (JPN)",
      "url": "https://www.ebay.com/itm/307172192681?nordt=true",
@@ -3453,18 +3425,28 @@
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-10-12",
+    "p": [
+     [
+      0,
+      50.69
+     ]
+    ]
+   },
+   "v": 3,
+   "cleaned": 1
   },
   "t:x-nike-ope-en": {
    "q": "nike one piece ope ope don card english",
    "at": "2026-12-18T21:47+00:00",
    "always": true,
-   "count": 63,
-   "median": 140.25,
-   "p25": 126.0,
-   "p75": 167.25,
-   "min": 45.0,
-   "max": 187.53,
+   "count": 8,
+   "median": 127.5,
+   "p25": 125.0,
+   "p75": 150.0,
+   "min": 119.0,
+   "max": 172.39,
    "newest": "2026-12-18",
    "sales": [
     {
@@ -3524,53 +3506,67 @@
      "grade": "Raw"
     },
     {
-     "title": "One Piece X Nike Air Max Plus Ope Ope DON!! Promo Card",
-     "url": "https://www.ebay.com/itm/336859471663?nordt=true",
-     "price": 160.69,
-     "sold": "2026-10-31",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
      "title": "One Piece x Nike Air Max Plus Ope Ope Don Promo Card (English) Limited Edition",
      "url": "https://www.ebay.com/itm/880035734451?nordt=true",
      "price": 130.0,
      "sold": "2026-10-29",
      "offer": false,
      "grade": "Raw"
-    },
-    {
-     "title": "One Piece x Nike Air Max Plus Ope Ope Don Promo Card (Japanese) Limited Edition",
-     "url": "https://www.ebay.com/itm/198667415263?nordt=true",
-     "price": 45.0,
-     "sold": "2026-10-28",
-     "offer": false,
-     "grade": "Raw"
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-10-29",
+    "p": [
+     [
+      0,
+      130.0
+     ],
+     [
+      3,
+      125.0
+     ],
+     [
+      12,
+      150.0
+     ],
+     [
+      18,
+      132.5
+     ],
+     [
+      19,
+      119.0
+     ],
+     [
+      21,
+      125.0
+     ],
+     [
+      31,
+      172.39
+     ],
+     [
+      50,
+      120.0
+     ]
+    ]
+   },
+   "v": 3,
+   "cleaned": 1
   },
   "t:x-nike-ope-ja": {
    "q": "nike one piece ope ope don card",
    "at": "2026-12-18T21:47+00:00",
    "always": true,
-   "count": 3,
-   "median": 45.0,
-   "p25": 18.99,
+   "count": 2,
+   "median": 56.96,
+   "p25": 45.0,
    "p75": 68.92,
-   "min": 18.99,
+   "min": 45.0,
    "max": 68.92,
-   "newest": "2026-12-18",
+   "newest": "2026-10-28",
    "sales": [
-    {
-     "title": "NIKE x ONE PIECE 3 DON!! Cards Set Gomu Mera Ope Japanese Promo NO LUFFY",
-     "url": "https://www.ebay.com/itm/366683562606?nordt=true",
-     "price": 18.99,
-     "sold": "2026-12-18",
-     "offer": true,
-     "grade": "Raw"
-    },
     {
      "title": "One Piece x Nike Air Max Plus Ope Ope Don Promo Card (Japanese) Limited Edition",
      "url": "https://www.ebay.com/itm/198667415263?nordt=true",
@@ -3589,7 +3585,21 @@
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-09-20",
+    "p": [
+     [
+      0,
+      68.92
+     ],
+     [
+      38,
+      45.0
+     ]
+    ]
+   },
+   "v": 3,
+   "cleaned": 1
   },
   "t:620095": {
    "q": "one piece ST10-006 Monkey.D.Luffy One Piece Day Dallas 2025",
@@ -4659,12 +4669,12 @@
    "q": "one piece DON Card Alternate Art Gold",
    "at": "2026-12-18T21:47+00:00",
    "auto": true,
-   "count": 166,
-   "median": 6.99,
-   "p25": 4.5,
-   "p75": 12.94,
-   "min": 0.99,
-   "max": 49.45,
+   "count": 4,
+   "median": 4.75,
+   "p25": 4.0,
+   "p75": 6.0,
+   "min": 3.99,
+   "max": 6.0,
    "newest": "2026-12-18",
    "sales": [
     {
@@ -4673,14 +4683,6 @@
      "price": 3.99,
      "sold": "2026-12-18",
      "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece TCG Gold Luffy & Loki Foil DON!! Card",
-     "url": "https://www.ebay.com/itm/880160458845?nordt=true",
-     "price": 13.0,
-     "sold": "2026-12-18",
-     "offer": true,
      "grade": "Raw"
     },
     {
@@ -4700,56 +4702,26 @@
      "grade": "Raw"
     },
     {
-     "title": "Namco One Piece CCG DON!! Card OP17 Luffy & Loki Alt Art Gold Foil",
-     "url": "https://www.ebay.com/itm/407439878029?nordt=true",
-     "price": 10.0,
-     "sold": "2026-12-18",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece CCG Don!! Card Nami EB05 Alt Art Full Art Foil English GOLD",
-     "url": "https://www.ebay.com/itm/366879958356?nordt=true",
-     "price": 20.0,
-     "sold": "2026-12-18",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "DON!! Card (Alternate Art) (Gold) Foil EB05: Extra Boo... NM One Piece Card Game",
-     "url": "https://www.ebay.com/itm/117558809992?nordt=true",
-     "price": 19.99,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece Chinese Card Heroines Precious Nami & Nico Robin Gold Don!! Foil 1pcs",
-     "url": "https://www.ebay.com/itm/840118255888?nordt=true",
-     "price": 29.88,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
      "title": "DON!! Card OP18 GOLD ALTERNATE ART FOIL NM English",
      "url": "https://www.ebay.com/itm/336937694517?nordt=true",
      "price": 5.5,
      "sold": "2026-12-18",
      "offer": false,
      "grade": "Raw"
-    },
-    {
-     "title": "One Piece TCG - OP18 Gold Don ENG NM/M",
-     "url": "https://www.ebay.com/itm/860240269829?nordt=true",
-     "price": 4.5,
-     "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
     }
    ],
    "none": false,
-   "v": 2
+   "days": {
+    "from": "2026-12-18",
+    "p": [
+     [
+      0,
+      4.75
+     ]
+    ]
+   },
+   "v": 2,
+   "dc": 1
   },
   "t:672818": {
    "q": "one piece EB03-062 Trafalgar Law",

@@ -6,10 +6,16 @@
 # ebay_value_pick.json (a pick + 9), ebay_value_empty.json (none) and ebay_value_old.json (no "board", 2 solid).
 import asyncio, json, os, re, sys
 from playwright.async_api import async_playwright
+# 20 Dec 2026: the fixtures are made by `python tests-web/board_fixtures.py /tmp/raw/` (they used to be hand-made files
+# in /tmp that no longer exist). And since 17 Dec the board is TESTERS ONLY (src/toppick.jsx: `locked = false`, a
+# non-tester sees no board at all), so the rows-1-7-locked checks for a free account had been failing ever since.
+# LOCK_LIVE = False checks what the app does today (a tester who isn't a Pro member sees every row and no upgrade
+# button; an account that isn't a tester sees nothing); set it True again when the free lock comes back.
+LOCK_LIVE = False
 RAW = os.environ.get('RAW', '/tmp/raw/')
 UID = '11111111-1111-1111-1111-111111111111'
 
-async def run(case, member, feed='ebay_value.json', owner=False, width=390, path='/pick'):
+async def run(case, member, feed='ebay_value.json', owner=False, width=390, path='/pick', tester=True):
     board = json.load(open(RAW + feed)).get('board') or []
     for q in board: q['title'] = ' '.join(q['title'].split())
     async with async_playwright() as p:
@@ -26,7 +32,7 @@ async def run(case, member, feed='ebay_value.json', owner=False, width=390, path
             if '/rpc/review_pick' in u:
                 rpcs.append(json.loads(route.request.post_data or '{}'))
                 return await route.fulfill(json=None)
-            if '/rpc/am_tester' in u: return await route.fulfill(json=True)   # 17 Dec 2026: these tools are testers-only now (src/beta.jsx); the account here is a tester
+            if '/rpc/am_tester' in u: return await route.fulfill(json=tester)   # 17 Dec 2026: these tools are testers-only now (src/beta.jsx); the account here is a tester
             if '/rpc/' in u: return await route.fulfill(json=None)
             if '/auth/v1/user' in u: return await route.fulfill(json=sess['user'])
             if '/rest/v1/' in u: return await route.fulfill(json=[])
@@ -48,27 +54,30 @@ async def run(case, member, feed='ebay_value.json', owner=False, width=390, path
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('http://localhost:8765' + path)
         # wait for what the case is about (the feed and the plan have both loaded), not a fixed time
-        mark = ('No deals on the board' if feed == 'ebay_value_empty.json' and path == '/pick' else 'Newest' if case == 'empty-deals-tab' else 'Home' if case == 'empty-home' else 'with Pro ·' if not member and not owner and not case.startswith('deals')
-                else 'Deals board')
+        mark = ('No deals on the board' if feed == 'ebay_value_empty.json' and path == '/pick' else 'Newest' if case == 'empty-deals-tab' else 'Home' if case == 'empty-home' else 'with Pro ·' if LOCK_LIVE and not member and not owner and not case.startswith('deals')
+                else 'Deals' if not tester else 'Deals board')
         try: await pg.get_by_text(mark, exact=False).first.wait_for(timeout=30000)
         except Exception: pass
         await pg.wait_for_timeout(2500)
-        if case.startswith('empty'): await pg.wait_for_timeout(6000)      # nothing to wait for: these check that a card is absent
-        if case.startswith('deals'):          # a 500-row list: wait for the board and the plan, not a fixed time
+        if case.startswith('empty') or not tester: await pg.wait_for_timeout(6000)      # nothing to wait for: these check that a card is absent
+        if case.startswith('deals') and tester:          # a 500-row list: wait for the board and the plan, not a fixed time
             await pg.get_by_text('See all 10 on the board').wait_for(timeout=30000); await pg.wait_for_timeout(1500)
         t = await pg.evaluate('document.body.innerText')
         res = []
         def has(label, want, text=None): res.append((label, (want in (text or t)) or (text or t)[:700].replace('\n', ' | ')))
         def hasnt(label, want): res.append((label, want not in t or t[:700].replace('\n', ' | ')))
-        if case.startswith('deals'):
+        if not tester:
+            hasnt('not a tester: no board', 'DEALS BOARD'); hasnt('not a tester: no rows', board[0]['title'][:40]); hasnt('not a tester: no eBay button', 'Open on eBay')
+        elif case.startswith('deals'):
             has('short board on top', 'DEALS BOARD · 10 WORTH A LOOK'); has('link to the rest', 'See all 10 on the board')
-            if not member: await pg.get_by_text('Join Pro to see the card').first.wait_for(timeout=30000)      # the plan has loaded
+            if not member and LOCK_LIVE: await pg.get_by_text('Join Pro to see the card').first.wait_for(timeout=30000)      # the plan has loaded
             await pg.get_by_text(re.compile(r'^Japanese \d+$')).first.click(); await pg.wait_for_timeout(2500)
             t = await pg.evaluate('document.body.innerText')
             lst = t.split('See all 10 on the board', 1)[-1]
             for i, q in enumerate(board):
                 if q['lang'] != 'ja': continue
                 shown = q['title'][:40] in lst
+                # (the LIST still keeps the board's first rows from a free account, testers included: src/market parts)
                 res.append((f'{"Pro" if member else "free"} deals list: row {i + 1} {"there" if member or i >= 7 else "hidden"}', shown == (member or i >= 7)))
         elif case == 'home':
             has('Home tile names the board', 'DEALS BOARD · CHECKED')
@@ -78,6 +87,11 @@ async def run(case, member, feed='ebay_value.json', owner=False, width=390, path
             else: hasnt('no empty card anywhere else', 'No deals on the board'); hasnt('nor the old one', 'Nothing good enough')
         elif feed == 'ebay_value_old.json':
             has('an older file still shows a board', 'DEALS BOARD · 2 WORTH A LOOK'); has('rows are solid value', 'Solid value'); has('first row', board_old[0]['title'][:40])
+        elif not member and not owner and not LOCK_LIVE:
+            n = len(board)
+            has('heading', f'DEALS BOARD · {n} WORTH A LOOK'); hasnt('no upgrade button while it is testers only', 'with Pro ·')
+            for i, q in enumerate(board): has(f'tester, not a member: row {i + 1} open', q['title'][:40])
+            has('first row is open: eBay button', f'Open on eBay · A${board[0]["total"]:,.2f}'); has('beta tag', 'BETA')
         elif not member and not owner:
             n = len(board); closed = min(n, 7)
             has('heading', f'DEALS BOARD · {n} WORTH A LOOK')
@@ -116,7 +130,8 @@ async def main():
           await run('pro-with-pick', True, feed='ebay_value_pick.json'), await run('pro-empty', True, feed='ebay_value_empty.json'),
           await run('empty-deals-tab', True, feed='ebay_value_empty.json', path='/market?tab=restocks&part=deals'), await run('empty-home', True, feed='ebay_value_empty.json', path='/'),
           await run('pro-old-file', True, feed='ebay_value_old.json'), await run('home', True, path='/'),
-          await run('deals-free', False, path='/market?tab=restocks&part=deals'), await run('deals-pro', True, path='/market?tab=restocks&part=deals')]
+          await run('deals-free', False, path='/market?tab=restocks&part=deals'), await run('deals-pro', True, path='/market?tab=restocks&part=deals'),
+          await run('not-a-tester', False, tester=False), await run('not-a-tester-member', True, tester=False)]
     sys.exit(0 if all(ok) else 1)
 
 asyncio.run(main())

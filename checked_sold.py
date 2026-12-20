@@ -79,12 +79,20 @@ def entry(check, now):
 
 
 def mixed_artwork(feed):
-    """A single title group with conflicting identified pictures is unsafe."""
+    """A single title group with conflicting identified pictures is unsafe.
+    20 Dec 2026: a photo result made with the exact-printing test (pcheck "x") counts by the ONE printing it shows
+    ("k"), and not at all when it shows none. The older results only name the best-scoring picture, and two printings
+    that share an artwork (a stamped anniversary copy and the parallel it was made from) score level, so the "best"
+    flips between them from photo to photo and looked like a conflict (Nami OP11-054 anniversary). Old results still
+    count by name until they are made again."""
     names = {}
     for item in feed.get("items") or []:
         pic = item.get("pcheck") or {}
-        if item.get("lang") == "ja" and pic.get("v") == "match" and pic.get("name"):
-            names.setdefault(tp.check_key(item), set()).add(pic["name"])
+        if item.get("lang") != "ja" or pic.get("v") != "match":
+            continue
+        shown = pic.get("k") if pic.get("x") else pic.get("name")
+        if shown:
+            names.setdefault(tp.check_key(item), set()).add(shown)
     return {key for key, pictures in names.items() if len(pictures) > 1}
 
 

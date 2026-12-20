@@ -71,9 +71,11 @@ function Line({ label, value, sub, tone }) {
 }
 
 // The answer. r: verdict() result, x: the listing it was made from
-export function Result({ r, x, onLang, onPick, pic }) {
+export function Result({ r, x, onLang, onPick, onPost, pic }) {
   const c = useTheme();
   const [choose, setChoose] = useState(false);
+  const [postage, setPostage] = useState('');
+  x = r.listing || x;          // the listing as judged (with postage the member entered, if any)
   const many = r.versions && r.versions.length > 1;
   const tone = r.v === 'good' ? c.up : r.v === 'over' ? c.down : r.v === 'fair' ? c.ink : c.mute;
   const from = r.worthFrom === 'going' ? 'what established sellers ask' : 'what it sells for';
@@ -83,8 +85,9 @@ export function Result({ r, x, onLang, onPick, pic }) {
     : r.v === 'fair' ? (r.diff >= 0 ? `${A(r.diff)} under ${from}: about the going rate` : `${A(Math.abs(r.diff))} over ${from}: about the going rate`)
     : r.why === 'ambiguous' ? (many ? 'Choose the printing' : r.confirm ? 'Is this the card?' : 'These printings can’t be told apart yet')
     : r.why === 'photo' ? 'The photo shows another printing'
-    : r.why === 'conflict' ? 'Check the language details'
-    : r.why === 'delivery' ? 'Delivered price unavailable'
+    : r.why === 'conflict' ? 'Pick the language'
+    : r.why === 'delivery' ? (r.needPost ? 'Enter the postage' : 'Delivered price unavailable')
+    : r.why === 'nosales' && r.askingOnly ? 'No sold price yet: asking prices only'
     : r.why === 'stale' ? 'Price list needs updating'
     : r.why === 'cheap' ? 'Too cheap to trust' : r.why === 'flag' ? 'Not one clean, raw card' : r.why === 'version' || r.why === 'printing' || r.why === 'unknown' ? 'We can’t price this exact version' : r.why === 'language' ? 'Pick the language' : 'Not enough sales to judge it';
   const card = r.card;
@@ -155,16 +158,25 @@ export function Result({ r, x, onLang, onPick, pic }) {
           ) : null}
         </View>
       ) : null}
-      {r.why === 'language' || (card && card.by === 'guess') ? (
+      {r.why === 'language' || r.askLang || (card && card.by === 'guess') ? (
         <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.line, alignItems: 'center', flexWrap: 'wrap' }}>
           <T size={13} mute style={{ marginRight: 4 }}>Which language is the card?</T>
           <Chip onPress={() => onLang('en')}>English</Chip><Chip onPress={() => onLang('ja')}>Japanese</Chip>
         </View>
       ) : null}
+      {/* 20 Dec 2026: a listing that doesn't show postage used to end at "Delivered price unavailable". The member
+          types what the listing charges and the check carries on, marked "Postage entered by you". */}
+      {r.needPost && onPost ? (
+        <View style={{ flexDirection: 'row', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.line, alignItems: 'flex-end' }} testID="post-entry">
+          <Field label="Postage to Australia (A$)" value={postage} onChangeText={setPostage} keyboardType="decimal-pad" placeholder="0.00" testID="post-input" />
+          <Button small onPress={() => { const v = Number(String(postage).replace(/[^0-9.]/g, '')); if (String(postage).trim() !== '' && Number.isFinite(v)) onPost(v); }}>Use this postage</Button>
+        </View>
+      ) : null}
       {r.v !== 'nocard' && x ? <Line label="Delivered to you" value={A(x.total, 2)}
-        sub={[`card ${A(x.price, 2)}`, x.postGuess ? 'postage not shown' : x.post ? `postage ${A(x.post, 2)}` : 'free postage', x.gst ? `GST ${A(x.gst, 2)}` : null, x.where ? `from ${x.where}` : null].filter(Boolean).join(' · ')} /> : null}
+        sub={[`card ${A(x.price, 2)}`, x.postGuess ? 'postage not shown' : x.post ? `postage ${A(x.post, 2)}${x.postBy === 'you' ? ' (entered by you)' : ''}` : x.postBy === 'you' ? 'free postage (entered by you)' : 'free postage', x.gst ? `GST ${A(x.gst, 2)}` : null, x.where ? `from ${x.where}` : null].filter(Boolean).join(' · ')} /> : null}
       {r.sold ? <Line label="Sells for" value={A(r.sold.median)} sub={`${r.sold.n} recent eBay sale${r.sold.n === 1 ? '' : 's'} of this exact card${r.sold.p25 && r.sold.p75 ? `, most between ${A(Math.round(r.sold.p25))} and ${A(Math.round(r.sold.p75))}` : ''}`} /> : null}
-      {r.asking ? <Line label={r.asking.n === 1 ? 'Another established seller asks' : 'Established sellers ask from'} value={A(r.asking.low, 2)} sub={`${r.asking.n} other cop${r.asking.n === 1 ? 'y' : 'ies'} on eBay now, delivered`} tone={x && r.asking.low < x.total ? c.down : null} /> : null}
+      {r.asking ? <Line label={r.asking.n === 1 ? 'Another established seller asks' : 'Established sellers ask from'} value={A(r.asking.low, 2)}
+        sub={`${r.asking.n} other cop${r.asking.n === 1 ? 'y' : 'ies'} on eBay now, delivered${r.askingOnly ? '. For information: an asking price, not a market value' : ''}`} tone={!r.askingOnly && x && r.asking.low < x.total ? c.down : null} /> : null}
       {r.market != null && card ? <Line label={card.lang === 'ja' ? 'Other Japanese copies ask about' : 'TCGplayer market'} value={A(r.market)} sub={card.lang === 'ja' ? 'Middle asking price on eBay, delivered' : 'US market price in A$, before postage. Not used for the verdict'} /> : null}
       {r.offer ? <Line label="Try offering" value={A(r.offer)} sub={`This seller takes offers. At that price it lands about ${r.offerPct}% under ${from}`} tone={c.brand} /> : null}
       {r.seller && r.seller.ok ? <Line label="Seller" value={`${r.seller.pct}%`} sub={`${r.seller.n.toLocaleString('en-AU')} ratings`} /> : null}
@@ -249,7 +261,7 @@ export default function Check() {
     last.current = { id, x, opts };
     setRes({ r: result, x });
     if (id && supabase) {
-      supabase.rpc('deal_check_save', { p_id: id, p_card: result.card?.key || null, p_verdict: result.v, p_total: x.total, p_value: result.worth })
+      supabase.rpc('deal_check_save', { p_id: id, p_card: result.card?.key || null, p_verdict: result.v, p_total: (result.listing || x).total, p_value: result.worth })
         .then(() => { if (run === picRun.current) loadMine(); }, () => {});
     }
   };
@@ -287,9 +299,11 @@ export default function Check() {
   const auto = useRef(params.go === '1');
   useEffect(() => { if (auto.current && uid && data && tester && parsed && (parsed.item || parsed.link)) { auto.current = false; check(); } }, [uid, data, tester]);
   // the same listing read again as the other language (no new check is counted)
-  const relang = lang => { if (last.current && data) finish(last.current.id, last.current.x, { lang }); };
+  const relang = lang => { if (last.current && data) finish(last.current.id, last.current.x, { post: last.current.opts.post, lang }); };
+  // the same listing with the postage the member typed (no new check is counted)
+  const repost = post => { if (last.current && data) finish(last.current.id, last.current.x, { ...last.current.opts, post }); };
   // the same listing judged as another printing of that number (no new check is counted)
-  const repick = k => { if (last.current && data) { picRun.current++; setPic(null); finish(last.current.id, last.current.x, { lang: last.current.opts.lang, k }, true); } };
+  const repick = k => { if (last.current && data) { picRun.current++; setPic(null); finish(last.current.id, last.current.x, { lang: last.current.opts.lang, post: last.current.opts.post, k }, true); } };
   const paste = async () => { try { const t = await navigator.clipboard.readText(); if (t) setText(t.trim()); } catch { /* the browser said no */ } };
 
   if (!tester) return (
@@ -326,7 +340,7 @@ export default function Check() {
         {left != null && !busy ? <T mute size={12}>{left} check{left === 1 ? '' : 's'} left today</T> : null}
       </View>
       {pic?.status === 'busy' ? <Note>Comparing the artwork before pricing this listing…</Note> : null}
-      {res ? <Result r={res.r} x={res.x} onLang={relang} onPick={repick} pic={pic} /> : null}
+      {res ? <Result r={res.r} x={res.x} onLang={relang} onPick={repick} onPost={repost} pic={pic} /> : null}
       {mine.length ? (
         <Panel title="Checked by you" style={{ marginTop: 16, gap: 0 }}>
           {mine.map(m => {

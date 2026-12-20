@@ -810,7 +810,13 @@ def clean_old(items, tg):
         if sales and all("title" in x for x in sales):
             keep = [dict(x) for x in sales if sale_ok(x.get("title"), x.get("price"), t, graded)]
             items[k] = {**{f: e[f] for f in ("q", "at", "auto", "always", "sweep", "grade") if f in e}, **summarize(keep), "v": 1}
-            if don:
+            if t.get("extra"):
+                # 20 Dec 2026: every sale left has a title that passed this card's own check (extra_sale_why), so the
+                # entry is as good as a new lookup's on the sales it kept, and shows now instead of waiting for one
+                # (the English Nike Ope Ope: 8 of its 10 saved sales, without the Japanese copy and the one that
+                # doesn't say a language). Its next refresh is the usual one, by its "at" date.
+                items[k].update(v=EXTRA_CHECK, cleaned=1)
+            elif don:
                 items[k].update(v=2, dc=1)       # cleaned once; still due for a new lookup (v under DON_CHECK)
             cleaned += 1
         elif don or t["others"]:
