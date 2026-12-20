@@ -53,6 +53,11 @@ export default function Stats() {
         <Button onPress={claim}>Make me the owner</Button>
       </Panel> : null}
 
+      {st.status === 'ok' ? <Panel title="Owner dashboard">
+        <T mute size={12.5}>Recommendation performance, why listings don’t become deals, printing conflicts and what the jobs use, with date filters.</T>
+        <Button ghost icon="speedometer-outline" onPress={() => router.push('/owner')}>Open</Button>
+      </Panel> : null}
+
       {st.status === 'ok' ? <Panel title="Top Pick accuracy and rejected deals">
         <T mute size={12.5}>Every recommendation published, what the card sold for afterwards, and where eBay listings stop on the way to a deal.</T>
         <Button ghost icon="analytics-outline" onPress={() => router.push('/picks')}>Open</Button>

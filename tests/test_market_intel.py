@@ -426,9 +426,11 @@ class Tracker(unittest.TestCase):
         have, posted = [], []
         get = lambda path: [rec()] if path.startswith("pick_records") else have       # noqa: E731
         out = pt.assess(D, d, get, posted.append, log=lambda *_: None)
-        self.assertEqual(sorted(r["horizon_days"] for r in out["rows"]), [7, 14, 30])   # 90 days isn't up yet
-        self.assertTrue(all(r["outcome"] == "below_cost" for r in out["rows"]))         # the poor result is written, not skipped
-        have += [{"record_id": "r1", "horizon_days": h} for h in (7, 14, 30)]
+        self.assertEqual(sorted(r["horizon_days"] for r in out["rows"]), [1, 7, 14, 30])   # 60 and 90 days aren't up yet (6B added 1 and 60)
+        by = {r["horizon_days"]: r["outcome"] for r in out["rows"]}
+        self.assertEqual(by[1], "insufficient_evidence")                                # one sale the day after: closed as unresolved, not guessed
+        self.assertTrue(all(by[h] == "below_cost" for h in (7, 14, 30)))                # the poor result is written, not skipped
+        have += [{"record_id": "r1", "horizon_days": h} for h in (1, 7, 14, 30)]
         self.assertEqual(pt.assess(D, d, get, posted.append, log=lambda *_: None)["written"], 0)
         self.assertEqual(len(posted), 1)
 

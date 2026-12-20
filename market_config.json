@@ -12,11 +12,22 @@
   "other": 0,
   "margin_pct": 20,
   "followup": {
-    "horizons_days": [7, 14, 30, 90],
+    "horizons_days": [1, 7, 14, 30, 60, 90],
     "grace_days": 35,
     "min_sales": 3,
     "supported_at": 1.05,
     "break_even_from": 0.95,
     "discount_kept_share": 0.5
+  },
+  "deal_hunter": {
+    "note": "Deal Hunter (upgrade 7) starting values: hypotheses to test against results, not proven settings. Weights are relative (they need not add to 100). Read by deal_hunter.py; anything left out falls back to DEFAULTS there.",
+    "weights": {"financial": 30, "relevance": 25, "evidence": 15, "activity": 10, "seller": 10, "freshness": 5, "completion": 5},
+    "min_deal_pct": 10,
+    "seen_max_age_h": 6,
+    "feed_max_age_h": 3,
+    "full_marks_pct": 40,
+    "full_marks_roi": 50,
+    "top_picks": 5,
+    "limits": {"free_profiles": 1, "pro_profiles": 10, "free_preview": 1, "max_rows": 60}
   }
 }

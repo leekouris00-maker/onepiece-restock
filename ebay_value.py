@@ -112,6 +112,9 @@ def language(title, country, aspects=None):
 MORE_JUNK = re.compile(r"\b(diy|(psa|bgs|cgc) ?\d+|damage|deck parts|\d ?piece set)\b")
 
 
+PROXY = re.compile(r"\b(orica|metal|gold plated|fan art|inspired|unofficial|diy|proxy|custom)\b")
+
+
 def junk_parts(title):
     """Which of junk()'s checks fire for a title, as deal_funnel reason codes (counting only; junk() decides)."""
     t = df._plain(title)
@@ -122,7 +125,9 @@ def junk_parts(title):
         out.append("bundle")
     if df.DAMAGED.search(t) or re.search(r"\bdamage\b", t):
         out.append("condition")
-    if df.FAKES.search(t) or re.search(r"\b(diy|deck parts)\b", t) or any(ew._has(ew._norm(title), w) for w in ew.SKIP_ALL):
+    if PROXY.search(t):
+        out.append("proxy")                       # 6B: counted apart from other non-cards (same decision as before)
+    elif df.FAKES.search(t) or re.search(r"\bdeck parts\b", t) or any(ew._has(ew._norm(title), w) for w in ew.SKIP_ALL):
         out.append("not_card")
     return out
 
@@ -1242,6 +1247,33 @@ def board_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, r
     return rows + fill, calls
 
 
+def conflict_hold(out, held, comps=None, log=print):
+    """Upgrade 6B: keep a recommendation back while its card's sold prices share sales with another printing
+    (printing_conflicts.py found the same eBay item under both, and the owner hasn't settled it). held: {printing
+    key: [conflict keys]}. A Top Pick that passed the evidence check is left alone: every sale behind it was matched
+    to its own printing by photo, so it doesn't lean on the shared pool. Nothing is deleted: the listings stay in the
+    feed and come back when the conflict is settled. Returns the listings held back."""
+    if not held:
+        return []
+    import pick_tracker as pt
+
+    def hit(p):
+        key = pt.printing_of(p, comps) if p else None
+        return bool(key) and str(key).split("|")[0] in held
+    back = []
+    if out.get("pick") and not out["pick"].get("evidence_version") and hit(out["pick"]):
+        back.append(out["pick"])
+        out["pick"] = None
+    for part in ("solid", "board"):
+        keep = []
+        for p in out.get(part) or []:
+            (back if hit(p) and not p.get("evidence_version") else keep).append(p)
+        out[part] = keep
+    for p in {x.get("id"): x for x in back}.values():
+        log(f"::warning::held back (its sold prices share sales with another printing): {str(p.get('title'))[:90]}")
+    return back
+
+
 def remind_due(last, now):
     """Is it time to remind the owner about picks still waiting? (last = when he was last told, 0 = never recorded)"""
     if now - (last or 0) < REMIND_HOURS * 3600:
@@ -1448,17 +1480,29 @@ def main():
         print(f"::warning::suggested pick skipped this run: {e}")
         out["suggest"], out["suggest_queue"], out["suggest_checks"] = old.get("suggest"), old.get("suggest_queue") or [], old.get("suggest_checks") or {}
     out["approval"] = reviews is not None
+    try:
+        import printing_conflicts as pcf
+        conflict_hold(out, pcf.held_keys(HERE), comps)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::printing conflict hold skipped this run: {type(e).__name__}: {str(e)[:160]}")
     # 20 Dec 2026: where this run's listings stopped (deal_funnel.py, owner only), and the permanent record of every
     # recommendation that is live (pick_tracker.py). Neither can change a pick or stop the job.
     out["recorded"] = list(old.get("recorded") or [])
     try:
-        intake, feed = funnel.to_json(), dfn.feed_view(out, cat, comps, checked["checks"], time.time())
+        intake, feed = funnel.to_json(), dfn.feed_view(out, cat, comps, checked["checks"], time.time(), reviews)
         print(dfn.text(intake, "This run's search results", "retrieved"))
         print(dfn.text(feed, "Feed after this run", "feed"))
         if not a.dry:
             dfn.save(intake, feed, now)
+            # 6B: one row per run (populations kept apart, what the run used), and the versions in force
+            import algo_versions as av
+            dfn.save_run(funnel, out, feed, now, versions=av.stamp(), took=time.time() - now, usage={
+                "ebay_calls": calls, "sold_calls": sold_calls, "sold_day_used": (checked.get("used") or [None, 0])[1],
+                "sold_day_cap": CHECKS_PER_DAY, "photo_checks": pdone, "photo_cap": PHOTO_PER_RUN, "language_reads": ldone,
+                "language_cap": LANG_PER_RUN, "approval_set_up": reviews is not None, "sold_key": bool(ckey)})
+            av.sync()
             import pick_tracker as pt
-            done = pt.record([out["pick"]] if out["pick"] else [], "top", now, out["recorded"], comps, cat)
+            done = pt.record([out["pick"]] if out["pick"] else [], "top", now, out["recorded"], comps, cat, approval=reviews is not None)
             done += pt.record(out["solid"], "solid", now, out["recorded"] + done, comps, cat)
             out["recorded"] = (out["recorded"] + done)[-300:]
     except Exception as e:  # noqa: BLE001
