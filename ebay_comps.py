@@ -814,7 +814,8 @@ def clean_old(items, tg):
                 # 20 Dec 2026: every sale left has a title that passed this card's own check (extra_sale_why), so the
                 # entry is as good as a new lookup's on the sales it kept, and shows now instead of waiting for one
                 # (the English Nike Ope Ope: 8 of its 10 saved sales, without the Japanese copy and the one that
-                # doesn't say a language). Its next refresh is the usual one, by its "at" date.
+                # doesn't say a language). "cleaned" keeps it first in line for a full lookup all the same (age()
+                # below): only the 10 newest sales had titles saved, so its count is smaller than the real one.
                 items[k].update(v=EXTRA_CHECK, cleaned=1)
             elif don:
                 items[k].update(v=2, dc=1)       # cleaned once; still due for a new lookup (v under DON_CHECK)
@@ -998,7 +999,7 @@ def main():
         at = e.get("at")
         q_changed = e.get("q") != w["q"]
         t = target_of(w["id"], tg)
-        if not at or q_changed or (t and (e.get("v") or 0) < t.get("jv", VERSION_CHECK)):
+        if not at or q_changed or (t and (e.get("v") or 0) < t.get("jv", VERSION_CHECK)) or e.get("cleaned"):
             return 10 ** 6
         if w.get("asked") and when(w["asked"]) > when(at):   # "Refresh" pressed in the app since the last lookup
             return 10 ** 6
@@ -1020,10 +1021,17 @@ def main():
     n_auto = sum(1 for w in watch if w.get("auto")) - n_sweep
     print(f"{len(ids)} card(s): {len(ids) - n_auto - n_sweep} tracked + {n_auto} owned (automatic) + {n_sweep} sweep cards (valuable English + Japanese); "
           f"{len(due)} due for a refresh ({sum(1 for w in due if w.get('sweep'))} of them sweep cards)")
+    def save_held():
+        """Nothing is being looked up this run, but entries were put on hold above: save that, so the files and the
+        quarantine never disagree."""
+        if nq["held"] and not a.dry_run:
+            save_split(out, items, {w["id"] for w in watch if w.get("sweep")}, buckets(catalog, load("jp_catalog.json", {})))
     if not key:
         print("::notice::COMPSAPI_KEY isn't set, so no eBay prices were fetched. Add it under Settings > Secrets > Actions.")
+        save_held()
         return 0
     if not due:
+        save_held()
         return 0
     usage = call("usage", key)
     left = remaining(usage)

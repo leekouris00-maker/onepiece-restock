@@ -37,7 +37,9 @@ import pick_photo
 
 FILE = "ebay_sold_checks.json"
 KEEP_DAYS = 120            # sales are searched 90 days back
-PHOTO_SECONDS = 540        # photo checking stops after this long in one run
+# photo checking stops after this long in one run. SOLD_PHOTO_SECONDS (a repository variable) overrides it: the first
+# runs after 20 Dec 2026 have about 190 held cards to prove sale by sale (printing_identity.py), 14 photos each
+PHOTO_SECONDS = int(os.environ.get("SOLD_PHOTO_SECONDS") or 540)
 PHOTO_PER_CARD = 14        # new photos downloaded per card looked up (saved results don't count)
 SAME_ART = 60              # two official pictures matching each other this well are the same artwork
 STRICT = 1.5               # "this card's artwork": its picture must beat every other artwork by this much

@@ -290,7 +290,9 @@ class NikeDonCards(unittest.TestCase):
         ec.clean_old(items, TG)
         e = items["t:x-nike-gomu-ja"]
         self.assertEqual(([s["title"] for s in e["sales"]], e["count"], e["always"]), ([NIKE_GOMU], 1, True))
-        self.assertLess(e["v"], TG["t:x-nike-gomu-ja"]["jv"])          # still due for a lookup with the new check
+        # 20 Dec 2026: every sale left passed today's title check, so the entry shows now (v at the card's check)
+        # instead of staying hidden; "cleaned" still puts it first in line for a full lookup (ebay_comps.main's age())
+        self.assertEqual((e["v"], e["cleaned"]), (TG["t:x-nike-gomu-ja"]["jv"], 1))
         ec.clean_old(items, TG)                                          # and a second run leaves it alone
         self.assertEqual(items["t:x-nike-gomu-ja"]["count"], 1)
 

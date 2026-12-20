@@ -44,6 +44,7 @@ jobs:
           EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}              # optional: eBay's own listing fields for sold sales
           EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
           SOLD_CHECKS: ${{ vars.SOLD_CHECKS || 'on' }}               # set the repo variable to "off" to go back to titles only
+          SOLD_PHOTO_SECONDS: ${{ vars.SOLD_PHOTO_SECONDS || '' }}    # optional: seconds of photo checking per run (default 540)
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}                  # optional: the iPhone app's database
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}  # optional: its service_role key (secret)
         # COMPS_PER_RUN (Settings > Variables > Actions) overrides; without it the script spreads the month's
@@ -57,6 +58,7 @@ jobs:
           [ -f ebay_comps.json ] && git add ebay_comps.json
           [ -d ebay_sold ] && git add -A ebay_sold
           [ -f ebay_sold_checks.json ] && git add ebay_sold_checks.json
+          [ -f ebay_quarantine.json ] && git add ebay_quarantine.json      # 20 Dec 2026: sold prices on hold, kept as evidence (printing_identity.py)
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git commit -m "Update eBay sold prices"
           for i in 1 2 3 4 5; do
