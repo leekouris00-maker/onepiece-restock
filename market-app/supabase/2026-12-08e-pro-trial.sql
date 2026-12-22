@@ -9,7 +9,7 @@
 
 -- 1. members may now say 'trial'
 alter table public.members drop constraint if exists members_source_check;
-alter table public.members add constraint members_source_check check (source in ('stripe', 'gift', 'trial'));
+alter table public.members add constraint members_source_check check (source in ('stripe', 'gift', 'trial', 'pass', 'apple', 'google'));   -- every kind, so running this file again can't lock out App Store Pro (22 Dec 2026)
 
 -- 2. the length (public, like the other settings, so the app can say "includes 7 days of Pro free")
 insert into public.app_settings (key, value) values ('trial_days', '7'::jsonb) on conflict (key) do nothing;
