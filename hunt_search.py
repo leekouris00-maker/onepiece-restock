@@ -24,6 +24,7 @@ import datetime as dt
 import json
 import os
 import sys
+from hunter_pages import pages
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -191,15 +192,15 @@ def main(argv=None):
         print("::notice::No EBAY_CLIENT_ID / EBAY_CLIENT_SECRET secrets, so eBay isn't searched for hunts.")
         return 0
     try:
-        profiles = P.sb("GET", "hunting_profiles?select=id,user_id,name,enabled,filters&enabled=is.true&order=created_at&limit=5000") or []
-        saved_units = P.sb("GET", "hunt_search_units?select=*&limit=20000") or []
+        profiles = list(pages(P.sb, "hunting_profiles?select=id,user_id,name,enabled,filters&enabled=is.true&order=created_at,id"))
+        saved_units = list(pages(P.sb, "hunt_search_units?select=*&order=unit"))
     except RuntimeError as e:
         print(f"Deal Hunter tables not found (run supabase/2026-12-20c-deal-hunter.sql): {str(e)[:120]}")
         return 0
     # the same people the hunt itself runs for: testers and the owner until 'hunt_live' is on
     setting = P.sb("GET", "app_settings?select=value&key=eq.hunt_live") or []
     if not (setting and setting[0].get("value") is True):
-        allowed = {r["user_id"] for r in (P.sb("GET", "testers?select=user_id") or [])} | {r["user_id"] for r in (P.sb("GET", "owners?select=user_id") or [])}
+        allowed = {r["user_id"] for r in pages(P.sb, "testers?select=user_id&order=user_id")} | {r["user_id"] for r in pages(P.sb, "owners?select=user_id&order=user_id")}
         profiles = [p for p in profiles if p["user_id"] in allowed]
     if not profiles:
         print("No hunts to search for.")
@@ -210,9 +211,9 @@ def main(argv=None):
     watch, owned = {}, {}
     for i in range(0, len(users), 100):
         ids = ",".join(users[i:i + 100])
-        for r in P.sb("GET", f"watchlist?select=user_id,card&user_id=in.({ids})&limit=20000") or []:
+        for r in pages(P.sb, f"watchlist?select=user_id,card&user_id=in.({ids})&order=user_id,card"):
             watch.setdefault(r["user_id"], set()).add(r["card"])
-        for r in P.sb("GET", f"owned?select=user_id,card,qty&status=eq.owned&user_id=in.({ids})&limit=50000") or []:
+        for r in pages(P.sb, f"owned?select=user_id,card,qty&status=eq.owned&user_id=in.({ids})&order=id"):
             if r.get("card"):
                 o = owned.setdefault(r["user_id"], {})
                 o[r["card"]] = o.get(r["card"], 0) + int(r.get("qty") or 1)
