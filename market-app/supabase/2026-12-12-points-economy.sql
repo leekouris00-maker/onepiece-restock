@@ -99,7 +99,7 @@ grant all on public.poster_prefs to service_role;
 
 -- 7 days of Pro from points
 alter table public.members drop constraint if exists members_source_check;
-alter table public.members add constraint members_source_check check (source in ('stripe', 'gift', 'trial', 'pass'));
+alter table public.members add constraint members_source_check check (source in ('stripe', 'gift', 'trial', 'pass', 'apple', 'google'));   -- every kind, so running this file again can't lock out App Store Pro (22 Dec 2026)
 
 -- ---------- the swap ----------
 drop function if exists public.redeem(text);

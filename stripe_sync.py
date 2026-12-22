@@ -77,6 +77,25 @@ def member_row(uid, sub, now):
             "stripe_customer": cust if isinstance(cust, str) else (cust or {}).get("id"), "updated_at": now.isoformat()}
 
 
+def keep_other_memberships(rows, now, current=None):
+    """A Stripe subscription that has ended never replaces a membership from somewhere else (App Store, Google Play,
+    gift, trial, points pass) that is still running (22 Dec 2026). A live Stripe subscription is written as before."""
+    ended = [r["user_id"] for r in rows if r["until"] <= now.isoformat()]
+    if not ended:
+        return rows
+    if current is None:
+        current = P.sb("GET", "members?select=user_id,source,until&user_id=in.(" + ",".join(ended) + ")") or []
+    held = {m["user_id"] for m in current
+            if m.get("source") != "stripe" and m.get("until") and _ts(m["until"]) > now}
+    for uid in sorted(held):
+        print(f"  {uid[:8]}…: ended Stripe subscription left out, another membership is still running")
+    return [r for r in rows if not (r["user_id"] in held and r["until"] <= now.isoformat())]
+
+
+def _ts(v):
+    return datetime.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+
+
 def sync(key, dry=False, now=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
     since = (now - datetime.timedelta(days=LOOKBACK_DAYS)).timestamp()
@@ -105,7 +124,7 @@ def sync(key, dry=False, now=None):
     for r in rows:                            # one row per person: their latest subscription wins
         if r["user_id"] not in best or r["until"] > best[r["user_id"]]["until"]:
             best[r["user_id"]] = r
-    rows = list(best.values())
+    rows = keep_other_memberships(list(best.values()), now)
     if rows:
         print(f"Pro: {sum(1 for r in rows if r['until'] > now.isoformat())} active of {len(rows)} subscriptions")
         if dry:
