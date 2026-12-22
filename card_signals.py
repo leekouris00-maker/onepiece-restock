@@ -82,20 +82,18 @@ def day_of(s):
 
 
 def comps_items(here=HERE):
-    items = dict((load(os.path.join(here, "ebay_comps.json"), {}) or {}).get("items") or {})
-    d = os.path.join(here, "ebay_sold")
-    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
-        if f.endswith(".json"):
-            items.update((load(os.path.join(d, f), {}) or {}).get("items") or {})
-    return items
+    """Sold entries for the liquidity and grade signals. 20 Dec 2026: through top_pick.load_comps, so an entry two
+    printings share (printing_identity.guard) never becomes a card's sales count either."""
+    import top_pick as tp
+    return dict(tp.load_comps(here).get("items") or {})
 
 
 # ---------- liquidity ----------
 def liquidity(c, today):
     """{'n30', 'n90', 'grade'} from one ebay_comps entry, or None. A complete sales list is counted by date;
     otherwise the entry's count is spread by how many of the sampled sales fall in the window."""
-    if not c or c.get("none"):
-        return None
+    if not c or c.get("none") or c.get("held"):
+        return None                       # (held, 20 Dec 2026: a price on hold is "not known", never "illiquid")
     sales = [s for s in c.get("sales") or [] if s.get("sold") and (s.get("grade") in (None, "Raw"))]
     total = int(c.get("count") or 0)
     if not total and not sales:

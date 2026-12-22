@@ -89,7 +89,7 @@ def main(argv=None):
         sync(key, a.dry)
     except RuntimeError as e:
         if "members" in str(e):
-            print(f"::notice::members table not ready (run market-app/supabase/2026-12-08-app-store.sql): {e}")
+            print(f"::notice::members table not ready (run market-app/supabase/2026-12-22-member-sources.sql): {e}")
             return 0
         raise
     return 0

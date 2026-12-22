@@ -155,6 +155,18 @@ def catalog_index(cat):
     return by
 
 
+def en_fits(idx, title):
+    """How many English products share this title's card number and version words (1 = the words name one printing).
+    20 Dec 2026: en_value still values such a listing as the cheapest of them (it can never invent a deal that way),
+    but such a listing can't be a Top pick, Solid value or board row until its photo names the printing
+    (top_pick.printing_unconfirmed, which counts the same way)."""
+    nums = df.card_numbers(title)
+    if len(nums) != 1:
+        return 0
+    want = df.tags_of(title)
+    return sum(1 for tags, _m, _k, _n in idx.get(next(iter(nums)), []) if tags == want)
+
+
 def en_value(idx, title):
     nums = df.card_numbers(title)
     if len(nums) != 1:
@@ -935,7 +947,13 @@ def photo_one(x, cat, jpc, comps, refs, log=print, fetch=None):
     else:
         v, best = pick_photo.judge(scores, target)
     versions, _ = pick_photo.version_images(cat, jpc, x)
-    return {"img": x.get("image"), "v": v, "best": best, "name": (versions.get(best) or (None, None))[1],
+    # 20 Dec 2026 (printing_identity.py): "x" = the ONE printing this photo shows: its picture matched and beat every
+    # other printing of the number by sold_photo.STRICT (a printing that shares its artwork with another never can).
+    # None when the photo doesn't settle it. This, not the title, is what tells Parallel 1 from Parallel 2.
+    import sold_photo
+    top = sorted(scores.items(), key=lambda kv: -kv[1])[:2]
+    exact = top[0][0] if top and top[0][1] >= pick_photo.MATCH and top[0][1] >= sold_photo.STRICT * (top[1][1] if len(top) > 1 else 0) else None
+    return {"img": x.get("image"), "v": v, "best": best, "x": exact, "name": (versions.get(best) or (None, None))[1],
             "target": (versions.get(target) or (None, None))[1], "s": scores.get(best) if best else None,
             "why": r.get("why")}
 
@@ -961,7 +979,9 @@ def apply_photo(x, pc, idx):
         return x
     if pc["v"] != "match" and (x.get("pct") or 0) >= UNSURE_CHEAP:
         return None          # photo matches no official version AND far under its worth: a custom, fake or wrong card
-    x["pcheck"] = {"v": pc["v"], "name": pc.get("target") or pc.get("name")}
+    # "k": the one printing the photo shows; "x": this result was made with that test ("k" absent = not settled)
+    x["pcheck"] = {"v": pc["v"], "name": pc.get("target") or pc.get("name"),
+                   **({"k": pc["x"]} if pc.get("x") else {}), **({"x": 1} if "x" in pc else {})}
     return x
 
 
@@ -971,8 +991,9 @@ def photo_pass(out, cat, jpc, comps, old_checks, now, log=print, fetch=None, bud
     idx = catalog_index(cat)
     ids = {x["id"] for x in out["items"]}
     saved = {k: v for k, v in (old_checks or {}).items() if k in ids}
-    todo = [x for x in out["items"] if x.get("image") and (saved.get(x["id"]) or {}).get("img") != x.get("image")]
-    todo.sort(key=lambda x: (x.get("lang") != "en", -(x.get("found") or 0)))
+    # a result saved before the exact-printing answer ("x") existed is made again, after the listings never checked
+    todo = [x for x in out["items"] if x.get("image") and ((saved.get(x["id"]) or {}).get("img") != x.get("image") or "x" not in saved[x["id"]])]
+    todo.sort(key=lambda x: (x["id"] in saved, x.get("lang") != "en", -(x.get("found") or 0)))
     refs, done, t0 = {}, 0, time.time()
     for x in todo:
         if done >= budget or time.time() - t0 > seconds:

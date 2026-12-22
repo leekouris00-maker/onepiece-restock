@@ -1,8 +1,12 @@
-# Deal Hunter (upgrade 7, deal_hunter.py): matches the listings ebay_value.py already fetched to each person's
-# hunting profiles. Makes no eBay or CompsAPI calls and sends no notifications.
-# Every hour it saves each person's recommendations and coverage to Supabase (testers and the owner only, until
-# app_settings 'hunt_live' is true). Until supabase/2026-12-20c-deal-hunter.sql has been run it finds no tables,
-# says so and stops. A manual run is a dry run unless "write" is ticked.
+# Deal Hunter (upgrade 7). Every hour:
+#   1. hunt_search.py   asks eBay about the card numbers people are hunting (one search per card and language, shared;
+#                       at most 20 a run and 500 a day of the key's 5,000), photo-checks what it finds and saves
+#                       hunt_listings.json
+#   2. deal_hunter.py   matches those listings and the good-value feed to each person's hunts and saves their
+#                       recommendations and coverage to Supabase
+# Testers and the owner only, until app_settings 'hunt_live' is true. No notifications are sent.
+# Until supabase/2026-12-20c-deal-hunter.sql has been run both steps find no tables, say so and stop.
+# A manual run is a dry run (plans and prints, calls nothing, saves nothing) unless "write" is ticked.
 name: Deal hunter
 
 on:
@@ -11,12 +15,12 @@ on:
   workflow_dispatch:
     inputs:
       write:
-        description: "Save recommendations to the database (off = dry run)"
+        description: "Search eBay and save results (off = dry run)"
         type: boolean
         default: false
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: deal-hunter
@@ -25,7 +29,9 @@ concurrency:
 jobs:
   hunt:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      LIVE: ${{ github.event_name == 'schedule' || inputs.write }}
     steps:
       - uses: actions/checkout@v5
 
@@ -33,13 +39,42 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install --quiet pywebpush cryptography
+      - name: Photo check and database tools
+        run: pip install --quiet opencv-python-headless numpy pywebpush py-vapid cryptography
 
-      - name: Replay (synthetic collectors, no database)
-        run: python deal_hunter.py --replay
+      - name: Reader for the language on the card (Tesseract, English + Japanese)
+        # photo_lang.py; if this fails the job carries on and a guessed language stays a guess (shown to nobody)
+        continue-on-error: true
+        run: sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-jpn >/dev/null && tesseract --list-langs | tr '\n' ' '
+
+      - name: Search eBay for hunted cards
+        # a failure here never stops the hunt below: it then runs on the listings already saved
+        continue-on-error: true
+        env:
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          PHOTO_MATCH: ${{ vars.PHOTO_MATCH }}
+        run: python hunt_search.py ${{ env.LIVE != 'true' && '--dry' || '' }}
 
       - name: Hunt
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-        run: python deal_hunter.py --run ${{ (github.event_name == 'schedule' || inputs.write) && '--write' || '' }}
+        run: python deal_hunter.py --run ${{ env.LIVE == 'true' && '--write' || '' }}
+
+      - name: Save the listings
+        if: ${{ env.LIVE == 'true' }}
+        run: |
+          [ -f hunt_listings.json ] || { echo "no listings file"; exit 0; }
+          git config user.name "market-data"
+          git config user.email "restock-bot@users.noreply.github.com"
+          git add hunt_listings.json
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Update hunt listings"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

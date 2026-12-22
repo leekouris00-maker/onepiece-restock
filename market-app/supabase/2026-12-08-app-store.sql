@@ -4,7 +4,7 @@
 -- Safe to run twice.
 
 alter table public.members drop constraint if exists members_source_check;
-alter table public.members add constraint members_source_check check (source in ('stripe', 'gift', 'apple', 'google'));
+alter table public.members add constraint members_source_check check (source in ('stripe', 'gift', 'trial', 'pass', 'apple', 'google'));   -- every kind (22 Dec 2026): same list as 2026-12-22-member-sources.sql
 
 -- gift Pro: still never over someone who pays (Stripe, Apple or Google)
 create or replace function public.owner_gift_pro(email text, days integer) returns jsonb

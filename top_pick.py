@@ -328,7 +328,14 @@ def sold_stats(sales, x, q, now, fx=1.5):
     want = version_of(x.get("title"), num)
     ja = x.get("lang") == "ja"
     keep = []
+    from market_value import item_id
+    ids = set()
     for it in sales or []:
+        if it.get("best_offer") or it.get("offer"):
+            continue
+        iid = it.get("item_id") or item_id(it.get("url"))
+        if iid and str(iid) in ids:
+            continue
         t = str(it.get("title") or "")
         card = it.get("card") or {}
         if card.get("graded") or red_flag(t) or num not in df.card_numbers(t) or version_of(t, num) != want:
@@ -341,6 +348,8 @@ def sold_stats(sales, x, q, now, fx=1.5):
             continue
         who = it.get("seller")
         who = (who.get("username") or who.get("name")) if isinstance(who, dict) else who
+        if iid:
+            ids.add(str(iid))
         keep.append([day, round(usd, 2)] + ([str(who)] if who else []))
     # Sales far below what this card goes for are other printings or proxies whose titles don't say so (Japanese
     # OP05-119 parallel "sold" at US$7-13 next to one at US$152). The floor is a quarter of the lower of the
@@ -366,11 +375,47 @@ def plain_ja(x):
     return x.get("lang") == "ja" and not version_of(x.get("title"), x.get("num"))
 
 
+def printing_unconfirmed(x, comps):
+    """Why this listing can't be tied to ONE catalogue printing, or None when it can (20 Dec 2026, the same answer
+    for the Top pick, Solid value, the board and the Deal Checker's table: printing_identity.py).
+    Japanese: the title's words must name one printing, or the photo must (pcheck.k). English: when several products
+    share the title's words (Nami OP01-016 with no version words is six products), the photo must have matched the
+    one it is valued as. comps without "ident" (hand-made test data): no answer, None."""
+    ident = (comps or {}).get("ident")
+    if ident is None:
+        return None
+    if x.get("lang") == "ja":
+        r = ident.listing(x)
+        if r.key:
+            return None
+        return {"multiple": "several printings share these words and the photo doesn't settle which",
+                "conflict": "the photo shows a different printing than the title says"}.get(r.why, "no catalogue printing matches the title")
+    want = df.tags_of(x.get("title"))
+    fits = [k for k, t in ident.en.get(str(x.get("num") or "").upper(), []) if t == want]
+    if len(fits) > 1 and (x.get("pcheck") or {}).get("k") != x.get("card"):
+        return "several printings share these words and the photo doesn't settle which"
+    return None
+
+
 def sold_for(x, tier, comps, checks, fx, now, days=CHECK_DAYS):
     """Recent eBay sales of this exact card, for this tier's window: dict(median, n, p25, p75, src) in A$, or None.
     A live check (same printing, raw only) wins over the daily sweep in ebay_comps.json."""
     t = TIERS[tier]
     c = None if plain_ja(x) else (checks or {}).get(check_key(x))
+    # 20 Dec 2026 (printing_identity.py): which catalogue printing is this listing? A live check is keyed by number +
+    # version words, so it pools every printing those words fit: it only counts when the words name ONE printing.
+    # Several fit: the photo's printing (pcheck.k) picks the sweep entry, which itself must be proven sale by sale.
+    # No answer: no sold value, whatever the checks say. (comps without "ident": tests on hand-made data.)
+    ident, who = (comps or {}).get("ident"), None
+    if ident is not None:
+        if x.get("lang") == "ja":
+            who = ident.listing(x)
+            if not who.key:
+                return None
+            if who.how == "picture":
+                c = None
+        elif ident.needs_proof(x.get("card")):
+            c = None
     if c and now - (c.get("at") or 0) < days * 86400:
         prices = [s[1] for s in c.get("sales") or [] if _days_ago(s[0], now) <= t["sold_days"]]
         if len(prices) < t["min_sold"]:
@@ -379,7 +424,7 @@ def sold_for(x, tier, comps, checks, fx, now, days=CHECK_DAYS):
         return dict(median=round(statistics.median(prices) * fx, 2), n=len(prices), p25=round(lo * fx, 2),
                     p75=round(hi * fx, 2), src="check")
     if x.get("lang") == "ja":
-        key = ja_key(x, comps)
+        key = who.key if who else ja_key(x, comps)
     else:
         key = x.get("card") if not printing_tags(x.get("title"), x.get("num")) else None
     item = ((comps or {}).get("items") or {}).get(key or "")
@@ -388,6 +433,19 @@ def sold_for(x, tier, comps, checks, fx, now, days=CHECK_DAYS):
         return None
     if _days_ago(item.get("newest") or item.get("at"), now) > t["sold_days"]:
         return None
+    if item.get("sales"):
+        # A sweep count can include multi-unit purchases or hidden offers.
+        # Refuse the aggregate when the underlying rows contradict it.
+        from market_value import item_id
+        distinct = set()
+        for s in item["sales"]:
+            if s.get("offer") or s.get("best_offer"):
+                return None
+            iid = s.get("id") or item_id(s.get("url"))
+            if iid and _days_ago(s.get("sold"), now) <= t["sold_days"]:
+                distinct.add(str(iid))
+        if len(distinct) < t["min_sold"]:
+            return None
     p25, p75 = item.get("p25"), item.get("p75")
     return dict(median=round(float(item["median"]) * fx, 2), n=int(item["count"]), src="sweep",
                 p25=round(float(p25) * fx, 2) if p25 else None, p75=round(float(p75) * fx, 2) if p75 else None)
@@ -407,6 +465,9 @@ def assess(x, tier, rows, comps, fx, now, supply=None, checks=None, presold=Fals
         return None, "postage not shown"
     if x.get("lang_by") not in t["langs"]:
         return None, "language not confirmed"
+    amb = printing_unconfirmed(x, comps)
+    if amb:
+        return None, "printing not confirmed: " + amb
     try:
         sp, sn = float((x.get("seller") or [0, 0])[0] or 0), int((x.get("seller") or [0, 0])[1] or 0)
     except (TypeError, ValueError):
@@ -659,6 +720,9 @@ def solid(x, rows, comps, fx, now, others=(), supply=None, checks=None, presold=
         return None, "language not confirmed"
     if (x.get("photo") or {}).get("verdict") == "other":
         return None, "photo shows another version"
+    amb = printing_unconfirmed(x, comps)
+    if amb:
+        return None, "printing not confirmed: " + amb
     try:
         sp, sn = float((x.get("seller") or [0, 0])[0] or 0), int((x.get("seller") or [0, 0])[1] or 0)
     except (TypeError, ValueError):
@@ -831,8 +895,12 @@ def choose(items, cat, comps, prev, now, supply=None, checks=None):
     return make(*best[0], now)
 
 
-def load_comps(here=HERE):
-    """eBay sold prices: ebay_comps.json plus the per-set sweep files in ebay_sold/ (full entries win)."""
+def load_comps(here=HERE, raw=False):
+    """eBay sold prices: ebay_comps.json plus the per-set sweep files in ebay_sold/ (full entries win).
+    20 Dec 2026: read through printing_identity.guard, so no reader (Top pick, Solid value, the board, the Deal
+    Checker's table, checked sold prices, alerts) ever sees a price that two printings share. "held" lists what was
+    left out and why; "ident" is the catalogue's printings, which sold_for resolves a listing with. raw=True: the
+    files as saved (the audit and the quarantine step only)."""
     def load(p):
         try:
             return json.load(open(p, encoding="utf-8"))
@@ -844,7 +912,12 @@ def load_comps(here=HERE):
     for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
         if f.endswith(".json"):
             items.update(load(os.path.join(d, f)).get("items") or {})
-    return dict(comps, items=items)
+    if raw:
+        return dict(comps, items=items)
+    import printing_identity as pid
+    ident = pid.load(here)
+    safe, held = pid.guard(items, ident)
+    return dict(comps, items=safe, held=held, ident=ident)
 
 
 def main():

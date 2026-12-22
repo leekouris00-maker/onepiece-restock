@@ -1,3 +1,4 @@
+import { coverageLines } from '../../src/pricestatus';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -65,6 +66,7 @@ function Home() {
     .sort((x, y) => Math.abs(y.a - y.b) / y.b - Math.abs(x.a - x.b) / x.b).slice(0, 4).map(x => x.o), [d.owned, d.cat]);
   const hot = useMemo(() => (d.cat ? d.cat.list.filter(x => x.t === 'card' && x.m >= 5 && d.move(x) != null && Math.abs(d.move(x)) <= 75).sort((a, b) => d.move(b) - d.move(a)).slice(0, 12) : []), [d.cat]);
   const now = values[values.length - 1], then = values[0];
+  const cover = useMemo(() => (d.cat && d.loaded ? coverageLines(d.coverage()) : []), [d.owned, d.cat, d.comps, d.held, d.sales, d.loaded]);
   const flat = values.length > 1 && Math.max(...values) - Math.min(...values) < Math.max(0.005 * Math.max(...values), 0.01);
   const signedOut = !d.configured || (d.authReady && !d.session);
   // below the value, chart and Add button (phone): drawn just after them, see src/later.js
@@ -129,6 +131,11 @@ function Home() {
                 <Change now={now} then={then} aud={d.aud} size={13} />
                 {now != null && then && Math.abs((now - then) / then) >= 0.0005 ? <T size={13} mute>{RANGE_WORD[days]}</T> : <T size={13} mute>No change {RANGE_WORD[days]}</T>}
               </View>
+              {/* 20 Dec 2026 (Lee): the total only adds up the cards that have a price. Say how many that is, so a card
+                  whose price is on hold doesn't read as the collection losing value (src/pricestatus.js) */}
+              {cover.length ? <View style={{ marginTop: 6, gap: 1 }} testID="value-coverage">
+                {cover.map(line => <T key={line} size={12.5} mute>{line}</T>)}
+              </View> : null}
             </View>
 
             <View onLayout={e => setChartW(e.nativeEvent.layout.width)} style={{ marginTop: 8 }}>

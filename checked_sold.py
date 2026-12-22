@@ -29,6 +29,7 @@ import statistics
 import sys
 import time
 
+import printing_identity as pid
 import top_pick as tp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -46,19 +47,9 @@ def _load(here, name):
 
 
 def versions(jp, catalog):
-    """NUMBER -> [(app key, sorted version words)] for every Japanese card in the catalogue. The words come from the
-    version and source columns ("Promo", "Flagship Battle Oct 2025 Top 8 prize") and the brackets of the English
-    printing it's matched to ("(SP)", "(Manga)"), read by the same top_pick.version_of the checks are keyed with."""
-    en = {str(c[0]): c[3] or "" for c in (catalog.get("cards") or [])}
-    out = {}
-    for r in jp.get("cards") or []:
-        cid, _g, num, _name, _r, _jn, enid, _eg, ver, src = (list(r) + [None] * 10)[:10]
-        if not cid or not num:
-            continue
-        brackets = " ".join(re.findall(r"\(([^)]*)\)", en.get(str(enid), "") if enid else ""))
-        tags = sorted(tp.version_of(f"{ver or ''} {src or ''} {brackets}", num))
-        out.setdefault(str(num).upper(), []).append(("j:" + str(cid), tags))
-    return out
+    """NUMBER -> [(app key, sorted version words)]: printing_identity.versions (20 Dec 2026: one copy, shared)."""
+    import printing_identity as pid
+    return pid.versions(jp, catalog)
 
 
 def has_price(item, now):
@@ -88,12 +79,20 @@ def entry(check, now):
 
 
 def mixed_artwork(feed):
-    """A single title group with conflicting identified pictures is unsafe."""
+    """A single title group with conflicting identified pictures is unsafe.
+    20 Dec 2026: a photo result made with the exact-printing test (pcheck "x") counts by the ONE printing it shows
+    ("k"), and not at all when it shows none. The older results only name the best-scoring picture, and two printings
+    that share an artwork (a stamped anniversary copy and the parallel it was made from) score level, so the "best"
+    flips between them from photo to photo and looked like a conflict (Nami OP11-054 anniversary). Old results still
+    count by name until they are made again."""
     names = {}
     for item in feed.get("items") or []:
         pic = item.get("pcheck") or {}
-        if item.get("lang") == "ja" and pic.get("v") == "match" and pic.get("name"):
-            names.setdefault(tp.check_key(item), set()).add(pic["name"])
+        if item.get("lang") != "ja" or pic.get("v") != "match":
+            continue
+        shown = pic.get("k") if pic.get("x") else pic.get("name")
+        if shown:
+            names.setdefault(tp.check_key(item), set()).add(shown)
     return {key for key, pictures in names.items() if len(pictures) > 1}
 
 
@@ -110,8 +109,12 @@ def build(checks, vers, comps, old, now, *, blocked=frozenset()):
         if not want:
             skipped["plain"] += 1
             continue
-        fits = [k for k, tags in vers.get(num.upper(), []) if tags == want]
-        if len(fits) != 1 or key in blocked:
+        # 20 Dec 2026: the same answer the board and the Deal Checker get (printing_identity.by_words): the one
+        # printing with these words, or the one printing they still fit when the title says less ("promo" for the
+        # only promo). Several fit: left alone.
+        r = pid.by_words(vers.get(num.upper(), []), want, "j:" + num.upper())
+        fits = [r.key] if r.key else list(r.candidates)
+        if not r.key or key in blocked:
             skipped["shared" if fits else "unknown"] += 1
             continue
         if has_price(sweep.get(fits[0]), now):

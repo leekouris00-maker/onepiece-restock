@@ -37,7 +37,10 @@ VARIANTS = ("regular", "aa", "sp", "manga", "promo", "reprint")     # what the c
 DEFAULTS = {
     # Starting values, not proven settings. Change them in market_config.json ("deal_hunter"), not here.
     "weights": {"financial": 30, "relevance": 25, "evidence": 15, "activity": 10, "seller": 10, "freshness": 5, "completion": 5},
-    "feed_max_age_h": 3, "seen_max_age_h": 6, "fresh_full_h": 24, "fresh_zero_h": 336,
+    "feed_max_age_h": 3, "seen_max_age_h": 6,
+    "hunt_seen_max_age_h": 8,        # listings from hunt_search.py: each card is searched again within 6 hours
+    "suspect_pct": 55.0,             # this far under the value of its own printing: wrong version, proxy or counterfeit until shown otherwise
+    "fresh_full_h": 24, "fresh_zero_h": 336,
     "full_marks_pct": 40.0,          # % under the market value that earns the whole financial score
     "full_marks_roi": 50.0,          # resale ROI % that earns it (profiles that ask for a resale profit)
     "top_picks": 5,
@@ -235,7 +238,8 @@ def eligible(x, cat, now, cfg=DEFAULTS, pchecks=None):
     if x.get("gone"):
         return None, "gone"
     seen = x.get("seen")
-    if not isinstance(seen, (int, float)) or seen > now + 300 or now - seen > cfg["seen_max_age_h"] * 3600:
+    max_age = cfg["hunt_seen_max_age_h"] if x.get("src") == "hunt" else cfg["seen_max_age_h"]
+    if not isinstance(seen, (int, float)) or seen > now + 300 or now - seen > max_age * 3600:
         return None, "stale"
     parts = [_cents(x.get(k)) for k in ("price", "post", "gst")]
     total = _cents(x.get("total"))
@@ -275,7 +279,7 @@ def appraise(x, p, intel, cfg_market=None):
     Raw (ungraded) sales only, which is all the feed carries; needs market_value.py's minimum of confirmed sales."""
     e, fx = intel.get(p["key"]) or (None, None)
     w = e and e.get("ok") and (e.get("w") or {}).get("90")
-    if not w or not fx or not w.get("estimate"):
+    if not w or not fx or not w.get("estimate") or int(w.get("n") or 0) < 3:
         return None
     conf = e.get("conf") or {}
     sc = e.get("sc") or {}
@@ -315,7 +319,10 @@ def shared_pass(feed, cat, intel, now, cfg=DEFAULTS):
             continue
         seen.add(x.get("id"))
         p, why = eligible(x, cat, now, cfg, feed.get("pchecks"))
-        rows.append({"x": x, "p": p, "why": why, "v": appraise(x, p, intel) if p else None})
+        v = appraise(x, p, intel) if p else None
+        if v and v["pct"] is not None and v["pct"] >= cfg["suspect_pct"]:
+            p, why, v = None, "suspect", None
+        rows.append({"x": x, "p": p, "why": why, "v": v})
     return rows
 
 
@@ -795,6 +802,29 @@ def notify_decision(rec, prefs, sent, now, tz_offset_h=0.0):
 # ---------------------------------------------------------------------------------------------- replay and job
 
 
+def load_feeds(root=HERE):
+    """The good-value feed and the hunt searches as one feed. A listing in both is taken from whichever saw it last."""
+    out = {"updated": 0, "items": [], "pchecks": {}}
+    by = {}
+    for name in ("ebay_value.json", "hunt_listings.json"):
+        try:
+            with open(os.path.join(root, name), encoding="utf-8") as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if isinstance(d.get("updated"), (int, float)):
+            out["updated"] = max(out["updated"], d["updated"])
+        for x in d.get("items") or []:
+            old = by.get(x.get("id"))
+            if not old or (x.get("seen") or 0) > (old[0].get("seen") or 0):
+                by[x.get("id")] = (x, (d.get("pchecks") or {}).get(x.get("id")))
+    for x, pc in by.values():
+        out["items"].append(x)
+        if pc:
+            out["pchecks"][x["id"]] = pc
+    return out
+
+
 def config(root=HERE):
     cfg = json.loads(json.dumps(DEFAULTS))
     try:
@@ -843,8 +873,7 @@ def synthetic_users(cat):
 def replay(root=HERE, out=print):
     cfg, market = config(root)
     cat, intel = load_catalogue(root), load_intel(root)
-    with open(os.path.join(root, "ebay_value.json"), encoding="utf-8") as f:
-        feed = json.load(f)
+    feed = load_feeds(root)
     now = float(feed.get("updated") or 0)                    # replay "as of" the feed, so nothing is stale by the clock
     rows = shared_pass(feed, cat, intel, now, cfg)
     ok = [r for r in rows if r["p"]]
@@ -880,8 +909,7 @@ def run(write=False, out=print):
     import push_alerts as P
     cfg, market = config()
     cat, intel = load_catalogue(), load_intel()
-    with open(os.path.join(HERE, "ebay_value.json"), encoding="utf-8") as f:
-        feed = json.load(f)
+    feed = load_feeds()
     now = dt.datetime.now(dt.timezone.utc).timestamp()
     feed_ok = isinstance(feed.get("updated"), (int, float)) and now - feed["updated"] <= cfg["feed_max_age_h"] * 3600
     try:

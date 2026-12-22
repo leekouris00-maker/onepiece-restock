@@ -69,3 +69,18 @@
   decks and none active, picking one, the upgrades and the card sheet, changing and clearing it; the ACTIVE badge in
   Collection › Decks; a deck's own page (set as active, the upgrades line, stop); a leader with too few lists; a free
   account while Pro is on (first two, then the Pro line), Pro off, and computer width.
+
+## Printing safety (20 Dec 2026)
+
+- `unit/pricestatus.test.mjs`: why a card has no sold price and when a refresh can help, the collection's "x of y
+  valued" line, on-hold markers, the pool guard for an old cached file, and the Deal Checker's printing chooser,
+  language tap, typed postage and information-only asking prices.
+- `board_fixtures.py`: makes the folder `board_test.py` reads as RAW (five feeds + links to the repository's data),
+  the same way every time: `python tests-web/board_fixtures.py /tmp/raw/`. The hand-made files it replaces are gone.
+- `board_test.py`: the board is testers-only since 17 Dec, so a free tester sees every row and a non-tester sees no
+  board (`LOCK_LIVE = False`; the old lock checks are kept for when it comes back).
+- `printing_safety_test.py`: card pages of a held card, a card with photo-proven sales and a card with one or two;
+  Home's coverage line. Phone and computer widths, on the repository's own data.
+- `deal_check_test.py`: missing postage and mixed languages now end in a typed postage / a language tap and then
+  the usual printing confirmation.
+- `pick_test.py` and `pro_pick_card_test.py` still need their own hand-made pick (see audit/PRINTING_SAFETY.md).

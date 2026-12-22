@@ -98,9 +98,14 @@ def keys():
 
 def prices():
     cat = json.load(open(os.path.join(HERE, "market_catalog.json")))
+    # 20 Dec 2026: sold prices through printing_identity.guard (top_pick.load_comps), the same view the deals board
+    # and card pages get, so a price two printings share can't fire an alert. If that can't be loaded there are no
+    # eBay prices this run (TCGplayer's still work): never the unguarded file.
     try:
-        comps = json.load(open(os.path.join(HERE, "ebay_comps.json"))).get("items", {})
-    except FileNotFoundError:
+        import top_pick as tp
+        comps = tp.load_comps(HERE).get("items") or {}
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::price alerts: sold prices not loaded ({type(e).__name__}: {e}); TCGplayer prices only")
         comps = {}
     fx = cat["meta"].get("fx") or 1.5
     cards = {"t:" + c[0]: {"num": c[2], "name": c[3], "m": c[6]} for c in cat["cards"]}

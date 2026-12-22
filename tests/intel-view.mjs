@@ -48,7 +48,7 @@ test('no value is ever shown without enough sales', () => {
   const v = view(entry({ ok: false, n: { confirmed: { 7: 0, 30: 1, 90: 2 } } }), { pro: true, money });
   assert.equal(v.title, INSUFFICIENT);
   assert.ok(!v.rows.some(r => r.key === 'value' || r.key === 'range'));
-  assert.match(v.note, /2 confirmed sales in 90 days; a value needs 3/);
+  assert.match(v.note, /2 confirmed sales in 90 days[.] A value needs 3/);
   const empty = view(null, { pro: true, money });
   assert.equal(empty.title, INSUFFICIENT);
   assert.equal(empty.rows.length, 0);
@@ -72,4 +72,17 @@ test('evidence lists the sales and marks accepted offers', () => {
   assert.deepEqual(e.win.map(w => [w.days, w.n, w.value]), [['7', 1, null], ['30', 5, 'A$120.00'], ['90', 18, 'A$124.50']]);
   assert.deepEqual(e.sales.map(s => [s.offer, s.photo]), [[false, true], [true, false]]);
   assert.equal(e.mom[2].text, 'Insufficient data');
+});
+
+test('thin cards show dated transactions without a value or spread', () => {
+  for (const pro of [false, true]) {
+    const e = entry({ ok: false, n: { confirmed: { 90: 2 } }, observations: [['2026-12-15', 20], ['2026-12-12', 10]] });
+    const v = view(e, { pro, money });
+    assert.equal(v.state, 'insufficient');
+    assert.deepEqual(v.rows.filter(r => r.key.startsWith('observed')).map(r => [r.label, r.value]),
+      [['Last sold · 2026-12-15', 'A$30.00'], ['Also sold · 2026-12-12', 'A$15.00']]);
+    assert.ok(!v.rows.some(r => ['value', 'range'].includes(r.key)));
+    e.observations[1][1] = null;
+    assert.ok(!view(e, { pro, money }).rows.some(r => r.key.startsWith('observed')));
+  }
 });

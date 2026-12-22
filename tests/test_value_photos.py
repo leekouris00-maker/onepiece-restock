@@ -112,7 +112,8 @@ class ValuePhotos(unittest.TestCase):
     def test_real_alt_art_is_kept_and_marked(self):
         x = self.listing("b", "Bandai Monkey D. Luffy EB02-061 SEC Alt Art Foil", "EB02-061", 49.6, "t:102", 111.84, shows="102")
         out, saved, *_ = self.pass_([x])
-        self.assertEqual(out["items"][0]["pcheck"], {"v": "match", "name": "Monkey.D.Luffy (061) (Alternate Art)"})
+        # "k" (20 Dec 2026): the one printing the photo shows, which printing_identity resolves a listing with
+        self.assertEqual(out["items"][0]["pcheck"], {"v": "match", "name": "Monkey.D.Luffy (061) (Alternate Art)", "k": "t:102", "x": 1})
 
     def test_wrong_version_revalued_when_still_a_deal(self):
         # listed as the alt art (A$104) but it's the SP (A$729): the photo says SP, and it's a much better deal

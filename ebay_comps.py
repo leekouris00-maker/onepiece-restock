@@ -59,10 +59,13 @@ JP_VALUABLE_DAYS = 28      # 9 Dec 2026: was 18; with the English sweep both run
 JP_CHEAP_DAYS = 90
 JP_TIER = 1.5             # valuable Japanese sweep cards: after owned cards, before the English sweep (tier 2)
 JP_VERSION_CHECK = 3      # entries["v"] for Japanese lookups made with the English printing's version words
+JP_WORDS_CHECK = 4        # ...and for a card whose words changed with the shared reading of 20 Dec 2026 (see targets())
 SWEEP_SALES = 5           # sales kept for sweep lookups (keeps ebay_comps.json small enough for phones)
 WATCH, OUT = "ebay_comps_watch.json", "ebay_comps.json"
 SOLD_DIR = "ebay_sold"      # sweep cards' sales, one small file per set (the app loads a card's set when its page opens)
-COMPACT = ("median", "count", "newest", "none", "at", "q", "v")   # what a Japanese sweep card keeps in ebay_comps.json (its price)
+# what a Japanese sweep card keeps in ebay_comps.json (its price). 20 Dec 2026: + the printing-identity fields (xp/pv:
+# every sale photo-proven for a card with a twin printing; held/n/found: on hold and why; raw: sales the search found)
+COMPACT = ("median", "count", "newest", "none", "at", "q", "v", "xp", "pv", "held", "n", "found", "raw")
 
 
 def call(path, key, **params):
@@ -174,15 +177,24 @@ def supabase_owned():
         return []
 
 
+class JpCards(dict):
+    """jp_cards()' result. .src: each card's source column ("Flagship Battle Oct 2025 Top 8 prize"), which names the
+    printing as much as the version column does (20 Dec 2026, read by targets())."""
+    src = {}
+
+
 def jp_cards(jp, catalog):
     """Japanese cards -> {"j:<id>": (number, English name, version, guide price US$ or None, matched English printing's
     catalogue name or "")}."""
     en = {str(c[0]): (c[6], c[3]) for c in (catalog.get("cards") or [])}
-    out = {}
+    out = JpCards()
+    out.src = {}
     for r in jp.get("cards") or []:
-        cid, _g, num, name, _r, _jn, enid, _eg, ver = (list(r) + [None] * 9)[:9]
+        cid, _g, num, name, _r, _jn, enid, _eg, ver, src = (list(r) + [None] * 10)[:10]
         m, ename = en.get(str(enid), (None, "")) if enid else (None, "")
         out["j:" + str(cid)] = (num or "", name or "", ver or "", m, ename or "")
+        if src:
+            out.src["j:" + str(cid)] = str(src)
     return out
 
 
@@ -308,6 +320,11 @@ SOLD_SIZE = 200
 def _tp():
     import top_pick as tp     # lazy: ebay_value.py imports this file and top_pick too
     return tp
+
+
+def _pid():
+    import printing_identity as pid
+    return pid
 
 
 def _norm_tags(tags):
@@ -548,17 +565,41 @@ def targets(catalog, jpc):
         if not num:
             continue
         num = str(num).upper()
+        # 20 Dec 2026: ONE reading of a Japanese printing's words, shared with the board's checks and the Deal Checker
+        # (printing_identity.printing_words: version + source columns + the matched English printing's brackets).
+        # Before, a "Promo" printing was read from its version column alone as having no words, so the sweep gave a
+        # Flagship prize card every plain-titled sale of the ordinary card. Where the reading changed, "jv" says the
+        # entry must be from a lookup made with it (JP_WORDS_CHECK); older ones are held and looked up again.
+        src = getattr(jpc, "src", {}).get(k, "")
+        words = _pid().printing_words(ver, src, ename, num)
+        # (the source goes into "ref" too: its chase words, "Flagship", "Championship", are checked against the title)
         if ename and jp_words(ename):        # matched to an English printing with version words: check sales by those
-            e = {"num": num, "tags": _norm_tags(df.tags_of(_vers(ename))), "ref": ename, "lang": "ja", "market": None,
+            was = _norm_tags(df.tags_of(_vers(ename)))
+            e = {"num": num, "tags": words, "ref": ename + (f" ({src})" if src else ""), "lang": "ja", "market": None,
                  "jp_ver": ver or "", "jv": JP_VERSION_CHECK}
         else:
-            e = {"num": num, "tags": _norm_tags(df.tags_of(ver or "")), "ref": f"{name} ({ver})" if ver else name,
+            was = _norm_tags(df.tags_of(ver or ""))
+            e = {"num": num, "tags": words, "ref": (f"{name} ({ver})" if ver else name) + (f" ({src})" if src else ""),
                  "lang": "ja", "market": None, "jp_ver": ver or ""}
+        e["_was"] = was
         out[k] = e
         by_num.setdefault(("ja", num), []).append(e)
     for e in out.values():
         sib = [x for x in by_num.get((e["lang"], e["num"]), []) if x is not e]
         e["others"] = [(x["tags"], x["market"]) for x in sib]
+        was = e.pop("_was", None)
+        if was is not None and was != e["tags"] and not _pid().title_fits(was, e["tags"], [x["tags"] for x in sib]):
+            e["jv"] = JP_WORDS_CHECK         # its old lookups took titles that fit a sibling: held, looked up again
+        # 20 Dec 2026: a twin = another printing of this number whose sale titles read the same (same version words
+        # and chase words). No title can put a sale on one of them: sale_why says "ambiguous" (printing_identity.py).
+        # Not a twin: a sibling whose market price is known and clearly different (2x or more), which the price rule
+        # in sale_why already tells apart sale by sale (English only: Japanese cards have no market price here).
+        mine, own = (e["tags"], frozenset(tp._chase_words(e["ref"]))), e["market"]
+        for x in sib:
+            if (x["tags"], frozenset(tp._chase_words(x["ref"]))) == mine and not (
+                    own and x["market"] and max(own, x["market"]) / min(own, x["market"]) >= 2):
+                e["twin"] = True
+                break
     out.update(don_targets(catalog))          # DON!! cards: no number, their own title check (don_sale_why)
     out.update(extra_targets(catalog))        # cards outside TCGplayer (the Nike DON!! cards): extra_sale_why
     return out
@@ -572,14 +613,19 @@ def target_of(wid, tg):
 def sale_why(title, price, t, graded=False):
     """Why this sale's TITLE doesn't put it on exactly this card, or None when it does:
     "number" | "junk" | "flag" | "language" (never this card) or "version" | "price" (the title's version words or the
-    price point at another printing: the two a photo of the card can overrule, see sold_photo.py)."""
+    price point at another printing: the two a photo of the card can overrule, see sold_photo.py), or "ambiguous"
+    (20 Dec 2026: the title fits this card AND a twin printing with the same words, e.g. Nami EB05-055 Parallel 1 and
+    2. Counted for neither on the title; only the sale's own photo can place it, see version_entry)."""
     if t.get("don"):
         return don_sale_why(title, t, graded)
     if t.get("extra"):
         return extra_sale_why(title, t, graded)
     tp, df = _tp(), _tp().df
     title = str(title or "")
-    if t["num"] not in df.card_numbers(title):
+    nums = df.card_numbers(title)
+    if t["num"] not in nums or len(nums) > 1:
+        # 20 Dec 2026: a title with a second card number is a listing of several cards, and was being saved under
+        # each of them (Brook EB01-046 and Laboon EB01-048 shared one sale)
         return "number"
     pl = tp.plain(title)
     if any(rx.search(pl) for rx in (df.LOTS, df.FAKES, df.DAMAGED)):
@@ -590,7 +636,10 @@ def sale_why(title, price, t, graded=False):
         return "language"
     if t["lang"] == "en" and tp.JA_HINT.search(title.lower()):
         return "language"
-    if _norm_tags(tp.version_of(title, t["num"])) != t["tags"] or tp.chase_flag(title, t["ref"]):
+    # the title's words are this printing's; or it says less, and what it says fits no other printing of the number
+    # (20 Dec 2026, printing_identity.title_fits: a number with one printing is that printing)
+    if not _pid().title_fits(_norm_tags(tp.version_of(title, t["num"])), t["tags"], [o[0] for o in t.get("others") or []]) \
+            or tp.chase_flag(title, t["ref"]):
         return "version"
     # a plain-looking title priced like another printing of this number is that printing (e.g. "EB03-024 R Foil"
     # selling at the Alt Art's price). Printings with the same version words (a release-event stamp, a promo or
@@ -604,7 +653,7 @@ def sale_why(title, price, t, graded=False):
                 continue
             if abs(math.log(float(price) / float(m))) < d:
                 return "price"
-    return None
+    return "ambiguous" if t.get("twin") else None
 
 
 def sale_ok(title, price, t, graded=False):
@@ -627,15 +676,18 @@ def _under_described(title, t):
     return _norm_tags(_tp().version_of(title, t["num"])) <= t["tags"]
 
 
-def version_entry(items, t, graded=False, grade=None, ph=None, key=None):
+def version_entry(items, t, graded=False, grade=None, ph=None, key=None, proof=False):
     """/sold rows -> the entry fields (count, median, p25, p75, min, max, newest, 10 newest sales), exact card only
     (and, for a slab lookup, exactly that grade).
     ph (sold_photo.Checker) and key (this card's key) add the listing-fields and photo checks (16 Dec 2026): a sale the
     title puts here is left out when its fields or photo say it's another card, and a sale the title's version words or
-    the price rule left out is counted when its photo is this card's own artwork. Without ph: titles only, as before."""
+    the price rule left out is counted when its photo is this card's own artwork. Without ph: titles only, as before.
+    proof (20 Dec 2026, printing_identity.py): this card has a twin printing that titles can't tell it from, so a sale
+    counts only when its own photo is this card's artwork and no other printing's. The entry then carries "xp" and
+    "pv" (sales proven); with none proven it has no price and says why ("held", and "found": title matches left out)."""
     import sold_photo as sp
     rows = []
-    n_field = n_out = n_in = n_ok = 0
+    n_field = n_out = n_in = n_ok = n_unproven = 0
     for it in items or []:
         card = it.get("card") or {}
         price = it.get("price")
@@ -648,10 +700,10 @@ def version_entry(items, t, graded=False, grade=None, ph=None, key=None):
         if price <= 0 or bool(card.get("graded")) != bool(graded):
             continue
         why = sale_why(it.get("title"), price, t, graded)
-        if why not in (None, "version", "price"):
+        if why not in (None, "version", "price", "ambiguous"):
             continue
         if ph and sp.card_reason(it, t, graded):
-            n_field += why is None
+            n_field += why in (None, "ambiguous")
             continue
         rows.append((it, price, why))
     rows.sort(key=lambda r: str(r[0].get("last_sold") or r[0].get("sold") or ""), reverse=True)
@@ -666,9 +718,12 @@ def version_entry(items, t, graded=False, grade=None, ph=None, key=None):
             may = fresh < sp.PHOTO_PER_CARD and (why != "version" or _under_described(it.get("title"), t))
             v, own = ph.verdict(it, t, key, may_fetch=may)
             fresh += (not had) and sp.item_id(it) in ph.photos
-        if why is None:
+        if why in (None, "ambiguous"):
             if v == "other":                 # titled as this card, photographed as another version
                 n_out += 1
+                continue
+            if (proof or why == "ambiguous") and not (v == "match" and own):
+                n_unproven += 1              # could be the twin printing: never counted on the title alone
                 continue
         elif not (v == "match" and own):     # the title or price said no, and the photo doesn't prove otherwise
             continue
@@ -678,12 +733,13 @@ def version_entry(items, t, graded=False, grade=None, ph=None, key=None):
             if r:
                 n_field += 1
                 continue
-        n_in += why is not None
+        n_in += why not in (None, "ambiguous")
         n_ok += v == "match"
         keep.append({"title": (it.get("title") or "")[:140], "url": it.get("url") or "", "price": round(price, 2),
                      "sold": (it.get("last_sold") or it.get("sold") or "")[:10], "offer": bool(it.get("best_offer")),
                      "grade": " ".join(str(x) for x in (card.get("grader"), card.get("grade")) if x) if card.get("graded") else "Raw",
-                     "units": int(it.get("units_sold") or 1), **({"ph": 1} if v == "match" else {})})
+                     "units": int(it.get("units_sold") or 1), **({"ph": 1} if v == "match" else {}),
+                     **({"exact": 1} if proof and v == "match" and own else {})})
     if grade:
         keep = [x for x in keep if _grade_norm(x["grade"]) == _grade_norm(grade)]
     pc = {"pc": [n_ok, n_out, n_in, n_field]} if (n_ok or n_out or n_in or n_field) else {}
@@ -692,7 +748,20 @@ def version_entry(items, t, graded=False, grade=None, ph=None, key=None):
             SALES_SINK(key, grade, keep)
         except Exception as e:  # noqa: BLE001  (the ledger is extra: a lookup never fails because of it)
             print(f"::warning::sales ledger skipped for {key}: {type(e).__name__}")
-    return {**summarize(keep), **({"grade": grade} if grade else {}), **pc}
+    out = {**summarize(keep), **({"grade": grade} if grade else {}), **pc}
+    if proof or t.get("twin"):
+        import printing_identity as pid
+        if keep:
+            out.update(xp=1, pv=len(keep))
+        else:
+            same = False
+            if ph and getattr(ph, "cv2", None) and not graded and key:
+                try:
+                    same = len(ph.art(t)[1].get(key) or ()) > 1
+                except Exception:  # noqa: BLE001
+                    same = False
+            out.update(held=pid.HELD_SAME_ART if same else pid.HELD_UNPROVEN, found=n_unproven)
+    return out
 
 
 def by_day(keep):
@@ -770,7 +839,14 @@ def clean_old(items, tg):
         if sales and all("title" in x for x in sales):
             keep = [dict(x) for x in sales if sale_ok(x.get("title"), x.get("price"), t, graded)]
             items[k] = {**{f: e[f] for f in ("q", "at", "auto", "always", "sweep", "grade") if f in e}, **summarize(keep), "v": 1}
-            if don:
+            if t.get("extra"):
+                # 20 Dec 2026: every sale left has a title that passed this card's own check (extra_sale_why), so the
+                # entry is as good as a new lookup's on the sales it kept, and shows now instead of waiting for one
+                # (the English Nike Ope Ope: 8 of its 10 saved sales, without the Japanese copy and the one that
+                # doesn't say a language). "cleaned" keeps it first in line for a full lookup all the same (age()
+                # below): only the 10 newest sales had titles saved, so its count is smaller than the real one.
+                items[k].update(v=EXTRA_CHECK, cleaned=1)
+            elif don:
                 items[k].update(v=2, dc=1)       # cleaned once; still due for a new lookup (v under DON_CHECK)
             cleaned += 1
         elif don or t["others"]:
@@ -932,13 +1008,27 @@ def main():
     cleaned, dropped = clean_old(items, tg)
     if cleaned or dropped:
         print(f"version check: {cleaned} older entries cleaned, {dropped} dropped until they're looked up again")
+    # 20 Dec 2026 (printing_identity.py): priced entries of cards with a twin printing and no per-sale proof, and
+    # entries sharing a sale with another card, go on hold. Their evidence moves to ebay_quarantine.json, the sales
+    # the saved photo results already prove stay, and the cards are looked up again first, with the proof rule.
+    import printing_identity as pid
+    catl = pid.Catalogue(catalog, load("jp_catalog.json", {}))
+    quarantined, nq = pid.quarantine(items, catl, (load("ebay_sold_checks.json", {}) or {}).get("photos"),
+                                     (load(pid.QUARANTINE, {}) or {}).get("items"), now.timestamp())
+    if nq["held"]:
+        print(f"printing identity: {nq['held']} entries put on hold ({nq['twins']} with a twin printing, {nq['shared']} sharing a sale "
+              f"with another card); {nq['proven']} keep their photo-proven sales")
+    if not a.dry_run and (nq["held"] or quarantined):
+        with open(pid.QUARANTINE, "w", encoding="utf-8") as f:
+            json.dump({"updated": int(now.timestamp()), "algo": pid.ALGO, "items": quarantined}, f, ensure_ascii=False,
+                      separators=(",", ":"), sort_keys=True)
 
     def age(w):
         e = items.get(w["id"]) or {}
         at = e.get("at")
         q_changed = e.get("q") != w["q"]
         t = target_of(w["id"], tg)
-        if not at or q_changed or (t and (e.get("v") or 0) < t.get("jv", VERSION_CHECK)):
+        if not at or q_changed or (t and (e.get("v") or 0) < t.get("jv", VERSION_CHECK)) or e.get("cleaned"):
             return 10 ** 6
         if w.get("asked") and when(w["asked"]) > when(at):   # "Refresh" pressed in the app since the last lookup
             return 10 ** 6
@@ -951,16 +1041,26 @@ def main():
     # price, which is badly off for a slab (owned cards already have a TCGplayer price to fall back on).
     def no_slab_price(w):
         return bool(w.get("grade")) and not w.get("ev") and not (items.get(w["id"]) or {}).get("at")
+
+    def on_hold(w):                              # a price was taken down: put it back (properly) before anything new
+        return (items.get(w["id"]) or {}).get("held") in (pid.HELD_TWINS, pid.HELD_SHARED, pid.HELD_WORDS)
     due = sorted((w for w in watch if w.get("id") and w.get("q") and age(w) >= w.get("refresh", REFRESH_DAYS)),
-                 key=lambda w: (not no_slab_price(w), not w.get("pro"), w.get("tier", 1 if w.get("auto") else 0), -min(age(w), 10 ** 5), -w.get("value", 0)))
+                 key=lambda w: (not no_slab_price(w), not on_hold(w), not w.get("pro"), w.get("tier", 1 if w.get("auto") else 0), -min(age(w), 10 ** 5), -w.get("value", 0)))
     n_sweep = sum(1 for w in watch if w.get("sweep"))
     n_auto = sum(1 for w in watch if w.get("auto")) - n_sweep
     print(f"{len(ids)} card(s): {len(ids) - n_auto - n_sweep} tracked + {n_auto} owned (automatic) + {n_sweep} sweep cards (valuable English + Japanese); "
           f"{len(due)} due for a refresh ({sum(1 for w in due if w.get('sweep'))} of them sweep cards)")
+    def save_held():
+        """Nothing is being looked up this run, but entries were put on hold above: save that, so the files and the
+        quarantine never disagree."""
+        if nq["held"] and not a.dry_run:
+            save_split(out, items, {w["id"] for w in watch if w.get("sweep")}, buckets(catalog, load("jp_catalog.json", {})))
     if not key:
         print("::notice::COMPSAPI_KEY isn't set, so no eBay prices were fetched. Add it under Settings > Secrets > Actions.")
+        save_held()
         return 0
     if not due:
+        save_held()
         return 0
     usage = call("usage", key)
     left = remaining(usage)
@@ -1007,7 +1107,7 @@ def main():
         if t and t.get("don"):                   # a DON!! card: titles only (no number for the photo and field checks)
             t = dict(t, want=w.get("lang") or "en")
         got = (version_entry(resp.get("items"), t, bool(w.get("graded")), w.get("grade"), None if t.get("don") or t.get("extra") else ph,
-                             str(w["id"]).split("|")[0])
+                             str(w["id"]).split("|")[0], proof=catl.needs_proof(w["id"]))
                if t else {**slim(resp), "v": VERSION_CHECK})
         items[w["id"]] = {"q": w["q"], "at": now.isoformat(timespec="minutes"), **({"auto": True} if w.get("auto") else {}),
                           **({"always": True} if w.get("always") else {}), **got}
@@ -1020,10 +1120,15 @@ def main():
             r["sales"] = [{k: v for k, v in x.items() if k != "title"} for x in r["sales"][:SWEEP_SALES]]
             r["sweep"] = True
         found = len(resp.get("items") or [])
+        r["raw"] = found                        # none + raw 0: nothing sold; none + raw > 0: sales found, none matched
         note = f" of this exact printing ({found} found)" if t else ""
         pc = r.get("pc")
         if pc:
             note += f"; photo matched {pc[0]}, photo out {pc[1]}, photo in {pc[2]}, fields out {pc[3]}"
+        if r.get("xp"):
+            note += f"; {r['pv']} photo-proven for this printing (it has a twin)"
+        elif r.get("held"):
+            note += f"; ON HOLD ({r['held']}): {r.get('found', 0)} title matches, none photo-proven for this printing"
         print(f"  {w['q']}: {r['count']} sales{note}, median US${r['median']}")
         time.sleep(0.6 if paid else 7)        # free tier: 10 searches a minute; paid: 120
     out["updated"] = today

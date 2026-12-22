@@ -1,4 +1,6 @@
 import { saleSummary } from '../../src/printingSafety';
+import { soldStatus } from '../../src/pricestatus';
+import { bucketMarker } from '../../src/soldlazy';
 import React, { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, View, useWindowDimensions, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -306,6 +308,12 @@ function LastSold({ card, cp, w, search, onTrack }) {
   const summary = saleSummary(cp);
   // queued = asked for since the last lookup (or a new search not looked up yet)
   const queued = asked || (w && (!cp || cp.q !== w.q || (w.updated_at && cp.at && new Date(w.updated_at) > new Date(cp.at))));
+  // 20 Dec 2026 (src/pricestatus.js): why there is no price, in its own words, and a refresh button only when a new
+  // lookup could change the answer. marker: this card's price is on hold (printing_identity.py), from the main file,
+  // its set's file, or (older) a lookup made before the card's own title check.
+  const marker = (d.held && d.held[card.k]) || bucketMarker(card.k) || (!cp && d.withheld && d.withheld.has(card.k) ? { held: 'twins' } : null);
+  const st = summary ? null : soldStatus(cp, marker);
+  const priced = has && (!st || st.code !== 'few');
   const label = !d.session ? 'Sign in to get eBay sold prices'
     : queued ? 'Queued for the next morning update'
     : has || summary || (cp && cp.none) ? 'Refresh eBay sold prices' : 'Get eBay sold prices';
@@ -318,14 +326,19 @@ function LastSold({ card, cp, w, search, onTrack }) {
     <View style={{ marginTop: 16, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 10 }}>
       <View style={{ gap: 2 }}>
         <T w="bold" size={16}>Last sold on eBay</T>
-        {has && cp.median != null ? <T mute size={12.5}>Median {d.money(cp.median)} over the last 90 days · checked {agoDay(String(cp.at).slice(0, 10))}</T> : null}
-        {has && cp.median != null ? <View style={{ marginTop: 4 }}><Confidence n={cp.count} /></View> : null}
+        {priced && cp.median != null ? <T mute size={12.5}>Median {d.money(cp.median)} over the last 90 days · checked {agoDay(String(cp.at).slice(0, 10))}</T> : null}
+        {priced && cp.median != null ? <View style={{ marginTop: 4 }}><Confidence n={cp.count} /></View> : null}
+        {has && cp.xp ? <T mute size={12} testID="sold-proven">Each of these sales was matched to this artwork by its photo.</T> : null}
       </View>
       {summary ? <View style={{ gap: 4 }} testID="sold-summary">
         <T w="bold" size={17}>{d.money(cp.median)} median · {cp.count} sales</T>
         <T mute size={13}>Summary from the Deals board, checked {String(cp.at).slice(0, 10)}. Individual sale links are unavailable.</T>
       </View> : null}
-      {has ? <PriceGuide cp={cp} money={d.money} /> : null}
+      {st ? <View style={{ gap: 3 }} testID={`sold-status-${st.code}`}>
+        <T w="semi" size={14}>{st.title}</T>
+        <T mute size={13.5}>{st.body}</T>
+      </View> : null}
+      {priced ? <PriceGuide cp={cp} money={d.money} /> : null}
       {has && !card.jp && cp.median != null && card.m != null && card.m >= 3 && (cp.median < card.m / 4 || cp.median > card.m * 4)
         ? <T size={13} style={{ color: c.down }}>Very different from TCGplayer ({d.money(card.m)}): the eBay search may be catching another version of this card. Adjust it under "eBay sold prices: search settings" below.</T> : null}
       {has ? <>
@@ -340,10 +353,8 @@ function LastSold({ card, cp, w, search, onTrack }) {
           </Pressable>
         ))}
         <T mute size={12}>Checked {String(cp.at).slice(0, 10)}{w ? '' : ' · looked up automatically'}{cp.sales.some(x => x.url) ? ' · tap a sale to open it' : ''}</T>
-      </> : summary ? null : <T mute size={13.5} testID={!cp && d.withheld && d.withheld.has(card.k) ? 'sold-withheld' : undefined}>{cp && cp.none ? `No eBay sales matched in the last 90 days (checked ${String(cp.at).slice(0, 10)}).`
-        : !cp && d.withheld && d.withheld.has(card.k) ? 'The sales we have for this card were found before we checked each one is this exact card, so they’re on hold. They’ll show again after its next lookup.'
-        : 'No eBay sold prices fetched for this card yet.'}</T>}
-      <Button onPress={press} ghost={queued} disabled={queued && !!d.session} icon={queued ? 'time-outline' : has ? 'refresh' : 'pricetags-outline'}>{label}</Button>
+      </> : null}
+      {!st || st.refresh || queued || !d.session ? <Button onPress={press} ghost={queued} disabled={queued && !!d.session} icon={queued ? 'time-outline' : has ? 'refresh' : 'pricetags-outline'} testID="sold-refresh">{label}</Button> : null}
       {queued && d.session ? <T mute size={12}>Looked up each morning (about 9am); cards you asked for go first.</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
         <T size={13.5} w="semi" style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>See sold on eBay AU now</T>
@@ -492,6 +503,9 @@ function JpPrices({ card, enOf, cp }) {
   const has = jpSoldOk(cp, enOf && enOf.n);
   const cm = card.ms === 'cm' ? card.cm : null;
   const why = card.eg === 2 ? 'matched by price order, so it may be the other version' : card.eg === 1 ? 'the matching English version' : 'the same card in English';
+  // 20 Dec 2026: the same reason the "Last sold on eBay" panel gives (src/pricestatus.js), in one line here
+  const marker = (d.held && d.held[card.k]) || bucketMarker(card.k);
+  const st = has ? null : soldStatus(cp, marker);
   return (
     <View style={{ marginTop: 18, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 10 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -506,6 +520,7 @@ function JpPrices({ card, enOf, cp }) {
         : <T mute size={12.5}>Not on Cardmarket’s Japanese price guide (promos, reprints and a few cards aren’t matched yet).</T>}
       <T mute size={12.5}>{has
         ? `eBay: median of ${cp.count} Japanese sales of this exact version in the last 90 days${!cm && cp.count < 3 ? (special ? ' (under 3 sales, so no price is set yet)' : ' (under 3 sales, so the English price is used for value)') : ''}.`
+        : st && st.code !== 'none' ? `eBay: ${st.title.charAt(0).toLowerCase() + st.title.slice(1)}. ${st.code === 'pending' ? 'Its sales are on hold until each one is matched to this exact printing; see “Last sold on eBay” below.' : 'See “Last sold on eBay” below.'}`
         : special ? 'eBay: no Japanese sales of this exact version yet. It’s looked up again over the next few days.'
           : 'eBay: no Japanese sold price yet. Tap “Get eBay sold prices” below and it’s looked up in the morning.'}</T>
       {enOf ? <T mute size={12.5} onPress={() => router.push({ pathname: '/card/[k]', params: { k: enOf.k } })}>

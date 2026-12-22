@@ -1,7 +1,7 @@
 // What a card page shows from market_intel/<set>.json, and who sees which part (upgrade 6, 20 Dec 2026).
 // No React here, so tests/intel-view.mjs can check the Free / Pro split.
 //
-// Free:  estimated market value, number of verified sales, the confidence label, last confirmed sale.
+// Free:  dated observations for thin cards, estimated market value, number of verified sales, the confidence label, last confirmed sale.
 // Pro:   typical selling range, the confidence score and its reasons, sales activity, 7 / 30 / 90-day movement,
 //        volatility, the 7 / 30-day values, the sales behind it, and the buying guide.
 // Everyone, always: accuracy warnings. A warning that a price may belong to another printing, that only a few
@@ -26,10 +26,16 @@ export function view(e, { pro, money }) {
   const rows = [], locked = [];
   const add = (key, label, value, opt = {}) => { if (opt.pro && !pro) locked.push({ key, label }); else rows.push({ key, label, value, ...opt }); };
   if (!e.ok) {
-    const why = n ? `${n} confirmed sale${n === 1 ? '' : 's'} in 90 days; a value needs 3.`
+    let why = n ? `${n} confirmed sale${n === 1 ? '' : 's'} in 90 days. A value needs 3.`
       : e.looked != null ? `eBay searched ${agoDays(e.looked)}: no confirmed sales of this exact printing in 90 days.` : 'No confirmed sales of this exact printing in 90 days.';
     add('sales', 'Verified sales', String(n));
-    if (e.last) add('last', 'Last confirmed sale', agoDays(e.age));
+    // Individual observations only. Older feeds have no observations field.
+    const obs = Array.isArray(e.observations) ? e.observations : [];
+    if ((n === 1 || n === 2) && obs.length === n && obs.every(x =>
+      Array.isArray(x) && /^\d{4}-\d{2}-\d{2}$/.test(x[0]) && Number.isFinite(x[1]) && x[1] > 0)) {
+      why += ' Individual prices can be unusually high or low.';
+      obs.forEach(([day, price], i) => add('observed' + i, (i ? 'Also sold' : 'Last sold') + ' · ' + day, money(price)));
+    } else if (e.last) add('last', 'Last confirmed sale', agoDays(e.age));
     add('activity', 'Sales activity', e.liq.label + (e.liq.at_least ? ' or better' : ''), { pro: true });
     return { state: 'insufficient', title: INSUFFICIENT, note: why, rows, warnings, locked, hidden, band: e.conf.band, score: pro ? e.conf.score : null };
   }

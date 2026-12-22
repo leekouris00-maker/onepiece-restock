@@ -75,3 +75,13 @@ test('priced summaries need provenance and never invent detail rows',()=>{
   assert.equal(saleSummary({...entry,source_key:null}),false);
   assert.equal(mergeComps({a:{v:1,median:70}},{a:entry}).a,entry);
 });
+
+test('collection estimates require at least three prices and reject contradictory detail', async () => {
+  const { collectionEvidence } = await load('printingSafety');
+  const row = { count: 3, median: 50 };
+  const sales = [1,2,3].map(i => ({ url: 'https://www.ebay.com/itm/10000000000'+i, price: 50 }));
+  assert.ok(collectionEvidence({...row, sales}));
+  for (const count of [0,1,2]) assert.ok(!collectionEvidence({...row, count}));
+  assert.ok(!collectionEvidence({...row, sales: [sales[0],sales[0],sales[1]]}));
+  assert.ok(!collectionEvidence({...row, sales: [...sales, {...sales[0], offer: true}]}));
+});

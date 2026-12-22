@@ -3,9 +3,11 @@ import { displayableSale, selectSale } from './printingSafety';
 // TCGplayer set id, Japanese as jp-<set>), so the main file stays small. A card or item page loads its set's file
 // the first time it's needed; tracked and owned cards are already in ebay_comps.json in full.
 import { useEffect, useState } from 'react';
-import { RAW_BASE, checkedComps } from './data';
+import { RAW_BASE, checkedComps, heldMarkers } from './data';
 
-const files = {};
+const files = {}, markers = {};
+// a sweep card's on-hold marker, once its set's file has loaded (the main file's are in useData().held)
+export const bucketMarker = k => markers[k] || null;
 const bucketOf = card => (card && card.g != null && !card.mine && !card.x ? (card.jp ? 'jp-' : '') + String(card.g).replace(/[^A-Za-z0-9_-]/g, '_') : null);
 function loadBucket(b, hour) {
   if (files[b]?.hour === hour) return files[b].pending;
@@ -14,6 +16,7 @@ function loadBucket(b, hour) {
       if (!response.ok) throw new Error('Sales unavailable');
       const data = await response.json();
       if (!data?.items) throw new Error('Missing sales');
+      Object.assign(markers, heldMarkers(data.items));      // sold prices on hold in this set's file (20 Dec 2026)
       return checkedComps(data.items);
     }).catch(() => {
       if (files[b]?.pending === pending) delete files[b];

@@ -78,12 +78,17 @@ class Version(unittest.TestCase):
 
     def test_same_words_split_by_price_only_when_clearly_different(self):
         sales = [("Edward.Newgate OP02-001 Leader", 2.2), ("Edward.Newgate OP02-001 Leader", 28.0)]
-        base = e.version_entry(rows(sales), self.tg["t:800"])
-        self.assertEqual([x["price"] for x in base["sales"]], [2.2])    # the A$30 stamped one isn't the plain card
-        stamp = e.version_entry(rows(sales), self.tg["t:801"])
+        stamp = e.version_entry(rows(sales), self.tg["t:801"])           # 12x the plain card's price: the price rule splits it
         self.assertEqual([x["price"] for x in stamp["sales"]], [28.0])
-        reprint = e.version_entry(rows(sales), self.tg["t:802"])         # 2.0 vs 2.4: not split, gets the 2.2 too
-        self.assertIn(2.2, [x["price"] for x in reprint["sales"]])
+        self.assertNotIn("twin", self.tg["t:801"])
+        # 20 Dec 2026 (printing_identity.py): the plain card (2.4) and its reprint (2.0) have the same words and about
+        # the same price. The US$2.20 sale used to be counted for BOTH. A title can't say which it is, so it is
+        # "ambiguous" and counts for neither until a photo proves one (here there is no photo check at all).
+        for k in ("t:800", "t:802"):
+            self.assertTrue(self.tg[k].get("twin"), k)
+            self.assertEqual(e.sale_why(sales[0][0], sales[0][1], self.tg[k]), "ambiguous")
+            r = e.version_entry(rows(sales), self.tg[k])
+            self.assertEqual((r["sales"], r["none"], r["held"], r["found"]), ([], True, "unproven", 1), k)
         self.assertEqual(self.tg["t:803"]["tags"], frozenset({"event"}))
         ev = e.version_entry(rows(sales + [("Edward.Newgate OP02-001 Release Event Promotion Pack", 12.5)]), self.tg["t:803"])
         self.assertEqual([x["price"] for x in ev["sales"]], [12.5])         # only the title that says it's the event one
