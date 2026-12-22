@@ -105,6 +105,12 @@ class Guard(unittest.TestCase):
         self.assertEqual(held, {"j:EB05-055_p1": "twins"})
         self.assertEqual(set(safe), {"j:EB05-055_p2", "j:EB05-055", "j:EB05-055_p3"})
 
+    def test_conflicting_proof_flags_cannot_share_a_sale(self):
+        cards = {k: priced(xp=1, pv=1, sales=[sale(1)]) for k in ("j:EB05-055_p1", "j:EB05-055_p2")}
+        safe, held = pid.guard(cards, IDENT)
+        self.assertEqual(safe, {})
+        self.assertEqual(set(held), set(cards))
+
     def test_one_pool_under_two_differently_worded_printings_is_held(self):
         e = priced(20.0, 12, v=4)
         safe, held = pid.guard({"j:OP12-031_p1": dict(e), "j:OP12-031_p2": dict(e)}, IDENT)

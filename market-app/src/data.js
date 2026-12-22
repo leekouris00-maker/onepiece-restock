@@ -1,4 +1,4 @@
-import { displayableSale } from './printingSafety';
+import { collectionEvidence, displayableSale } from './printingSafety';
 import 'react-native-url-polyfill/auto';
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform, View } from 'react-native';
@@ -125,7 +125,7 @@ function pricedExtras(b, comps) {
   const list = b.list.map(x => {
     if (!x.x) return x;
     const e = comps[x.k];
-    return e && !e.none && e.median != null ? { ...x, m: e.median, ms: 'ebay', n90: e.count } : { ...x, ms: null };
+    return collectionEvidence(e) ? { ...x, m: e.median, ms: 'ebay', n90: e.count } : { ...x, m: null, ms: null };
   });
   return { ...b, list, byKey: Object.fromEntries(list.map(x => [x.k, x])) };
 }
@@ -354,7 +354,7 @@ export function DataProvider({ children }) {
       const r = cmItems && cmItems[x.k], eur = r ? (r[0] ?? r[1]) : null;
       const cm = r ? { avg30: r[0], trend: r[1], low: r[2], avg7: r[3], id: r[4], eur } : null;
       if (eur != null) return { ...x, m: eur * cmRate, ms: 'cm', cm };
-      if (jpSoldOk(e, en && en.n) && e.count >= 3) return { ...x, m: e.median, ms: 'ebay' };
+      if (jpSoldOk(e, en && en.n) && collectionEvidence(e)) return { ...x, m: e.median, ms: 'ebay' };
       if (jpWords(en && en.n) || /^parallel/i.test(x.ver || '')) return { ...x, m: null, ms: null };
       return { ...x, m: en && en.m != null ? en.m : null, ms: en && en.m != null ? 'en' : null };
     });
@@ -708,9 +708,9 @@ export function DataProvider({ children }) {
     const g = o.card ? gradeKey(o.cond) : null;
     if (!g) return rawVal(o);
     const cg = comps[o.card + '|' + g];
-    if (cg && !cg.none && cg.median != null) return { a: cg.median * fx, src: `eBay median, ${g}`, key: o.card + '|' + g };
+    if (collectionEvidence(cg)) return { a: cg.median * fx, src: `eBay median, ${g}`, key: o.card + '|' + g };
     const gs = salesOf(o.card).filter(x => gradeKey(x.grade) === g).map(x => toUsd(x.price, x.cur));
-    if (gs.length) return { a: median(gs) * fx, src: `your logged ${g} sales`, gs: gs.length };
+    if (gs.length >= 3) return { a: median(gs) * fx, src: `your logged ${g} sales`, gs: gs.length };
     const r = rawVal(o);
     return r.a == null ? r : { ...r, src: `raw price (${r.src}), no ${g} sales found yet`, rawFor: g, pending: !cg };   // pending: not looked up on eBay yet
   };
@@ -721,15 +721,15 @@ export function DataProvider({ children }) {
       const raw = salesOf(c.k).filter(s => (s.grade || 'Raw') === 'Raw').map(s => toUsd(s.price, s.cur));
       if (c.ms === 'cm') return { a: c.m * fx, src: 'Cardmarket 30-day average, Japanese' };
       if (c.ms === 'ebay') return { a: c.m * fx, src: 'eBay median, Japanese' };
-      if (raw.length) return { a: median(raw) * fx, src: 'your logged sales' };
+      if (raw.length >= 3) return { a: median(raw) * fx, src: 'your logged sales' };
       if (c.m != null) return { a: c.m * fx, src: 'English price (TCGplayer) as a guide, no Japanese price yet' };
       return { a: null, src: 'no price yet' };
     }
     // TCGplayer only prices English cards; a Japanese copy uses Japanese-only eBay prices when the card is tracked that way
     const jp = (o.lang || 'EN') !== 'EN' && !c.mine, w = watchOf(c.k), jpSearch = w?.lang === 'ja';
-    const cp = compOf(c.k); if (cp && jp === jpSearch) return { a: cp.median * fx, src: jp ? 'eBay median, Japanese' : 'eBay median' };
+    const cp = compOf(c.k); if (collectionEvidence(cp) && jp === jpSearch) return { a: cp.median * fx, src: jp ? 'eBay median, Japanese' : 'eBay median' };
     const raw = salesOf(c.k).filter(s => (s.grade || 'Raw') === 'Raw').map(s => toUsd(s.price, s.cur));
-    if (raw.length) return { a: median(raw) * fx, src: 'your logged sales' };
+    if (raw.length >= 3) return { a: median(raw) * fx, src: 'your logged sales' };
     if (jp) { const tw = jpOf(c); if (tw && tw.ms === 'cm') return { a: tw.m * fx, src: 'Cardmarket 30-day average, Japanese' }; }
     if (c.m != null) return { a: c.m * fx, src: jp ? 'TCGplayer English price, no Japanese price yet' : 'TCGplayer' };
     return { a: null, src: 'no price yet' };

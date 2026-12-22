@@ -75,7 +75,7 @@ class Proof(unittest.TestCase):
         self.assertIn("insufficient",self.result())
 
     def test_excluded_sales(self):
-        for change in [dict(card={"graded":True}),dict(card={}),dict(price=-1),dict(units_sold=2),
+        for change in [dict(best_offer=True),dict(offer=True),dict(card={"graded":True}),dict(card={}),dict(price=-1),dict(units_sold=2),
                        dict(currency="JPY"),dict(seller="owner"),dict(sold="2020-01-01"),
                        dict(item_id="123456789123"),dict(image=""),dict(card={"graded":False,"language":"ja"}),
                        dict(title=self.x["title"]+" PSA 10"),dict(title=self.x["title"]+" x4"),

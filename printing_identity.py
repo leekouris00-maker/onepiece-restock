@@ -262,6 +262,15 @@ def guard(items, catl):
     safe, held = {}, {}
     cards = catl.targets
     shared = set()
+    # Even an exact-proof flag cannot assign one transaction to two printings.
+    proofs = collections.defaultdict(set)
+    for key, entry in (items or {}).items():
+        if priced(entry) and entry.get("xp"):
+            for sale in entry.get("sales") or []:
+                item = _sale_id(sale)
+                if item:
+                    proofs[item].add(str(key).split("|")[0])
+    conflicting = {k for keys in proofs.values() if len(keys) > 1 for k in keys}
     for ks in shared_sales(items).values():
         if sum(1 for k in ks if (cards.get(k) or {}).get("num")) >= 2:
             shared.update(k for k in ks if (cards.get(k) or {}).get("num"))
@@ -281,7 +290,7 @@ def guard(items, catl):
             held[k] = HELD_TWINS
         elif priced(e) and (e.get("v") or 0) < ((cards.get(base) or {}).get("jv") or 0) and (cards.get(base) or {}).get("jv") == _ec().JP_WORDS_CHECK:
             held[k] = HELD_WORDS          # looked up when this printing's words were read differently
-        elif priced(e) and not e.get("xp") and base in shared:
+        elif priced(e) and (base in conflicting or (not e.get("xp") and base in shared)):
             held[k] = HELD_SHARED
         else:
             safe[k] = e

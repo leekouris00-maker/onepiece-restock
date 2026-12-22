@@ -328,7 +328,14 @@ def sold_stats(sales, x, q, now, fx=1.5):
     want = version_of(x.get("title"), num)
     ja = x.get("lang") == "ja"
     keep = []
+    from market_value import item_id
+    ids = set()
     for it in sales or []:
+        if it.get("best_offer") or it.get("offer"):
+            continue
+        iid = it.get("item_id") or item_id(it.get("url"))
+        if iid and str(iid) in ids:
+            continue
         t = str(it.get("title") or "")
         card = it.get("card") or {}
         if card.get("graded") or red_flag(t) or num not in df.card_numbers(t) or version_of(t, num) != want:
@@ -341,6 +348,8 @@ def sold_stats(sales, x, q, now, fx=1.5):
             continue
         who = it.get("seller")
         who = (who.get("username") or who.get("name")) if isinstance(who, dict) else who
+        if iid:
+            ids.add(str(iid))
         keep.append([day, round(usd, 2)] + ([str(who)] if who else []))
     # Sales far below what this card goes for are other printings or proxies whose titles don't say so (Japanese
     # OP05-119 parallel "sold" at US$7-13 next to one at US$152). The floor is a quarter of the lower of the
@@ -424,6 +433,19 @@ def sold_for(x, tier, comps, checks, fx, now, days=CHECK_DAYS):
         return None
     if _days_ago(item.get("newest") or item.get("at"), now) > t["sold_days"]:
         return None
+    if item.get("sales"):
+        # A sweep count can include multi-unit purchases or hidden offers.
+        # Refuse the aggregate when the underlying rows contradict it.
+        from market_value import item_id
+        distinct = set()
+        for s in item["sales"]:
+            if s.get("offer") or s.get("best_offer"):
+                return None
+            iid = s.get("id") or item_id(s.get("url"))
+            if iid and _days_ago(s.get("sold"), now) <= t["sold_days"]:
+                distinct.add(str(iid))
+        if len(distinct) < t["min_sold"]:
+            return None
     p25, p75 = item.get("p25"), item.get("p75")
     return dict(median=round(float(item["median"]) * fx, 2), n=int(item["count"]), src="sweep",
                 p25=round(float(p25) * fx, 2) if p25 else None, p75=round(float(p75) * fx, 2) if p75 else None)

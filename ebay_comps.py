@@ -738,7 +738,8 @@ def version_entry(items, t, graded=False, grade=None, ph=None, key=None, proof=F
         keep.append({"title": (it.get("title") or "")[:140], "url": it.get("url") or "", "price": round(price, 2),
                      "sold": (it.get("last_sold") or it.get("sold") or "")[:10], "offer": bool(it.get("best_offer")),
                      "grade": " ".join(str(x) for x in (card.get("grader"), card.get("grade")) if x) if card.get("graded") else "Raw",
-                     "units": int(it.get("units_sold") or 1), **({"ph": 1} if v == "match" else {})})
+                     "units": int(it.get("units_sold") or 1), **({"ph": 1} if v == "match" else {}),
+                     **({"exact": 1} if proof and v == "match" and own else {})})
     if grade:
         keep = [x for x in keep if _grade_norm(x["grade"]) == _grade_norm(grade)]
     pc = {"pc": [n_ok, n_out, n_in, n_field]} if (n_ok or n_out or n_in or n_field) else {}

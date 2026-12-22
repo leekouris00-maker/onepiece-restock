@@ -1,13 +1,11 @@
-"""Card-matching audit: regression tests and known failures (20 Dec 2026). No network, no data files.
+"""Card-matching audit: regression tests and resolved findings (20 Dec 2026). No network, no data files.
 
 Phase 1 of the audit of eBay matching, sold prices, the Deals board, the Deal Checker and the scanner. Nothing in the
 matching code is changed by this file. It pins down, with real listing titles:
 
   Guards       what already works and must keep working (a different printing, language, slab or lot is never
                counted as the card).
-  KnownFailures  what is wrong or undecided today. Each is written as the behaviour we want and marked
-               @unittest.expectedFailure, so the suite stays green while it documents the gap. When a later phase
-               fixes one, that test starts to pass, unittest reports "unexpected success", and the marker comes off.
+  KnownFailures  resolved findings retained as ordinary regression tests.
 
 The rule behind all of it (Lee, 12 Dec 2026): a card's sold prices must NEVER include another printing's sales, and
 an uncertain identity must never be accepted as a verified exact-printing sale.
@@ -153,9 +151,7 @@ class Guards(unittest.TestCase):
 
 
 class KnownFailures(unittest.TestCase):
-    """What the audit found wrong or undecided. Each test states the behaviour we want; the ones still marked
-    @unittest.expectedFailure fail today, and the marker keeps the suite green. Do not delete a marker without the
-    fix: unittest flags an unexpected success. Fixed on 20 Dec 2026 (markers removed): the Nike DON!! title check,
+    """Fixed on 20 Dec 2026 (markers removed): the Nike DON!! title check,
     the OP18 gold alt art DON!!, and checked sold prices carrying their sales. Later the same day, with
     printing_identity.py, the last three (one sale counted for two parallels, a live check shared by two parallels, an
     English listing valued as the cheapest printing) were each investigated and are ordinary tests now: none is left."""

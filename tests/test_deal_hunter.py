@@ -256,6 +256,9 @@ class Evidence(unittest.TestCase):
         self.assertEqual((len(r["recs"]), r["coverage"]["withheld"]), (0, 1))
 
     def test_too_few_sales_is_no_value(self):
+        for n in (1, 2):
+            cached = {"ok": True, "w": {"90": {"n": n, "estimate": 100}}}
+            self.assertIsNone(H.appraise({"total": 50}, {"key": "t:2"}, {"t:2": (cached, 1.5)}))
         thin = {"t:2": ({"ok": False, "w": {"90": None}}, 1.5)}
         self.assertEqual(go([listing()], prof(), intel=thin)["recs"][0]["kind"], "match")
 

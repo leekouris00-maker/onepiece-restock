@@ -274,7 +274,7 @@ def lookups(due_keys, ledger, key, here=HERE, log=print, call=None):
             if not resp.get("ok", True):
                 log(f"  ! {q}: {resp.get('error')}")
                 continue
-            got = ec.version_entry(resp.get("items"), t, False, None, None, k)
+            got = ec.version_entry(resp.get("items"), t, False, None, None, k, proof=ledger.identity.needs_proof(k))
             (ledger.card(k, make=True)).update(at=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), n90=got.get("count"))
             ledger.dirty.add(ledger.bucket(k))
             log(f"  looked up {q}: {got.get('count')} sale(s) of this exact printing")

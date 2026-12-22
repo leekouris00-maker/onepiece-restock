@@ -96,6 +96,13 @@ class Ledger:
 
     def __init__(self, here=HERE, cat=None, jp=None, today=None):
         self.here = here
+        import printing_identity as identity
+        import ebay_comps
+        self.identity = identity.load(here)
+        self.reworded = {k for k, t in self.identity.targets.items()
+                         if k.startswith("j:") and t.get("jv") == ebay_comps.JP_WORDS_CHECK}
+        self.words_version = ebay_comps.JP_WORDS_CHECK
+        self.quarantine = (_load(os.path.join(here, "ebay_quarantine.json"), {}) or {}).get("items", {})
         self.dir = os.path.join(here, LEDGER_DIR)
         cat = cat if cat is not None else _load(os.path.join(here, "market_catalog.json"), {})
         jp = jp if jp is not None else _load(os.path.join(here, "jp_catalog.json"), {})
@@ -118,7 +125,7 @@ class Ledger:
             cards[key] = {"s": {}}
         return cards.get(key)
 
-    def add(self, key, sales, grade=None, at=None, n90=None, days=None):
+    def add(self, key, sales, grade=None, at=None, n90=None, days=None, exact=False, version=0):
         """Add sale rows (ebay_comps rows: url, price, sold, offer, grade, ph) under a printing key. Returns how many
         were new. A row without an eBay item number or a price isn't a record of anything and is skipped."""
         key = f"{str(key).split('|')[0]}|{grade}" if grade and "|" not in str(key) else str(key)
@@ -128,6 +135,12 @@ class Ledger:
             s = mv.norm_sale(raw)
             if not s or not s["id"]:
                 continue
+            # Evidence belongs to an item, never to all historical sales of a card.
+            base = key.split("|")[0]
+            if exact and s["ph"] and self.identity.needs_proof(base):
+                self._record(key, c, "exact", s["id"])
+            if base in self.reworded and version >= self.words_version:
+                self._record(key, c, "words", s["id"])
             row = c["s"].get(s["id"])
             if row:
                 if s["ph"] and not row[3]:
@@ -159,13 +172,23 @@ class Ledger:
             self.dirty.add(self.bucket(key))
         return new
 
+    def _record(self, key, card, field, item):
+        dates = card.setdefault(field, {})
+        if item not in dates:
+            dates[item] = self.today.isoformat()
+            self.dirty.add(self.bucket(key))
+
     def sink(self, key, grade, keep):
         """ebay_comps.SALES_SINK: every sale counted for a card at lookup time (not only the newest ten)."""
-        self.add(key, keep, grade=grade)
+        # The live sale check marks strict artwork wins individually.
+        for sale in keep:
+            self.add(key, [sale], grade=grade, exact=sale.get("exact") == 1, version=self.words_version)
 
     def absorb(self):
         """Read the sales already saved for the app (ebay_comps.json and ebay_sold/). Safe to repeat."""
         skipped = 0
+        import printing_identity as identity
+        photos = None
         srcs = [(_load(os.path.join(self.here, "ebay_comps.json"), {}) or {}).get("items") or {}]
         sold = os.path.join(self.here, "ebay_sold")
         for f in sorted(os.listdir(sold)) if os.path.isdir(sold) else []:
@@ -176,11 +199,21 @@ class Ledger:
                 if not isinstance(e, dict) or not e.get("at"):
                     continue
                 if not trusted(key, e, str(key).split("|")[0] in self.don):
+                    # Some rebuilt parallel entries retained the old version number.
+                    # Only recover individual sales independently confirmed by saved artwork scores.
+                    if key.startswith("j:") and e.get("xp") and self.identity.needs_proof(key) and "|" not in key:
+                        if photos is None:
+                            photos = (_load(os.path.join(self.here, "ebay_sold_checks.json"), {}) or {}).get("photos", {})
+                        proven = identity.proven_sales(key, e, photos)
+                        if proven:
+                            self.add(key, proven, at=e["at"], exact=True)
+                            continue
                     skipped += 1
                     continue
                 if "sales" not in e:                     # a compact price-only copy (Japanese sweep): the set file has the sales
                     continue
-                self.add(key, e.get("sales"), at=e.get("at"), n90=e.get("count"), days=e.get("days"))
+                self.add(key, e.get("sales"), at=e.get("at"), n90=e.get("count"), days=e.get("days"),
+                         exact=e.get("xp") == 1, version=int(e.get("v") or 0))
         return skipped
 
     def load_all(self):
@@ -199,6 +232,31 @@ class Ledger:
         return [{"id": i, "price": r[1], "day": mv.day_of(r[0]), "offer": bool(r[2]), "ph": bool(r[3]),
                  "grade": r[5] if len(r) > 5 else "RAW", "seen": r[4], "src": "compsapi"} for i, r in c["s"].items()]
 
+    def eligible_rows(self, key):
+        """Preserve the raw ledger. A generic photo match can include shared artwork."""
+        base = key.split("|")[0]
+        card = self.card(key) or {}
+        twin = self.identity.needs_proof(base)
+        words = base in self.reworded
+        held = self.quarantine.get(key, {})
+        for raw in (held.get("entry") or {}).get("sales", []):
+            item = mv.item_id(raw.get("url"))
+            if item and item in card.get("s", {}):
+                self._record(key, card, "held", item)
+        rows = self.rows(key)
+        kept = []
+        for r in rows:
+            item = r["id"]
+            exact = card.get("exact", {}).get(item) if twin else None
+            checked = card.get("words", {}).get(item) if words else None
+            if (twin and not exact) or (words and not checked):
+                continue
+            if item in card.get("held", {}) and not (exact or checked):
+                continue
+            r["seen"] = max(r["seen"], exact or "", checked or "")
+            kept.append(r)
+        return kept, len(rows) - len(kept)
+
     def save(self):
         os.makedirs(self.dir, exist_ok=True)
         for b in sorted(self.dirty):
@@ -214,7 +272,23 @@ def grade_of(key):
 
 def resolved(ledger):
     """({key: rows that stay}, {key: ambiguous count}) across every printing in the ledger."""
-    return mv.resolve_shared({k: ledger.rows(k) for k in ledger.keys()})
+    candidates, excluded = {}, {}
+    for key in ledger.keys():
+        candidates[key], excluded[key] = ledger.eligible_rows(key)
+    # A held sibling is still a competing identity. Its removal alone must
+    # never upgrade an unverified duplicate on another printing to a match.
+    held_by = {}
+    for key, rows in candidates.items():
+        if excluded[key]:
+            ids = {s["id"] for s in rows}
+            for item in ledger.card(key)["s"].keys() - ids:
+                held_by.setdefault(item, set()).add(key.split("|")[0])
+    for key, rows in candidates.items():
+        base = key.split("|")[0]
+        candidates[key] = [s for s in rows if s["ph"] or not (held_by.get(s["id"], set()) - {base})]
+        excluded[key] += len(rows) - len(candidates[key])
+    keep, ambiguous = mv.resolve_shared(candidates)
+    return keep, {k: ambiguous[k] + excluded[k] for k in keep}
 
 
 def snapshot(key, rows, ambiguous, asof, meta=None, n_versions=1, supply=None, seen_by=None):
@@ -222,6 +296,9 @@ def snapshot(key, rows, ambiguous, asof, meta=None, n_versions=1, supply=None, s
     (used for point-in-time records, so a later lookup can't leak into an earlier valuation)."""
     asof = mv.day_of(asof)
     meta = meta or {}
+    if ambiguous:
+        # Historical daily medians and provider counts may include the withheld sales.
+        meta = {"at": meta.get("at")}
     if seen_by is not None:
         rows = [r for r in rows if str(r.get("seen") or "") <= mv.day_of(seen_by).isoformat()]
     val = mv.valuation(rows, asof, grade_of(key), ambiguous)
@@ -255,6 +332,8 @@ def compact(key, snap, fx):
            "warn": warn, "looked": snap["lookup_age"],
            "sc": mv.scenarios(val),
            "ev": [[s["day"].isoformat(), s["price"], int(s["offer"]), int(s["ph"]), s["id"]] for s in val["completed"][:EVIDENCE]]}
+    if not v and val["priced"]:
+        out["observations"] = [[s["day"].isoformat(), s["price"]] for s in val["priced"]]
     if ask_usd and v:
         out["ask"] = {"low": round(ask_usd, 2), "gap": round((ask_usd - v["median"]) / v["median"] * 100, 1)}
     return out
@@ -301,8 +380,8 @@ def build(here=HERE, today=None, ledger=None, log=print, write=True):
                 os.remove(os.path.join(out, f))
         log(f"ledger: {ledger.added} new sale(s), {saved} file(s) saved")
     log(f"market intel: {stats['cards']} printing(s), {stats['valued']} with a value, "
-        f"{stats['ambiguous']} sale record(s) left out as matched to two printings, "
-        f"{skipped} old Japanese parallel entr{'ies' if skipped != 1 else 'y'} not trusted")
+        f"{stats['ambiguous']} sale record(s) left out for uncertain printing, "
+        f"{skipped} source entr{'ies' if skipped != 1 else 'y'} not trusted")
     log("  confidence: " + ", ".join(f"{k} {v}" for k, v in sorted(stats["bands"].items())))
     log("  activity: " + ", ".join(f"{k} {v}" for k, v in sorted(stats["liq"].items())))
     return stats
@@ -314,22 +393,34 @@ def backtest(here=HERE, ledger=None, log=print, horizon=30):
     ledger = ledger or Ledger(here).load_all()
     ledger.absorb()
     keep, _amb = resolved(ledger)
-    rows = []
+    rows, observed = [], []
     for key, sales in keep.items():
+        for r in mv.backtest(sales, grade_of(key), horizon=horizon, known_through=ledger.today):
+            observed.append(dict(r, key=key))
         for r in mv.backtest(sales, grade_of(key), horizon=horizon):
             rows.append(dict(r, key=key))
     cards = len({r["key"] for r in rows})
     log(f"backtest ({horizon}-day horizon): {len(rows)} checkpoint(s) on {cards} printing(s) out of {len(keep)} in the ledger")
+    log("  Historical replay uses sale dates. Checkpoints can overlap and include sales learned later.")
+    live = {"n": len(observed), "cards": len({r["key"] for r in observed})}
+    if observed:
+        live.update(bias=statistics.median(r["error"] for r in observed),
+                    median_abs_error=statistics.median(abs(r["error"]) for r in observed))
+        log(f"  First-seen replay: {live['n']} mature checkpoints, signed error {live['bias']:+.1f}%, absolute error {live['median_abs_error']:.1f}%")
+    else:
+        log("  First-seen replay: no mature checkpoints. There is no forward accuracy estimate yet.")
     if not rows:
         log("  not enough history yet: a checkpoint needs 3+ confirmed sales before a date and 3+ in the days after it")
-        return {"n": 0, "cards": cards}
+        return {"n": 0, "cards": cards, "first_seen": live}
     err = sorted(abs(r["error"]) for r in rows)
-    out = {"n": len(rows), "cards": cards, "median_abs_error": statistics.median(err),
+    per_card = [statistics.median(r["error"] for r in rows if r["key"] == k) for k in {r["key"] for r in rows}]
+    out = {"n": len(rows), "cards": cards, "first_seen": live, "card_bias": statistics.median(per_card), "median_abs_error": statistics.median(err),
            "within_10": sum(1 for e in err if e <= 10), "within_20": sum(1 for e in err if e <= 20),
            "median_abs_error_plain_median": statistics.median(sorted(abs(r["error_median"]) for r in rows)),
            "bias": statistics.median(r["error"] for r in rows), "bands": {}}
     log(f"  recency-weighted estimate: median absolute error {out['median_abs_error']:.1f}% "
         f"(plain median: {out['median_abs_error_plain_median']:.1f}%), median signed error {out['bias']:+.1f}%")
+    log(f"  Median signed error with one vote per printing: {out['card_bias']:+.1f}%")
     log(f"  within 10%: {out['within_10']} of {len(rows)}; within 20%: {out['within_20']} of {len(rows)}")
     for r in rows:
         out["bands"].setdefault(mv.band(r["score"])[0], []).append(abs(r["error"]))
