@@ -20,6 +20,7 @@ import json
 import os
 import re
 import sys
+from hunter_pages import pages
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -70,7 +71,7 @@ def pro_state(strict=False):
         if not live:
             return False, set()
         now = datetime.datetime.now(datetime.timezone.utc).isoformat()
-        ids = {r["user_id"] for r in (sb("GET", "members?select=user_id&until=gt." + urllib.parse.quote(now)) or [])}
+        ids = {r["user_id"] for r in pages(sb, "members?select=user_id&order=user_id&until=gt." + urllib.parse.quote(now))}
         ids |= {r["user_id"] for r in (sb("GET", "owners?select=user_id") or [])}
         return True, ids
     except RuntimeError:
