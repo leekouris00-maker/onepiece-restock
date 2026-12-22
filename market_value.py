@@ -29,7 +29,7 @@ import math
 import re
 import statistics
 
-ENGINE_VERSION = 1
+ENGINE_VERSION = 2
 MIN_SALES = 3                 # confirmed sales for a value
 WINDOWS = (7, 30, 90)         # days
 HALF_LIFE = 30.0              # days: weight of a sale in the recency-weighted estimate halves every 30 days
@@ -324,7 +324,7 @@ def confidence(val, versions=1, lookup_age=None):
         pts = max(0, pts - 5)
     txt = (f"{c['photo']} of {n} sales photo-matched to this printing" if n else "no sales to match")
     if c["ambiguous"]:
-        txt += f"; {c['ambiguous']} also matched another printing and left out"
+        txt += f"; {c['ambiguous']} excluded for uncertain printing"
     why.append(["printing", pts, 15, txt])
 
     slab = bool(val["priced"]) and val["priced"][0]["grade"] != "RAW"
@@ -458,8 +458,7 @@ def warnings(val, mom=None, ask_low=None):
     n = c["confirmed"]["90"]
     if c["ambiguous"]:
         k = c["ambiguous"]
-        out.append(["printing", f"{k} sale{'s' if k != 1 else ''} also matched another printing of this card and "
-                                f"{'were' if k != 1 else 'was'} left out. A price here may belong to a different printing."])
+        out.append(["printing", f"{k} sale{'s' if k != 1 else ''} left out because the exact printing could not be confirmed."])
     if not val["ok"]:
         return out
     if n < 5:
@@ -506,7 +505,7 @@ def scenarios(val):
     return {"conservative": v["low"], "typical": v["median"], "optimistic": v["high"], "basis": v["range_kind"], "n": v["n"]}
 
 
-def backtest(sales, grade="Raw", horizon=30, min_future=MIN_SALES, step=7):
+def backtest(sales, grade="Raw", horizon=30, min_future=MIN_SALES, step=7, known_through=None):
     """Walk through a printing's history: at each date, value it from sales up to then, and compare with the median
     of the sales in the following `horizon` days. Returns [{"asof", "estimate", "median", "future", "n_future",
     "error" (estimate vs future, %), "score"}]. The value at each date never sees a later sale."""
@@ -516,8 +515,16 @@ def backtest(sales, grade="Raw", horizon=30, min_future=MIN_SALES, step=7):
     first, last = min(s["day"] for s in rows), max(s["day"] for s in rows)
     out, day = [], first + dt.timedelta(days=step)
     while day < last:
-        val = valuation(sales, day, grade)
-        nxt = [s["price"] for s in rows if 0 < (s["day"] - day).days <= horizon]
+        # In first-seen mode, require a complete horizon and dated evidence
+        # available by each cutoff. Never treat unknown provenance as timely.
+        end = day + dt.timedelta(days=horizon)
+        if known_through is not None and end > day_of(known_through):
+            break
+        history = sales if known_through is None else [
+            s for s in rows if (day_of(s.get("seen")) or dt.date.max) <= day]
+        val = valuation(history, day, grade)
+        nxt = [s["price"] for s in rows if day < s["day"] <= end and
+               (known_through is None or (day_of(s.get("seen")) or dt.date.max) <= end)]
         if val["ok"] and len(nxt) >= min_future:
             fut = statistics.median(nxt)
             out.append({"asof": day.isoformat(), "estimate": val["value"]["estimate"], "median": val["value"]["median"],

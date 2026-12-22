@@ -27,17 +27,17 @@ COMPONENTS = {
     "alerts": "Intelligent alerts",
 }
 # parts with no version number of their own yet
-FIXED = {"printing_matcher": 3, "image_matcher": 2, "solid_value": 1, "alerts": 1}
+FIXED = {"printing_matcher": 4, "image_matcher": 2, "solid_value": 2, "alerts": 1}
 NOTES = {
-    "printing_matcher": "3: exact-version checks for Japanese parallels, DON!! and promos (printing safety, 20 Dec 2026)",
+    "printing_matcher": "4: conflicting proof for a shared transaction holds both printings (22 Dec 2026)",
     "image_matcher": "2: the scanner's matcher has the say over the older point count (19 Dec 2026)",
-    "valuation_engine": "1: confirmed raw sales of one printing; shared sales held out; offers not priced (20 Dec 2026)",
+    "valuation_engine": "2: per-sale printing proof, dated observations below three sales, first-seen replay (22 Dec 2026)",
     "deal_checker": "1: rules file deal_check.json v1 (16 Dec 2026)",
-    "top_pick": "2: evidence check, a named seller no longer required on sold results (20 Dec 2026)",
-    "solid_value": "1: Solid value tier under the Top Pick (15 Dec 2026)",
+    "top_pick": "3: exclude hidden offers from fresh sold checks and photo evidence (22 Dec 2026)",
+    "solid_value": "2: filter offers and thin detailed sale rows (22 Dec 2026)",
     "alerts": "1: intelligent alerts (upgrade 5, 20 Dec 2026)",
 }
-TOP_PICK_EVIDENCE = 2            # pick_evidence.py stamps the same number on each pick as evidence_version
+TOP_PICK_EVIDENCE = 3            # pick_evidence.py stamps the same number on each pick as evidence_version
 
 
 def current(here=HERE):

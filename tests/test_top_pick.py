@@ -437,6 +437,12 @@ class SoldChecks(unittest.TestCase):
                       ("Boa Hancock ST17-004 SR Japanese", 21.0, 120, False)])                # too old
         self.assertEqual(sorted(s[1] for s in next(iter(c.values()))["sales"]), [20.0, 22.0])
 
+    def test_fresh_offers_and_duplicate_ids_never_inflate_counts(self):
+        x = ja("l", title="Boa Hancock ST17-004 SR Japanese", num="ST17-004", total=12, ref=25)
+        sale = dict(title=x["title"], price=20, sold=time.strftime("%Y-%m-%d", time.gmtime(NOW)), item_id="100000000001")
+        raw = [sale, sale, dict(sale, item_id="100000000002", best_offer=True)]
+        self.assertEqual(len(tp.sold_stats(raw, x, "q", NOW)["sales"]), 1)
+
     def test_sales_far_below_the_card_are_left_out(self):
         # Japanese OP05-119 parallel: other copies ask A$150+, "sales" at US$7-13 are reprints/proxies
         x = ja("l", title="Monkey D. Luffy OP05-119 SEC Parallel Japanese", num="OP05-119", total=180.0, ref=300.0, p25=200.0)

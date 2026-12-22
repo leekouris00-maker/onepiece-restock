@@ -30,3 +30,17 @@ export function saleSummary(entry) {
   return !!(entry?.check && entry.source_key && !entry.none && entry.v >= 3 &&
     entry.count >= 5 && Number.isFinite(entry.median) && entry.median > 0 && !entry.sales?.length);
 }
+
+// The historical sales list remains visible. Only a supported estimate may enter collection totals.
+export function collectionEvidence(e) {
+  if (!e || e.none || e.held || !(e.count >= 3) || !Number.isFinite(e.median) || e.median <= 0) return false;
+  // Compact Japanese feeds carry only the provider count. Detailed rows get additional checks.
+  if (!Array.isArray(e.sales)) return true;
+  const ids = new Set();
+  for (const row of e.sales) {
+    if (!row || row.offer || row.best_offer || !(row.price > 0)) return false;
+    const id = row.id || row.url?.match(/\/itm\/(?:[^/?]+\/)?(\d{9,})/)?.[1];
+    if (id) ids.add(String(id));
+  }
+  return ids.size >= 3;
+}

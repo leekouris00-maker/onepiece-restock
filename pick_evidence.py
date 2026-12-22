@@ -50,6 +50,8 @@ def single_language(title, lang, language, fields=()):
 
 
 def sold_row(it, x, language, today):
+    if it.get("best_offer") or it.get("offer"):
+        return
     card = it.get("card") or {}
     title = str(it.get("title") or "")
     iid = sold_photo.item_id(it)
@@ -228,7 +230,7 @@ class Evidence:
                 return "another seller may undercut the valuation"
             p = tp.make(tier, score, current, facts, now)
             named = sum(1 for r in recent if r[3])
-            p.update(printing_key=key, sale_ids=[r[1] for r in recent], evidence_version=2, sellers_named=named)
+            p.update(printing_key=key, sale_ids=[r[1] for r in recent], evidence_version=3, sellers_named=named)
             if x["lang"] == "ja":
                 p["ref"] = facts["sold"]
                 p["ref_kind"] = "sold"

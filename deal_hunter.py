@@ -279,7 +279,7 @@ def appraise(x, p, intel, cfg_market=None):
     Raw (ungraded) sales only, which is all the feed carries; needs market_value.py's minimum of confirmed sales."""
     e, fx = intel.get(p["key"]) or (None, None)
     w = e and e.get("ok") and (e.get("w") or {}).get("90")
-    if not w or not fx or not w.get("estimate"):
+    if not w or not fx or not w.get("estimate") or int(w.get("n") or 0) < 3:
         return None
     conf = e.get("conf") or {}
     sc = e.get("sc") or {}
