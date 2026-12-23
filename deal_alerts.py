@@ -34,8 +34,16 @@ def token(cid, secret):
     auth = base64.b64encode(f"{cid}:{secret}".encode()).decode()
     req = urllib.request.Request("https://api.ebay.com/identity/v1/oauth2/token", data=body, method="POST",
                                  headers={"Authorization": "Basic " + auth, "Content-Type": "application/x-www-form-urlencoded"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.loads(r.read())["access_token"]
+    for attempt in range(3):                  # eBay sometimes drops the connection; a moment later it's fine
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read())["access_token"]
+        except urllib.error.HTTPError:
+            raise                             # eBay answered (bad keys etc.): retrying won't help
+        except (urllib.error.URLError, OSError):
+            if attempt == 2:
+                raise
+            time.sleep(5 * (attempt + 1))
 
 
 def search(tok, q, max_aud, campaign=None):
