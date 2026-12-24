@@ -171,6 +171,12 @@ class ByDay(unittest.TestCase):
         self.assertEqual(len(r["days"]["p"]), 30)
         self.assertNotIn("days", e.summarize([]))
 
+    def test_firm_figures_leave_offers_and_repeat_items_out(self):
+        row = lambda i, p, offer=False: {"sold": "2026-12-01", "price": p, "offer": offer, "url": f"https://www.ebay.com/itm/20000000000{i}"}
+        r = e.summarize([row(1, 10), row(1, 10), row(2, 12), row(3, 14), row(4, 20, True)])
+        self.assertEqual((r["firm"]["n"], r["firm"]["median"]), (3, 12.0))
+        self.assertNotIn("firm", e.summarize([row(1, 10), row(2, 12)]))
+
     def test_one_grade_drops_all_grade_days(self):
         r = e.summarize([{"sold": "2026-11-01", "price": 10, "grade": "PSA 10"}, {"sold": "2026-11-02", "price": 5, "grade": "PSA 9"}])
         self.assertNotIn("days", e.only_grade(r, "PSA 10"))

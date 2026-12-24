@@ -6,7 +6,7 @@
 #                       recommendations and coverage to Supabase
 # Testers and the owner only, until app_settings 'hunt_live' is true. No notifications are sent.
 # Until supabase/2026-12-20c-deal-hunter.sql has been run both steps find no tables, say so and stop.
-# A manual run is a dry run (plans and prints, calls nothing, saves nothing) unless "write" is ticked.
+# A manual run is a dry run (plans and prints, calls nothing, saves nothing) when "write" is unticked.
 name: Deal hunter
 
 on:
@@ -17,7 +17,7 @@ on:
       write:
         description: "Search eBay and save results (off = dry run)"
         type: boolean
-        default: false
+        default: true       # Supabase starts this hourly with no inputs (supabase/2026-12-25-faster-deals.sql)
 
 permissions:
   contents: write

@@ -443,6 +443,25 @@ class SoldChecks(unittest.TestCase):
         raw = [sale, sale, dict(sale, item_id="100000000002", best_offer=True)]
         self.assertEqual(len(tp.sold_stats(raw, x, "q", NOW)["sales"]), 1)
 
+    # 25 Dec 2026: one accepted offer used to throw away every ordinary sale of the card
+    def swept(self, offers=1, plain=3, **extra):
+        day = time.strftime("%Y-%m-%d", time.gmtime(NOW - 86400))
+        rows = [{"url": f"https://www.ebay.com/itm/20000000000{i}", "price": p, "sold": day, "offer": i >= plain, "grade": "Raw"}
+                for i, p in enumerate([100.0, 102.0, 98.0, 101.0, 99.0][:plain] + [500.0] * offers)]
+        return {"items": {"t:3": {"count": len(rows), "median": 250.0, "p25": 98.0, "p75": 500.0, "newest": day, "v": 3, "sales": rows, **extra}}}
+
+    def test_an_offer_is_left_out_and_never_moves_the_value(self):
+        got = tp.sold_for(en(card="t:3"), 2, self.swept(), None, 1.5, NOW)
+        self.assertEqual((got["median"], got["n"]), (150.0, 3))
+
+    def test_too_few_ordinary_sales_left_is_still_no_value(self):
+        self.assertIsNone(tp.sold_for(en(card="t:3"), 2, self.swept(offers=9, plain=2), None, 1.5, NOW))
+
+    def test_the_full_set_of_ordinary_sales_is_used_when_saved(self):
+        firm = {"firm": {"n": 40, "median": 110.0, "p25": 100.0, "p75": 120.0, "newest": "x"}}
+        got = tp.sold_for(en(card="t:3"), 2, self.swept(**firm), None, 1.5, NOW)
+        self.assertEqual((got["median"], got["n"]), (165.0, 40))
+
     def test_sales_far_below_the_card_are_left_out(self):
         # Japanese OP05-119 parallel: other copies ask A$150+, "sales" at US$7-13 are reprints/proxies
         x = ja("l", title="Monkey D. Luffy OP05-119 SEC Parallel Japanese", num="OP05-119", total=180.0, ref=300.0, p25=200.0)

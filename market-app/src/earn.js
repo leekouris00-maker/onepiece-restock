@@ -137,7 +137,7 @@ export const PRO_PERKS = [
   // ['shield-checkmark-outline', 'Deal Checker', 'Paste any eBay link, or a listing’s title and price from anywhere else: good buy, fair or overpriced against what that exact card sells for, delivered to Australia. 30 checks a day'],
   ['flame-outline', 'Before it spikes', 'Every card climbing the meta while its price is still flat (free accounts see 2)'],
   ['sparkles-outline', 'More points on everything', 'Check-ins, streaks, milestones and weekly bounties all pay more'],
-  ['pricetag-outline', 'eBay deal alerts', 'Live eBay listings under the price you set, checked every 2 hours'],
+  ['pricetag-outline', 'eBay deal alerts', 'A phone alert when an Australian eBay seller lists your card under the price you set, postage included'],
   ['pulse-outline', 'Alerts on cards you own', 'A phone alert when a card you own jumps or drops 20% in a week, or hits its highest price ever'],
   ['notifications-outline', 'Unlimited price alerts', `Free accounts get ${FREE_ALERTS}`],
   ['pricetags-outline', 'eBay sold prices first', 'Your tracked cards go to the front of the daily lookups'],
