@@ -36,7 +36,8 @@ export function useSignals() {
 }
 
 // [hi90, lo90, avg90, ath, athDay, then90] → plain words. null when there's nothing worth saying.
-export function signalOf(sig, m) {
+// fmt: the app's own money format, so the range is in the currency the person chose (it was always US$ until 25 Dec 2026)
+export function signalOf(sig, m, fmt) {
   if (!sig || m == null) return null;
   const [hi, lo, avg, ath, athDay, then] = sig;
   if (hi > lo * 1.08 && m >= hi * 0.98) return { tone: 'up', text: 'At its 90-day high', sub: `It ranged ${fmt(lo)}–${fmt(hi)} over 90 days` };
@@ -45,7 +46,6 @@ export function signalOf(sig, m) {
   if (then && Math.abs(m / then - 1) >= 0.15) return { tone: m > then ? 'up' : 'down', text: `${m > then ? 'Up' : 'Down'} ${Math.round(Math.abs(m / then - 1) * 100)}% in 90 days`, sub: `From ${fmt(then)}` };
   return null;
 }
-const fmt = usd => 'US$' + (usd >= 100 ? Math.round(usd).toLocaleString() : usd.toFixed(2));
 
 const RANGES = [[30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [99999, 'All']];
 
@@ -117,7 +117,7 @@ function Line({ pts, from, to, width, height = 160, fmt }) {
 // One line under the chart: "At its 90-day high · It ranged …"
 export function SignalLine({ card }) {
   const d = useData(), c = useTheme(), s = useSignals();
-  const sg = s && !card.mine ? signalOf(s.items[card.k.slice(2)], card.m) : null;
+  const sg = s && !card.mine ? signalOf(s.items[card.k.slice(2)], card.m, d.money) : null;
   if (!sg) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: sg.tone === 'up' ? c.accentDim : 'rgba(255,91,91,0.12)', marginTop: 8 }}>
@@ -136,12 +136,12 @@ export function SignalsPanel({ style, max = 6 }) {
     for (const o of d.owned) {
       if (o.status === 'sold' || !o.card || !o.card.startsWith('t:') || seen.has(o.card)) continue;
       const card = d.card(o.card); if (!card || card.m == null || card.m * d.fx < 10) continue;
-      const sg = signalOf(s.items[o.card.slice(2)], card.m);
+      const sg = signalOf(s.items[o.card.slice(2)], card.m, d.money);
       if (sg && sg.tone === 'up') { out.push({ card, sg, why: '' }); seen.add(o.card); }   // the row already says "You own N"
     }
     for (const f of d.favs) {
       const card = d.card(f.card); if (!card || card.mine || card.m == null || seen.has(card.k)) continue;
-      const sg = signalOf(s.items[card.k.slice(2)], card.m);
+      const sg = signalOf(s.items[card.k.slice(2)], card.m, d.money);
       if (sg && sg.tone === 'down') { out.push({ card, sg, why: 'On your watchlist' }); seen.add(card.k); }
     }
     return out.slice(0, max);

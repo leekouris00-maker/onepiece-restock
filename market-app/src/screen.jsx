@@ -10,6 +10,7 @@ import { useData } from './data';
 import { keyParts } from './keys';
 import { HScroll } from './hscroll';
 import { Rise } from './fx';
+import { priceDay } from './pricedate';
 
 export const BAR_SPACE = 30;
 
@@ -62,9 +63,9 @@ export function StatusNotes() {
   const d = useData(), c = useTheme();
   if (!d) return null;
   const old = d.cat && d.cat.meta?.updated && (Date.now() - new Date(d.cat.meta.updated + 'T12:00:00').getTime()) / 864e5 > 2.5;
-  const msg = d.offline ? `You’re offline. Showing saved prices${d.cat ? ` from ${d.cat.meta.updated}` : ''}${d.session ? ' and your saved collection' : ''}. Changes need signal.`
-    : d.stale ? `Couldn’t update prices just now, so these are from ${d.cat?.meta?.updated || 'the last update'}. Pull down to try again.`
-    : old ? `Prices were last updated ${d.cat.meta.updated}.` : null;
+  const msg = d.offline ? `You’re offline. Showing saved prices${d.cat ? ` from ${priceDay(d.cat.meta.updated)}` : ''}${d.session ? ' and your saved collection' : ''}. Changes need signal.`
+    : d.stale ? `Couldn’t update prices just now, so these are from ${priceDay(d.cat?.meta?.updated) || 'the last update'}. Pull down to try again.`
+    : old ? `Prices were last updated ${priceDay(d.cat.meta.updated)}.` : null;
   if (!msg) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: c.line, marginBottom: 12 }}>

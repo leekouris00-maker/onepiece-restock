@@ -84,3 +84,9 @@
 - `deal_check_test.py`: missing postage and mixed languages now end in a typed postage / a language tap and then
   the usual printing confirmation.
 - `pick_test.py` and `pro_pick_card_test.py` still need their own hand-made pick (see audit/PRINTING_SAFETY.md).
+
+## Offline copy, page addresses and dates (25 Dec 2026)
+
+- `unit/websitepass.test.mjs`: the price date as an Australian sees it, set links by code, "out" vs "released".
+- `offline_pages_test.py`: the privacy policy and terms never replace the saved app, a spoiled saved copy mends itself,
+  both open without signal, pages have their own file and name, and a wrong address gets our own page.

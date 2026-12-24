@@ -48,6 +48,24 @@ assert page.count('</head>')==1
 # file names only: src/update.js spots a new version by the code-file paths in the page, which must stay the page's own scripts
 page=page.replace('</head>', '<script>window.__screens='+json.dumps(screens)+'</script></head>',1)
 open(p,'w').write(page); open('web-dist/404.html','w').write(page)
+# A file of its own for each page with a fixed address (src/pagetitles.json). GitHub Pages answers any address it has no
+# file for with "404 not found" plus the app: it looks right to a person, but Google leaves such pages out and shared
+# links get no preview. Same page, same code files; only the name, description and address differ.
+import html
+for path,info in json.load(open('src/pagetitles.json')).items():
+    name=info[0] if info[0].startswith('OneMate') else info[0]+' · OneMate'
+    q=page
+    def swap(a,b):
+        global q
+        assert q.count(a)==1,(path,a)
+        q=q.replace(a,b)
+    swap('<title>OneMate</title>','<title>'+html.escape(name)+'</title>')
+    swap('content="OneMate · One Piece card prices and collection"','content="'+html.escape(name)+'"')
+    swap('<meta property="og:url" content="https://onemate.au/">','<meta property="og:url" content="https://onemate.au'+path+'">')
+    if len(info)>1:
+        swap('<meta name="description" content="One Piece Card Game prices in A$ for every English and Japanese set and promo. Scan and track your collection, find eBay deals and follow the meta.">','<meta name="description" content="'+html.escape(info[1])+'">')
+        swap('<meta property="og:description" content="Prices for every One Piece set and promo in A$, a camera scanner, your collection, eBay deals and the meta.">','<meta property="og:description" content="'+html.escape(info[1])+'">')
+    open('web-dist'+path+'.html','w').write(q)
 # Offline copy: tell the service worker every screen's code file of this build, so it saves them all when it installs
 built=sorted('_expo/static/js/web/'+os.path.basename(f) for f in glob.glob('web-dist/_expo/static/js/web/*.js'))
 sw=open('web-dist/sw.js').read()
