@@ -32,6 +32,7 @@ jobs:
           sparse-checkout: |
             ebay_shop.py
             push_alerts.py
+            hunter_pages.py
             deal_finder.py
             ebay_value.py
             ebay_comps.py

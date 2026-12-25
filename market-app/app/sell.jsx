@@ -60,6 +60,7 @@ export default function Sell() {
   const linked = f.owned_id ? d.owned.find(x => x.id === f.owned_id) : null;
   const shown = d.card(f.k) || card;
   if (!d.session) return <Empty>Sign in with the owner account to sell here.</Empty>;
+  if (plan.ready && !plan.owner) return <Empty>Only the owner can sell here.</Empty>;
   if (id && id !== 'new' && !existing) return <Empty>Loading…</Empty>;
   const market = shown?.m != null ? shown.m * d.fx : linked ? d.ownVal(linked).a : null;
 
@@ -91,7 +92,6 @@ export default function Sell() {
   return (
     <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, maxWidth: 820, width: '100%', alignSelf: 'center', gap: 14 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: existing ? 'Edit listing' : 'Sell in your store' }} />
-      {plan.owner === false ? <Note tone="warn" title="Only the owner can sell here">Sign in with the owner account (Profile › Settings › Owner stats sets who that is).</Note> : null}
       {consign && !existing ? <Note title={`Consignment ${consign}`}>Add your own photos of the card (front and back). Saving this marks the consignment as on sale.</Note> : null}
       {!existing && !consign ? (
         <Pressable onPress={() => setPicking(true)} accessibilityRole="button" accessibilityLabel={linked ? 'Change the collection item' : 'Pick from your collection'}

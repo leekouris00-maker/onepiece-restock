@@ -25,7 +25,7 @@ export default function Stats() {
     if (!supabase || !d.session) { setSt({ status: 'signedout' }); return; }
     const who = await supabase.rpc('am_owner');
     if (who.error) { setSt({ status: /could not find|does not exist/i.test(who.error.message) || who.error.code === 'PGRST202' ? 'missing' : 'error', error: who.error.message }); return; }
-    if (!who.data.owner) { setSt({ status: who.data.claimable ? 'claimable' : 'notowner' }); return; }
+    if (!who.data?.owner) { setSt({ status: who.data?.claimable ? 'claimable' : 'notowner' }); return; }
     const r = await supabase.rpc('owner_stats');
     if (r.error) setSt({ status: 'error', error: r.error.message }); else setSt({ status: 'ok', s: r.data });
   }, [d.session]);

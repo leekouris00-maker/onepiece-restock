@@ -90,6 +90,48 @@ class Alerts(unittest.TestCase):
         self.assertEqual(self.send.call_args.args[1],"b")
         self.assertEqual(self.photo.call_args.kwargs["ja_key"],key)
 
+    # 25 Dec 2026: most Australian titles never say "English"; eBay's own Language field may answer instead
+    def test_a_silent_title_uses_ebays_language_field(self):
+        with patch.object(worker, "stated_language", return_value="en") as ask:
+            self.check_rows([person()], [item("Nami OP01-016 NM")], picture())
+        ask.assert_called_once()
+        self.send.assert_called_once()
+
+    def test_a_silent_title_ebay_cannot_settle_is_never_alerted(self):
+        for said in (None, "jp"):
+            with patch.object(worker, "stated_language", return_value=said):
+                self.check_rows([person()], [item("Nami OP01-016 NM")], picture())
+            self.send.assert_not_called()
+
+    def test_no_look_up_when_nobody_would_be_told(self):
+        for rows, it, seen in ([person(cap="10.00")], item("Nami OP01-016 NM"), None), \
+                              ([person()], item("Nami OP01-016 PSA10"), None), \
+                              ([person()], item("Nami OP01-016 Chinese"), None), \
+                              ([person()], item("Nami OP01-016 NM"), {("a", item()["itemId"])}):
+            with patch.object(worker, "stated_language") as ask:
+                self.check_rows(rows, [it], picture(), seen=seen)
+            ask.assert_not_called()
+
+    def test_look_ups_are_capped(self):
+        items = [item("Nami OP01-016 NM", itemId=f"v1|12345678901{i}|0") for i in range(8)]
+        with patch.object(worker, "stated_language", return_value=None) as ask:
+            counts = self.check_rows([person()], items, picture())
+        self.assertEqual(ask.call_count, worker.LOOKUPS_PER_RUN)
+        self.assertEqual(counts["language_next_run"], 8 - worker.LOOKUPS_PER_RUN)
+
+    def test_every_card_is_searched_within_two_hours(self):
+        for n in (1, 8, 9, 30, 100):
+            cat = dict(sets=[], cards=[[str(i), "a", f"OP01-{i:03d}", "Nami", "", "card"] for i in range(1, n + 1)])
+            rows = [person(key=f"t:{i}") for i in range(1, n + 1)]
+            asked = []
+            with patch.object(worker, "search", side_effect=lambda tok, q, *a: asked.append(q) or []):
+                for slot in range(1000, 1004):
+                    with patch.object(worker.time, "time", return_value=slot * worker.SLOT):
+                        before = len(asked)
+                        worker.process(rows, cat, dict(sets=[], cards=[]), None, None, None, [], set(), float("inf"))
+                        self.assertLessEqual(len(asked) - before, max(worker.CARDS_PER_RUN, -(-n // 4)))
+            self.assertEqual(len(set(asked)), n)
+
     def test_preview_does_not_send_or_insert(self):
         counts = self.check_rows([person()],[item()],picture(),preview=True)
         self.assertEqual(counts["would_alert"],1)

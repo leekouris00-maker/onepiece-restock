@@ -22,6 +22,7 @@ import { RESTOCKS_LIVE, SHOW_SOON } from '../../src/soon';
 import { usePlan } from '../../src/earn';
 import { FeaturedShop } from '../../src/sponsors';
 import { TradesView } from '../../src/tradesview';
+import { priceDay } from '../../src/pricedate';
 
 // 18 Dec 2026: Trades joins Market (it was two tiles in Tools). Six tabs don't fit a phone, so the row scrolls sideways.
 const TABS = [['prices', 'Prices'], ['trades', 'Trades'], ['restocks', RESTOCKS_LIVE || SHOW_SOON ? 'Restocks' : 'Deals'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
@@ -132,7 +133,7 @@ function Market() {
   const favCards = d.favs.map(f => d.card(f.card)).filter(Boolean);
   return (
     <Screen onRefresh={() => (tab === 'trades' ? Promise.resolve(setTick(t => t + 1)) : tab === 'prices' ? Promise.all([d.loadCatalog(true), loadEbayShop(true)]) : d.loadCatalog(true))}>
-      <Title sub={tab === 'prices' ? `TCGplayer prices · ${new Date(String(d.cat.meta.updated).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' && (RESTOCKS_LIVE || SHOW_SOON) ? (RESTOCKS_LIVE ? 'Live retail restocks across Australia' : 'Live retail restocks across Australia: coming soon') : 'eBay listings under what the card is worth') : tab === 'trades' ? 'Trade cards with other collectors' : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
+      <Title sub={tab === 'prices' ? `TCGplayer prices · ${priceDay(d.cat.meta.updated)}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' && (RESTOCKS_LIVE || SHOW_SOON) ? (RESTOCKS_LIVE ? 'Live retail restocks across Australia' : 'Live retail restocks across Australia: coming soon') : 'eBay listings under what the card is worth') : tab === 'trades' ? 'Trade cards with other collectors' : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
       <Tabs tab={tab} setTab={setTab} />
       {tab === 'trades' ? <TradesView tick={tick} /> : tab === 'promos' ? <PromosView q0={promoQ} key={promoQ || 'promos'} /> : tab === 'decks' ? <DecksView cardFilter={cardParam} leadFilter={leadParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
@@ -147,7 +148,7 @@ function Market() {
       <Rail title="Rising this week" cards={r.up} onMore={() => router.push('/movers')} />
       <Rail title="Falling this week" cards={r.down} onMore={() => router.push('/movers')} />
       {r.newest ? <Rail title={`Newest: ${r.newest.code || r.newest.name}`} cards={r.newestTop} onMore={() => router.push({ pathname: '/set/[id]', params: { id: r.newest.id } })} /> : null}
-      <TcgCredit style={{ marginTop: 18 }} extra={`updated ${d.cat.meta.updated} · US$1 = A$${d.cat.meta.fx}`} />
+      <TcgCredit style={{ marginTop: 18 }} extra={`updated ${priceDay(d.cat.meta.updated)} · US$1 = A$${d.cat.meta.fx}`} />
       <EbayShopView inline style={{ marginTop: 28 }} />
 
       <Heading style={{ marginTop: 28 }} right={d.cat.jpSets.length ? <LangSwitch value={jpOn ? 'jp' : 'en'} onChange={v => { setLang(v); if (kind !== 'mine' && !(v === 'jp' ? d.cat.jpSets : d.cat.sets).some(st => st.kind === kind)) setKind('booster'); }} /> : null}>Sets</Heading>

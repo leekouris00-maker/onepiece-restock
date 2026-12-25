@@ -22,6 +22,7 @@ import { useToolUseCounter } from '../src/shortcuts';
 import { useReferralCapture } from '../src/referral';
 import { useNotificationTaps } from '../src/push';
 import { QuickNav } from '../src/quicknav';
+import { pageTitle } from '../src/pagetitle';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -64,6 +65,7 @@ function Nav() {
   // a password-reset link that landed on another page (e.g. the home page) opens the reset page
   const path = usePathname();
   useEffect(() => { if (hasRecovery() && !/\/reset$/.test(path)) router.replace('/reset'); }, [path]);
+  useEffect(() => { if (Platform.OS === 'web' && typeof document !== 'undefined') document.title = pageTitle(path); }, [path]);
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style="light" />
@@ -127,6 +129,11 @@ function Nav() {
         <Stack.Screen name="earn" options={{ title: '' }} />
         <Stack.Screen name="reset" options={{ title: '' }} />
         <Stack.Screen name="signup" options={{ title: '' }} />
+        <Stack.Screen name="desk" options={{ title: 'Trade desk' }} />
+        <Stack.Screen name="consign" options={{ title: 'Sell through our store' }} />
+        <Stack.Screen name="verified" options={{ title: 'Verified trades' }} />
+        <Stack.Screen name="fx" options={{ title: 'Effects' }} />
+        <Stack.Screen name="+not-found" options={{ title: 'Page not found' }} />
       </Stack>
       <QuickNav />
       <FeedbackButton />

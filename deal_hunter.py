@@ -22,6 +22,7 @@ import math
 import os
 import re
 import sys
+from hunter_pages import pages
 import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -263,6 +264,8 @@ def eligible(x, cat, now, cfg=DEFAULTS, pchecks=None):
     rec = (pchecks or {}).get(x.get("id"))
     if rec and (rec.get("v") != "match" or rec.get("img") != x.get("image") or (rec.get("best") and rec["best"] != p["key"])):
         return None, "printing"
+    if rec and rec.get("x") and rec["x"] != p["key"]:
+        return None, "printing"
     if x["lang"] == "en" and label(p["name"]) != label(pc["name"]):
         return None, "printing"
     title = x.get("title") or ""
@@ -469,7 +472,15 @@ def wanted_numbers(prof, ctx, cat):
     if not (t["watchlist"] or t["printings"] or t["missing_sets"] or t["numbers"] or t["characters"] or t["sets"]):
         return None
     out = set()
-    for p in cat.p.values():
+    candidates = cat.p.values()
+    if not (t["characters"] or t["sets"] or t["missing_sets"]):
+        keys = set(t["printings"])
+        if t["watchlist"]:
+            keys.update(ctx.get("watch", ()))
+        for num in t["numbers"]:
+            keys.update(p["key"] for p in cat.by_num.get(num, ()))
+        candidates = (cat.p[k] for k in keys if k in cat.p)
+    for p in candidates:
         if prof["lang"] != "both" and p["lang"] != prof["lang"]:
             continue
         if relevance(p, prof, ctx, cat)[0] > 0:
@@ -913,7 +924,7 @@ def run(write=False, out=print):
     now = dt.datetime.now(dt.timezone.utc).timestamp()
     feed_ok = isinstance(feed.get("updated"), (int, float)) and now - feed["updated"] <= cfg["feed_max_age_h"] * 3600
     try:
-        profiles = P.sb("GET", "hunting_profiles?select=id,user_id,name,enabled,filters&enabled=is.true&order=created_at&limit=5000") or []
+        profiles = list(pages(P.sb, "hunting_profiles?select=id,user_id,name,enabled,filters&enabled=is.true&order=created_at,id"))
     except RuntimeError as e:
         out(f"Deal Hunter tables not found (run supabase/2026-12-20c-deal-hunter.sql): {str(e)[:120]}")
         return 0
@@ -921,8 +932,8 @@ def run(write=False, out=print):
         out("No hunting profiles.")
         return 0
     live, members = P.pro_state()
-    testers = {r["user_id"] for r in (P.sb("GET", "testers?select=user_id") or [])}
-    owners = {r["user_id"] for r in (P.sb("GET", "owners?select=user_id") or [])}
+    testers = {r["user_id"] for r in pages(P.sb, "testers?select=user_id&order=user_id")}
+    owners = {r["user_id"] for r in pages(P.sb, "owners?select=user_id&order=user_id")}
     setting = P.sb("GET", "app_settings?select=value&key=eq.hunt_live") or []
     open_to_all = bool(setting) and setting[0].get("value") is True
     users = sorted({p["user_id"] for p in profiles})
@@ -963,6 +974,25 @@ def run(write=False, out=print):
     lim = cfg["limits"]
     done = 0
     per_user = {}
+    coverage, recommendations = [], []
+    stamp = stamp_now.replace("+00:00", "Z")
+
+    def flush():
+        if not coverage:
+            return
+        prefer = "resolution=merge-duplicates,return=minimal"
+        if feed_ok:
+            for i in range(0, len(recommendations), 100):
+                P.sb("POST", "hunt_recommendations?on_conflict=user_id,profile_id,listing_id",
+                     recommendations[i:i + 100], prefer=prefer)
+            # Only expire older results after the replacement rows succeeded.
+            ids = ",".join(row["profile_id"] for row in coverage)
+            P.sb("PATCH", f"hunt_recommendations?profile_id=in.({ids})&status=eq.live&last_checked=lt.{stamp}",
+                 {"status": "expired"}, prefer="return=minimal")
+        P.sb("POST", "hunt_coverage?on_conflict=profile_id", coverage.copy(), prefer=prefer)
+        coverage.clear()
+        recommendations.clear()
+
     for pr in profiles:
         uid = pr["user_id"]
         if not (open_to_all or uid in testers or uid in owners):
@@ -981,16 +1011,14 @@ def run(write=False, out=print):
         done += 1
         if not write:
             continue
-        stamp = dt.datetime.now(dt.timezone.utc).isoformat()
-        P.sb("POST", "hunt_coverage?on_conflict=profile_id", [{"profile_id": pr["id"], "user_id": uid, "ran_at": stamp, "ok": feed_ok, "counts": cov}],
-             prefer="resolution=merge-duplicates,return=minimal")
-        if not feed_ok:
-            continue
-        body = [{"user_id": uid, "profile_id": pr["id"], "listing_id": r["listing_id"], "printing_key": r["printing_key"], "kind": r["kind"],
-                 "score": r["score"], "total": r["money"]["total"], "snapshot": r, "last_checked": stamp, "status": "live"} for r in shown]
-        P.sb("PATCH", f"hunt_recommendations?profile_id=eq.{pr['id']}&status=eq.live", {"status": "expired"}, prefer="return=minimal")
-        if body:
-            P.sb("POST", "hunt_recommendations?on_conflict=user_id,profile_id,listing_id", body, prefer="resolution=merge-duplicates,return=minimal")
+        coverage.append({"profile_id": pr["id"], "user_id": uid, "ran_at": stamp, "ok": feed_ok, "counts": cov})
+        recommendations.extend(
+            {"user_id": uid, "profile_id": pr["id"], "listing_id": r["listing_id"], "printing_key": r["printing_key"],
+             "kind": r["kind"], "score": r["score"], "total": r["money"]["total"], "snapshot": r,
+             "last_checked": stamp, "status": "live"} for r in shown)
+        if len(coverage) >= 50:
+            flush()
+    flush()
     out(f"{done} profile(s) processed; feed {'fresh' if feed_ok else 'too old: results left as they were and marked not updated'}; {'written' if write else 'dry run, nothing written'}.")
     return done
 

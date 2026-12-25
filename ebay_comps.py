@@ -813,12 +813,23 @@ def summarize(keep):
         keep = [x for x in keep if mid / 3 <= float(x["price"]) <= mid * 3]
         prices = sorted(float(x["price"]) for x in keep)
     n = sum(int(x.get("units") or 1) for x in keep)
+    # 25 Dec 2026: the same figures without accepted offers, one per eBay item, from EVERY sale found (only the 10
+    # newest rows are saved): what top_pick.sold_for values a listing on when a card has offers among its sales
+    firm = {}
+    for x in keep:
+        i = re.search(r"/itm/(?:[^/?]*/)?(\d{9,})", str(x.get("url") or ""))
+        if i and not x.get("offer"):
+            firm.setdefault(i.group(1), x)
+    fp = sorted(float(x["price"]) for x in firm.values())
+    firm = {"firm": {"n": len(fp), "median": round(statistics.median(fp), 2), "p25": _q(fp, 0.25), "p75": _q(fp, 0.75),
+                     "newest": max(x.get("sold") or "" for x in firm.values())}} \
+        if fp and any(x.get("offer") for x in keep) else {}
     return {"count": n, "median": round(statistics.median(prices), 2) if prices else None,
             "p25": _q(prices, 0.25) if prices else None, "p75": _q(prices, 0.75) if prices else None,
             "min": prices[0] if prices else None, "max": prices[-1] if prices else None,
             "newest": max((x.get("sold") or "" for x in keep), default=""),
             "sales": [{k: v for k, v in x.items() if k != "units"} for x in keep[:10]], "none": not keep,
-            **({"days": by_day(keep)} if by_day(keep) else {}), "v": VERSION_CHECK}
+            **({"days": by_day(keep)} if by_day(keep) else {}), "v": VERSION_CHECK, **firm}
 
 
 def clean_old(items, tg):

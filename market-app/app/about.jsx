@@ -12,6 +12,7 @@ import { emit } from '../src/bus';
 import { Keys } from '../src/palette';
 import { VERSION } from '../src/version';
 import { iapApp, storeName } from '../src/iap';
+import { priceDay } from '../src/pricedate';
 
 export default function About() {
   const d = useData(), c = useTheme(), wide = useWide();
@@ -23,10 +24,10 @@ export default function About() {
         {wide ? <MenuItem icon="keypad-outline" label="Keyboard shortcuts" sub="Press ? on any page" onPress={() => emit('cheatsheet')} right={<Keys k="?" small />} /> : null}
         <MenuItem icon="chatbubble-ellipses-outline" label="Report a problem or idea" onPress={() => emit('feedback')} />
         <MenuItem icon="play-circle-outline" label="Show the intro again" onPress={() => emit('tour')} />
-        <T mute size={13} style={{ marginTop: 4 }}>Prices: TCGplayer market for every English set, refreshed each morning{d.cat ? ` (now ${d.cat.meta.updated}, US$1 = A$${d.cat.meta.fx})` : ''}; eBay sold prices for cards you track or own. Card pictures are TCGplayer’s until you add your own photo.</T>
+        <T mute size={13} style={{ marginTop: 4 }}>Prices: TCGplayer market for every English set, refreshed each morning{d.cat ? ` (now ${priceDay(d.cat.meta.updated)}, US$1 = A$${d.cat.meta.fx})` : ''}; eBay sold prices for cards you track or own. Card pictures are TCGplayer’s until you add your own photo.</T>
       </Section>
       <Section title="Privacy">
-        <T mute size={14}>No ads, no outside tracking, nothing sold. Card scans are read on your phone and never uploaded.</T>
+        <T mute size={14}>No outside ad networks or tracking, and your data is never sold. Card scans are read on your phone and never uploaded.</T>
         <Button ghost icon="shield-checkmark-outline" onPress={() => Linking.openURL(siteBase() + 'privacy.html')}>Privacy policy</Button>
         <Button ghost icon="document-text-outline" onPress={() => Linking.openURL(siteBase() + 'terms.html')}>Terms of use</Button>
         <T mute size={12.5}>Questions or problems: hello@onemate.au</T>

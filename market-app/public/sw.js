@@ -9,6 +9,9 @@ const PHOTOS = 'opm-photos-v1';
 // first tap on any screen opens it straight away instead of downloading its code first.
 const PRECACHE = [];
 const BUILT = '/_expo/static/js/web/';
+// Is this page OneMate itself? Only that may be kept as the saved copy of the app: the privacy policy and terms are
+// pages of their own, and saving one of those here made the whole app open as the privacy policy (fixed 25 Dec 2026).
+const isApp = async res => (await res.clone().text()).includes(BUILT);
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil((async () => {
@@ -24,6 +27,9 @@ self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     for (const k of await caches.keys()) if (k !== CACHE && k !== PHOTOS) await caches.delete(k);
     await self.clients.claim();
+    // a phone that already saved the privacy policy or terms as the app: drop that copy, so the app opens again
+    const home = await (await caches.open(CACHE)).match(self.registration.scope);
+    if (home && !(await isApp(home))) await (await caches.open(CACHE)).delete(self.registration.scope);
     // code files of older builds are never asked for again: drop them so the saved copy doesn't grow with every update
     if (PRECACHE.length) {
       const c = await caches.open(CACHE), base = self.registration.scope, keep = new Set(PRECACHE.map(p => new URL(p, base).href));
@@ -49,10 +55,18 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
   if (u.searchParams.has('check')) return;                       // the app's own "is there a newer version?" check
   const isPage = r.mode === 'navigate' || r.destination === 'document';
+  if (isPage && /\.html?$/i.test(u.pathname)) {                    // privacy.html, terms.html: the page asked for, never the app
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE);
+      try { const res = await fetch(r); if (res.ok) await c.put(r.url, res.clone()); return res; }
+      catch { return (await c.match(r.url)) || Response.error(); }
+    })());
+    return;
+  }
   if (isPage) {
     const key = new URL(self.registration.scope).href;
     const fresh = fetch(r).then(async res => {
-      if (res.ok) { const c = await caches.open(CACHE); await c.put(key, res.clone()); }
+      if (res.ok && await isApp(res)) { const c = await caches.open(CACHE); await c.put(key, res.clone()); }
       return res;
     });
     e.respondWith((async () => {

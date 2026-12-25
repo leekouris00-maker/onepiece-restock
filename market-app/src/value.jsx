@@ -136,7 +136,7 @@ export function ValueView() {
       {failed ? <Empty>Couldn’t load eBay deals. Pull down to try again.</Empty> : null}
       {items && !failed && !shown.length ? <Panel>
         <T w="semi" size={15}>{only ? `No fully checked ${lang === 'ja' ? 'Japanese' : 'English'} deals right now` : `No ${lang === 'ja' ? 'Japanese' : 'English'} deals right now`}</T>
-        <T mute size={13.5}>New eBay listings are checked every 2 hours. Good ones show up here.</T>
+        <T mute size={13.5}>New eBay listings are checked every 30 minutes. Good ones show up here.</T>
       </Panel> : null}
       {shown.length ? <Panel style={{ gap: 0, paddingVertical: 4 }}>{shown.map(x => <ValueRow key={x.id} x={x} />)}</Panel> : null}
       <T mute size={11.5}>{lang === 'ja'

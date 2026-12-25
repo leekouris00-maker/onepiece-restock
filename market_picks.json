@@ -1,511 +1,609 @@
 {
- "date": "2026-10-15",
+ "date": "2026-12-25",
  "picks": [
   {
-   "name": "Sabo OP13-004 Regular",
+   "name": "I'll Make the Call OP18-096 Regular",
    "price": 1.0,
    "shop": "Elemental Arcade",
-   "note": "75% under US market",
-   "url": "https://elementalarcade.com.au/products/sabo-op13004-carrying-on-his-will"
+   "note": "74% under US market",
+   "url": "https://elementalarcade.com.au/products/ill-make-the-call-op18096-the-dominance-of-god"
+  },
+  {
+   "name": "Ms. All Sunday OP18-041 Regular",
+   "price": 1.0,
+   "shop": "Elemental Arcade",
+   "note": "42% under US market",
+   "url": "https://elementalarcade.com.au/products/ms-all-sunday-op18041-the-dominance-of-god"
   },
   {
    "name": "Monkey.D.Dragon OP07-015 Regular",
    "price": 2.0,
    "shop": "Elemental Arcade",
-   "note": "30% under US market",
+   "note": "37% under US market",
    "url": "https://elementalarcade.com.au/products/monkeyddragon-op07015-500-years-in-the-future"
   },
   {
-   "name": "Benn.Beckman OP17-027 Alternate Art",
-   "price": 17.4,
-   "shop": "Good Games",
-   "note": "5% under US market",
-   "url": "https://tcg.goodgames.com.au/products/benn-beckman-alternate-art-the-worlds-strongest-warriors"
+   "name": "Sabo PRB02-014 PRB-02 Print",
+   "price": 3.0,
+   "shop": "Elemental Arcade",
+   "note": "35% under US market",
+   "url": "https://elementalarcade.com.au/products/sabo-prb02014-premium-booster-the-best-vol-2"
   },
   {
-   "name": "Brook OP15-022 Alternate Art",
-   "price": 82.7,
+   "name": "Mr.1 & Miss Doublefinger OP18-048 Regular",
+   "price": 2.0,
    "shop": "Elemental Arcade",
-   "note": "4% under US market",
-   "url": "https://elementalarcade.com.au/products/brook-op15022-alternate-art-adventure-on-kamis-island"
+   "note": "34% under US market",
+   "url": "https://elementalarcade.com.au/products/mr1-miss-doublefinger-op18048-the-dominance-of-god"
+  },
+  {
+   "name": "Ace & Sabo & Luffy OP13-007 Regular",
+   "price": 2.0,
+   "shop": "Elemental Arcade",
+   "note": "34% under US market",
+   "url": "https://elementalarcade.com.au/products/ace-sabo-luffy-op13007-carrying-on-his-will"
   }
  ],
  "watch": [
   {
-   "name": "Sabo OP13-004 Regular",
-   "product_url": "https://elementalarcade.com.au/products/sabo-op13004-carrying-on-his-will",
-   "max": 4.02,
-   "market": 4.02,
-   "note": "in stock, listed 75% under market"
+   "name": "I'll Make the Call OP18-096 Regular",
+   "product_url": "https://elementalarcade.com.au/products/ill-make-the-call-op18096-the-dominance-of-god",
+   "max": 3.83,
+   "market": 3.83,
+   "note": "in stock, listed 74% under market"
+  },
+  {
+   "name": "Ms. All Sunday OP18-041 Regular",
+   "product_url": "https://elementalarcade.com.au/products/ms-all-sunday-op18041-the-dominance-of-god",
+   "max": 1.73,
+   "market": 1.73,
+   "note": "in stock, listed 42% under market"
   },
   {
    "name": "Monkey.D.Dragon OP07-015 Regular",
    "product_url": "https://elementalarcade.com.au/products/monkeyddragon-op07015-500-years-in-the-future",
-   "max": 2.85,
-   "market": 2.85,
-   "note": "in stock, listed 30% under market"
+   "max": 3.19,
+   "market": 3.19,
+   "note": "in stock, listed 37% under market"
   },
   {
-   "name": "Benn.Beckman OP17-027 Alternate Art",
-   "product_url": "https://tcg.goodgames.com.au/products/benn-beckman-alternate-art-the-worlds-strongest-warriors",
-   "max": 18.27,
-   "market": 18.27,
-   "note": "in stock, listed 5% under market"
+   "name": "Sabo PRB02-014 PRB-02 Print",
+   "product_url": "https://elementalarcade.com.au/products/sabo-prb02014-premium-booster-the-best-vol-2",
+   "max": 4.63,
+   "market": 4.63,
+   "note": "in stock, listed 35% under market"
   },
   {
-   "name": "Brook OP15-022 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/brook-op15022-alternate-art-adventure-on-kamis-island",
-   "max": 86.06,
-   "market": 86.06,
+   "name": "Mr.1 & Miss Doublefinger OP18-048 Regular",
+   "product_url": "https://elementalarcade.com.au/products/mr1-miss-doublefinger-op18048-the-dominance-of-god",
+   "max": 3.05,
+   "market": 3.05,
+   "note": "in stock, listed 34% under market"
+  },
+  {
+   "name": "Ace & Sabo & Luffy OP13-007 Regular",
+   "product_url": "https://elementalarcade.com.au/products/ace-sabo-luffy-op13007-carrying-on-his-will",
+   "max": 3.05,
+   "market": 3.05,
+   "note": "in stock, listed 34% under market"
+  },
+  {
+   "name": "Nefeltari Vivi OP18-011 Regular",
+   "product_url": "https://elementalarcade.com.au/products/nefeltari-vivi-op18011-the-dominance-of-god",
+   "max": 2.98,
+   "market": 2.98,
+   "note": "in stock, listed 33% under market"
+  },
+  {
+   "name": "Monkey.D.Luffy OP13-118 Regular",
+   "product_url": "https://www.mayhemcollectables.com.au/products/monkey-d-luffy-op13-118-carrying-on-his-will-foil",
+   "max": 18.42,
+   "market": 18.42,
+   "note": "in stock, listed 32% under market"
+  },
+  {
+   "name": "Rob Lucci OP18-113 Regular",
+   "product_url": "https://elementalarcade.com.au/products/rob-lucci-op18113-the-dominance-of-god",
+   "max": 2.75,
+   "market": 2.75,
+   "note": "in stock, listed 27% under market"
+  },
+  {
+   "name": "Kalifa OP18-100 Regular",
+   "product_url": "https://elementalarcade.com.au/products/kalifa-op18100-the-dominance-of-god",
+   "max": 2.68,
+   "market": 2.68,
+   "note": "in stock, listed 25% under market"
+  },
+  {
+   "name": "Jewelry Bonney OP12-118 Regular",
+   "product_url": "https://www.mayhemcollectables.com.au/products/jewelry-bonney-op12-118-legacy-of-the-master-foil",
+   "max": 7.47,
+   "market": 7.47,
+   "note": "in stock, listed 20% under market"
+  },
+  {
+   "name": "Perona OP14-033 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/perona-alternate-art-op14033-the-azure-seas-seven",
+   "max": 23.95,
+   "market": 23.95,
+   "note": "in stock, listed 19% under market"
+  },
+  {
+   "name": "Iceburg OP18-061 Alternate Art",
+   "product_url": "https://www.mayhemcollectables.com.au/products/iceburg-alternate-art-op18-061-the-dominance-of-god-foil",
+   "max": 8.39,
+   "market": 8.39,
+   "note": "in stock, listed 17% under market"
+  },
+  {
+   "name": "Asura Blades Drawn Dead Man's Game OP12-037 Regular",
+   "product_url": "https://www.mayhemcollectables.com.au/products/demon-aura-nine-sword-style-asura-blades-drawn-dead-mans-game-op12-037-legacy-of-the-master-foil",
+   "max": 6.46,
+   "market": 6.46,
+   "note": "in stock, listed 15% under market"
+  },
+  {
+   "name": "Monkey.D.Luffy OP17-093 Alternate Art",
+   "product_url": "https://www.mayhemcollectables.com.au/products/monkey-d-luffy-op17-093-the-worlds-strongest-warriors-alternate-art-foil",
+   "max": 25.02,
+   "market": 25.02,
+   "note": "in stock, listed 14% under market"
+  },
+  {
+   "name": "St. Ethanbaron V. Nusjuro OP13-080 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/st-ethanbaron-v-nusjuro-alternate-art-op13080-carrying-on-his-will",
+   "max": 27.63,
+   "market": 27.63,
+   "note": "in stock, listed 13% under market"
+  },
+  {
+   "name": "Edward.Newgate OP13-042 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/edwardnewgate-alternate-art-op13042-carrying-on-his-will",
+   "max": 17.7,
+   "market": 17.7,
+   "note": "in stock, listed 13% under market"
+  },
+  {
+   "name": "Edward.Newgate OP13-042 Alternate Art",
+   "product_url": "https://www.mayhemcollectables.com.au/products/edward-newgate-op13-042-carrying-on-his-will-alternate-art-foil",
+   "max": 17.7,
+   "market": 17.7,
+   "note": "in stock, listed 12% under market"
+  },
+  {
+   "name": "Rocks.D.Xebec OP17-039 Alternate Art",
+   "product_url": "https://www.mayhemcollectables.com.au/products/rocks-d-xebec-op17-039-the-worlds-strongest-warriors-alternate-art-foil",
+   "max": 40.94,
+   "market": 40.94,
+   "note": "in stock, listed 12% under market"
+  },
+  {
+   "name": "Silvers Rayleigh OP12-001 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/silvers-rayleigh-alternate-art-op12001-legacy-of-the-master",
+   "max": 30.8,
+   "market": 30.8,
+   "note": "in stock, listed 11% under market"
+  },
+  {
+   "name": "Monkey.D.Luffy OP18-022 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/monkeydluffy-op18022-alternate-art-the-dominance-of-god",
+   "max": 47.66,
+   "market": 47.66,
+   "note": "in stock, listed 9% under market"
+  },
+  {
+   "name": "Monkey.D.Luffy OP16-034 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/monkeydluffy-op16034-alternate-art-the-time-of-battle",
+   "max": 9.37,
+   "market": 9.37,
+   "note": "in stock, listed 9% under market"
+  },
+  {
+   "name": "St. Jaygarcia Saturn OP13-083 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/st-jaygarcia-saturn-alternate-art-op13083-carrying-on-his-will",
+   "max": 18.58,
+   "market": 18.58,
+   "note": "in stock, listed 8% under market"
+  },
+  {
+   "name": "Usopp OP17-080 Alternate Art",
+   "product_url": "https://www.mayhemcollectables.com.au/products/usopp-op17-080-the-worlds-strongest-warriors-alternate-art-foil",
+   "max": 11.32,
+   "market": 11.32,
+   "note": "in stock, listed 7% under market"
+  },
+  {
+   "name": "Monkey.D.Luffy OP15-092 Alternate Art",
+   "product_url": "https://www.mayhemcollectables.com.au/products/monkey-d-luffy-op15-092-adventure-on-kamis-island-alternate-art-foil",
+   "max": 26.72,
+   "market": 26.72,
+   "note": "in stock, listed 6% under market"
+  },
+  {
+   "name": "Yasopp OP17-031 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/yasopp-alternate-art-op17031-the-worlds-strongest-warriors",
+   "max": 8.33,
+   "market": 8.33,
+   "note": "in stock, listed 6% under market"
+  },
+  {
+   "name": "Monkey.D.Dragon OP07-015 Regular",
+   "product_url": "https://www.mayhemcollectables.com.au/products/monkey-d-dragon-op07-015-500-years-in-the-future-foil",
+   "max": 3.19,
+   "market": 3.19,
+   "note": "in stock, listed 6% under market"
+  },
+  {
+   "name": "Saint Shamrock OP18-119 Regular",
+   "product_url": "https://www.mayhemcollectables.com.au/products/saint-shamrock-op18-119-the-dominance-of-god-foil",
+   "max": 24.08,
+   "market": 24.08,
    "note": "in stock, listed 4% under market"
   },
   {
-   "name": "Dracule Mihawk OP12-030 SP",
-   "product_url": "https://elementalarcade.com.au/products/dracule-mihawk-op12030-sp-the-azure-seas-seven",
-   "max": 204.96,
-   "market": 204.96,
+   "name": "Monkey.D.Luffy OP15-092 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/monkeydluffy-op15092-alternate-art-adventure-on-kamis-island",
+   "max": 26.72,
+   "market": 26.72,
+   "note": "in stock, listed 4% under market"
+  },
+  {
+   "name": "Edward.Newgate OP17-040 Treasure Rare",
+   "product_url": "https://www.mayhemcollectables.com.au/products/edward-newgate-op17-040-the-worlds-strongest-warriors-treasure-foil",
+   "max": 39.07,
+   "market": 39.07,
+   "note": "in stock, listed 4% under market"
+  },
+  {
+   "name": "Monkey.D.Luffy OP17-079 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/monkeydluffy-alternate-art-op17079-the-worlds-strongest-warriors",
+   "max": 34.32,
+   "market": 34.32,
+   "note": "in stock, listed 4% under market"
+  },
+  {
+   "name": "Shanks OP09-004 Gold",
+   "product_url": "https://elementalarcade.com.au/products/shanks-op09004-sp-gold-carrying-on-his-will",
+   "max": 2020.02,
+   "market": 2020.02,
+   "note": "in stock, listed 3% under market"
+  },
+  {
+   "name": "Roronoa Zoro OP13-037 SP",
+   "product_url": "https://elementalarcade.com.au/products/roronoa-zoro-op13037-adventure-on-kamis-island",
+   "max": 146.1,
+   "market": 146.1,
+   "note": "in stock, listed 2% under market"
+  },
+  {
+   "name": "Bartholomew Kuma OP12-119 Regular",
+   "product_url": "https://elementalarcade.com.au/products/bartholomew-kuma-op12119-legacy-of-the-master",
+   "max": 14.7,
+   "market": 14.7,
+   "note": "in stock, listed 1% under market"
+  },
+  {
+   "name": "Moby Dick OP16-021 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/moby-dick-alternate-art-op16021-the-time-of-battle",
+   "max": 15.37,
+   "market": 15.37,
+   "note": "in stock, listed about at market"
+  },
+  {
+   "name": "Nico Robin OP12-087 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/nico-robin-alternate-art-op12087-legacy-of-the-master",
+   "max": 38.35,
+   "market": 38.35,
+   "note": "in stock, listed about at market"
+  },
+  {
+   "name": "Loki OP17-119 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/loki-alternate-art-op17119-the-worlds-strongest-warriors",
+   "max": 24.7,
+   "market": 24.7,
+   "note": "in stock, listed about at market"
+  },
+  {
+   "name": "Sanji OP12-070 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/sanji-op12070-alternate-art-legacy-of-the-master",
+   "max": 12.53,
+   "market": 12.53,
+   "note": "in stock, listed about at market"
+  },
+  {
+   "name": "Borsalino OP16-073 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/borsalino-alternate-art-op16073-the-time-of-battle",
+   "max": 6.41,
+   "market": 6.41,
+   "note": "in stock, listed about at market"
+  },
+  {
+   "name": "Boa Hancock OP14-112 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/boa-hancock-op14112-alternate-art-the-azure-seas-seven",
+   "max": 113.52,
+   "market": 113.52,
+   "note": "in stock, listed about at market"
+  },
+  {
+   "name": "Saint Sommers OP18-088 Alternate Art",
+   "product_url": "https://www.mayhemcollectables.com.au/products/saint-sommers-op18-088-the-dominance-of-god-alternate-art-foil",
+   "max": 18.41,
+   "market": 18.41,
+   "note": "in stock, listed about at market"
+  },
+  {
+   "name": "Tashigi OP12-031 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/tashigi-alternate-art-op12031-legacy-of-the-master",
+   "max": 22.93,
+   "market": 22.93,
+   "note": "in stock, listed 1% over market"
+  },
+  {
+   "name": "Miss Buckingham Stussy OP17-054 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/miss-buckingham-stussy-alternate-art-the-worlds-strongest-warriors",
+   "max": 17.58,
+   "market": 17.58,
+   "note": "in stock, listed 2% over market"
+  },
+  {
+   "name": "Kaido OP17-058 Alternate Art",
+   "product_url": "https://www.mayhemcollectables.com.au/products/kaido-op17-058-the-worlds-strongest-warriors-alternate-art-foil",
+   "max": 21.08,
+   "market": 21.08,
+   "note": "in stock, listed 2% over market"
+  },
+  {
+   "name": "Nami OP14-031 Regular",
+   "product_url": "https://www.mayhemcollectables.com.au/products/nami-op14-031-the-azure-seas-seven-foil",
+   "max": 11.24,
+   "market": 11.24,
+   "note": "in stock, listed 2% over market"
+  },
+  {
+   "name": "Marco OP16-014 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/marco-alternate-art-op16014-the-time-of-battle",
+   "max": 5.28,
+   "market": 5.28,
+   "note": "in stock, listed 2% over market"
+  },
+  {
+   "name": "Ms. All Sunday OP14-084 Regular",
+   "product_url": "https://www.mayhemcollectables.com.au/products/ms-all-sunday-op14-084-the-azure-seas-seven-foil",
+   "max": 7.73,
+   "market": 7.73,
+   "note": "in stock, listed 4% over market"
+  },
+  {
+   "name": "Dracule Mihawk OP14-020 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/dracule-mihawk-alternate-art-op14020-the-azure-seas-seven",
+   "max": 19.91,
+   "market": 19.91,
+   "note": "in stock, listed 5% over market"
+  },
+  {
+   "name": "Sabo PRB02-014 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/sabo-prb02014-alternate-art-premium-booster-the-best-vol-2",
+   "max": 15.42,
+   "market": 15.42,
+   "note": "in stock, listed 5% over market"
+  },
+  {
+   "name": "Crocodile OP14-079 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/crocodile-op14079-alternate-art-the-azure-seas-seven",
+   "max": 26.25,
+   "market": 26.25,
+   "note": "in stock, listed 5% over market"
+  },
+  {
+   "name": "Uta OP13-023 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/uta-alternate-art-op13023-carrying-on-his-will",
+   "max": 5.66,
+   "market": 5.66,
+   "note": "in stock, listed 6% over market"
+  },
+  {
+   "name": "Loki OP17-119 Regular",
+   "product_url": "https://www.mayhemcollectables.com.au/products/loki-op17-119-the-worlds-strongest-warriors-foil",
+   "max": 14.1,
+   "market": 14.1,
+   "note": "in stock, listed 6% over market"
+  },
+  {
+   "name": "Lilith OP13-113 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/lilith-alternate-art-op13113-carrying-on-his-will",
+   "max": 28.38,
+   "market": 28.38,
+   "note": "in stock, listed 6% over market"
+  },
+  {
+   "name": "Benn.Beckman OP09-009 SP",
+   "product_url": "https://tcg.goodgames.com.au/products/benn-beckman-sp-carrying-on-his-will",
+   "max": 70.07,
+   "market": 70.07,
+   "note": "in stock, listed 7% over market"
+  },
+  {
+   "name": "Are You That Afraid of the New Era?! OP17-037 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/are-you-that-afraid-of-the-new-era-alternate-art-op17037-the-worlds-strongest-warriors",
+   "max": 54.07,
+   "market": 54.07,
+   "note": "in stock, listed 7% over market"
+  },
+  {
+   "name": "Yamato OP13-054 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/yamato-alternate-art-op13054-carrying-on-his-will",
+   "max": 15.95,
+   "market": 15.95,
+   "note": "in stock, listed 7% over market"
+  },
+  {
+   "name": "Marco PRB02-008 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/marco-alternate-art-prb02008-premium-booster-the-best-vol-2",
+   "max": 58.49,
+   "market": 58.49,
+   "note": "in stock, listed 7% over market"
+  },
+  {
+   "name": "Monkey.D.Luffy ST26-005 SP",
+   "product_url": "https://www.mayhemcollectables.com.au/products/monkey-d-luffy-st26-005-adventure-on-kamis-island-special-foil",
+   "max": 360.32,
+   "market": 360.32,
+   "note": "in stock, listed 7% over market"
+  },
+  {
+   "name": "Perona OP12-034 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/perona-alternate-art-op12034-legacy-of-the-master",
+   "max": 33.75,
+   "market": 33.75,
+   "note": "in stock, listed 8% over market"
+  },
+  {
+   "name": "Trafalgar Law OP12-073 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/trafalgar-law-op12073-alternate-art-legacy-of-the-master",
+   "max": 7.67,
+   "market": 7.67,
    "note": "in stock, listed 8% over market"
   },
   {
    "name": "Tashigi OP14-029 SP",
    "product_url": "https://elementalarcade.com.au/products/tashigi-sp-op14029-the-time-of-battle",
-   "max": 93.23,
-   "market": 93.23,
-   "note": "in stock, listed 8% over market"
-  },
-  {
-   "name": "Cavendish OP10-045 SP",
-   "product_url": "https://elementalarcade.com.au/products/cavendish-sp-op10045-the-time-of-battle",
-   "max": 59.84,
-   "market": 59.84,
+   "max": 66.02,
+   "market": 66.02,
    "note": "in stock, listed 9% over market"
   },
   {
-   "name": "Gol.D.Roger OP09-118 Wanted",
-   "product_url": "https://elementalarcade.com.au/products/goldroger-op09118-sp-wanted-poster-carrying-on-his-will",
-   "max": 232.34,
-   "market": 232.34,
-   "note": "in stock, listed 10% over market"
+   "name": "Kid & Killer EB01-003 SP",
+   "product_url": "https://elementalarcade.com.au/products/kid-killer-eb01003-sp-the-azure-seas-seven",
+   "max": 90.23,
+   "market": 90.23,
+   "note": "in stock, listed 9% over market"
   },
   {
-   "name": "Moby Dick OP16-021 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/moby-dick-alternate-art-op16021-the-time-of-battle",
-   "max": 22.93,
-   "market": 22.93,
-   "note": "in stock, listed 11% over market"
-  },
-  {
-   "name": "Yasopp OP09-013 SP",
-   "product_url": "https://tcg.goodgames.com.au/products/yasopp-sp-legacy-of-the-master",
-   "max": 57.37,
-   "market": 57.37,
-   "note": "in stock, listed 19% over market"
-  },
-  {
-   "name": "Come On!! We'll Fight You!! OP09-020 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/come-on-well-fight-you-manga-op09020-premium-booster-the-best-vol-2",
-   "max": 387.26,
-   "market": 387.26,
-   "note": "in stock, listed 21% over market"
+   "name": "Tashigi OP06-050 SP",
+   "product_url": "https://elementalarcade.com.au/products/tashigi-sp-op06050-legacy-of-the-master",
+   "max": 57.33,
+   "market": 57.33,
+   "note": "in stock, listed 9% over market"
   },
   {
    "name": "Zoro-Juurou ST18-004 SP",
    "product_url": "https://elementalarcade.com.au/products/zorojuurou-sp-st18004-legacy-of-the-master",
-   "max": 322.65,
-   "market": 322.65,
-   "note": "in stock, listed 21% over market"
+   "max": 272.13,
+   "market": 272.13,
+   "note": "in stock, listed 10% over market"
   },
   {
-   "name": "Shanks OP13-028 SP",
-   "product_url": "https://tcg.goodgames.com.au/products/shanks-sp-the-worlds-strongest-warriors",
-   "max": 353.05,
-   "market": 353.05,
-   "note": "in stock, listed 22% over market"
+   "name": "Usopp OP17-080 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/usopp-alternate-art-op17080-the-worlds-strongest-warriors",
+   "max": 11.32,
+   "market": 11.32,
+   "note": "in stock, listed 10% over market"
   },
   {
-   "name": "Benn.Beckman OP09-009 SP",
-   "product_url": "https://tcg.goodgames.com.au/products/benn-beckman-sp-carrying-on-his-will",
-   "max": 64.4,
-   "market": 64.4,
-   "note": "in stock, listed 23% over market"
+   "name": "Boa Hancock EB05-028 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/boa-hancock-eb05028-alternate-art-extra-booster-one-piece-heroines-edition-vol-2",
+   "max": 32.29,
+   "market": 32.29,
+   "note": "in stock, listed 10% over market"
   },
   {
-   "name": "Yasopp OP17-031 Alternate Art",
-   "product_url": "https://tcg.goodgames.com.au/products/yasopp-alternate-art-the-worlds-strongest-warriors",
-   "max": 14.37,
-   "market": 14.37,
-   "note": "sold out, listed 57% under market"
+   "name": "Benn.Beckman OP17-027 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/bennbeckman-alternate-art-op17027-the-worlds-strongest-warriors",
+   "max": 7.01,
+   "market": 7.01,
+   "note": "in stock, listed 10% over market"
   },
   {
-   "name": "Sabo OP13-120 Regular",
-   "product_url": "https://elementalarcade.com.au/products/sabo-op13120-sp-carrying-on-his-will",
-   "max": 7.72,
-   "market": 7.72,
-   "note": "sold out, listed 31% under market"
+   "name": "Cavendish OP10-045 SP",
+   "product_url": "https://elementalarcade.com.au/products/cavendish-sp-op10045-the-time-of-battle",
+   "max": 56.53,
+   "market": 56.53,
+   "note": "in stock, listed 10% over market"
   },
   {
-   "name": "Monkey.D.Luffy OP15-098 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/monkeydluffy-op15098-alternate-art-adventure-on-kamis-island",
-   "max": 112.42,
-   "market": 112.42,
-   "note": "sold out, listed 29% under market"
+   "name": "Perona OP12-034 Regular",
+   "product_url": "https://www.mayhemcollectables.com.au/products/perona-op12-034-legacy-of-the-master-foil",
+   "max": 9.51,
+   "market": 9.51,
+   "note": "in stock, listed 10% over market"
   },
   {
-   "name": "Sabo OP13-120 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/sabo-op13120-parallel-carrying-on-his-will",
-   "max": 27.29,
-   "market": 27.29,
-   "note": "sold out, listed 25% under market"
+   "name": "Monkey.D.Luffy OP18-118 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/monkeydluffy-op18118-alternate-art-the-dominance-of-god",
+   "max": 27.6,
+   "market": 27.6,
+   "note": "in stock, listed 10% over market"
   },
   {
-   "name": "Monkey.D.Dragon OP07-015 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/monkeyddragon-op07015-parallel-500-years-in-the-future",
-   "max": 16.48,
-   "market": 16.48,
-   "note": "sold out, listed 19% under market"
+   "name": "Cross Guild OP09-057 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/cross-guild-manga-op09057-premium-booster-the-best-vol-2",
+   "max": 425.44,
+   "market": 425.44,
+   "note": "in stock, listed 11% over market"
   },
   {
-   "name": "Boa Hancock OP16-032 Regular",
-   "product_url": "https://elementalarcade.com.au/products/boa-hancock-op16032-the-time-of-battle",
-   "max": 2.45,
-   "market": 2.45,
-   "note": "sold out, listed 18% under market"
+   "name": "Miss Buckingham Stussy EB05-006 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/miss-buckingham-stussy-super-rare-alternate-art-eb05006-extra-booster-one-piece-heroines-edition-vol-2",
+   "max": 18.84,
+   "market": 18.84,
+   "note": "in stock, listed 12% over market"
   },
   {
-   "name": "Zehahahahaha! OP16-116 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/zehahahahaha-alternate-art-op16116-the-time-of-battle",
-   "max": 81.34,
-   "market": 81.34,
-   "note": "sold out, listed 13% under market"
+   "name": "Perona OP14-033 SP",
+   "product_url": "https://www.mayhemcollectables.com.au/products/perona-op14-033-eb05-extra-booster-one-piece-heroines-edition-vol-2-special-foil",
+   "max": 215.31,
+   "market": 215.31,
+   "note": "in stock, listed 12% over market"
   },
   {
-   "name": "Gum-Gum Golden Rifle OP15-116 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/gumgum-golden-rifle-alternate-art-op15116-adventure-on-kamis-island",
-   "max": 77.17,
-   "market": 77.17,
-   "note": "sold out, listed 10% under market"
+   "name": "Franky OP18-034 Alternate Art",
+   "product_url": "https://www.mayhemcollectables.com.au/products/franky-034-alternate-art-op18-034-the-dominance-of-god-foil",
+   "max": 22.26,
+   "market": 22.26,
+   "note": "in stock, listed 12% over market"
   },
   {
-   "name": "Roronoa Zoro OP13-037 SP",
-   "product_url": "https://elementalarcade.com.au/products/roronoa-zoro-op13037-adventure-on-kamis-island",
-   "max": 287.88,
-   "market": 287.88,
-   "note": "sold out, listed 9% under market"
+   "name": "Donquixote Rosinante OP12-061 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/donquixote-rosinante-op12061-alternate-art-legacy-of-the-master",
+   "max": 39.65,
+   "market": 39.65,
+   "note": "in stock, listed 14% over market"
   },
   {
-   "name": "Monkey.D.Dragon OP12-094 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/monkeyddragon-alternate-art-op12094-legacy-of-the-master",
-   "max": 10.33,
-   "market": 10.33,
-   "note": "sold out, listed 9% under market"
+   "name": "Shanks OP12-008 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/shanks-op12008-alternate-art-legacy-of-the-master",
+   "max": 7.65,
+   "market": 7.65,
+   "note": "in stock, listed 14% over market"
   },
   {
-   "name": "Prisoner of Impel Down OP16-042 Regular",
-   "product_url": "https://elementalarcade.com.au/products/prisoner-of-impel-down-op16042-the-time-of-battle",
-   "max": 3.51,
-   "market": 3.51,
-   "note": "sold out, listed 9% under market"
+   "name": "Dracule Mihawk OP14-119 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/dracule-mihawk-op14119-alternate-art-the-azure-seas-seven",
+   "max": 15.31,
+   "market": 15.31,
+   "note": "in stock, listed 14% over market"
   },
   {
-   "name": "Nami OP15-086 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/nami-op15086-alternate-art-adventure-on-kamis-island",
-   "max": 138.08,
-   "market": 138.08,
-   "note": "sold out, listed 6% under market"
+   "name": "Dracule Mihawk OP14-119 Regular",
+   "product_url": "https://www.mayhemcollectables.com.au/products/dracule-mihawk-op14-119-the-azure-seas-seven-foil",
+   "max": 4.39,
+   "market": 4.39,
+   "note": "in stock, listed 14% over market"
   },
   {
-   "name": "Emporio.Ivankov OP16-026 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/emporioivankov-op16026-alternate-art-the-time-of-battle",
-   "max": 5.29,
-   "market": 5.29,
-   "note": "sold out, listed 4% under market"
+   "name": "Shirahoshi OP12-102 Alternate Art",
+   "product_url": "https://elementalarcade.com.au/products/shirahoshi-alternate-art-op12102-legacy-of-the-master",
+   "max": 16.94,
+   "market": 16.94,
+   "note": "in stock, listed 14% over market"
   },
   {
-   "name": "Rocks.D.Xebec OP17-039 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/rocksdxebec-op17039-alternate-art-the-worlds-strongest-warriors",
-   "max": 63.18,
-   "market": 63.18,
-   "note": "sold out, listed 3% under market"
-  },
-  {
-   "name": "Monkey.D.Luffy OP16-022 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/monkeydluffy-op16022-alternate-art-the-time-of-battle",
-   "max": 53.05,
-   "market": 53.05,
-   "note": "sold out, listed 2% under market"
-  },
-  {
-   "name": "Kaido OP17-062 Super Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/kaido-op17062-super-alternate-art-the-worlds-strongest-warriors",
-   "max": 303.02,
-   "market": 303.02,
-   "note": "sold out, listed 2% under market"
-  },
-  {
-   "name": "Edward.Newgate OP17-040 Treasure Rare",
-   "product_url": "https://elementalarcade.com.au/products/edwardnewgate-op17040-tr-the-worlds-strongest-warriors",
-   "max": 75.86,
-   "market": 75.86,
-   "note": "sold out, listed 0% over market"
-  },
-  {
-   "name": "Monkey.D.Garp OP12-056 SP",
-   "product_url": "https://elementalarcade.com.au/products/monkeydgarp-op12056-sp-the-worlds-strongest-warriors",
-   "max": 116.09,
-   "market": 116.09,
-   "note": "sold out, listed 1% over market"
-  },
-  {
-   "name": "Monkey.D.Luffy OP17-079 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/monkeydluffy-alternate-art-op17079-the-worlds-strongest-warriors",
-   "max": 70.68,
-   "market": 70.68,
-   "note": "sold out, listed 2% over market"
-  },
-  {
-   "name": "Monkey.D.Luffy OP13-118 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/monkeydluffy-op13118-parallel-carrying-on-his-will",
-   "max": 93.34,
-   "market": 93.34,
-   "note": "sold out, listed 2% over market"
-  },
-  {
-   "name": "Gol.D.Roger OP09-118 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/goldroger-alternate-art-op09118-emperors-in-the-new-world",
-   "max": 82.46,
-   "market": 82.46,
-   "note": "sold out, listed 3% over market"
-  },
-  {
-   "name": "Edward.Newgate OP13-042 SP",
-   "product_url": "https://elementalarcade.com.au/products/edwardnewgate-sp-op13042-adventure-on-kamis-island",
-   "max": 217.77,
-   "market": 217.77,
-   "note": "sold out, listed 4% over market"
-  },
-  {
-   "name": "Boa Hancock OP16-032 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/boa-hancock-alternate-art-op16032-the-time-of-battle",
-   "max": 34.82,
-   "market": 34.82,
-   "note": "sold out, listed 5% over market"
-  },
-  {
-   "name": "Brook OP15-032 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/brook-op15032-alternate-art-adventure-on-kamis-island",
-   "max": 43.6,
-   "market": 43.6,
-   "note": "sold out, listed 5% over market"
-  },
-  {
-   "name": "Loki OP17-119 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/loki-alternate-art-op17119-the-worlds-strongest-warriors",
-   "max": 71.7,
-   "market": 71.7,
-   "note": "sold out, listed 6% over market"
-  },
-  {
-   "name": "Enel EB02-052 SP",
-   "product_url": "https://elementalarcade.com.au/products/enel-sp-eb02052-adventure-on-kamis-island",
-   "max": 150.11,
-   "market": 150.11,
-   "note": "sold out, listed 6% over market"
-  },
-  {
-   "name": "Portgas.D.Ace ST15-005 SP",
-   "product_url": "https://elementalarcade.com.au/products/portgasdace-sp-st15005-the-time-of-battle",
-   "max": 202.57,
-   "market": 202.57,
-   "note": "sold out, listed 7% over market"
-  },
-  {
-   "name": "Lightning Dragon OP15-077 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/lightning-dragon-alternate-art-op15077-adventure-on-kamis-island",
-   "max": 108.03,
-   "market": 108.03,
-   "note": "sold out, listed 8% over market"
-  },
-  {
-   "name": "Kaido OP17-062 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/kaido-op17062-alternate-art-the-worlds-strongest-warriors",
-   "max": 25.44,
-   "market": 25.44,
-   "note": "sold out, listed 8% over market"
-  },
-  {
-   "name": "Gol.D.Roger OP09-118 Regular",
-   "product_url": "https://elementalarcade.com.au/products/goldroger-op09118-emperors-in-the-new-world",
-   "max": 35.86,
-   "market": 35.86,
-   "note": "sold out, listed 9% over market"
-  },
-  {
-   "name": "Sabo PRB02-014 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/sabo-prb02014-alternate-art-premium-booster-the-best-vol-2",
-   "max": 21.86,
-   "market": 21.86,
-   "note": "sold out, listed 9% over market"
-  },
-  {
-   "name": "Silvers Rayleigh OP14-108 SP",
-   "product_url": "https://elementalarcade.com.au/products/silvers-rayleigh-op14108-sp-the-worlds-strongest-warriors",
-   "max": 122.25,
-   "market": 122.25,
-   "note": "sold out, listed 10% over market"
-  },
-  {
-   "name": "Marshall.D.Teach OP16-119 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/marshalldteach-op16119-alternate-art-the-time-of-battle",
-   "max": 55.94,
-   "market": 55.94,
-   "note": "sold out, listed 10% over market"
-  },
-  {
-   "name": "Shanks OP13-028 SP",
-   "product_url": "https://elementalarcade.com.au/products/shanks-op13028-sp-the-worlds-strongest-warriors",
-   "max": 353.05,
-   "market": 353.05,
-   "note": "sold out, listed 11% over market"
-  },
-  {
-   "name": "Boa Hancock OP14-041 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/boa-hancock-op14041-alternate-art-the-azure-seas-seven",
-   "max": 143.37,
-   "market": 143.37,
-   "note": "sold out, listed 11% over market"
-  },
-  {
-   "name": "Monkey.D.Luffy OP13-118 Manga",
-   "product_url": "https://elementalarcade.com.au/products/monkeydluffy-op13118-super-alternate-art-carrying-on-his-will",
-   "max": 3010.6,
-   "market": 3010.6,
-   "note": "sold out, listed 11% over market"
-  },
-  {
-   "name": "Yamato OP16-098 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/yamato-op16098-alternate-art-the-time-of-battle",
-   "max": 51.42,
-   "market": 51.42,
-   "note": "sold out, listed 11% over market"
-  },
-  {
-   "name": "Sabo OP13-120 Wanted",
-   "product_url": "https://elementalarcade.com.au/products/sabo-op13120-wanted-poster-carrying-on-his-will",
-   "max": 164.77,
-   "market": 164.77,
-   "note": "sold out, listed 12% over market"
-  },
-  {
-   "name": "Asura Blades Drawn Dead Man's Game OP12-037 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/demon-aura-nine-sword-style-asura-blades-drawn-dead-mans-game-alternate-art-op12037-legacy-of-the-master",
-   "max": 195.05,
-   "market": 195.05,
-   "note": "sold out, listed 13% over market"
-  },
-  {
-   "name": "Shanks OP06-007 SP",
-   "product_url": "https://elementalarcade.com.au/products/shanks-sp-op06007-premium-booster-the-best-vol-2",
-   "max": 265.32,
-   "market": 265.32,
-   "note": "sold out, listed 13% over market"
-  },
-  {
-   "name": "Ground Death OP14-096 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/ground-death-alternate-art-op14096-the-azure-seas-seven",
-   "max": 170.68,
-   "market": 170.68,
-   "note": "sold out, listed 13% over market"
-  },
-  {
-   "name": "You'll Frighten Me OP14-118 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/youll-frighten-me-alternate-art-op14118-the-azure-seas-seven",
-   "max": 227.12,
-   "market": 227.12,
-   "note": "sold out, listed 15% over market"
-  },
-  {
-   "name": "Sabo OP13-004 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/sabo-op13004-alternate-art-carrying-on-his-will",
-   "max": 37.95,
-   "market": 37.95,
-   "note": "sold out, listed 15% over market"
-  },
-  {
-   "name": "Trafalgar Law OP13-031 SP",
-   "product_url": "https://elementalarcade.com.au/products/trafalgar-law-sp-op13031-adventure-on-kamis-island",
-   "max": 415.14,
-   "market": 415.14,
-   "note": "sold out, listed 16% over market"
-  },
-  {
-   "name": "Monkey.D.Dragon OP12-094 Regular",
-   "product_url": "https://elementalarcade.com.au/products/monkeyddragon-op12094-legacy-of-the-master",
-   "max": 1.72,
-   "market": 1.72,
-   "note": "sold out, listed 16% over market"
-  },
-  {
-   "name": "Nico Robin OP17-087 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/nico-robin-alternate-art-op17087-the-worlds-strongest-warriors",
-   "max": 49.21,
-   "market": 49.21,
-   "note": "sold out, listed 18% over market"
-  },
-  {
-   "name": "Roronoa Zoro OP12-020 Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/roronoa-zoro-op12020-alternate-art-legacy-of-the-master",
-   "max": 78.48,
-   "market": 78.48,
-   "note": "sold out, listed 18% over market"
-  },
-  {
-   "name": "Charlotte Katakuri OP11-067 SP",
-   "product_url": "https://elementalarcade.com.au/products/charlotte-katakuri-sp-op11067-the-time-of-battle",
-   "max": 120.52,
-   "market": 120.52,
-   "note": "sold out, listed 18% over market"
-  },
-  {
-   "name": "Yamato OP16-098 SP",
-   "product_url": "https://elementalarcade.com.au/products/yamato-op16098-sp-the-worlds-strongest-warriors",
-   "max": 331.5,
-   "market": 331.5,
-   "note": "sold out, listed 19% over market"
-  },
-  {
-   "name": "Perona OP06-093 SP",
-   "product_url": "https://elementalarcade.com.au/products/perona-op06093-sp-the-azure-seas-seven",
-   "max": 194.66,
-   "market": 194.66,
-   "note": "sold out, listed 19% over market"
-  },
-  {
-   "name": "Boa Hancock OP12-014 SP",
-   "product_url": "https://elementalarcade.com.au/products/boa-hancock-sp-op12014-adventure-on-kamis-island",
-   "max": 683.85,
-   "market": 683.85,
-   "note": "sold out, listed 21% over market"
-  },
-  {
-   "name": "Monkey.D.Luffy OP13-118 Wanted",
-   "product_url": "https://elementalarcade.com.au/products/monkeydluffy-op13118-wanted-poster-carrying-on-his-will",
-   "max": 409.18,
-   "market": 409.18,
-   "note": "sold out, listed 24% over market"
-  },
-  {
-   "name": "Monkey.D.Luffy OP17-079 Super Alternate Art",
-   "product_url": "https://elementalarcade.com.au/products/monkeydluffy-op17079-super-leader-alternate-art-the-worlds-strongest-warriors",
-   "max": 2115.59,
-   "market": 2115.59,
-   "note": "sold out, listed 24% over market"
-  },
-  {
-   "name": "Marshall.D.Teach OP16-119 Regular",
-   "product_url": "https://elementalarcade.com.au/products/marshalldteach-op16119-the-time-of-battle",
-   "max": 30.19,
-   "market": 30.19,
-   "note": "sold out, listed 25% over market"
+   "name": "Kuzan OP10-082 SP",
+   "product_url": "https://elementalarcade.com.au/products/kuzan-sp-op10082-legacy-of-the-master",
+   "max": 73.4,
+   "market": 73.4,
+   "note": "in stock, listed 14% over market"
   }
  ]
 }

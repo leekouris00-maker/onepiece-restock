@@ -113,7 +113,7 @@ class SharedChecks(unittest.TestCase):
         x = listing()
         ok = {x["id"]: {"v": "match", "best": "t:2", "img": x["image"]}}
         self.assertIsNone(H.eligible(x, CAT, NOW, CFG, ok)[1])
-        for rec in ({"v": "match", "best": "t:1", "img": x["image"]}, {"v": "match", "best": "t:2", "img": "https://i.ebayimg.com/other.jpg"},
+        for rec in (dict(ok[x["id"]], x="t:1"), {"v": "match", "best": "t:1", "img": x["image"]}, {"v": "match", "best": "t:2", "img": "https://i.ebayimg.com/other.jpg"},
                     {"v": "unsure", "best": "t:2", "img": x["image"]}):
             self.assertEqual(H.eligible(x, CAT, NOW, CFG, {x["id"]: rec})[1], "printing", rec)
 
