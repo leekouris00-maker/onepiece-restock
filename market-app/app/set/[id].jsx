@@ -1,23 +1,25 @@
 import React, { useMemo, useState } from 'react';
 import { FlatList, View } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useData, clean } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { CardRow } from '../../src/rows';
-import { Chip, Empty, T } from '../../src/ui';
+import { Button, Chip, Empty, T } from '../../src/ui';
 import { setProgress } from '../../src/sets';
+import { setDate, setIdOf } from '../../src/setlink';
 import { usePref } from '../../src/prefs';
 import { BoxEV } from '../../src/ev';
 import { Progress } from '../../src/progress';
-import { ChipRow } from '../../src/screen';
+import { ChipRow, Screen } from '../../src/screen';
 import { useWide } from '../../src/layout';
 import { TcgCredit } from '../../src/credit';
 
 const SORTS = [['price', 'Highest price'], ['num', 'Card number'], ['move', 'Biggest move']];
 
 export default function SetScreen() {
-  const { id } = useLocalSearchParams();
+  const { id: asked } = useLocalSearchParams();
   const d = useData(), c = useTheme(), wide = useWide();
+  const id = useMemo(() => setIdOf(d.cat, asked), [d.cat, asked]);     // /set/OP09 works as well as the set's own id
   const [type, setType] = useState('card');
   const [ebay, setEbay] = useState(false);
   const [sort, setSort] = useState('price');
@@ -36,7 +38,10 @@ export default function SetScreen() {
     const by = { price: (a, b) => (b.m ?? -1) - (a.m ?? -1), num: (a, b) => a.num.localeCompare(b.num, undefined, { numeric: true }), move: (a, b) => Math.abs(d.move(b) ?? 0) - Math.abs(d.move(a) ?? 0) };
     return [...l].sort(by[sort]);
   }, [all, type, ebay, sort, d.sales, d.watch, d.comps, missingOnly, prog, master]);
-  if (!set) return <Empty>{d.catError || 'Loading…'}</Empty>;
+  if (!set) {
+    const waiting = !d.cat || (jp && !d.cat.jpSets);                    // Japanese sets arrive a moment after the English ones
+    return waiting ? <Empty>{d.catError || 'Loading…'}</Empty> : <Screen max={560}><Empty>We can’t find that set.</Empty><Button ghost onPress={() => router.replace('/search')}>Browse all sets</Button></Screen>;
+  }
   const top = list.filter(x => x.m != null).reduce((a, x) => (!a || x.m > a.m ? x : a), null);
   return (
     <>
@@ -46,7 +51,7 @@ export default function SetScreen() {
         style={{ width: '100%', maxWidth: wide ? 1100 : undefined, alignSelf: 'center' }}
         ListHeaderComponent={<View style={{ padding: wide ? 32 : 18, paddingBottom: 18, gap: 10 }}>
           <T serif size={32} style={{ lineHeight: 36 }}>{set.name}</T>
-          <T mute size={13.5}>{[set.date && 'released ' + set.date, `${list.length} ${type === 'sealed' ? 'products' : 'cards'}`, top && `top ${clean(top.n)} ${d.money(top.m)}`].filter(Boolean).join(' · ')}</T>
+          <T mute size={13.5}>{[setDate(set.date), `${list.length} ${type === 'sealed' ? 'products' : 'cards'}`, top && `top ${clean(top.n)} ${d.money(top.m)}`].filter(Boolean).join(' · ')}</T>
           {prog && prog.total && d.session ? <View style={{ gap: 8, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
               <T w="bold" size={15}>{master ? 'Master set' : 'Set'}: {prog.have} of {prog.total}</T>

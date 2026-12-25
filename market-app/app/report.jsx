@@ -84,7 +84,7 @@ export default function Report() {
         <List title="New highest price this week" rows={w.highs} d={d} icon="trophy-outline"
           sub={x => `${d.aud(x.unit)} each · the most it has ever been`} />
         <List title="Near their highest price" rows={w.near} d={d} icon="flag-outline"
-          sub={x => `${d.aud(x.unit)} each · ${Math.round(x.off * 100)}% under its highest`} />
+          sub={x => `${d.aud(x.unit)} each · ${Math.round(x.off * 100) ? `${Math.round(x.off * 100)}% under its highest` : 'at its highest'}`} />
         {w.highs.length || w.near.length ? <T mute size={11.5} style={{ marginTop: 8 }}>Cards at or near their highest price can be a good time to think about selling. Not financial advice.</T> : null}
         {!w.up.length && !w.down.length ? <Note style={{ marginTop: 14 }} title="A quiet week">Nothing in your collection changed price this week.</Note> : null}
       </>}
