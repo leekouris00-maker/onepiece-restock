@@ -34,6 +34,7 @@ import { useSold } from '../../src/soldlazy';
 import { alertsBonus, usePoints } from '../../src/points';
 import { CardSignals } from '../../src/signals';
 import { MarketIntel } from '../../src/marketintel';
+import { priceAge, priceDay } from '../../src/pricedate';
 
 // Let long names wrap after the dots in "Monkey.D.Luffy" (an invisible break point) instead of mid-word
 const breakable = s => s.replace(/\.(?=\S)/g, '.​');
@@ -192,7 +193,7 @@ export default function CardScreen() {
         {card.x ? <Stat label="Sales (90 days)" value={card.n90 != null ? String(card.n90) : '–'} /> : null}
         {raw.length || card.mine ? <Stat label="Your logged sales, raw median" value={raw.length ? d.money(median(raw)) : '–'} /> : null}
       </View>
-      {!card.mine && !card.jp && !card.x && d.cat ? <TcgCredit k={card.k} style={{ marginTop: 8 }} extra={`updated ${agoDay(d.cat.meta.updated)} · US$1 = A$${d.cat.meta.fx}`} /> : null}
+      {!card.mine && !card.jp && !card.x && d.cat ? <TcgCredit k={card.k} style={{ marginTop: 8 }} extra={`updated ${priceAge(d.cat.meta.updated)} · US$1 = A$${d.cat.meta.fx}`} /> : null}
       <BuyBox card={card} search={search} />
       <FeaturedShop place="card" style={{ marginTop: 12 }} />
       <UpForTrade card={card} versions={versions} />
@@ -566,7 +567,6 @@ function MoreFromSet({ card }) {
 
 // The price, big, with its 7-day change beside it; under it one ruled strip: what it actually sells for on eBay,
 // the cheapest listing, and how many sales that rests on.
-const shortDay = iso => { const t = new Date(String(iso).slice(0, 10) + 'T12:00:00'); return isNaN(t) ? '' : t.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }); };
 function PriceHero({ card, mv, cp, updated }) {
   const d = useData(), c = useTheme();
   const has = !!cp && !cp.none && cp.median != null;
@@ -578,7 +578,7 @@ function PriceHero({ card, mv, cp, updated }) {
   );
   return (
     <View style={{ marginTop: 20 }}>
-      <T size={12} mute>{`TCGplayer market${updated ? ' · ' + shortDay(updated) : ''}`}</T>
+      <T size={12} mute>{`TCGplayer market${updated ? ' · ' + priceDay(updated) : ''}`}</T>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, marginTop: 2, minHeight: 40 }}>
         <T head size={34} style={{ lineHeight: 40 }} accessibilityLabel={`Price ${d.money(card.m)}`}>{d.money(card.m)}</T>
         {mv != null && Math.abs(mv) >= 0.05

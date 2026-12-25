@@ -93,7 +93,7 @@ export function usePlan(session) {
   const live = !!s.pro_live;
   const member = !!(p && (p.member || p.owner));
   const trial = !!(member && p?.source === 'trial' && !p?.owner);
-  return { live, member, trial, trialLeft: trial ? daysLeft(p.until) : null, pro: !live || member, owner: !!p?.owner, until: p?.until || null, source: p?.source || null, status: p?.status || null,
+  return { ready: !!p, live, member, trial, trialLeft: trial ? daysLeft(p.until) : null, pro: !live || member, owner: !!p?.owner, until: p?.until || null, source: p?.source || null, status: p?.status || null,
     price: s.pro_price || null, link: s.pro_link || null, portal: s.pro_portal || null, reload: () => loadPlan(uid, true) };
 }
 // whole days left until a date (rounded up: 6.2 days → 7, last few hours → 1); 0 once it's passed

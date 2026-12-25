@@ -24,7 +24,9 @@ export function watchForUpdates() {
       let tried = null;
       try { tried = sessionStorage.getItem('op-updated-to'); sessionStorage.setItem('op-updated-to', latest); } catch {}
       if (tried === latest) return;                            // already reloaded for this build once: don't loop
-      location.replace(`${location.pathname}?v=${Date.now()}`); // new address = no cached copy of the page
+      const q = new URLSearchParams(location.search);          // keep the rest of the address (?tab=decks, a friend's ?ref=…)
+      q.set('v', Date.now());                                  // new address = no cached copy of the page
+      location.replace(`${location.pathname}?${q}${location.hash}`);
     } catch {} finally { busy = false; }
   };
   check();
