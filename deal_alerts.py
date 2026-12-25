@@ -11,6 +11,7 @@ Partner Network) turns listing links into affiliate links. Without the eBay keys
 Only raw singles with an explicit language, known postage and one matching catalogue photo qualify.
 """
 from collections import Counter
+import math
 import time
 import base64
 import json
@@ -26,7 +27,14 @@ import push_alerts as P  # noqa: E402  (database helper, notification sender, ke
 
 import art_match
 import deal_finder
-from alert_rules import JP, NM, cents, delivered, eligible, consistent, exact, destination
+from alert_rules import JP, NM, cents, delivered, eligible, consistent, exact, destination, silent
+
+# 25 Dec 2026: every 30 minutes instead of every 2 hours (supabase/2026-12-25-faster-deals.sql). eBay calls stay inside
+# the shared 5,000 a day: up to CARDS_PER_RUN searches a run, more only when a card would otherwise wait over 2 hours,
+# and LOOKUPS_PER_RUN item look-ups. At most 384 + 144 a day while 32 or fewer card numbers have a deal price.
+SLOT = 1800
+CARDS_PER_RUN = 8
+LOOKUPS_PER_RUN = 3
 
 
 def token(cid, secret):
@@ -55,6 +63,18 @@ def search(tok, q, max_aud, campaign=None):
     url = "https://api.ebay.com/buy/browse/v1/item_summary/search?" + urllib.parse.urlencode(params)
     with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=30) as r:
         return json.loads(r.read()).get("itemSummaries") or []
+
+
+def stated_language(tok, iid):
+    """'en' / 'jp' when eBay's own Language field on the listing says so, else None. One eBay call. Most Australian
+    sellers of English cards never write "English" in the title, and those listings were all left out."""
+    req = urllib.request.Request("https://api.ebay.com/buy/browse/v1/item/" + urllib.parse.quote(iid, safe="|"),
+                                 headers={"Authorization": "Bearer " + tok, "X-EBAY-C-MARKETPLACE-ID": "EBAY_AU", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        aspects = json.loads(r.read()).get("localizedAspects") or []
+    said = {str(a.get("value") or "").strip().lower() for a in aspects
+            if str(a.get("name") or "").strip().lower() in ("language", "card language")}
+    return {"english": "en", "japanese": "jp"}.get(said.pop()) if len(said) == 1 else None
 
 
 def pages(path):
@@ -99,8 +119,11 @@ def process(rows, cat, jp, tok, campaign, pem, subs, seen, deadline, *, preview=
         groups.setdefault(c[2], []).append(person)
     # Rotate the first number so a busy run does not always favour the same cards.
     numbers = sorted(groups)
-    start = int(time.time() // 7200) % max(1, len(numbers))
-    for num in numbers[start:] + numbers[:start]:
+    slot = int(time.time() // SLOT)
+    size = max(CARDS_PER_RUN, math.ceil(len(numbers) / 4))        # every card at least every 4th run: 2 hours
+    start = slot * size % max(1, len(numbers))
+    lookups = 0
+    for num in (numbers[start:] + numbers[:start])[:size]:
         if time.monotonic() >= deadline:
             counts["time_budget"] += 1
             break
@@ -112,7 +135,8 @@ def process(rows, cat, jp, tok, campaign, pem, subs, seen, deadline, *, preview=
             counts["search_error"] += 1
             continue
         refs = {}
-        for it in items:
+        turn = slot % max(1, len(items))          # the few look-ups a run don't always go to the same listings
+        for it in items[turn:] + items[:turn]:
             if time.monotonic() >= deadline:
                 counts["time_budget"] += 1
                 break
@@ -122,7 +146,20 @@ def process(rows, cat, jp, tok, campaign, pem, subs, seen, deadline, *, preview=
                 counts["price_or_postage"] += 1
                 continue
             lang = "jp" if JP.search(it.get("title") or "") else "en"
-            reason = eligible(it, num, lang)
+            stated = False
+            if silent(it.get("title") or "") and not eligible(it, num, "en", stated=True) \
+                    and any((p["user_id"], it["itemId"]) not in seen and amount <= cents(p["deal_below"]) for p in people):
+                if lookups >= LOOKUPS_PER_RUN:
+                    counts["language_next_run"] += 1
+                    continue
+                lookups += 1
+                try:
+                    said = stated_language(tok, it["itemId"])
+                except (OSError, ValueError):
+                    said = None
+                    counts["lookup_error"] += 1
+                lang, stated = said or lang, bool(said)
+            reason = eligible(it, num, lang, stated)
             if reason:
                 counts[reason] += 1
                 continue

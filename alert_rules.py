@@ -40,7 +40,14 @@ def delivered(item):
     return price + min(costs) if costs else None
 
 
-def eligible(it, num, lang):
+def silent(title):
+    """The title names no language at all: eBay's own Language field has to say (deal_alerts.stated_language)."""
+    return not (EN.search(title) or JP.search(title) or OTHER.search(title))
+
+
+def eligible(it, num, lang, stated=False):
+    """Why a listing can't be alerted on, or None. stated: eBay's Language field gave the language for a title that
+    names none (the title check is then skipped; a title that does name one is always held to it)."""
     title = it.get("title") or ""
     if "FIXED_PRICE" not in (it.get("buyingOptions") or []) or "AUCTION" in it["buyingOptions"]:
         return "format"
@@ -48,7 +55,9 @@ def eligible(it, num, lang):
         return "location"
     if deal_finder.card_numbers(title) != {num}:
         return "number"
-    if (bool(EN.search(title)), bool(JP.search(title))) != (lang == "en", lang == "jp") or OTHER.search(title):
+    if stated and silent(title):
+        pass
+    elif (bool(EN.search(title)), bool(JP.search(title))) != (lang == "en", lang == "jp") or OTHER.search(title):
         return "language"
     condition = str(it.get("condition") or "")
     if (top_pick.red_flag(title) or RISK.search(title) or RISK.search(condition)

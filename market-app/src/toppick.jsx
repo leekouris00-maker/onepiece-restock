@@ -373,6 +373,13 @@ function KindTag({ kind }) {
 }
 const Rank = ({ n }) => (n ? <T mono mute size={12} w="semi" style={{ width: 18, textAlign: 'center' }}>{n}</T> : null);
 
+// 25 Dec 2026: on the board less than a day, so a member can see at a glance what's changed since they last looked
+export const isNew = (p, now = Date.now()) => typeof p.picked === 'number' && now / 1000 - p.picked < 86400;
+function NewTag() {
+  const c = useTheme();
+  return <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, backgroundColor: c.soft, borderWidth: 1, borderColor: c.up }}><T size={10.5} w="semi" style={{ color: c.up }}>New</T></View>;
+}
+
 function SolidRow({ p, first, owner, onRemove, gone, rank }) {
   const c = useTheme();
   const [open, setOpen] = useState(first);
@@ -390,6 +397,7 @@ function SolidRow({ p, first, owner, onRemove, gone, rank }) {
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             {rank ? <KindTag kind={p.kind} /> : null}
+            {isNew(p) ? <NewTag /> : null}
             <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, borderWidth: 1, borderColor: c.edge }}><T size={10.5} w="semi">{ja ? 'JP' : 'EN'}</T></View>
             <T mono size={12} mute>{p.num}</T>
           </View>
@@ -450,11 +458,11 @@ export function DealsBoard({ style, more, skipTop }) {
   const all = board.map((p, i) => ({ p, rank: i + 1 })).filter(r => !(skipTop && r.p.kind === 'top'));
   const rows = more ? all.slice(0, 3) : all;
   if (!rows.length) return null;
-  const n = board.length;
+  const n = board.length, fresh = board.filter(p => isNew(p)).length;
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Ionicons name="podium" size={15} color={c.gold || c.accent} />
-      <T size={12} w="semi" mute style={{ letterSpacing: 0.4, flex: 1 }}>{`DEALS BOARD · ${n} WORTH A LOOK`}</T>
+      <T size={12} w="semi" mute style={{ letterSpacing: 0.4, flex: 1 }}>{`DEALS BOARD · ${n} WORTH A LOOK${fresh ? ` · ${fresh} NEW` : ''}`}</T>
       <BetaTag />
     </View>
   );

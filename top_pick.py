@@ -434,18 +434,32 @@ def sold_for(x, tier, comps, checks, fx, now, days=CHECK_DAYS):
     if _days_ago(item.get("newest") or item.get("at"), now) > t["sold_days"]:
         return None
     if item.get("sales"):
-        # A sweep count can include multi-unit purchases or hidden offers.
-        # Refuse the aggregate when the underlying rows contradict it.
+        # A sweep count can include multi-unit purchases or hidden offers, so its rows are counted one sale at a time.
+        # 25 Dec 2026: one accepted offer among the rows used to refuse the whole card (69 printings and 471 listings on
+        # the 24 Dec feed, each with 3+ ordinary sales left). An offer still never sets a price: the offers are left out
+        # and the card is valued on the other saved sales alone, never on the aggregate the offers were part of.
         from market_value import item_id
-        distinct = set()
+        distinct, offers = {}, False
         for s in item["sales"]:
             if s.get("offer") or s.get("best_offer"):
-                return None
+                offers = True
+                continue
             iid = s.get("id") or item_id(s.get("url"))
             if iid and _days_ago(s.get("sold"), now) <= t["sold_days"]:
-                distinct.add(str(iid))
+                distinct.setdefault(str(iid), _price(s.get("price")))
         if len(distinct) < t["min_sold"]:
             return None
+        if offers:
+            f = item.get("firm") or {}              # ebay_comps.summarize: every ordinary sale, not just the 10 saved
+            if t["sold_days"] >= LOOSE_SOLD_DAYS and (f.get("n") or 0) >= len(distinct) and f.get("median"):
+                return dict(median=round(float(f["median"]) * fx, 2), n=int(f["n"]), p25=round(float(f["p25"]) * fx, 2),
+                            p75=round(float(f["p75"]) * fx, 2), src="sweep")
+            prices = [p for p in distinct.values() if p]
+            if len(prices) < t["min_sold"]:
+                return None
+            lo, hi = _quartiles(prices)
+            return dict(median=round(statistics.median(prices) * fx, 2), n=len(prices), p25=round(lo * fx, 2),
+                        p75=round(hi * fx, 2), src="sweep")
     p25, p75 = item.get("p25"), item.get("p75")
     return dict(median=round(float(item["median"]) * fx, 2), n=int(item["count"]), src="sweep",
                 p25=round(float(p25) * fx, 2) if p25 else None, p75=round(float(p75) * fx, 2) if p75 else None)
