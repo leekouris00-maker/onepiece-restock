@@ -14,7 +14,8 @@ def main():
     feed = read("ebay_value.json")
     cat = read("market_catalog.json")
     comps = tp.load_comps(str(root))
-    checks = read("top_pick_checks.json")["checks"]
+    saved = read("top_pick_checks.json")
+    checks = saved["checks"]
     now = feed["updated"]
     rows = tp.catalog_rows(cat)
     print("Retained feed", now, len(feed["items"]))
@@ -29,6 +30,8 @@ def main():
             counts["eligible for live verification" if score is not None else reason] += 1
         print("Tier", tier, "first rejection per retained listing", counts.most_common(12))
     print("Candidates before live verification", len(tp.ranked(feed["items"], cat, comps, now, checks=checks)))
+    for x in sorted((saved.get("withheld") or {}).values(), key=lambda v: -v["at"])[:20]:
+        print(f"  held back at {x['stage']}: {x['num']} A${x['total']} x{x['times']}: {x['why']}")
     print("No live checks performed. Saved aggregates alone cannot verify any pick.")
 
 

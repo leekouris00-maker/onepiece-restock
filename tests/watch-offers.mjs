@@ -36,7 +36,8 @@ test('only a current evidence-backed pick gets the badge',()=>{
   const pick={...lead,photo:'match',evidence_version:1,sale_ids:['1','2','3'],checked:now,printing_key:'t:1'};
   assert.equal(run({},{pick}).rows[0].verified,true);
   assert.equal(run({},{pick:{...pick,evidence_version:2,sellers_named:0}}).rows[0].verified,true);
-  for(const change of [{sale_ids:['1','1','2']},{checked:now-10801},{printing_key:'t:2'},{photo:'unsure'},{evidence_version:3},{evidence_version:undefined}])
+  for(const v of [3,4]) assert.equal(run({},{pick:{...pick,evidence_version:v,sellers_named:0}}).rows[0].verified,true);
+  for(const change of [{sale_ids:['1','1','2']},{checked:now-10801},{printing_key:'t:2'},{photo:'unsure'},{evidence_version:99},{evidence_version:undefined}])
     assert.equal(run({},{pick:{...pick,...change}}).rows[0].verified,false);
 });
 test('cheapest eligible lead per card',()=>{

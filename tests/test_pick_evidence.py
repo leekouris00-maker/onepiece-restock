@@ -89,9 +89,20 @@ class Proof(unittest.TestCase):
             self.assertIsInstance(self.result(),str)
         self.api.assert_not_called()
 
-    def test_cheaper_competitor(self):
+    def test_the_next_cheapest_copy_caps_the_value(self):
+        # 27 Dec 2026: sells for A$135, next copy A$115, this one A$90: worth A$115 and still 21.7% under
         self.live["next"]=115
-        self.assertIn("undercut",self.result())
+        p=self.result()
+        self.assertEqual((p["worth"],p["worth_from"],p["pct"],p["tier"],p["sold"]),(115,"next_copy",21.7,2,135))
+        self.assertIn("next cheapest copy",p["why"][1])
+
+    def test_a_copy_close_in_price_still_ends_it(self):
+        self.live["next"]=108                          # 16.7% under: not enough
+        self.assertIn("next cheapest copy",self.result())
+
+    def test_a_dearer_copy_never_raises_the_value(self):
+        self.live["next"]=500
+        self.assertEqual(self.result()["worth"],135)
 
     def test_out_of_stock(self):
         self.item["estimatedAvailabilities"]=[]
@@ -150,6 +161,39 @@ class Proof(unittest.TestCase):
         self.gate.defer(self.x,NOW)
         self.assertTrue(self.gate.deferred(self.x,NOW+1800))
         self.assertFalse(self.gate.deferred(self.x,NOW+7201))
+
+    def run_pick(self,now=NOW):
+        def verify(*args,live):
+            live.update(self.live)
+            return "ok",[],2
+        with patch.object(ev,"verify",side_effect=verify) as check:
+            got=ev.pick_now("","",{"items":[self.x]},CAT,self.comps,None,now,
+                reviews={"approved":set(),"rejected":set(),"banned":set()},evidence=self.gate,log=lambda *_:None)
+        return got,check.call_count
+
+    def test_held_back_listing_is_not_searched_again_for_two_hours(self):
+        self.gate.defer(self.x,NOW)
+        self.assertEqual(self.run_pick(NOW+1800),((None,None,0),0))
+        self.api.assert_not_called()
+        (_,pending,_),looks=self.run_pick(NOW+7201)
+        self.assertEqual((pending["worth"],looks),(135,1))
+
+    def test_the_reason_a_pick_is_held_back_is_saved(self):
+        self.art.side_effect=[match(),match()]+[match("t:2")]*4
+        self.assertEqual(self.run_pick()[0][:2],(None,None))
+        row=self.checked["withheld"][self.x["id"]]
+        self.assertEqual((row["num"],row["stage"],row["times"],row["total"]),("OP09-004","proof",1,90))
+        self.assertIn("5 found, 5 the same card by title, 1 matched by photo",row["why"])
+        self.assertTrue(self.gate.deferred(self.x,NOW+60))
+
+    def test_saved_reasons_are_carried_over_and_expire(self):
+        old={"withheld":{"new":{"at":NOW-86400},"old":{"at":NOW-15*86400}}}
+        self.gate.restore(old,NOW)
+        self.assertEqual(list(self.checked["withheld"]),["new"])
+        for t in (NOW,NOW+60):
+            pe.note_withheld(self.checked,self.x,"look","gone",t)
+        row=self.checked["withheld"][self.x["id"]]
+        self.assertEqual((row["times"],row["first"],row["at"]),(2,NOW,NOW+60))
 
     def test_japanese_positive(self):
         title="One Piece Nami EB05-055 Parallel Japanese"
