@@ -96,3 +96,9 @@
 - `ranks_test.py`: the poster at all six ranks and under looks of every kind (papers, stamps, pins, borders, Haki, Devil
   Fruits, a long name), the rank ladder, a rank's sheet, Customise, the rank-up moment (never on first sight, once per
   rank) and the medals on Rewards. Second argument: any card-shaped PNG to stand in for the card picture.
+
+## Cards moving between binder pockets (27 Dec 2026)
+
+- `binder_motion_test.py`: the built site in Chrome (serve `web-dist` with `spa.py` first): drag to an empty pocket and onto
+  a card, tap to swap, Undo, two quick moves, a card dropped outside, taking one out, a finger drag to the next page, and
+  "reduce motion". After each it checks the order and that no copy or hidden card is left behind. Records video to `SHOTS`.
