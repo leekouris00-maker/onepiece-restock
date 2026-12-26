@@ -90,3 +90,9 @@
 - `unit/websitepass.test.mjs`: the price date as an Australian sees it, set links by code, "out" vs "released".
 - `offline_pages_test.py`: the privacy policy and terms never replace the saved app, a spoiled saved copy mends itself,
   both open without signal, pages have their own file and name, and a wrong address gets our own page.
+
+## Rank medals and the poster (27 Dec 2026)
+
+- `ranks_test.py`: the poster at all six ranks and under looks of every kind (papers, stamps, pins, borders, Haki, Devil
+  Fruits, a long name), the rank ladder, a rank's sheet, Customise, the rank-up moment (never on first sight, once per
+  rank) and the medals on Rewards. Second argument: any card-shaped PNG to stand in for the card picture.

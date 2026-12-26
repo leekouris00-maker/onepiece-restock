@@ -70,10 +70,10 @@ async def run(case, member, steps):
 async def main():
     async def open_flame(pg): await pg.get_by_label('Flame Fruit', exact=False).first.click(); await pg.wait_for_timeout(3000)
     async def open_armament(pg): await pg.get_by_label('Armament Haki', exact=False).first.click(); await pg.wait_for_timeout(3000)
-    async def slot_haki(pg): await pg.get_by_text('Haki', exact=True).first.click(); await pg.wait_for_timeout(1500)
+    async def slot_haki(pg): await pg.get_by_text('Customise', exact=True).first.click(); await pg.wait_for_timeout(600); await pg.get_by_text('Haki', exact=True).first.click(); await pg.wait_for_timeout(1500)
     async def to_haki(pg): await pg.get_by_text('Willpower you can see', exact=False).first.scroll_into_view_if_needed(); await pg.wait_for_timeout(1500)
     async def to_fruits(pg): await pg.get_by_text('One power round the edge', exact=False).first.scroll_into_view_if_needed(); await pg.wait_for_timeout(1500)
-    async def slot_fx(pg): await pg.get_by_text('Effect', exact=True).first.click(); await pg.wait_for_timeout(1500)
+    async def slot_fx(pg): await pg.get_by_text('Customise', exact=True).first.click(); await pg.wait_for_timeout(600); await pg.get_by_text('Effect', exact=True).first.click(); await pg.wait_for_timeout(1500)
     if LOOKS < 2:
         await run('old', True, [('shop', '/shop', 5000, None), ('poster', '/poster', 5000, None)])
         return

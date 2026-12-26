@@ -7,11 +7,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, ownImage, tcgImage, useData } from './data';
-import { DEFAULTS, FRAMES, RANK_FRAME, loadCardPicture, loadFrameArt, loadPosterFonts, makeFx, paintPoster, paintSwatch } from './posterart';
+import { DEFAULTS, FRAMES, RANK_FRAME, loadCardPicture, loadFrameArt, loadPosterFonts, loadRankArt, makeFx, paintPoster, paintSwatch } from './posterart';
 import { RANKS, berries, rankOf, unlockFor } from './points';
 import { T } from './ui';
 import { usePref } from './prefs';
 import THUMBS from './lookthumbs';
+import { Medal } from './medal';
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -58,7 +59,7 @@ export function usePoster(pts, tryOn) {
   const topValue = top && d.unitAt(top, 0) ? d.aud(d.unitAt(top, 0)) : '';
   const done = [...(pts.sets || [])].filter(k => k.endsWith(':100')).length;
   const stats = `${d.aud(value)} collection · ${count.toLocaleString()} ${count === 1 ? 'card' : 'cards'}${done ? ` · ${done} ${done === 1 ? 'set' : 'sets'} complete` : ''}`;
-  const data = { hasCard: !!top, preview: !!tryOn, name: shown, bounty: berries(b), rank: rank.label, stats, cardName: topName, cardValue: topValue, ...use,
+  const data = { hasCard: !!top, preview: !!tryOn, name: shown, bounty: berries(b), rank: rank.label, rankId: rank.id, stats, cardName: topName, cardValue: topValue, ...use,
     date: new Date().toLocaleDateString('en-AU', { month: 'short', year: 'numeric' }).toUpperCase() };
   const urls = top ? cardUrls(top.card) : [];
   return { data, urls, looks, frames, rank, top, chosen, ranked, topName, shown, bounty: b };
@@ -83,7 +84,7 @@ export function ListPoster({ poster, name, items, width = 280 }) {
     const card = k ? d.card(k) : null;
     const usd = card ? d.refPrice(card).usd : null;
     const count = (items || []).reduce((n, x) => n + (Number(x.r.qty) || 1), 0);
-    const data = { hasCard: !!k, preview: false, name: (name || 'Collector').slice(0, 22), bounty: berries(b), rank: rank.label,
+    const data = { hasCard: !!k, preview: false, name: (name || 'Collector').slice(0, 22), bounty: berries(b), rank: rank.label, rankId: rank.id,
       stats: `${count.toLocaleString()} ${count === 1 ? 'card' : 'cards'} up for trade`,
       cardName: k ? clean((card && (card.n || card.name)) || (poster.card && poster.card.name) || '') : '', cardValue: usd != null ? d.aud(usd * d.fx) : '',
       ...looks, date: new Date().toLocaleDateString('en-AU', { month: 'short', year: 'numeric' }).toUpperCase() };
@@ -93,7 +94,7 @@ export function ListPoster({ poster, name, items, width = 280 }) {
   const label = `Wanted poster: ${P.data.name}, ${berries(P.b)}, ${P.rank.label}`;
   if (Platform.OS !== 'web') return (
     <View accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
-      <Ionicons name={P.rank.icon} size={16} color="#c9a45c" />
+      <Medal id={P.rank.id} size={34} />
       <T w="semi" size={13.5} style={{ color: '#c9a45c' }}>{`${P.rank.label} · ${berries(P.b, true)}`}</T>
     </View>
   );
@@ -117,6 +118,7 @@ export function PosterCanvas({ data, urls, canvasRef, cleanRef, picRef, label, s
   // the frame's rendered picture: drawn the old way until it has loaded, then once more with it
   const [art, setArt] = useState(0);
   useEffect(() => { let alive = true; loadFrameArt(data.frame).then(im => { if (alive && im) setArt(n => n + 1); }); return () => { alive = false; }; }, [data.frame]);
+  useEffect(() => { let alive = true; loadRankArt(data.rankId).then(a => { if (alive && a) setArt(n => n + 1); }); return () => { alive = false; }; }, [data.rankId]);   // the rank's medal and plate, the same way
   useEffect(() => {
     if (!ready || !cv.current) return;
     paintPoster(cv.current, { ...data, pic, still });
