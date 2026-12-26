@@ -9,7 +9,7 @@ import { useTheme } from '../src/theme';
 import { Button, Note, Panel, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
 import { RESTOCKS_LIVE, SHOW_SOON } from '../src/soon';
-import { PRO_PERKS, earnRates, leftWords, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
+import { PRO_PERKS, earnRates, leftWords, loadPlan, loadSettings, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
 import { ProTag } from '../src/buy';
 import { scanFree } from '../src/scans';
 import { siteBase } from '../src/ocr';
@@ -75,7 +75,18 @@ function Perk({ p: [icon, title, sub], c, dim }) {
 export default function Pro() {
   const d = useData(), c = useTheme(), plan = usePlan(d.session), s = useSettings(), rates = earnRates(s);
   const { why } = useLocalSearchParams();
-  const perks = PRO_PERKS.map(p => (p[0] === 'sparkles-outline' ? [p[0], `${timesMore(rates)} the points`, `You earn ${rates.pro}% on check-ins, streaks, milestones and weekly bounties. Free accounts earn ${rates.free}%.`, p[3]]
+  // 26 Dec 2026: until the switches (and a signed-in person's plan) have arrived, say so. The page used to read "not
+  // here yet" as "Pro is off" and told every first-time visitor that Pro was coming soon and everything was free, and
+  // could show a member the Start buttons.
+  const uid = d.session?.user?.id || null;
+  const [asked, setAsked] = useState(null), [again, setAgain] = useState(0);   // asked: whose answers are in
+  useEffect(() => { let on = true; const done = () => on && setAsked(uid || 'out');
+    Promise.all([loadSettings(again > 0), loadPlan(uid, again > 0)]).then(done, done); return () => { on = false; }; }, [uid, again]);
+  const known = !d.configured || Object.keys(s).length > 0, answered = d.authReady && asked === (uid || 'out');
+  const failed = answered && (!known || (!!uid && !plan.ready));
+  const waiting = !answered && (!known || (d.configured && !d.authReady) || (!!uid && !plan.ready));
+  const settled = !failed && !waiting;
+  const perks = PRO_PERKS.map(p => (p[0] === 'sparkles-outline' ? [p[0], known ? `${timesMore(rates)} the points` : 'More points', !known ? 'You earn more on check-ins, streaks, milestones and weekly bounties than free accounts.' : `You earn ${rates.pro}% on check-ins, streaks, milestones and weekly bounties. Free accounts earn ${rates.free}%.`, p[3]]
     : p[0] === 'scan-outline' ? [p[0], p[1], `Free accounts get ${scanFree(s)} scans a month. Typing a card number is always free.`, p[3]] : p));
   const now = perks.filter(ready), later = perks.filter(p => !ready(p));
   const year = s.pro_link_year ? { link: s.pro_link_year, price: s.pro_price_year || null } : null;
@@ -90,7 +101,7 @@ export default function Pro() {
   // Yearly leads only when it really is cheaper than 12 months of monthly; otherwise monthly leads
   const yearFirst = !!(year && off);
   const perMonth = year && dollars(year.price) ? `A$${(dollars(year.price) / 12).toFixed(2)} a month` : null;
-  const canBuy = plan.live && (!plan.member || plan.trial);
+  const canBuy = settled && plan.live && (!plan.member || plan.trial);
   const buy = canBuy ? iapApp ? <AppBuy plan={plan} session={d.session} /> : <View style={{ gap: 10 }}>
     {year && d.session ? (yearFirst ? <>
         <Button onPress={() => start(year.link)}>{`Yearly${year.price ? ' · ' + year.price : ''}${off ? ` · save ${off}%` : ''}`}</Button>
@@ -109,7 +120,9 @@ export default function Pro() {
       <T mute size={14.5} style={{ marginBottom: 14 }}>For collectors and sellers: scan without limits, see every price, and catch eBay deals first. Prices, your collection, binders and trading stay free.</T>
       {why && WHY[why] && plan.live && (!plan.member || plan.trial) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.accentDim, marginBottom: 4 }}>
         <Ionicons name="lock-open-outline" size={18} color={c.accent} /><T w="semi" size={14} style={{ flex: 1 }}>{WHY[why]}</T></View> : null}
-      {!plan.live ? <Note tone="info" title={plan.owner ? 'Pro is switched off' : 'Pro is coming soon'} action={plan.owner ? 'Set it up' : null} onAction={() => router.push('/earn')}>
+      {waiting ? <View style={{ minHeight: 78, alignItems: 'center', justifyContent: 'center' }}><T mute size={13.5}>Loading plans…</T></View> : null}
+      {failed ? <Note tone="info" title="Couldn’t load the plans" action="Try again" onAction={() => { setAsked(null); setAgain(n => n + 1); }}>Check your connection. What Pro includes is listed below.</Note> : null}
+      {settled && !plan.live ? <Note tone="info" title={plan.owner ? 'Pro is switched off' : 'Pro is coming soon'} action={plan.owner ? 'Set it up' : null} onAction={() => router.push('/earn')}>
         {plan.owner ? 'Everyone has every feature until you switch Pro on in Earn settings.' : 'For now everyone gets every feature free.'}</Note> : null}
       {plan.live && plan.trial ? <Panel>
           <T w="bold" size={18} style={{ color: c.accent }}>{`Your free Pro trial · ${leftWords(plan.trialLeft)}`}</T>
