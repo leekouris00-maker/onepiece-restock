@@ -15,6 +15,7 @@ import { usePref } from '../src/prefs';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 import { affected, eventsNow, cardsFor, myNums, newsWithin, niceDate, useGame } from '../src/game';
+import { RankUpHost } from '../src/ranks';
 import { CHECKIN, MILESTONES, MILESTONE_TOTAL, MONTH_BONUS, POINTS_PER_AUD, QUEST_ALL, RANKS, RANK_REWARDS, audOf, berries, QUEST_PTS, WEEK_BONUS, comebackReady, dayKey, msShows, nextBonus, ranksReady, repairable, usePoints, voyageReady, withPro } from '../src/points';
 import { BinderMilestones, Crate, DailyQuests, StreakLadder, binderMsReady, dailyReady, BountyCard, ChestLine, Comeback, Voyage, ProDelta, ProVault, RankRewards, ReleaseBounty, ReminderRow, SetBounties, WeeklyBounties, eventReady } from '../src/bounty';
 import { earnRates, timesMore, usePlan, useSettings } from '../src/earn';
@@ -136,6 +137,7 @@ export default function Rewards() {
       {can ? <>
       {/* bounty + points */}
       <BountyCard pts={pts} />
+      <RankUpHost pts={pts} />
       {pts.mode === 'server' && pts.bounty == null ? <T size={12.5} style={{ color: c.mute }}>Bounties, weekly bounties and set rewards switch on once the database update (supabase/2026-11-27-bounty.sql) has been run.</T> : null}
 
       <Tabs tab={tab} setTab={setTab} dots={{ today: !pts.checkedIn || comebackReady(pts) || dailyReady(pts) || (pts.crate && pts.crate.waiting > 0), bounties: binderMsReady(pts) || claimable.length > 0 || eventReady(pts) || ranksReady(pts).length > 0 || voyageReady(pts).length > 0 }} />

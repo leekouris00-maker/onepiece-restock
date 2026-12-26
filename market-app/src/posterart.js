@@ -9,6 +9,7 @@
 // tier's completion bonus. Every look is our own drawing (sea, ships, maps, wax and foil), nothing copied.
 import { siteBase } from './ocr';
 import { frameArtUrl } from './posterassets';
+import { rankArtUrls } from './rankassets';
 import { bolt, rng, roundRect } from './posterkit';
 import { FRUIT_FX, HAKI_FX, STILL_T, drawFruit, drawHaki, posterGeo } from './posterfx';
 
@@ -125,6 +126,33 @@ function drawBounty(g, text, cx, y, maxW) {
   }
   g.fillText(num, x + bw + gap, y);
   g.textAlign = 'center';
+}
+
+// ---------- the rank on the poster (27 Dec 2026) ----------
+// Each rank has its own colour behind the card, and a medal on an engraved name plate under the bounty (rendered
+// pictures, src/rankassets.js). Until they have loaded, the rank is written in words as before.
+const RANK_BACK = {
+  rookie: { bg: ['#4a3520', '#2e2115', '#1d140b'], ray: '232,190,140' },
+  supernova: { bg: ['#22405c', '#13243a', '#080f1a'], ray: '255,190,110' },
+  worstgen: { bg: ['#3b4a59', '#1d2731', '#0c1218'], ray: '190,212,232' },
+  warlord: { bg: ['#2c4a70', '#152740', '#081220'], ray: '240,200,110' },
+  emperor: { bg: ['#7a1a20', '#3c0b10', '#180406'], ray: '255,150,110' },
+  king: { bg: ['#4a3890', '#221a52', '#0c0a26'], ray: '225,200,255' },
+};
+const rankArt = {};
+const rankPics = {};
+// loads a rank's medal and plate (once); resolves to { medal, plate } or null
+export function loadRankArt(id) {
+  if (!id || typeof Image === 'undefined') return Promise.resolve(null);
+  if (rankArt[id]) return rankArt[id];
+  const urls = rankArtUrls(id);
+  if (!urls) return Promise.resolve(null);
+  const one = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  rankArt[id] = Promise.all([one(urls.medal), one(urls.plate)]).then(([medal, plate]) => {
+    if (!medal || !plate) { delete rankArt[id]; return null; }      // no signal: try again next time
+    return (rankPics[id] = { medal, plate });
+  });
+  return rankArt[id];
 }
 
 // ---------- the looks ----------
@@ -696,7 +724,7 @@ function stampArt(id, L, date, r) {
   for (let i = 0; i < (w * h) / (id === 'verified' ? 48 : 95); i++) { s.globalAlpha = 0.3 + r() * 0.7; s.beginPath(); s.arc((r() - 0.5) * w, (r() - 0.5) * h, 0.6 + r() * 2.2, 0, 7); s.fill(); }
   if (id === 'doa') return { cv: st, w, h, dx: -150, dy: -44, rot: -0.09, scale: 0.8, alpha: L.dark ? 0.92 : 0.82 };
   if (id === 'most') return { cv: st, w, h, dx: -110, dy: -34, rot: -0.16, scale: 0.8, alpha: L.dark ? 0.92 : 0.82 };
-  return { cv: st, w, h, dx: -64, dy: -4, rot: -0.21, scale: 0.82, alpha: L.dark ? 0.88 : 0.72 };
+  return { cv: st, w, h, dx: -124, dy: -126, rot: -0.21, scale: 0.8, alpha: L.dark ? 0.88 : 0.72, inside: true };   // wholly on the picture
 }
 
 // ---------- effects (the shared picture's still; the screen adds movement, see makeFx) ----------
@@ -778,7 +806,7 @@ export function paintPoster(cv, d) {
     return gr;
   };
 
-  k.font = `30px ${SC}`; spaced(k, 'OneMate  ·  Collectors’ Register', W / 2, 112, 3.2);
+  k.font = `30px ${SC}`; spaced(k, 'OneMate  ·  Collectors’ Register', W / 2, 116, 3.2);
   rule(k, LX, R, 140, false, L.behind);
   const wsize = fitFont(k, 'WANTED', HEAD, 240, CW + 30, '900 ');
   k.font = `900 ${wsize}px ${HEAD}`;
@@ -796,7 +824,8 @@ export function paintPoster(cv, d) {
   });
 
   // below the portrait, fixed lines so nothing runs off the paper
-  const capY = fy + fh + 50, nameY = capY + 104, bountyY = nameY + 138, ruleY = bountyY + 40, rankY = ruleY + 60, statsY = rankY + 48;
+  const capY = fy + fh + 50, nameY = capY + 96, bountyY = nameY + 128, plateY = bountyY + 40, statsY = plateY + 186;
+  const art = rankPics[d.rankId] || null;
   if (d.cardName) {
     const cap = d.cardValue ? `${d.cardName}  —  ${d.cardValue}` : d.cardName;
     const s = fitFont(k, cap, IT, 34, CW - 140, 'italic ', 20);
@@ -807,10 +836,9 @@ export function paintPoster(cv, d) {
   k.font = `${ns}px ${SC}`; spaced(k, name, W / 2, nameY, ns * 0.03);
   if (d.ink === 'gilt') { k.save(); k.fillStyle = L.dark ? 'rgba(0,0,0,0.8)' : 'rgba(60,34,6,0.55)'; drawBounty(k, d.bounty, W / 2 + 3, bountyY + 4, CW); k.restore(); }
   k.save(); k.fillStyle = giltFill(bountyY - 110, bountyY + 6); drawBounty(k, d.bounty, W / 2, bountyY, CW); k.restore();
-  rule(k, LX + 60, R - 60, ruleY, true, L.behind);
-  k.font = `42px ${SC}`; spaced(k, `—  ${d.rank}  —`, W / 2, rankY, 5);
+  if (!art) { rule(k, LX + 60, R - 60, plateY, true, L.behind); k.font = `54px ${SC}`; spaced(k, `—  ${d.rank}  —`, W / 2, plateY + 86, 5); }
   if (d.stats) { const s = fitFont(k, d.stats, SC, 30, CW, '', 18); k.font = `${s}px ${SC}`; k.globalAlpha = 0.82; k.fillText(d.stats, W / 2, statsY); k.globalAlpha = 1; }
-  k.font = `24px ${SC}`; k.globalAlpha = 0.7; spaced(k, 'onemate.au', W / 2, PY + PH - 30, 2.5); k.globalAlpha = 1;
+  k.font = `24px ${SC}`; k.globalAlpha = 0.7; spaced(k, 'onemate.au', W / 2, PY + PH - 24, 2.5); k.globalAlpha = 1;
 
   // wear the ink: tiny gaps where the press didn't reach
   k.globalCompositeOperation = 'destination-out';
@@ -826,11 +854,18 @@ export function paintPoster(cv, d) {
   // ---------- the portrait ----------
   const ix = fx + 22, iy = fy + 22, iw = fw - 44, ih = fh - 44;
   const ph = g.createLinearGradient(ix, iy, ix + iw, iy + ih);
-  ph.addColorStop(0, '#4a3520'); ph.addColorStop(0.55, '#2e2115'); ph.addColorStop(1, '#1d140b');
+  const back = RANK_BACK[d.rankId] || RANK_BACK.rookie;
+  back.bg.forEach((c, i) => ph.addColorStop(i / 2, c));
   g.fillStyle = ph; g.fillRect(ix, iy, iw, ih);
   const glow = g.createRadialGradient(ix + iw / 2, iy + ih * 0.42, 20, ix + iw / 2, iy + ih / 2, iw * 0.62);
   glow.addColorStop(0, 'rgba(255,220,160,0.20)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = glow; g.fillRect(ix, iy, iw, ih);
+  // engraved rays and rings behind the card, in the rank's colour
+  g.save(); g.beginPath(); g.rect(ix, iy, iw, ih); g.clip(); g.translate(ix + iw / 2, iy + ih / 2);
+  for (let i = 0; i < 72; i++) { g.rotate(Math.PI / 36); g.fillStyle = `rgba(${back.ray},${i % 2 ? 0.1 : 0.035})`; g.beginPath(); g.moveTo(0, 0); g.lineTo(700, -14); g.lineTo(700, 14); g.closePath(); g.fill(); }
+  g.strokeStyle = `rgba(${back.ray},0.16)`; g.lineWidth = 1.5;
+  for (let q = 250; q < 480; q += 14) { g.beginPath(); g.arc(0, 0, q, 0, 7); g.stroke(); }
+  g.restore();
   let card = null, picRect = null;
   if (d.pic) {
     const ch = ih - 56, cw = ch * (d.pic.width / d.pic.height || 0.716), cx = ix + iw / 2 - cw / 2, cyy = iy + 28;
@@ -878,14 +913,22 @@ export function paintPoster(cv, d) {
 
   // the stamp
   const sa = stampArt(d.stamp || 'verified', L, d.date, r);
-  g.save();
-  g.translate(fx + fw + sa.dx, fy + fh + sa.dy); g.rotate(sa.rot); g.scale(sa.scale, sa.scale);
-  g.globalAlpha = sa.alpha; g.drawImage(sa.cv, -sa.w / 2, -sa.h / 2);
-  g.restore();
+  const press = (im, a) => { g.translate(fx + fw + sa.dx, fy + fh + sa.dy); g.rotate(sa.rot); g.scale(sa.scale, sa.scale); g.globalAlpha = a; g.drawImage(im, -sa.w / 2, -sa.h / 2); };
+  if (!sa.inside) { g.save(); press(sa.cv, sa.alpha); g.restore(); }
+  if (d.stamp !== 'seal') {      // dark red ink can't be read on the dark picture: the part lying over it is printed light
+    const lt = document.createElement('canvas'); lt.width = sa.w; lt.height = sa.h;
+    const q = lt.getContext('2d'); q.drawImage(sa.cv, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#ffa88c'; q.fillRect(0, 0, sa.w, sa.h);
+    g.save(); g.beginPath(); g.rect(ix, iy, iw, ih); g.clip(); press(lt, 1); g.restore();
+  }
+  if (art) {
+    const lay = (im, x, y, w, h) => { g.save(); g.shadowColor = 'rgba(28,12,0,0.62)'; g.shadowBlur = 16; g.shadowOffsetY = 7; g.imageSmoothingQuality = 'high'; g.drawImage(im, x, y, w, h); g.restore(); };
+    lay(art.plate, LX, plateY, CW, 132);
+    lay(art.medal, LX + 30, plateY - 37, 186, 186);
+  }
 
   // the frame's pieces over the paper, then the pin
   frameTop(g, d.frame, W, H, M);
-  paintPin(g, d.pin || 'tack', W / 2, PY + 30, W, PX, PY, r);
+  paintPin(g, d.pin || 'tack', W / 2, PY + 16, W, PX, PY, r);
 
   // effects: on the shared picture they're a still; on screen the moving version is drawn over (d.still === false)
   if (d.still !== false) {
