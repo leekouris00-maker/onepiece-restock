@@ -4,6 +4,7 @@
 //   Facebook group. Card pictures that the browser won't let a canvas share are drawn as a plain sleeve with the number.
 // printMissing: an A4 sheet of the cards still missing from a set binder, at real card size (63 × 88 mm) with cut
 //   lines, to slip into the empty pockets of a physical binder.
+import { symbolOf } from './currency';
 import { ownImage, tcgImage, jpImage, enImage } from './data';
 import { METALS, materialTile } from './leather';
 import { loadCardPicture } from './posterart';
@@ -100,7 +101,7 @@ export async function spreadPicture({ d, pages, cols, rows, theme, name, showPri
   void mlo;
   // stamp
   g.font = '500 14px Geist, system-ui, sans-serif'; g.fillStyle = '#6f746f'; g.textBaseline = 'middle';
-  const st = 'onemate.au · prices in A$'; g.fillText(st, W - frame - g.measureText(st).width, H - 20);
+  const st = `onemate.au · prices in ${symbolOf(d.cur)}`; g.fillText(st, W - frame - g.measureText(st).width, H - 20);
   g.fillText(new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }), frame, H - 20);
   const skipped = pics.filter(p => p && p.img && !p.clean).length;
   const blob = await new Promise(res => cv.toBlob(res, 'image/png'));

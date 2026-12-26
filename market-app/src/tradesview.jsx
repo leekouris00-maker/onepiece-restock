@@ -6,6 +6,7 @@
 //   4. Latest: lists put up for trade, wanted cards, verified trades finished, new cards in the OneMate store.
 // Everything a row shows about a person is what they already chose to show (trade name, place, their trade list).
 // Database side: supabase/2026-12-18c-trades-hub.sql. Until it has been run the tab still has the links.
+import { dollars } from './desk';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -110,7 +111,7 @@ function FeedRow({ x }) {
       {x.k ? <CardArt k={x.k} width={34} noZoom /> : <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="pricetag-outline" size={16} color={c.ink} /></View>}
       <View style={{ flex: 1, minWidth: 0 }}>
         <T w="semi" size={14} numberOfLines={1}>{x.title}</T>
-        <T mute size={12}>{`New in the OneMate store · ${d.aud(x.price)} · ${ago(x.at)}`}</T>
+        <T mute size={12}>{`New in the OneMate store · ${dollars(x.price)} · ${ago(x.at)}`}</T>
       </View>
       <Ionicons name="chevron-forward" size={16} color={c.mute} />
     </Pressable>

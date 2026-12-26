@@ -66,6 +66,13 @@ FX_SOURCES = [   # USD -> AUD; the first that answers wins
     ("open.er-api", "https://open.er-api.com/v6/latest/USD", lambda j: j["rates"]["AUD"]),
 ]
 
+# one US dollar in the other currencies the app can show prices in (27 Dec 2026)
+RATES = ("GBP", "EUR", "NZD")
+RATE_SOURCES = [
+    ("frankfurter", "https://api.frankfurter.dev/v1/latest?base=USD&symbols=" + ",".join(RATES)),
+    ("open.er-api", "https://open.er-api.com/v6/latest/USD"),
+]
+
 DEFAULTS = {
     "enabled": True,
     "move_min_usd": 10.0,     # movers: only products with a market price of at least this (US$)
@@ -303,6 +310,22 @@ def get_fx(store, cfg, log=print):
     return store["fx"]
 
 
+def get_rates(store, log=print):
+    """store["rates"] = {"GBP": .., "EUR": .., "NZD": .., "date"}. All three or nothing: if no source answers, the
+    last ones are kept (and with none at all the app simply doesn't offer those currencies)."""
+    for name, url in RATE_SOURCES:
+        try:
+            got = json.loads(_get(url, tries=2).decode("utf-8", "replace"))["rates"]
+            new = {k: round(float(got[k]), 4) for k in RATES}
+            if all(0.2 < v < 5 for v in new.values()):
+                store["rates"] = {**new, "date": datetime.now(timezone.utc).strftime("%Y-%m-%d")}
+                break
+            log(f"   ! exchange rates from {name} look wrong: {new}")
+        except Exception as e:  # noqa: BLE001
+            log(f"   ! exchange rates from {name}: {e}")
+    return store.get("rates")
+
+
 def sync(store, cfg=None, force=False, log=print, sleep=time.sleep):
     """Download today's TCGplayer prices into the store. -> "same" (nothing new on TCGCSV), "done",
     or "partial" (too many sets failed: saved, but tried again next run)."""
@@ -335,6 +358,7 @@ def sync(store, cfg=None, force=False, log=print, sleep=time.sleep):
     prune(store, day)
     _index_cache.clear()
     get_fx(store, cfg, log)
+    get_rates(store, log)
     store["synced"] = round(time.time())
     store["day"] = day
     ok = len(failed) <= MAX_FAILED_SHARE * len(groups)

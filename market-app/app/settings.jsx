@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { PushSection } from '../src/pushui';
 import { usePref, resetPrefs, restorePrefs } from '../src/prefs';
 import { supabase, useData } from '../src/data';
-import { Choice, MenuItem, Section } from '../src/ui';
+import { Choice, MenuItem, Section, T } from '../src/ui';
 import { Screen } from '../src/screen';
 import { useWide } from '../src/layout';
 import { toast } from '../src/toast';
@@ -26,8 +26,9 @@ export default function Settings() {
     <Screen max={720}><View style={{ gap: 12 }}>
       <Section title="Prices">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          <Choice label="Currency" value={d.cur} onChange={d.setCur} options={[['AUD', 'A$ Australian'], ['USD', 'US$ American']]} />
+          <Choice label="Currency" value={d.cur} onChange={d.setCur} options={d.currencies.map(([k, , label]) => [k, label])} />
         </View>
+        <T mute size={12.5}>Card prices, your collection’s value and price alerts are shown in this currency, converted at about today’s exchange rate. The OneMate store, Pro, trades and eBay deals stay in A$, because that’s what you’d pay.</T>
       </Section>
       <PushSection />
       <Section title="This device">

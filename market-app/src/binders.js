@@ -25,12 +25,12 @@ export const tagKey = p => (p ? p.copyOf || p.key : null);
 // 15 Dec 2026 (src/binderstyle.js): source.style = the look in layers, source.coverCard = the card in the cover's
 // window, source.sub = the line under the name. All optional; a binder without them looks as it always did.
 // the ribbon on a sleeve: "TRADE", "SALE A$85", "HOLD" (short, so it fits a 12-pocket page on a phone)
-export function badgeOf(t, money) {
+export function badgeOf(t) {
   if (!t || !t.tag) return null;
   if (t.tag === 'trade') return { text: 'TRADE', tone: 'trade' };
   if (t.tag === 'hold') return { text: 'HOLD', tone: 'hold' };
   const ask = Number(t.ask);
-  return { text: ask ? `SALE ${Number.isInteger(ask) ? 'A$' + ask.toLocaleString('en-AU') : money(ask)}` : 'FOR SALE', tone: 'sale' };
+  return { text: ask ? `SALE ${'A$' + ask.toLocaleString('en-AU', { minimumFractionDigits: ask % 1 ? 2 : 0, maximumFractionDigits: 2 })}` : 'FOR SALE', tone: 'sale' };
 }
 
 // "Copies" (stack in one pocket / one pocket each) is kept inside source, so it needs no new column
