@@ -222,9 +222,11 @@ export function Sleeve({ width, picked, dim, slab, badge, insert, children, styl
         borderWidth: 1, borderColor: picked ? '#e8eef8' : rim || 'rgba(0,0,0,0.6)', ...(WEB ? { boxShadow: picked ? '0 0 0 1.5px #e8eef8, 0 0 12px rgba(232,238,248,0.45)' : rim ? `0 0 0 1px ${rim}, inset 0 2px 6px rgba(0,0,0,0.8)` : 'inset 0 2px 6px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.05)' } : null) }} />
       {children}
       {/* the plastic over the card, then the welded edge of the pocket */}
-      <Image source={BA[film]} resizeMode="stretch" pointerEvents="none" accessible={false} style={{ position: 'absolute', left: ox, top: oy, width: ow, height: oh, opacity: sheen || empty ? 1 : 0.7 }} />
-      <Image source={BA[seam]} resizeMode="stretch" pointerEvents="none" accessible={false} style={{ position: 'absolute', left: ox, top: oy, width: ow, height: oh, opacity: kind === 'gold' || kind === 'holo' ? 1 : 0.9 }} />
-      {badge ? <View pointerEvents="none" style={{ position: 'absolute', top: SLEEVE_TOP + 3, right: SLEEVE_X / 2 + 2, maxWidth: width - 14, paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 3,
+      <View pointerEvents="none" dataSet={{ bfilm: '' }} style={{ position: 'absolute', left: ox, top: oy, width: ow, height: oh }}>
+        <Image source={BA[film]} resizeMode="stretch" accessible={false} style={{ position: 'absolute', left: 0, top: 0, width: ow, height: oh, opacity: sheen || empty ? 1 : 0.7 }} />
+        <Image source={BA[seam]} resizeMode="stretch" accessible={false} style={{ position: 'absolute', left: 0, top: 0, width: ow, height: oh, opacity: kind === 'gold' || kind === 'holo' ? 1 : 0.9 }} />
+      </View>
+      {badge ? <View pointerEvents="none" dataSet={{ bwith: '' }} style={{ position: 'absolute', top: SLEEVE_TOP + 3, right: SLEEVE_X / 2 + 2, maxWidth: width - 14, paddingHorizontal: 5, paddingVertical: 1.5, borderRadius: 3,
         backgroundColor: 'rgba(10,12,15,0.86)', borderWidth: 1, borderColor: line }}>
         <T mono size={9.5} w="bold" numberOfLines={1} style={{ color: ink }}>{badge.text}</T>
       </View> : null}

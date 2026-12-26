@@ -1,7 +1,7 @@
 // Drag and drop for binder pockets (web, arrange mode). Press a card and drag it onto another pocket: it moves
 // there and the cards after it shift along (onto an empty pocket it just moves). Hold it near the left or right
-// edge of the binder to turn the page. Nothing re-renders while the card follows your finger: the floating copy
-// is moved directly, and React only hears about it when the pocket under your finger changes.
+// edge of the binder to turn the page. Nothing re-renders while the card follows your finger: the card in your hand
+// is moved directly (src/binderfx.js), and React only hears about it when the pocket under your finger changes.
 // Tapping (no drag) still works as before: tap a card, tap a pocket to swap.
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
@@ -16,12 +16,12 @@ const pocketAt = (x, y) => {
   return p ? Number(p.id.slice(3)) : null;
 };
 
-export function useBinderDrag({ enabled, hasCard, onDrop, onEdge, areaId }) {
+export function useBinderDrag({ enabled, hasCard, onDrop, onEdge, areaId, fx }) {
   const [from, setFrom] = useState(null);       // pocket being dragged
   const [over, setOver] = useState(null);       // pocket under the finger
   const [edgeDir, setEdgeDir] = useState(0);    // -1 / 1 while held at the left / right edge (the page is about to turn)
   const live = useRef({});
-  live.current.hasCard = hasCard; live.current.onDrop = onDrop; live.current.onEdge = onEdge;
+  live.current.hasCard = hasCard; live.current.onDrop = onDrop; live.current.onEdge = onEdge; live.current.fx = fx;
   const justDropped = useRef(0);
 
   useEffect(() => {
@@ -30,16 +30,18 @@ export function useBinderDrag({ enabled, hasCard, onDrop, onEdge, areaId }) {
     const css = document.createElement('style');
     css.textContent = `#${areaId} [id^="pk-"]{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}`;
     document.head.appendChild(css);
-    let s = null;           // { i, x, y, ghost, dx, dy, over, edgeT, edgeDir, id }
+    let s = null;           // { i, x, y, hand (the card being held), over, edgeT, edgeDir, id }
     const clear = () => {
       if (!s) return;
-      if (s.ghost) s.ghost.remove();
       clearTimeout(s.edgeT);
+      if (s.hand) s.hand.home();               // still holding it: it goes back to its pocket (nothing to do after a drop)
       document.body.style.cursor = '';
       s = null; setFrom(null); setOver(null); setEdgeDir(0);
     };
     const down = e => {
       if (e.button != null && e.button !== 0) return;
+      if (s) return;                                                        // a second finger while one card is held
+      live.current.fx.finish();                                             // a new press never waits for the last card to land
       const el = e.target.closest && e.target.closest('[id^="pk-"]');
       if (!el || !document.getElementById(areaId)?.contains(el)) return;
       if (e.target.closest('[aria-label^="Take "]')) return;               // the − button
@@ -49,20 +51,15 @@ export function useBinderDrag({ enabled, hasCard, onDrop, onEdge, areaId }) {
     };
     const move = e => {
       if (!s || e.pointerId !== s.id) return;
-      if (!s.ghost) {
+      if (!s.hand) {
         if (Math.hypot(e.clientX - s.x, e.clientY - s.y) < START) return;
-        const r = s.el.getBoundingClientRect();
-        const g = s.el.cloneNode(true);
-        g.removeAttribute('id');
-        Object.assign(g.style, { position: 'fixed', left: '0px', top: '0px', width: r.width + 'px', height: r.height + 'px', margin: '0', zIndex: '9999',
-          pointerEvents: 'none', opacity: '0.95', boxShadow: '0 12px 30px rgba(0,0,0,0.55)', borderRadius: '6px', transition: 'none', willChange: 'transform' });
-        document.body.appendChild(g);
-        s.ghost = g; s.dx = s.x - r.left; s.dy = s.y - r.top;
+        s.hand = live.current.fx.pickUp(s.i, s.x, s.y);
+        if (!s.hand) { s = null; return; }
         document.body.style.cursor = 'grabbing';
         setFrom(s.i); setOver(s.i);
       }
       e.preventDefault();
-      s.ghost.style.transform = `translate(${e.clientX - s.dx}px, ${e.clientY - s.dy}px) scale(1.06) rotate(-2deg)`;
+      s.hand.move(e.clientX, e.clientY);
       const o = pocketAt(e.clientX, e.clientY);
       if (o !== s.over) { s.over = o; setOver(o); }
       // near the edge of the binder: turn the page after a moment
@@ -78,11 +75,11 @@ export function useBinderDrag({ enabled, hasCard, onDrop, onEdge, areaId }) {
     };
     const up = e => {
       if (!s || e.pointerId !== s.id) return;
-      if (s.ghost) {
+      if (s.hand) {
         const to = pocketAt(e.clientX, e.clientY), fromI = s.i;
         justDropped.current = Date.now();                                    // swallow the click that follows
+        if (to != null && to !== fromI) { s.hand.drop(); live.current.onDrop(fromI, to); }
         clear();
-        if (to != null && to !== fromI) live.current.onDrop(fromI, to);
       } else s = null;
     };
     const cancel = () => clear();
