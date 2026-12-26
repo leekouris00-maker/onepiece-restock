@@ -23,7 +23,7 @@ export default function About() {
         {wide ? <MenuItem icon="keypad-outline" label="Keyboard shortcuts" sub="Press ? on any page" onPress={() => emit('cheatsheet')} right={<Keys k="?" small />} /> : null}
         <MenuItem icon="chatbubble-ellipses-outline" label="Report a problem or idea" onPress={() => emit('feedback')} />
         <MenuItem icon="play-circle-outline" label="Show the intro again" onPress={() => emit('tour')} />
-        <T mute size={13} style={{ marginTop: 4 }}>Prices: TCGplayer market for every English set, refreshed each morning{d.cat ? ` (now ${priceDay(d.cat.meta.updated)}, US$1 = A$${d.cat.meta.fx})` : ''}; eBay sold prices for cards you track or own. Card pictures are TCGplayer’s until you add your own photo.</T>
+        <T mute size={13} style={{ marginTop: 4 }}>Prices: TCGplayer market for every English set, refreshed each morning{d.cat ? ` (now ${priceDay(d.cat.meta.updated)}, ${d.rateLine})` : ''}; eBay sold prices for cards you track or own. Card pictures are TCGplayer’s until you add your own photo.</T>
       </Section>
       <Section title="Privacy">
         <T mute size={14}>No outside ad networks or tracking, and your data is never sold. Card scans are read on your phone and never uploaded.</T>

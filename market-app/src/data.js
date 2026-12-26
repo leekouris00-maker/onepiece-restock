@@ -1,3 +1,4 @@
+import { available, rateLine, rateOf, show, showWhole, usable } from './currency';
 import { collectionEvidence, displayableSale } from './printingSafety';
 import 'react-native-url-polyfill/auto';
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -116,8 +117,6 @@ export const ownImage = (k, big) => {
   return `${IMGS.base}/${lang}/${encodeURIComponent(id)}-${big ? 'l' : 's'}.webp`;
 };
 // Number formatters made once: building one per price (toLocaleString with options) was a big share of drawing time
-const NF0 = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
-const NF2 = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 // 'PSA 10' / 'Beckett 9.5' / 'cgc 9.0' -> 'PSA 10' / 'BGS 9.5' / 'CGC 9'; raw, sealed or 'Other graded' -> null
 // cards TCGplayer doesn't sell ('t:x-…'): their price is the eBay sold median (US$, like TCGplayer's), once looked up
 function pricedExtras(b, comps) {
@@ -254,7 +253,7 @@ export function DataProvider({ children }) {
   const [held, setHeld] = useState({});                // sold prices on hold: key -> marker (comps.heldMarkers)
   const putComps = () => { setComps(mergeComps(compsRaw.current, extraRaw.current)); setHeld(heldMarkers(compsRaw.current)); };
   const [catError, setCatError] = useState(null);
-  const [cur, setCurState] = useState('AUD');
+  const [curWant, setCurState] = useState('AUD');
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(!supabase);
   const [owned0, setOwned] = useState([]);
@@ -698,6 +697,7 @@ export function DataProvider({ children }) {
   const ownCount = k => ownedQty.get(k) || 0;
   const compOf = k => { const w = watchOf(k), c = comps[k]; return (w || (c && c.always)) && c && !c.none && c.median != null ? c : null; };
   const salesOf = k => [...(salesBy.get(k) || [])];
+  const rates = cat?.meta?.rates, cur = usable(curWant, fx, rates), rate = rateOf(cur, fx, rates);     // src/currency.js
   const toUsd = (p, c) => (c === 'USD' ? Number(p) : Number(p) / fx);
   const photoOf = k => { const p = photos[k]; return p ? urls[p] || null : null; };
   const ownPhoto = o => (o.card && photoOf(o.card)) || (o.photo ? urls[o.photo] || null : null);
@@ -734,11 +734,7 @@ export function DataProvider({ children }) {
     if (c.m != null) return { a: c.m * fx, src: jp ? 'TCGplayer English price, no Japanese price yet' : 'TCGplayer' };
     return { a: null, src: 'no price yet' };
   };
-  const money = usd => {
-    if (usd == null || isNaN(usd)) return '–';
-    const v = cur === 'AUD' ? usd * fx : usd;
-    return (cur === 'AUD' ? 'A$' : 'US$') + (Math.abs(v) >= 1000 ? NF0 : NF2).format(v);
-  };
+  const money = usd => show(usd, cur, rate);
   const aud = a => (a == null ? '–' : money(a / fx));
   const move = c => {
     if (!c) return null;
@@ -803,7 +799,7 @@ export function DataProvider({ children }) {
   }).filter(Boolean), [favs, cat, comps, cards, fx]);
 
   const value = {
-    cat, catError, comps, withheld, held, coverage: () => coverage(owned.filter(o => o.status !== 'sold').map(o => ({ a: ownVal(o).a, held: !!(o.card && (held[o.card] || withheld.has(o.card))) }))), loadCatalog, cur, setCur, session, authReady, configured: !!supabase, busy, refresh, refreshSoft, loadError, loaded,
+    cat, catError, comps, withheld, held, coverage: () => coverage(owned.filter(o => o.status !== 'sold').map(o => ({ a: ownVal(o).a, held: !!(o.card && (held[o.card] || withheld.has(o.card))) }))), loadCatalog, cur, setCur, rate, currencies: available(fx, rates), whole: usd => showWhole(usd, cur, rate), rateLine: rateLine(cur, fx, rates), session, authReady, configured: !!supabase, busy, refresh, refreshSoft, loadError, loaded,
     stale, offline, cachedAt, favs, favLocal, isFav, alerts, refPrice, valCount,
     owned, sales, cards, watch, custom, card, fx, ownCount, watchOf, compOf, salesOf, toUsd, photoOf, ownPhoto, ownVal, money, aud, move, priceAt, unitAt, series, ...api,
   };
