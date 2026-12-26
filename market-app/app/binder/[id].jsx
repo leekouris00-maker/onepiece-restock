@@ -1,5 +1,6 @@
 // One binder (26 Nov 2026): swipe through pages of pockets. Arrange mode: tap a card, then tap another pocket to swap.
 // Customise: name, cover colour, page layout (2x2 / 3x3 / 4x3), where cards come from, order, prices on/off.
+import { dollars } from '../../src/desk';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -197,7 +198,7 @@ export default function BinderScreen() {
     try {
       const sides = (spread ? [page, page + 1] : [page]).filter(p => p < pageCount);
       const { blob, skipped } = await spreadPicture({ d, cols, rows, theme, name: b.name, showPrices,
-        badges: pk => badgeOf(tags[tagKey(pk)], d.aud),
+        badges: pk => badgeOf(tags[tagKey(pk)]),
         pages: sides.map(p => ({ num: p + 1, title: titles[p], valueN: pageValue(p), value: showPrices && pageValue(p) ? d.aud(pageValue(p)) : '',
           pockets: Array.from({ length: per }, (_, j) => pockets[p * per + j] || null) })) });
       const how = await saveOrShare(blob, `${b.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'binder'} page ${sides.map(x => x + 1).join('-')}.png`);
@@ -264,7 +265,7 @@ export default function BinderScreen() {
                       return (
                         <Pressable key={i} nativeID={'pk-' + i} onPress={() => tapPocket(i)} onLongPress={pk && !arrange ? () => { haptic(); setPmenu(i); } : undefined} delayLongPress={380} dataSet={{ nozoom: '' }}
                           disabled={p >= pageCount} accessibilityRole="button" accessibilityLabel={pk ? `${pk.num} ${pk.have ? '' : 'missing'}` : 'Empty pocket'}>
-                          <Sleeve width={pocketW} picked={picked} dim={!pk || !pk.have} sheen={!!pk && pk.have} empty={!pk} v={i} insert={insert} kind={theme.sleeve} light={theme.backing.light} slab={pk?.own?.cond} badge={pk && !locked ? badgeOf(tags[tagKey(pk)], d.aud) : null}>
+                          <Sleeve width={pocketW} picked={picked} dim={!pk || !pk.have} sheen={!!pk && pk.have} empty={!pk} v={i} insert={insert} kind={theme.sleeve} light={theme.backing.light} slab={pk?.own?.cond} badge={pk && !locked ? badgeOf(tags[tagKey(pk)]) : null}>
                             {pk ? <>
                               {/* a card you don't have yet (set binders): its outline in grey, with its number and today's price in the pocket */}
                               <PocketCard id={pk.key} up={arrange && sel === i} gone={drag.from === i} land={landed.is(pk.key) ? landed.n : 0} height={((pocketW - sleeveX) * 88) / 63}>
@@ -526,7 +527,7 @@ function DealStrip({ deals, d }) {
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 40, paddingVertical: 6 }}>
         <Ionicons name="flash" size={14} color={c.brand} />
         <T size={13} style={{ flex: 1 }} numberOfLines={2}><T size={13} w="semi">{`${deals.length} missing ${deals.length === 1 ? 'card' : 'cards'}`}</T>
-          {` under market in the eBay deals feed${save >= 1 ? ` · about ${d.aud(save)} under` : ''}`}</T>
+          {` under market in the eBay deals feed${save >= 1 ? ` · about ${dollars(save)} under` : ''}`}</T>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={c.mute} />
       </Pressable>
       {open ? <View style={{ gap: 8, paddingHorizontal: 12, paddingBottom: 12 }}>
@@ -539,7 +540,7 @@ function DealStrip({ deals, d }) {
                 <T size={13} numberOfLines={1}>{clean(card?.n || x.title)}</T>
                 <T mute size={11.5}>{`${x.num} · ${Math.round(x.pct)}% under · delivered${x.where ? ` from ${x.where}` : ''}`}</T>
               </View>
-              <T w="bold" size={14} style={{ color: c.accent }}>{d.aud(x.total)}</T>
+              <T w="bold" size={14} style={{ color: c.accent }}>{dollars(x.total)}</T>
             </Pressable>
           );
         })}

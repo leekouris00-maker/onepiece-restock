@@ -1,3 +1,4 @@
+import { fromAud, symbolOf, toAud } from '../../src/currency';
 import { saleSummary } from '../../src/printingSafety';
 import { soldStatus } from '../../src/pricestatus';
 import { bucketMarker } from '../../src/soldlazy';
@@ -53,7 +54,7 @@ export default function CardScreen() {
   const [lang, setLang] = useState(w ? w.lang || '' : card?.lang === 'JP' ? 'ja' : '');
   const [graded, setGraded] = useState(w ? (w.graded == null ? 'any' : String(w.graded)) : 'false');
   const [ebayOpen, setEbayOpen] = useState(false), [saleOpen, setSaleOpen] = useState(false);
-  const [sale, setSale] = useState({ price: '', cur: d.cur, date: today(), grade: 'Raw', link: '', note: '' });
+  const [sale, setSale] = useState({ price: '', cur: d.cur === 'USD' ? 'USD' : 'AUD', date: today(), grade: 'Raw', link: '', note: '' });
   const kb = useRef({});
   const { game, meta } = useGame();
   const metaSheet = useMetaSheet();
@@ -96,8 +97,7 @@ export default function CardScreen() {
   const tSize = Math.max(17, Math.min(title.length > 38 ? 20 : 24, Math.floor(textW / (longest * 0.62))));
   const search = encodeURIComponent(`one piece ${card.num} ${clean(card.n).replace(/\[.*?\]/g, '')} ${card.lang === 'JP' ? 'japanese' : ''}`.replace(/\s+/g, ' ').trim());
   const run = async (f, ok) => { try { setMsg(''); await f(); if (ok) setMsg(ok); } catch (e) { setMsg(e.message || String(e)); } };
-  const fx = d.fx;
-  const lab = v => (d.cur === 'AUD' ? 'A$' + Math.round(v * fx).toLocaleString() : 'US$' + Math.round(v).toLocaleString());
+  const lab = d.whole;
   // a Japanese copy of an English card goes in as the Japanese card itself when the list has it
   const add = lang => router.push({ pathname: '/item/[id]', params: { id: 'new', card: lang === 'JP' && jpTwin ? jpTwin.k : card.k, ...(card.mine ? {} : { lang: card.jp ? 'JP' : lang }) } });
   const ring = [card, ...versions].sort((a, b) => (b.m ?? -1) - (a.m ?? -1));
@@ -193,7 +193,7 @@ export default function CardScreen() {
         {card.x ? <Stat label="Sales (90 days)" value={card.n90 != null ? String(card.n90) : '–'} /> : null}
         {raw.length || card.mine ? <Stat label="Your logged sales, raw median" value={raw.length ? d.money(median(raw)) : '–'} /> : null}
       </View>
-      {!card.mine && !card.jp && !card.x && d.cat ? <TcgCredit k={card.k} style={{ marginTop: 8 }} extra={`updated ${priceAge(d.cat.meta.updated)} · US$1 = A$${d.cat.meta.fx}`} /> : null}
+      {!card.mine && !card.jp && !card.x && d.cat ? <TcgCredit k={card.k} style={{ marginTop: 8 }} extra={`updated ${priceAge(d.cat.meta.updated)} · ${d.rateLine}`} /> : null}
       <BuyBox card={card} search={search} />
       <FeaturedShop place="card" style={{ marginTop: 12 }} />
       <UpForTrade card={card} versions={versions} />
@@ -414,13 +414,14 @@ function canWatchDeal(card) {
 function AlertBox({ card, fav, refA, src, run }) {
   const pts = usePoints();
   const d = useData(), c = useTheme();
-  const [below, setBelow] = useState(fav?.below != null ? String(fav.below) : '');
-  const [above, setAbove] = useState(fav?.above != null ? String(fav.above) : '');
+  const [below, setBelow] = useState(fromAud(fav?.below, d.fx, d.rate));
+  const [above, setAbove] = useState(fromAud(fav?.above, d.fx, d.rate));
   const [deal, setDeal] = useState(fav?.deal_below != null ? String(fav.deal_below) : '');
   const [nm, setNm] = useState(!!fav?.deal_nm);
   const budget = deal.trim().replace(',', '.');
   const invalid = budget !== '' && (!/^\d{1,7}(?:\.\d{1,2})?$/.test(budget) || Number(budget) <= 0);
-  const num = v => { const x = parseFloat(String(v).replace(',', '.')); return isNaN(x) ? null : x; };
+  // typed in the currency shown, kept in A$ (src/currency.js)
+  const sym = symbolOf(d.cur), num = (v, was) => toAud(v, was, d.fx, d.rate), near = m => ((refA * m * d.rate) / d.fx).toFixed(0);
   const has = fav && (fav.below != null || fav.above != null || fav.deal_below != null);
   // with Pro switched on: deal alerts are Pro, and free accounts keep up to FREE_ALERTS price alerts
   const plan = usePlan(d.session), free = plan.live && !plan.pro;
@@ -433,9 +434,10 @@ function AlertBox({ card, fav, refA, src, run }) {
     <Section title="Price alert" right={<Ionicons name={has ? 'notifications' : 'notifications-outline'} size={18} color={has ? c.accent : c.mute} />}>
       {refA != null ? <><T mute size={13.5}>Now {d.aud(refA)} ({src}). When it passes your price, it shows at the top of Home and in your watchlist.</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <Field label="Tell me if it drops to (A$)" value={below} onChangeText={setBelow} keyboardType="decimal-pad" placeholder={(refA * 0.85).toFixed(0)} />
-        <Field label="Or rises to (A$)" value={above} onChangeText={setAbove} keyboardType="decimal-pad" placeholder={(refA * 1.2).toFixed(0)} />
-      </View></> : null}
+        <Field label={`Tell me if it drops to (${sym})`} value={below} onChangeText={setBelow} keyboardType="decimal-pad" placeholder={near(0.85)} />
+        <Field label={`Or rises to (${sym})`} value={above} onChangeText={setAbove} keyboardType="decimal-pad" placeholder={near(1.2)} />
+      </View>
+      {d.cur !== 'AUD' ? <T mute size={12}>Your alert is saved in A$, so it can move a little with the exchange rate. Notifications show A$.</T> : null}</> : null}
       {dealOk ? <>
         <T w="bold">{card.num} · {card.jp ? 'Japanese' : 'English'} · {clean(card.n)}</T>
         <Field label="Maximum including quoted postage (A$)" value={deal} onChangeText={setDeal} keyboardType="decimal-pad" placeholder="e.g. 45.50" />
@@ -448,11 +450,11 @@ function AlertBox({ card, fav, refA, src, run }) {
       {eligible && !free && !dealOk ? <T mute size={12}>Deal alerts need a signed-in account with online watchlist support.</T> : null}
       {!eligible ? <T mute size={12}>Deal alerts support numbered English and Japanese singles only.</T> : null}
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-        <Button disabled={(dealOk && invalid) || (refA == null && (!dealOk || !budget)) || (full && (num(below) != null || num(above) != null))} onPress={() => run(async () => { await d.setFav(card.k, { below: full ? null : num(below), above: full ? null : num(above), ...(dealOk ? { deal_below: budget ? Number(budget) : null, deal_nm: !!budget && nm } : {}) }); haptic('success'); toast('Alert saved'); })}>{has ? 'Update alert' : 'Set alert'}</Button>
+        <Button disabled={(dealOk && invalid) || (refA == null && (!dealOk || !budget)) || (full && (num(below) != null || num(above) != null))} onPress={() => run(async () => { await d.setFav(card.k, { below: full ? null : num(below, fav?.below), above: full ? null : num(above, fav?.above), ...(dealOk ? { deal_below: budget ? Number(budget) : null, deal_nm: !!budget && nm } : {}) }); haptic('success'); toast('Alert saved'); })}>{has ? 'Update alert' : 'Set alert'}</Button>
         {has ? <Button ghost onPress={() => run(async () => {
           const was = { below: fav.below ?? null, above: fav.above ?? null, ...(cols.deal ? { deal_below: fav.deal_below ?? null, deal_nm: !!fav.deal_nm } : {}) };
           await d.setFav(card.k, { below: null, above: null, ...(cols.deal ? { deal_below: null, deal_nm: false } : {}) }); setBelow(''); setAbove(''); setDeal(''); setNm(false);
-          toast('Alert removed', { action: { label: 'Undo', onPress: () => d.setFav(card.k, was).then(() => { setBelow(was.below == null ? '' : String(was.below)); setAbove(was.above == null ? '' : String(was.above)); setNm(!!was.deal_nm); setDeal(was.deal_below == null ? '' : String(was.deal_below)); }, e => toast(e.message)) } });
+          toast('Alert removed', { action: { label: 'Undo', onPress: () => d.setFav(card.k, was).then(() => { setBelow(fromAud(was.below, d.fx, d.rate)); setAbove(fromAud(was.above, d.fx, d.rate)); setNm(!!was.deal_nm); setDeal(was.deal_below == null ? '' : String(was.deal_below)); }, e => toast(e.message)) } });
         })}>Remove alert</Button> : null}
       </View>
       {d.favLocal ? <T mute size={12}>Saved on this device only for now.</T> : null}
@@ -480,7 +482,7 @@ function Tools({ card, ref_: ref, fav, run }) {
         : t === 'sell' ? <SellCalc value={a} paid={null} title="If you sold one" />
         : t === 'open' ? <BoxEV setId={card.g} />
         : t === 'grade' ? <GradeCalc card={card} raw={a} />
-        : <AlertBox key={JSON.stringify([card.k, fav?.below, fav?.above, fav?.deal_below, fav?.deal_nm])} card={card} fav={fav} refA={a} src={ref.src} run={run} />}
+        : <AlertBox key={JSON.stringify([d.cur, card.k, fav?.below, fav?.above, fav?.deal_below, fav?.deal_nm])} card={card} fav={fav} refA={a} src={ref.src} run={run} />}
     </View>
   );
 }

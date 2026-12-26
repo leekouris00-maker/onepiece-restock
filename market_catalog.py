@@ -74,6 +74,8 @@ def main(src="tcgplayer_prices.json", out="market_catalog.json"):
 
     meta = {"source": "TCGplayer market prices via tcgcsv.com", "updated": iso(today),
             "fx": fx.get("rate"), "fx_date": fx.get("date", ""), "cards": len(rows), "sets": len(sets)}
+    if store.get("rates"):
+        meta["rates"] = store["rates"]          # US$1 in GBP / EUR / NZD, for the app's currency choice
     with open(out, "w", encoding="utf-8") as f:
         f.write('{"meta": ' + json.dumps(meta, ensure_ascii=False) + ",\n")
         f.write(' "sets": ' + json.dumps(sets, ensure_ascii=False, separators=(",", ":")) + ",\n")
