@@ -1098,6 +1098,11 @@ def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, re
     queue = queue if queue is not None else []
     names = None
     pick = None
+
+    def held(x, stage, why):
+        if evidence is not None:
+            from pick_evidence import note_withheld
+            note_withheld(evidence.checked, x, stage, why, now)
     for _ in range(VERIFY_PER_RUN * 3 + 40):
         pool = [x for x in out["items"] if x["id"] not in out_ids and not (reviews and x["id"] in reviews["rejected"])]
         best = tp.ranked(pool, cat, comps, now, None, checks)
@@ -1115,6 +1120,7 @@ def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, re
         if no:                                   # no eBay call needed: the feed already shows it isn't a deal
             out_ids.add(x["id"])
             log(f"top pick {x['num']} A${x['total']:.2f} out: {no}")
+            held(x, "feed", no)
             continue
         approved = reviews is None or x["id"] in reviews["approved"]
         # Legacy verification caches may contain an unsure photo or a stale listing.
@@ -1142,6 +1148,7 @@ def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, re
         out_ids.add(x["id"])
         if verdict != "ok":
             log(f"top pick {x['num']} A${x['total']:.2f} out: {verdict}")
+            held(x, "look", verdict)
             continue
         since = prev.get("picked") if prev and prev.get("id") == x["id"] else None
         if evidence is None:
@@ -1153,6 +1160,7 @@ def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, re
                 p = f"verification unavailable ({type(exc).__name__})"
             if not isinstance(p, dict):
                 log(f"top pick {x['num']} withheld: {p}")
+                held(x, "proof", p)
                 if evidence.calls:
                     evidence.defer(x, now)
                     break

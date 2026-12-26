@@ -178,6 +178,23 @@ class Proof(unittest.TestCase):
         (_,pending,_),looks=self.run_pick(NOW+7201)
         self.assertEqual((pending["worth"],looks),(135,1))
 
+    def test_the_reason_a_pick_is_held_back_is_saved(self):
+        self.art.side_effect=[match(),match()]+[match("t:2")]*4
+        self.assertEqual(self.run_pick()[0][:2],(None,None))
+        row=self.checked["withheld"][self.x["id"]]
+        self.assertEqual((row["num"],row["stage"],row["times"],row["total"]),("OP09-004","proof",1,90))
+        self.assertIn("5 found, 5 the same card by title, 1 matched by photo",row["why"])
+        self.assertTrue(self.gate.deferred(self.x,NOW+60))
+
+    def test_saved_reasons_are_carried_over_and_expire(self):
+        old={"withheld":{"new":{"at":NOW-86400},"old":{"at":NOW-15*86400}}}
+        self.gate.restore(old,NOW)
+        self.assertEqual(list(self.checked["withheld"]),["new"])
+        for t in (NOW,NOW+60):
+            pe.note_withheld(self.checked,self.x,"look","gone",t)
+        row=self.checked["withheld"][self.x["id"]]
+        self.assertEqual((row["times"],row["first"],row["at"]),(2,NOW,NOW+60))
+
     def test_japanese_positive(self):
         title="One Piece Nami EB05-055 Parallel Japanese"
         self.x.update(lang="ja",num="EB05-055",card=None,title=title)

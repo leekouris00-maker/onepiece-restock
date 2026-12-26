@@ -92,6 +92,19 @@ def sold_row(it, x, language, today):
         return (age, iid, usd, url, seller)
 
 
+WITHHELD_DAYS, WITHHELD_MAX = 14, 80      # how long, and how many, reasons are kept in top_pick_checks.json
+
+
+def note_withheld(checked, x, stage, why, now):
+    """27 Dec 2026: why a candidate didn't become the pick, saved with the checks (it was only in the run's log).
+    stage: "feed" (the feed already shows it isn't a deal), "look" (the live look) or "proof" (the final check)."""
+    log = checked.setdefault("withheld", {})
+    was = log.get(x["id"]) or {}
+    log[x["id"]] = {"num": x.get("num"), "lang": x.get("lang"), "title": str(x.get("title") or "")[:110], "total": x.get("total"),
+                    "stage": stage, "why": str(why)[:200], "first": was.get("first") or int(now), "at": int(now),
+                    "times": (was.get("times") or 0) + 1}
+
+
 RETRY = 7200                 # a listing the final check held back is left alone this long
 
 
@@ -132,6 +145,10 @@ class Evidence:
         # A failed high-ranking candidate must not monopolise the one search slot.
         self.checked["pick_retry"] = {k: v for k, v in (old.get("pick_retry") or {}).items()
                                       if isinstance(v, (float, int)) and now < v <= now + RETRY}
+
+        kept = [(k, v) for k, v in (old.get("withheld") or {}).items()
+                if isinstance(v, dict) and now - (v.get("at") or 0) < WITHHELD_DAYS * 86400]
+        self.checked["withheld"] = dict(sorted(kept, key=lambda r: -r[1]["at"])[:WITHHELD_MAX])
 
     def defer(self, x, now):
         self.checked.setdefault("pick_retry", {})[x["id"]] = int(now + RETRY)
@@ -202,8 +219,9 @@ class Evidence:
         if not resp.get("ok", True):
             return "sold lookup failed"
         rows = [sold_row(it, x, self.language, today) for it in resp.get("items") or []]
+        usable = sorted(r for r in rows if r)
         seen, sellers, matched = set(), set(), []
-        for row in sorted(r for r in rows if r):
+        for row in usable:
             age, iid, usd, photo, who = row
             if iid in seen or (who and who in sellers):
                 continue
@@ -221,7 +239,8 @@ class Evidence:
             current.update(ref_n=0, ref_p25=None, ref=None, ask_med=None)
         else:
             current["ref"] = round(self.rows[key][0] * self.fx, 2)
-        reason = "insufficient independent photo-matched sales"
+        reason = (f"insufficient independent photo-matched sales ({len(rows)} found, {len(usable)} the same card by title, "
+                  f"{len(matched)} matched by photo)")
         for tier, rules in tp.TIERS.items():
             recent = [r for r in matched if r[0] <= rules["sold_days"]]
             if len(recent) < rules["min_sold"]:
