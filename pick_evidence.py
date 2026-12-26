@@ -92,6 +92,15 @@ def sold_row(it, x, language, today):
         return (age, iid, usd, url, seller)
 
 
+RETRY = 7200                 # a listing the final check held back is left alone this long
+
+
+def on_hold(checked, x, now):
+    """True while a listing the final check held back waits its two hours. Used before the job keeps a sold search
+    aside for the Top Pick, and by pick_now."""
+    return ((checked or {}).get("pick_retry") or {}).get(x["id"], 0) > now
+
+
 class Evidence:
     def __init__(self, cat, jpc, comps, checked, api_key, language, limit, log=print, reserved=True):
         self.cat, self.jpc, self.comps = cat, jpc, comps
@@ -122,13 +131,13 @@ class Evidence:
     def restore(self, old, now):
         # A failed high-ranking candidate must not monopolise the one search slot.
         self.checked["pick_retry"] = {k: v for k, v in (old.get("pick_retry") or {}).items()
-                                      if isinstance(v, (float, int)) and now < v <= now + 7200}
+                                      if isinstance(v, (float, int)) and now < v <= now + RETRY}
 
     def defer(self, x, now):
-        self.checked.setdefault("pick_retry", {})[x["id"]] = int(now + 7200)
+        self.checked.setdefault("pick_retry", {})[x["id"]] = int(now + RETRY)
 
     def deferred(self, x, now):
-        return self.checked.get("pick_retry", {}).get(x["id"], 0) > now
+        return on_hold(self.checked, x, now)
 
     def picture(self, x, url):
         if not url or self.photos >= 16 or time.monotonic() >= self.deadline:

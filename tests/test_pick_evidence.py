@@ -162,6 +162,22 @@ class Proof(unittest.TestCase):
         self.assertTrue(self.gate.deferred(self.x,NOW+1800))
         self.assertFalse(self.gate.deferred(self.x,NOW+7201))
 
+    def run_pick(self,now=NOW):
+        def verify(*args,live):
+            live.update(self.live)
+            return "ok",[],2
+        with patch.object(ev,"verify",side_effect=verify) as check:
+            got=ev.pick_now("","",{"items":[self.x]},CAT,self.comps,None,now,
+                reviews={"approved":set(),"rejected":set(),"banned":set()},evidence=self.gate,log=lambda *_:None)
+        return got,check.call_count
+
+    def test_held_back_listing_is_not_searched_again_for_two_hours(self):
+        self.gate.defer(self.x,NOW)
+        self.assertEqual(self.run_pick(NOW+1800),((None,None,0),0))
+        self.api.assert_not_called()
+        (_,pending,_),looks=self.run_pick(NOW+7201)
+        self.assertEqual((pending["worth"],looks),(135,1))
+
     def test_japanese_positive(self):
         title="One Piece Nami EB05-055 Parallel Japanese"
         self.x.update(lang="ja",num="EB05-055",card=None,title=title)

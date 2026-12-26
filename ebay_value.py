@@ -1104,7 +1104,12 @@ def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, re
         if not best:
             break
         if evidence is not None and reviews:
-            best.sort(key=lambda r: (evidence.deferred(r[2], now), r[2]["id"] not in reviews["approved"]))
+            # 27 Dec 2026: one on hold is left out, not only sorted last. As the only candidate it was tried again every
+            # run (Sabo OP07-118, 26 Dec: four paid sold searches in 90 minutes).
+            best = [r for r in best if not evidence.deferred(r[2], now)]
+            if not best:
+                break
+            best.sort(key=lambda r: r[2]["id"] not in reviews["approved"])
         tier, score, x, facts = best[0]
         no = not_the_deal(x, feed_copies(x, out["items"]))
         if no:                                   # no eBay call needed: the feed already shows it isn't a deal
@@ -1460,7 +1465,8 @@ def main():
     # could use it (20 Dec 2026): on the 19 Dec feed nothing reached that step, and a slot kept back on every run
     # would have cost the board and Solid value one of their six checks for nothing.
     prev = old_checks.get("checks") or {}
-    reserve = 1 if ckey and (tp.ranked(out["items"], cat, comps, time.time(), None, prev)
+    from pick_evidence import Evidence, on_hold
+    reserve = 1 if ckey and (any(not on_hold(old_checks, r[2], now) for r in tp.ranked(out["items"], cat, comps, time.time(), None, prev))
                              or tp.needs_check(out["items"], cat, comps, prev, time.time())) else 0
     checked, sold_calls = sold_checks(ckey, out, cat, comps, old_checks, time.time(), reserve=reserve)
     reviews = reviews_now()
@@ -1478,7 +1484,6 @@ def main():
     print(f"listing checks: {grades['A']} checked, {grades['B']} fair, {grades['C']} caution")
     cache = {k: v for k, v in (old_checks.get("verified") or {}).items() if time.time() - v.get("at", 0) < 86400}
     queue = []
-    from pick_evidence import Evidence
     evidence = Evidence(cat, jpc, comps, checked, ckey, language, CHECKS_PER_DAY, reserved=bool(reserve))
     evidence.restore(old_checks, now)
     out["pick"], out["pending"], more = pick_now(cid, secret, out, cat, comps, old.get("pick"), time.time(), checks=checked["checks"],
