@@ -14,6 +14,7 @@ import { BINDER_MS, DAILY, DAILY_ALL, DAILY_EACH, WEEK_BONUS, dailyState, ladder
 import { CHECKIN, QUESTS, QUEST_ALL, QUEST_PTS, CHESTS, RANK_REWARDS, SET_STEPS, VOYAGE, chestOf, comebackReady, voyageReady, SET_STEPS_OLD, SHOP, isPass, niceDay, partsReady, ranksReady, shopShows, audOf, berries, earnAt, proPays, rankOf, setProgress, stepsFor, stepsReady, usePoints, weekEnds, withPro } from './points';
 import { proCheckout, usePlan } from './earn';
 import { celebrate } from './fxkit';
+import { Medal } from './medal';
 import { Linking, Platform } from 'react-native';
 
 // the next thing in the shop you're working towards (or one you can already have). With the account's points object:
@@ -37,13 +38,9 @@ export function Bar({ frac, h = 8, color }) {
   );
 }
 
-export function RankBadge({ rank, size = 44 }) {
-  const c = useTheme();
-  return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={rank.icon} size={size * 0.5} color={c.accent} />
-    </View>
-  );
+// your rank's medal (27 Dec 2026: struck-metal medals instead of icons, see src/medal.jsx)
+export function RankBadge({ rank, size = 44, locked }) {
+  return <Medal id={rank.id} size={size} locked={locked} />;
 }
 
 // Rewards page top: bounty + rank (opens the wanted poster), then points + next reward (opens the shop)
@@ -55,9 +52,9 @@ export function BountyCard({ pts }) {
       {b != null ? <Pressable onPress={() => router.push('/poster')} accessibilityRole="button" accessibilityLabel={`Your bounty ${berries(b)}, ${r.label}. Open your wanted poster`}
         style={({ pressed, hovered }) => ({ padding: 14, gap: 10, borderRadius: 12, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: c.accentDim })}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <RankBadge rank={r} />
+          <RankBadge rank={r} size={80} />
           <View style={{ flex: 1, gap: 1 }}>
-            <T mute size={12} w="semi">YOUR BOUNTY · {r.label.toUpperCase()}</T>
+            <T mute size={13}>{`${r.label} · Your bounty`}</T>
             <FitT w="bold" size={24} min={16}>{berries(b)}</FitT>
           </View>
           <View style={{ alignItems: 'center' }}>
@@ -66,8 +63,11 @@ export function BountyCard({ pts }) {
           </View>
         </View>
         {r.next ? <>
-          <Bar frac={r.frac} />
-          <T mute size={12.5}>{`${berries(r.toNext, true)} to ${r.next.label}`}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1 }}><Bar frac={r.frac} color={c.gold} /></View>
+            <RankBadge rank={r.next} size={34} locked />
+          </View>
+          <T mute size={12.5} style={{ marginTop: -6 }}>{`${berries(r.toNext, true)} to ${r.next.label}`}</T>
         </> : <T mute size={12.5}>Top rank. Your bounty keeps growing.</T>}
         <BountyBreakdown pts={pts} />
       </Pressable> : null}
@@ -248,10 +248,8 @@ export function RankRewards({ pts, busy, run }) {
       {RANK_REWARDS.map(r => {
         const got = pts.ranks.has(r.id), can = !got && act >= r.at;
         return (
-          <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
-            <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: got || can ? c.accentDim : c.soft, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name={got ? 'checkmark' : r.icon} size={18} color={got || can ? c.accent : c.mute} />
-            </View>
+          <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58 }}>
+            <RankBadge rank={r} size={50} locked={!got && !can && (pts.bounty || 0) < r.at} />
             <View style={{ flex: 1 }}>
               <T w="semi" size={14} style={got ? { color: c.mute } : null}>{r.label}</T>
               <T mute size={12}>{got ? 'Claimed' : can ? 'Reached: claim your points' : `At ${berries(r.at, true)} from activity`}</T>

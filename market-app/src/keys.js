@@ -80,7 +80,7 @@ export const COMMANDS = [
 
   { id: 'settings', group: 'Settings', label: 'Settings', sub: 'Currency, phone notifications, feedback button, reset', icon: 'settings-outline', run: page('/settings') },
   { id: 'tools', group: 'Help', label: 'Tools', sub: 'Trade, deck price, set progress, sales and more', icon: 'construct-outline', keys: ['g k'], run: page('/tools') },
-  { id: 'currency', group: 'Settings', label: 'Switch AUD / USD', sub: 'Show prices in the other currency', icon: 'repeat-outline', keys: ['c'], run: d => { const v = d.cur === 'AUD' ? 'USD' : 'AUD'; d.setCur(v); toast(`Showing ${v === 'AUD' ? 'A$' : 'US$'} prices`); } },
+  { id: 'currency', group: 'Settings', label: 'Change currency', sub: 'Show prices in A$, US$ or another currency', icon: 'repeat-outline', keys: ['c'], run: d => { const l = d.currencies, v = l[(l.findIndex(x => x[0] === d.cur) + 1) % l.length]; d.setCur(v[0]); toast(`Showing ${v[1]} prices`); } },
   { id: 'push', group: 'Settings', label: 'Phone notifications', sub: 'Price alerts and the weekly summary on your phone', icon: 'phone-portrait-outline', where: 'Profile → Settings', run: page('/settings'), need: 'session' },
   { id: 'feedback', group: 'Settings', label: 'Report a problem or idea', sub: 'Sends the page you’re on and your device', icon: 'chatbubble-ellipses-outline', run: () => emit('feedback') },
   { id: 'reset', group: 'Settings', label: 'Reset this device’s settings', sub: 'Sort orders, views, recent searches, calculator setups (your collection is untouched)', icon: 'refresh-circle-outline', where: 'Profile → Settings', run: page('/settings') },

@@ -9,4 +9,5 @@ const FILES = {
   stone: require('../assets/poster/frame_stone.webp'), crimson: require('../assets/poster/frame_crimson.webp'), sail: require('../assets/poster/frame_sail.webp'),
   navy: require('../assets/poster/frame_navy.webp'), drift: require('../assets/poster/frame_drift.webp'), seaking: require('../assets/poster/frame_seaking.webp'),
 };
+export const frameArtModule = id => FILES[id] || null;      // the phone app reads the file itself (src/posternative.native.jsx)
 export const frameArtUrl = id => { try { return FILES[id] ? Asset.fromModule(FILES[id]).uri : null; } catch { return null; } };

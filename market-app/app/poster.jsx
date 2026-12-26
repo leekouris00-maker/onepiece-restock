@@ -8,15 +8,15 @@ import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, track, useData, useTrack } from '../src/data';
-import { FRAMES, RANK_FRAME, SLOTS, paintPoster, posterBlob } from '../src/posterart';
+import { FRAMES, RANK_FRAME, SLOTS, loadRankArt, paintPoster, posterBlob } from '../src/posterart';
 import { PosterCanvas, Swatch, ownsLook, usePoster } from '../src/posterview';
 import { useTheme } from '../src/theme';
 import { Button, CardArt, Chip, Panel, T } from '../src/ui';
 import { usePref } from '../src/prefs';
 import { toast } from '../src/toast';
 import { RANKS, berries, lookShows, rankOf, tierOf, unlockFor, usePoints } from '../src/points';
-import { Bar, BountyBreakdown, RankBadge } from '../src/bounty';
 import PosterNative from '../src/posternative';
+import { RankPanel, RankUpHost } from '../src/ranks';
 import { refUrl, useMyReferral } from '../src/referral';
 import { ChipRow } from '../src/screen';
 
@@ -26,6 +26,7 @@ export default function Poster() {
   const email = d.session?.user?.email || '';
   const [name, setName] = usePref('posterName', '');
   const [editing, setEditing] = useState(false);
+  const [looksOpen, setLooksOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const P = usePoster(pts);
   const { shown, top, chosen, ranked, topName, looks } = P;
@@ -53,6 +54,7 @@ export default function Poster() {
     if (Platform.OS !== 'web' || !canvasRef.current) { toast('Sharing the poster works in the web app for now'); return; }
     setBusy(true);
     try {
+      await loadRankArt(posterData.rankId);      // the medal and name plate belong on the shared picture too
       let blob = clean_.current ? await posterBlob(paintPoster(document.createElement('canvas'), { ...posterData, pic: picRef.current, still: true })) : null;
       if (!blob) {          // the card picture's server didn't allow it into a saved picture: share without it
         const tmp = paintPoster(document.createElement('canvas'), { ...posterData, pic: null, still: true });
@@ -87,12 +89,20 @@ export default function Poster() {
       {PosterNative ? <PosterNative ref={nativeRef} data={posterData} urls={P.urls} moving label={`Wanted poster: ${shown}, ${berries(b)}, ${r.label}`} />
         : <PosterCanvas data={posterData} urls={P.urls} canvasRef={canvasRef} cleanRef={clean_} picRef={picRef} label={`Wanted poster: ${shown}, ${berries(b)}, ${r.label}`} />}
 
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}><Button icon="share-outline" disabled={busy} onPress={share}>{busy ? 'Making the picture…' : 'Share poster'}</Button></View>
-        <Button ghost icon="create-outline" onPress={() => setEditing(e => !e)}>Name</Button>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1 }}><Button disabled={busy} onPress={share} style={{ paddingHorizontal: 10 }}>{busy ? 'Making it…' : 'Share poster'}</Button></View>
+        <Button ghost onPress={() => { setLooksOpen(false); setEditing(e => !e); }} style={{ paddingHorizontal: 16 }}>Name</Button>
+        {pts.mode === 'server' ? <Button ghost onPress={() => { setEditing(false); setLooksOpen(o => !o); }} style={{ paddingHorizontal: 16 }}>{looksOpen ? 'Done' : 'Customise'}</Button> : null}
       </View>
+      {editing ? <Panel>
+        <T mute size={12.5}>The name on your poster (only you see it unless you share it).</T>
+        <TextInput value={name} onChangeText={setName} placeholder={email.split('@')[0] || 'Your name'} placeholderTextColor={c.mute} maxLength={22} autoFocus
+          onSubmitEditing={() => setEditing(false)} accessibilityLabel="Poster name"
+          style={{ color: c.ink, backgroundColor: c.soft, borderRadius: 12, paddingHorizontal: 14, minHeight: 46, fontSize: 16 }} />
+      </Panel> : null}
+
       {/* 12 Dec 2026: every look on the poster, slot by slot. Locked looks show what they cost and where they come from. */}
-      {pts.mode === 'server' ? <Panel title="Customise" right={<Pressable onPress={() => router.push('/shop')} hitSlop={8}><T w="semi" size={13} style={{ color: c.accent }}>Points shop ›</T></Pressable>}>
+      {looksOpen && pts.mode === 'server' ? <Panel title="Customise" right={<Pressable onPress={() => router.push('/shop')} hitSlop={8}><T w="semi" size={13} style={{ color: c.accent }}>Points shop ›</T></Pressable>}>
         <ChipRow>
           {SLOTS.filter(x => x.id === 'frame' || (pts.looks && (x.id !== 'haki' || pts.lookLv >= 2))).map(x => <Chip key={x.id} on={slot === x.id} onPress={() => setSlot(x.id)}>{x.label}</Chip>)}
         </ChipRow>
@@ -124,7 +134,7 @@ export default function Poster() {
         </View>
         <T mute size={12}>{slot === 'frame' ? `Each rank has its own frame. ${r.next ? `${r.next.label} unlocks ${FRAMES[RANK_FRAME[r.next.id]]?.label}.` : 'You have every rank frame.'}` : 'Moving looks move on screen; the picture you share is a still of them.'}</T>
       </Panel> : null}
-      {pts.mode === 'server' && ranked.length > 1 ? <Panel title="Card on your poster" right={<Pressable onPress={() => setPickCard(p => !p)} hitSlop={8}><T w="semi" size={13} style={{ color: c.accent }}>{pickCard ? 'Done' : 'Change'}</T></Pressable>}>
+      {looksOpen && pts.mode === 'server' && ranked.length > 1 ? <Panel title="Card on your poster" right={<Pressable onPress={() => setPickCard(p => !p)} hitSlop={8}><T w="semi" size={13} style={{ color: c.accent }}>{pickCard ? 'Done' : 'Change'}</T></Pressable>}>
         <T mute size={12.5}>{chosen ? `You picked ${topName}.` : `Your most valuable card, ${topName}. Pick another here or with “Showcase on my poster” on any card in your collection.`}</T>
         {pickCard ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {ranked.slice(0, 8).map(o => (
@@ -136,33 +146,9 @@ export default function Poster() {
         </View> : null}
       </Panel> : null}
 
-      {editing ? <Panel>
-        <T mute size={12.5}>The name on your poster (only you see it unless you share it).</T>
-        <TextInput value={name} onChangeText={setName} placeholder={email.split('@')[0] || 'Your name'} placeholderTextColor={c.mute} maxLength={22} autoFocus
-          onSubmitEditing={() => setEditing(false)} accessibilityLabel="Poster name"
-          style={{ color: c.ink, backgroundColor: c.soft, borderRadius: 12, paddingHorizontal: 14, minHeight: 46, fontSize: 16 }} />
-      </Panel> : null}
-
-      {/* ranks */}
-      <Panel title="Ranks">
-        {r.next ? <View style={{ gap: 6 }}>
-          <Bar frac={r.frac} />
-          <T mute size={12.5}>{`${berries(r.toNext, true)} more bounty to ${r.next.label}`}</T>
-        </View> : null}
-        <BountyBreakdown pts={pts} />
-        {RANKS.map(x => {
-          const on = x.id === r.id, got = b >= x.at;
-          return (
-            <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, opacity: got ? 1 : 0.6 }}>
-              <RankBadge rank={x} size={34} />
-              <T w={on ? 'bold' : 'semi'} size={14.5} style={{ flex: 1, color: on ? c.accent : c.ink }}>{x.label}</T>
-              <T mute size={13}>{x.at ? berries(x.at, true) : 'Start'}</T>
-              {got ? <Ionicons name="checkmark-circle" size={18} color={c.accent} /> : <View style={{ width: 18 }} />}
-            </View>
-          );
-        })}
-        <T mute size={12}>Your bounty = activity (every point you’ve earned, at the full amount, ×฿1,000,000) + collection (set-completion bounty). Spending points never lowers it.</T>
-      </Panel>
+      {/* 27 Dec 2026: the ranks sit straight under the poster; the looks open from Customise */}
+      {pts.bounty != null ? <RankPanel pts={pts} /> : null}
+      <RankUpHost pts={pts} onPosterPage />
       <Pressable onPress={() => router.push('/rewards')} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}>
         <T w="semi" style={{ color: c.accent }}>Earn more bounty ›</T>
       </Pressable>

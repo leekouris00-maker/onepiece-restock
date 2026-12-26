@@ -31,7 +31,7 @@ class Formula(unittest.TestCase):
 
     def test_age_is_a_weight_not_a_limit(self):
         fresh, old = en(total=110.0, pcheck=MATCH), en(total=110.0, pcheck=MATCH, found=NOW - 11 * 86400)
-        self.assertIn("72 hours", tp.assess(old, 2, ROWS, SOLD, 1.5, NOW)[1])
+        self.assertIn("168 hours", tp.assess(old, 2, ROWS, SOLD, 1.5, NOW)[1])
         a, b = judge(fresh), judge(old)
         self.assertIsNotNone(b[0], b[1])
         self.assertGreater(a[0], b[0])
@@ -192,7 +192,7 @@ class AustralianSearch(unittest.TestCase):
         a, b = ev.au_queries(cat, 0), ev.au_queries(cat, 1)
         self.assertEqual((len(a), len(b)), (ev.AU_PER_RUN, ev.AU_PER_RUN))
         self.assertFalse(set(a) & set(b))
-        every = {q for s in range(8) for q in ev.au_queries(cat, s)}
+        every = {q for s in range(24) for q in ev.au_queries(cat, s)}
         self.assertIn("one piece OP18", every)
         self.assertNotIn("one piece ST30", every)
 

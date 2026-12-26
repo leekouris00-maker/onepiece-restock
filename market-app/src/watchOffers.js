@@ -3,8 +3,9 @@ const cents = n => Number.isFinite(n) && n >= 0 && n <= 1e6 ? Math.round(n * 100
 const fresh = (ts, now, hours) => Number.isFinite(ts) && ts > 0 && now >= ts * 1000 && now - ts * 1000 <= hours * 36e5;
 const ebay = /^https:\/\/(?:www\.)?ebay\.com(?:\.au)?\/itm\/(?:[\w-]+\/)?(\d{9,15})(?:[/?#]|$)/i;
 // Evidence records pick_evidence.py has written: 1 = every sale names a different seller; 2 (20 Dec 2026) = a sale
-// with no seller named still counts. Both need 3+ photo-matched sales of the same printing. Anything else: no badge.
-const EVIDENCE = [1, 2];
+// with no seller named still counts; 3 (22 Dec) = accepted offers left out; 4 (27 Dec) = value capped at the next
+// cheapest copy. All need 3+ photo-matched sales of the same printing. Anything else: no badge.
+const EVIDENCE = [1, 2, 3, 4];
 const key = text => String(text || '').normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
 
 export function watchOffers(feed, watched, jpList, now = Date.now()) {

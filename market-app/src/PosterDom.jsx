@@ -5,14 +5,15 @@
 // Haki, drawn on a canvas over the poster as on the website. Used only by src/posternative.native.jsx.
 //   data   what's written on the poster (same object the website draws)
 //   pic    the card picture as a data: address (the app downloads it, so the canvas can always be saved)
+//   art    the frame's, medal's and name plate's pictures as data: addresses (see below)
 //   moving false = keep it still (the shared picture is always a still)
 //   shot   a number; each time it goes up, the finished picture is sent back once with onShot(dataUrl)
 import React, { useEffect, useRef, useState } from 'react';
-import { FRAMES, loadPosterFonts, makeFx, paintPoster, POSTER_W, POSTER_H } from './posterart';
+import { FRAMES, loadFrameArt, loadPosterFonts, loadRankArt, makeFx, paintPoster, POSTER_W, POSTER_H } from './posterart';
 import FONTS from './posterfonts.data';
 import Shimmer from './postershimmer';
 
-export default function PosterDom({ data, pic, moving, shot, onShot }) {
+export default function PosterDom({ data, pic, art, moving, shot, onShot }) {
   const cv = useRef(null), answered = useRef(0);
   const [ready, setReady] = useState(false);
   const [img, setImg] = useState({ src: null, el: null, state: 'none' });   // none | loading | ok | bad
@@ -39,10 +40,22 @@ export default function PosterDom({ data, pic, moving, shot, onShot }) {
     return () => { alive = false; };
   }, [pic]);
 
-  const sig = JSON.stringify(data || {});
-  const want = `${sig}|${img.state}|${img.src ? img.src.length : 0}`;
+  // the frame's, the medal's and the name plate's pictures (27 Dec 2026) come from the app as data: addresses, like the
+  // card's: a picture from the app's own files would stop the canvas from being saved, and Share would fail.
+  // art: { key, frame, rank: { medal, plate } }, null until the app has read them
+  const [drawn, setDrawn] = useState('');
+  const artKey = `${data && data.frame}|${data && data.rankId}`;
   useEffect(() => {
-    if (!ready || !cv.current || !data || img.state === 'loading') return;
+    if (!art || art.key !== artKey) return;
+    let alive = true;
+    Promise.all([art.frame ? loadFrameArt(data.frame, art.frame) : null, art.rank ? loadRankArt(data.rankId, art.rank) : null]).then(() => alive && setDrawn(artKey));
+    return () => { alive = false; };
+  }, [art && art.key, artKey]);
+
+  const sig = JSON.stringify(data || {});
+  const want = `${sig}|${drawn}|${img.state}|${img.src ? img.src.length : 0}`;
+  useEffect(() => {
+    if (!ready || !cv.current || !data || img.state === 'loading' || drawn !== artKey) return;
     paintPoster(cv.current, { ...data, pic: img.el, still });
     setGeo({ card: cv.current.__omCard ? [...cv.current.__omCard] : null, geo: cv.current.__omGeo || null });
     setPainted(want);

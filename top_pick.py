@@ -59,8 +59,8 @@ OUT_POST = 10.50                    # tracked postage within Australia when you 
 RESALE_MIN, RESALE_ROI = 30.0, 20.0  # the "profit if you resold it" line only from A$30 and 20% return
 STICKY = 1.20                       # a new pick must score 20% more than the current one to replace it
 PICK_HOURS = 6                      # a listing older than this can't be the top pick (and an unsold pick is dropped)
-LOOSE_HOURS = 72                    # "Best right now": up to 3 days old (12 Dec 4:55pm: 12h left no pick all day; the listing
-                                    # is re-checked live before it's shown, and fresher deals still rank higher)
+LOOSE_HOURS = 168                   # "Best right now": up to 7 days old (27 Dec 2026, was 3: over 72 h stopped 858 of 1,542 listings
+                                    # first; it is re-checked live before it's shown, and fresher deals still rank higher)
 SOLD_DAYS = 45                      # eBay sold prices older than this aren't used (top pick)
 MIN_SOLD = 5                        # sales needed for a sold-price value (top pick)
 LOOSE_SOLD_DAYS, LOOSE_MIN_SOLD = 90, 3   # "Best right now": 3+ sales in 90 days
@@ -217,7 +217,7 @@ def freshness(hours):
     """Score multiplier by listing age: a deal this good usually sells within the hour."""
     if hours is None:
         return 1.0
-    return 1.5 if hours < 1 else 1.0 if hours < 3 else 0.4 if hours < PICK_HOURS else 0.25 if hours < LOOSE_HOURS else 0.0
+    return 1.5 if hours < 1 else 1.0 if hours < 3 else 0.4 if hours < PICK_HOURS else 0.25 if hours < 72 else 0.15 if hours < LOOSE_HOURS else 0.0
 
 
 def age_hours(x, now):
@@ -465,8 +465,10 @@ def sold_for(x, tier, comps, checks, fx, now, days=CHECK_DAYS):
                 p25=round(float(p25) * fx, 2) if p25 else None, p75=round(float(p75) * fx, 2) if p75 else None)
 
 
-def assess(x, tier, rows, comps, fx, now, supply=None, checks=None, presold=False, *, exact_sales=None):
+def assess(x, tier, rows, comps, fx, now, supply=None, checks=None, presold=False, *, exact_sales=None, next_copy=None):
     """(score, facts) if listing x passes this tier's checks, else (None, the reason it doesn't).
+    next_copy: the cheapest delivered price an established seller asks for the same card (the live look). Like the
+    other asking prices it only ever pulls the value down (27 Dec 2026).
     presold=True: every check except the eBay sales (used to choose which listings get a live sold check)."""
     t = TIERS[tier]
     ja = x.get("lang") == "ja"
@@ -540,6 +542,8 @@ def assess(x, tier, rows, comps, fx, now, supply=None, checks=None, presold=Fals
         if total > ref * t["tcg_under"]:
             return None, "not under TCGplayer market"
         ceiling, ceiling_kind = ref, "tcgplayer"
+    if next_copy is not None and (ceiling is None or next_copy < ceiling):
+        ceiling, ceiling_kind = float(next_copy), "next_copy"
     if not_selling(x.get("card") or ja_key(x, comps), comps, supply):
         return None, "lots listed but nothing selling"
     if presold:
@@ -575,7 +579,7 @@ def assess(x, tier, rows, comps, fx, now, supply=None, checks=None, presold=Fals
         return None, f"too cheap to trust (the card alone is {round((worth - item) / worth * 100)}% under before postage)"
     if pct < t["min_pct"]:
         return None, "not far enough under recent eBay sales" if worth_from == "sold" else \
-            "not far enough under " + ("TCGplayer market" if worth_from == "tcgplayer" else "the cheaper Japanese copies")
+            "not far enough under " + {"tcgplayer": "TCGplayer market", "next_copy": "the next cheapest copy"}.get(worth_from, "the cheaper Japanese copies")
     if t["under_p25"] and sold.get("p25") and total > sold["p25"]:
         return None, "not under the cheaper recent sales"
     net, roi = resale(worth, total)
@@ -610,7 +614,7 @@ def needs_check(items, cat, comps, checks, now, supply=None):
 
 
 def needs_check_solid(items, cat, comps, checks, now, others_of, skip=(), supply=None):
-    """15 Dec 2026: 82% of the feed had no exact-card sales, and needs_check only looks at listings under 3 days old.
+    """15 Dec 2026: 82% of the feed had no exact-card sales, and needs_check only looks at listings under LOOSE_HOURS old.
     Listings that would be solid value on the asking side (any age) and have no sales to confirm it, best first."""
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
     rows = catalog_rows(cat)
@@ -648,6 +652,8 @@ def why(x, facts, tier):
         out = [f"{pct}% under recent eBay sales of this exact card ({sold})"]
     elif wf == "tcgplayer":
         out = [f"{pct}% under TCGplayer market (A${facts['worth']:,.0f}), which is below recent eBay sales ({sold})"]
+    elif wf == "next_copy":
+        out = [f"{pct}% under the next cheapest copy from an established seller (A${facts['worth']:,.0f}), which is below recent sales ({sold})"]
     else:
         out = [f"{pct}% under the cheaper Japanese copies on eBay (A${facts['worth']:,.0f}), which is below recent sales ({sold})"]
     if facts.get("sold_p25") and float(x.get("total") or 0) <= facts["sold_p25"]:
@@ -665,7 +671,7 @@ def why(x, facts, tier):
         out.append(f"A${facts['under']:,.0f} below " + ("recent sales" if wf == "sold" else "what it's worth") + " for your collection")
     h = facts.get("hours")
     if h is not None:
-        out.append("Listed in the last hour" if h < 1 else f"Listed about {round(h)} hours ago")
+        out.append("Listed in the last hour" if h < 1 else f"Listed about {round(h)} hours ago" if h < 48 else f"Listed about {round(h / 24)} days ago")
     out.append({"ebay": "Language confirmed on the listing", "title": "Language in the title",
                 "seller": "Seller is in Japan"}.get(x.get("lang_by"), "Language checked"))
     out.append(f"Seller {facts['seller_pct']:g}% positive ({facts['seller_n']:,})")
@@ -676,7 +682,7 @@ def why(x, facts, tier):
 
 # ---------------------------------------------------------------- Solid value (15 Dec 2026)
 # Lee: "I just want us to have value picks displayed pretty much all the time". The top pick is one listing, 20%+ under,
-# under 3 days old, and waits for his Post; on most runs nothing passes. "Solid value" is the tier under it: a short
+# under 7 days old, and waits for his Post; on most runs nothing passes. "Solid value" is the tier under it: a short
 # list for Pro that goes live without waiting for him, for listings 10%+ under what the exact card sells for.
 #   landed  = card + postage + GST (x["total"])
 #   value   = the LOWEST of: recent eBay sales of the exact card (median); TCGplayer (English) or the cheaper Japanese

@@ -74,15 +74,13 @@ export function PriceHistory({ card, width }) {
   const shown = pts.filter(p => p[0] >= from);
   const before = [...pts].reverse().find(p => p[0] < from);
   if (before) shown.unshift([from, before[1]]);
-  const toA = v => (d.cur === 'AUD' ? v * d.fx : v);
-  const sym = d.cur === 'AUD' ? 'A$' : 'US$';
   const avail = RANGES.filter(([n]) => n <= 30 || today - first >= n * 0.6 || n === 99999);
   return (
     <View style={{ marginTop: 14, gap: 8 }}>
       <ChipRow>{avail.map(([n, l]) => (locked && n > FREE_DAYS
         ? <Chip key={n} on={false} onPress={() => goPro('history')} style={{ minHeight: 32 }}>{l} <Ionicons name="lock-closed" size={11} color={c.accent} /></Chip>
         : <Chip key={n} on={days === n} onPress={() => setDays(n)} style={{ minHeight: 32 }}>{l}</Chip>))}</ChipRow>
-      <Line pts={shown} from={from} to={today} width={width} fmt={v => sym + Math.round(toA(v)).toLocaleString()} />
+      <Line pts={shown} from={from} to={today} width={width} fmt={d.whole} />
       <TcgCredit size={12.5} style={{ marginTop: 0 }} extra={`market price${long && long.length ? `, since ${short(first)}` : ', last 35 days (longer history loading…)'}`} />
     </View>
   );

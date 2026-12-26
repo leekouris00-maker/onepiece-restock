@@ -108,6 +108,34 @@ DAY1 = "2026-10-22T20:05:00+0000"
 DAY2 = "2026-10-23T20:06:07+0000"
 
 
+class RatesTests(unittest.TestCase):
+    """The other currencies the app can show (27 Dec 2026)."""
+    def rates(self, answer, store=None):
+        orig = tp._get
+        def get(url, tries=3):
+            if answer is None:
+                raise OSError("down")
+            return json.dumps({"rates": answer}).encode()
+        tp._get = get
+        try:
+            store = store if store is not None else tp.empty_store()
+            tp.get_rates(store, log=lambda *_: None)
+            return store.get("rates")
+        finally:
+            tp._get = orig
+
+    def test_saved_together(self):
+        r = self.rates({"GBP": 0.80001, "EUR": 0.9, "NZD": 1.7, "JPY": 150})
+        self.assertEqual({k: r[k] for k in tp.RATES}, {"GBP": 0.8, "EUR": 0.9, "NZD": 1.7})
+        self.assertNotIn("JPY", r)
+
+    def test_a_bad_or_missing_answer_keeps_the_last_ones(self):
+        old = {"GBP": 0.8, "EUR": 0.9, "NZD": 1.7, "date": "2026-12-01"}
+        for bad in (None, {"GBP": 0.8}, {"GBP": 0, "EUR": 0.9, "NZD": 1.7}):
+            self.assertEqual(self.rates(bad, {"rates": dict(old)}), old)
+            self.assertIsNone(self.rates(bad))
+
+
 class SyncTests(unittest.TestCase):
     def test_sync_keys_kinds_and_prices(self):
         st = synced([(DAY1, {})])

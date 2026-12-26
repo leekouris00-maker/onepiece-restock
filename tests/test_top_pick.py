@@ -126,8 +126,10 @@ class Tightened(unittest.TestCase):
         self.assertEqual(tp.freshness(4), 0.4)
         self.assertIn("6 hours", why_not(en(found=NOW - 7 * 3600))[1])                     # too old for the top pick
         self.assertIsNotNone(why_not(en(found=NOW - 7 * 3600), 2)[0])                      # still "Best right now"
-        self.assertIsNotNone(why_not(en(found=NOW - 13 * 3600), 2)[0])                     # up to 3 days
-        self.assertIn("72 hours", why_not(en(found=NOW - 73 * 3600), 2)[1])
+        self.assertIsNotNone(why_not(en(found=NOW - 13 * 3600), 2)[0])                     # up to 7 days (27 Dec 2026, was 3)
+        self.assertIsNotNone(why_not(en(found=NOW - 160 * 3600), 2)[0])
+        self.assertIn("168 hours", why_not(en(found=NOW - 169 * 3600), 2)[1])
+        self.assertGreater(tp.freshness(71), tp.freshness(73))
         new, older = why_not(en(listed=NOW - 600)), why_not(en(listed=NOW - 4 * 3600))
         self.assertGreater(new[0], older[0])
 
