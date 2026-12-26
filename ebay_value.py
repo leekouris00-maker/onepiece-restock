@@ -61,7 +61,7 @@ CHECKS_PER_RUN, CHECKS_PER_DAY = 6, 60
 # So each run also searches eBay for SOLD_PER_RUN cards whose exact printing has 5+ sales in 45 days (the daily sweep)
 # and is worth A$50+, taking turns through them; their cheap copies then go through the same checks.
 # 27 Dec 2026: 223 such cards at 8 a run took 14 hours a lap, so most good listings were old or gone when seen. Nine of
-# the broad searches (English 3, Japanese 4, Australian 2) went to these instead: 17 a run, a lap in about 6.5 hours,
+# the broad searches (English 3, Japanese 4, Australian 2) went to these instead: 17 a run, a lap in 7 hours,
 # still 20 searches a run. 17 of the 18 listings on the deals board on 24-26 Dec were cards these searches cover.
 SOLD_PER_RUN = 17         # 4 -> 8 (13 Dec 2026) -> 17 (27 Dec 2026): the searches that actually find picks
 CHECKS = os.path.join(HERE, tp.CHECKS_FILE)
