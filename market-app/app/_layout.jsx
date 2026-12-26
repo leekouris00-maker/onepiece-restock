@@ -135,6 +135,8 @@ function Nav() {
       <Tour />
       <KeyHost />
       <ZoomHost render={(card, w) => <CardArt {...card} width={w} big noZoom tilt="drag" />} />
+      {/* where cards on the move between binder pockets are drawn: over the page, under the messages (src/binderfx.js) */}
+      <View nativeID="card-motion" pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, zIndex: 900 }} />
       <ToastHost />
       <CelebrateHost />
     </View>

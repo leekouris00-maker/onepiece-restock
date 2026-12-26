@@ -1,7 +1,7 @@
 // One binder (26 Nov 2026): swipe through pages of pockets. Arrange mode: tap a card, then tap another pocket to swap.
 // Customise: name, cover colour, page layout (2x2 / 3x3 / 4x3), where cards come from, order, prices on/off.
 import { dollars } from '../../src/desk';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -23,6 +23,8 @@ import { OwnedArt } from '../../src/slab';
 import { BinderPage, Material, MiddleRings, PAGE, SLEEVE_TOP, SLEEVE_X, SideRings, Sleeve, Stitch } from '../../src/binderart';
 import { haptic } from '../../src/haptic';
 import { useBinderDrag } from '../../src/binderdrag';
+import { createBinderFx, motionOn } from '../../src/binderfx';
+import { PocketCard } from '../../src/pocketcard';
 import { binderScanOn } from '../../src/soon';
 
 export default function BinderScreen() {
@@ -84,7 +86,22 @@ export default function BinderScreen() {
     { keys: ['.'], label: 'Binder options', run: () => setMenu(true) },
   ]);
 
-  const drag = useBinderDrag({ enabled: arrange && canArrange, areaId: 'binder-area', hasCard: i => !!pockets[i],
+  // cards sliding out of one pocket and into another (src/binderfx.js on the web; the app's own pockets do it in PocketCard)
+  const [fx] = useState(() => createBinderFx('binder-area'));
+  const [landed, setLanded] = useState({ n: 0, is: () => false });
+  const rootOf = x => (x ? x.replace(/#\d+$/, '') : x);
+  const moving = (...keys) => {
+    const roots = new Set(keys.map(rootOf)), is = k => roots.has(rootOf(k));
+    if (Platform.OS === 'web') fx.capture(is); else setLanded(l => ({ n: l.n + 1, is }));
+  };
+  useLayoutEffect(() => { fx.play(); }, [pockets]);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return undefined;
+    const stop = e => { if (e.type !== 'scroll' || !(e.target && e.target.id === 'binder-area')) fx.settle(); };
+    window.addEventListener('scroll', stop, true); window.addEventListener('resize', stop);
+    return () => { window.removeEventListener('scroll', stop, true); window.removeEventListener('resize', stop); fx.finish(); };
+  }, []);
+  const drag = useBinderDrag({ enabled: arrange && canArrange, areaId: 'binder-area', fx, hasCard: i => !!pockets[i],
     onDrop: (a, z) => moveCard(a, z), onEdge: dir => goPage(page + dir * step) });
 
   if (!b) return <Screen><T mute>{bs.ready ? 'This binder isn’t here any more.' : 'Loading…'}</T></Screen>;
@@ -103,15 +120,15 @@ export default function BinderScreen() {
     while (arr.length <= Math.max(a, z)) arr.push(null);
     if (!arr[a]) return;
     // copies of one card move together: whichever copy was picked up, it's the card (its first pocket) that moves
-    const root = x => (x ? x.replace(/#\d+$/, '') : x);
-    if (root(arr[a]) === root(arr[z])) return;
-    a = arr.findIndex(x => root(x) === root(arr[a]));
+    if (rootOf(arr[a]) === rootOf(arr[z])) return;
+    a = arr.findIndex(x => rootOf(x) === rootOf(arr[a]));
     const k = arr[a];
     if (arr[z] == null) { arr[z] = k; arr[a] = null; } else { arr.splice(a, 1); arr.splice(z, 0, k); }
-    setSel(null); haptic();
+    setSel(null); if (!motionOn()) haptic();          // otherwise it's felt as the card seats
     const was = { slots: b.slots || [], sort: b.sort };
+    moving(k);
     update(cur => ({ slots: [...toSlots(arr), ...extra, ...hiddenOf(cur)], sort: kind === 'pick' ? cur.sort : 'custom' }));
-    toast(pockets[a] && pockets[a].copies > 1 ? `Moved all ${pockets[a].copies} copies` : 'Moved', { action: { label: 'Undo', onPress: () => update(was) } });
+    toast(pockets[a] && pockets[a].copies > 1 ? `Moved all ${pockets[a].copies} copies` : 'Moved', { action: { label: 'Undo', onPress: () => { moving(k); update(was); } } });
   }
   const tapPocket = i => {
     if (drag.wasDrag()) return;
@@ -120,23 +137,26 @@ export default function BinderScreen() {
       if (p) openPocket(p);
       return;
     }
-    if (sel == null) { if (p) setSel(i); return; }
+    if (sel == null) { if (p) { setSel(i); haptic(); } return; }
     if (sel === i) { setSel(null); return; }
     const arr = pockets.map(p => (p ? p.key : null)), extra = stacked();
     while (arr.length <= Math.max(i, sel)) arr.push(null);
+    const pair = [arr[sel], arr[i]].filter(Boolean);
     [arr[i], arr[sel]] = [arr[sel], arr[i]];
     setSel(null);
     const was = { slots: b.slots || [], sort: b.sort };
+    moving(...pair);
     update(cur => ({ slots: [...toSlots(arr), ...extra, ...hiddenOf(cur)], sort: kind === 'pick' ? cur.sort : 'custom' }));
-    toast(p ? 'Swapped' : 'Moved', { action: { label: 'Undo', onPress: () => update(was) } });
+    toast(p ? 'Swapped' : 'Moved', { action: { label: 'Undo', onPress: () => { moving(...pair); update(was); } } });
   };
   // Take one card out of the binder (never out of the collection), with Undo
   function removePocket(i) {
     const p = pockets[i]; if (!p) return;
     const before = b.slots || [];
     setSel(null); haptic('warn');
+    moving(p.key);
     update(cur => (p.keys || [p.copyOf || p.key]).reduce((x, k) => ({ ...x, slots: slotsWithout(x, k) }), cur));
-    toast(`Took out ${p.copies > 1 ? `all ${p.copies} of ` : ''}${p.own ? clean(p.own.name) : p.num}. Still in your collection.`, { action: { label: 'Undo', onPress: () => update({ slots: before }) } });
+    toast(`Took out ${p.copies > 1 ? `all ${p.copies} of ` : ''}${p.own ? clean(p.own.name) : p.num}. Still in your collection.`, { action: { label: 'Undo', onPress: () => { moving(p.key); update({ slots: before }); } } });
   }
   const openPocket = p => {
     if (p.own && p.rows && p.rows.length > 1 && p.card) router.push({ pathname: '/card/[k]', params: { k: p.card.k } });   // a stack: the card page shows every copy
@@ -211,7 +231,7 @@ export default function BinderScreen() {
         ? <ProNote style={{ marginTop: 10 }}>{`${deals.length} ${deals.length === 1 ? 'card missing from this binder is' : 'cards missing from this binder are'} under market in the eBay deals feed right now`}</ProNote>
         : <DealStrip deals={deals} d={d} />) : null}
       {arrange ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>
-        <T size={13} mute style={{ flex: 1 }}>{drag.from != null ? 'Drop it on a pocket. Hold it at the edge to turn the page.' : sel == null ? (Platform.OS === 'web' ? 'Drag a card to where it should go, or tap one card then another to swap. Tap − to take one out.' : 'Tap one card, then another pocket, to swap them. Tap − to take one out.') : 'Now tap another pocket to swap.'}</T>
+        <T size={13} mute style={{ flex: 1, minHeight: width < 600 ? 56 : 0 }}>{drag.from != null ? 'Drop it on a pocket. Hold it at the edge to turn the page.' : sel == null ? (Platform.OS === 'web' ? 'Drag a card to where it should go, or tap one card then another to swap. Tap − to take one out.' : 'Tap one card, then another pocket, to swap them. Tap − to take one out.') : 'Now tap another pocket to swap.'}</T>
         <Button onPress={() => { setArrange(false); setSel(null); }}>Done</Button>
       </View> : null}
 
@@ -243,16 +263,18 @@ export default function BinderScreen() {
                       const picked = arrange && (sel === i || (hovering && !pk));       // onto an empty pocket: it moves there
                       const insert = arrange && hovering && pk ? (drag.from < i ? 'after' : 'before') : null;      // onto a card: it goes in here, the rest shift along
                       return (
-                        <Pressable key={i} nativeID={'pk-' + i} onPress={() => tapPocket(i)} style={drag.from === i ? { opacity: 0.3 } : null} onLongPress={pk && !arrange ? () => { haptic(); setPmenu(i); } : undefined} delayLongPress={380} dataSet={{ nozoom: '' }}
+                        <Pressable key={i} nativeID={'pk-' + i} onPress={() => tapPocket(i)} onLongPress={pk && !arrange ? () => { haptic(); setPmenu(i); } : undefined} delayLongPress={380} dataSet={{ nozoom: '' }}
                           disabled={p >= pageCount} accessibilityRole="button" accessibilityLabel={pk ? `${pk.num} ${pk.have ? '' : 'missing'}` : 'Empty pocket'}>
                           <Sleeve width={pocketW} picked={picked} dim={!pk || !pk.have} sheen={!!pk && pk.have} empty={!pk} v={i} insert={insert} kind={theme.sleeve} light={theme.backing.light} slab={pk?.own?.cond} badge={pk && !locked ? badgeOf(tags[tagKey(pk)]) : null}>
                             {pk ? <>
                               {/* a card you don't have yet (set binders): its outline in grey, with its number and today's price in the pocket */}
+                              <PocketCard id={pk.key} up={arrange && sel === i} gone={drag.from === i} land={landed.is(pk.key) ? landed.n : 0} height={((pocketW - sleeveX) * 88) / 63}>
                               <View style={pk.have ? null : Platform.OS === 'web' ? { opacity: 0.5, filter: 'grayscale(1) brightness(0.5) contrast(0.85)' } : { opacity: 0.2 }}>
                                 {pk.own
                                   ? <OwnedArt o={pk.own} d={d} card={pk.card} k={pk.card?.k || pk.own.card} photo={d.ownPhoto(pk.own)} num={pk.num} width={pocketW - sleeveX} qty={Number(pk.own.qty) || 1} />
                                   : <CardArt k={pk.card?.k} num={pk.num} width={pocketW - sleeveX} qty={0} />}
                               </View>
+                              </PocketCard>
                               {!pk.have ? <View pointerEvents="none" style={{ position: 'absolute', left: 5, right: 5, top: 6, aspectRatio: 63 / 88, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
                                 <T size={pocketW < 84 ? 11 : 12} mono style={{ color: '#d8d5cc', textShadowColor: 'rgba(0,0,0,0.9)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{pk.num}</T>
                                 {pk.price ? <View style={{ paddingHorizontal: 5, paddingVertical: 1, borderRadius: 3, backgroundColor: 'rgba(8,8,7,0.82)', borderWidth: 1, borderColor: 'rgba(226,178,63,0.35)' }}>
@@ -260,7 +282,7 @@ export default function BinderScreen() {
                               </View> : null}
                             </> : <View style={{ width: pocketW - sleeveX, aspectRatio: 63 / 88 }} />}
                             {showPrices ? <T size={11} mono={!!pk} mute={!pk || !pk.have} numberOfLines={1} style={[{ textAlign: 'center', marginTop: 5, height: 14, fontVariant: ['tabular-nums'] }, theme.backing.light ? { color: '#2a2014' } : null]}>{pk ? (!pk.have ? ' ' : pk.price ? `${d.aud(pk.price)}${pk.est ? ' raw' : ''}` : '–') : ' '}</T> : null}
-                            {arrange && pk ? <Pressable onPress={() => removePocket(i)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Take ${pk.num} out of the binder`}
+                            {arrange && pk && drag.from !== i ? <Pressable dataSet={{ bwith: '' }} onPress={() => removePocket(i)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Take ${pk.num} out of the binder`}
                               style={{ position: 'absolute', top: 6, left: 4, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.down, borderWidth: 2, borderColor: theme.backing.color || PAGE }}>
                               <Ionicons name="remove" size={15} color="#fff" />
                             </Pressable> : null}

@@ -90,3 +90,9 @@
 - `unit/websitepass.test.mjs`: the price date as an Australian sees it, set links by code, "out" vs "released".
 - `offline_pages_test.py`: the privacy policy and terms never replace the saved app, a spoiled saved copy mends itself,
   both open without signal, pages have their own file and name, and a wrong address gets our own page.
+
+## Cards moving between binder pockets (27 Dec 2026)
+
+- `binder_motion_test.py`: the built site in Chrome (serve `web-dist` with `spa.py` first): drag to an empty pocket and onto
+  a card, tap to swap, Undo, two quick moves, a card dropped outside, taking one out, a finger drag to the next page, and
+  "reduce motion". After each it checks the order and that no copy or hidden card is left behind. Records video to `SHOTS`.
