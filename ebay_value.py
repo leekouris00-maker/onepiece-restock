@@ -49,7 +49,7 @@ GOING_PRICE = 1.15       # ...unless 2+ other copies of the version are listed a
 SELLER = {"min_pct": 97.0, "min_n": 10}
 KEEP_DAYS = 3            # a listing not seen in search for 3 days drops off
 REF_HOURS = 12           # Japanese comparison prices are reused for 12 hours
-EN_PER_RUN, JA_PER_RUN, CARD_SEARCHES, LANG_LOOKUPS, RECHECKS = 4, 5, 5, 10, 6     # English 6 -> 4 (13 Dec 2026)
+EN_PER_RUN, JA_PER_RUN, CARD_SEARCHES, LANG_LOOKUPS, RECHECKS = 1, 1, 5, 10, 6     # 4 and 5 -> 1 each (27 Dec 2026, see SOLD_PER_RUN)
 # 16 Dec 2026: the free eBay key allows 5,000 calls a day, shared with the shop rows, card signals, deal alerts and the
 # PC bot. At 48 runs a day this job alone was using ~2,900 (60 a run) and the key ran out by early evening. Card
 # searches 8 -> 5, language lookups 20 -> 10, re-checks 10 -> 6: about 43 a run, ~2,050 a day.
@@ -60,7 +60,10 @@ CHECKS_PER_RUN, CHECKS_PER_DAY = 6, 60
 # Sold-first search (12 Dec 2026): most listings the general searches find are priced at or above what they sell for.
 # So each run also searches eBay for SOLD_PER_RUN cards whose exact printing has 5+ sales in 45 days (the daily sweep)
 # and is worth A$50+, taking turns through them; their cheap copies then go through the same checks.
-SOLD_PER_RUN = 8          # 4 -> 8 (13 Dec 2026): the searches that actually find picks
+# 27 Dec 2026: 223 such cards at 8 a run took 14 hours a lap, so most good listings were old or gone when seen. Nine of
+# the broad searches (English 3, Japanese 4, Australian 2) went to these instead: 17 a run, a lap in about 6.5 hours,
+# still 20 searches a run. 17 of the 18 listings on the deals board on 24-26 Dec were cards these searches cover.
+SOLD_PER_RUN = 17         # 4 -> 8 (13 Dec 2026) -> 17 (27 Dec 2026): the searches that actually find picks
 CHECKS = os.path.join(HERE, tp.CHECKS_FILE)
 PICK_NOTE = os.path.join(HERE, "pick_notify.json")   # not committed: handed from the search step to "Tell Pro"
 JA_SEARCHES = ["one piece card japanese", "one piece japanese alt art", "one piece japanese manga",
@@ -234,7 +237,7 @@ def search_au(cid, secret, q, now, min_price=5):
     return df.fetch(cid, secret, q, min_price, now, local=True)
 
 
-AU_PER_RUN = 3            # 15 Dec 2026: Australian listings were 237 of 1,246 in the feed; no GST or overseas postage on them
+AU_PER_RUN = 1            # 3 -> 1 (27 Dec 2026, see SOLD_PER_RUN). 15 Dec 2026: Australian listings were 237 of 1,246 in the feed; no GST or overseas postage on them
 AU_SEARCHES = ["one piece card game", "one piece tcg alt art", "one piece card japanese", "one piece tcg sp", "one piece manga rare",
                "one piece parallel card", "one piece tcg promo", "one piece card english", "one piece treasure rare"]
 

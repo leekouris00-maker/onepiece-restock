@@ -221,16 +221,17 @@ class Evidence:
             lo, hi = tp._quartiles(prices)
             proof = dict(median=round(statistics.median(prices), 2), n=len(prices),
                          p25=round(lo, 2), p75=round(hi, 2), src="photo")
-            score, facts = tp.assess(current, tier, self.rows, self.comps, self.fx, now, exact_sales=proof)
+            # Competing asks can veto a deal, never increase its price. 27 Dec 2026: a cheaper copy elsewhere used to
+            # end it outright ("another seller may undercut the valuation"), even for a listing 21% under that copy.
+            # Now the card is worth no more than the next cheapest copy, and the tier's usual rules decide.
+            score, facts = tp.assess(current, tier, self.rows, self.comps, self.fx, now, exact_sales=proof,
+                                     next_copy=live.get("next"))
             if score is None:
                 reason = facts
                 continue
-            # Competing asks can veto a deal, never increase its price.
-            if live.get("next") is not None and live["next"] < facts["worth"]:
-                return "another seller may undercut the valuation"
             p = tp.make(tier, score, current, facts, now)
             named = sum(1 for r in recent if r[3])
-            p.update(printing_key=key, sale_ids=[r[1] for r in recent], evidence_version=3, sellers_named=named)
+            p.update(printing_key=key, sale_ids=[r[1] for r in recent], evidence_version=4, sellers_named=named)
             if x["lang"] == "ja":
                 p["ref"] = facts["sold"]
                 p["ref_kind"] = "sold"

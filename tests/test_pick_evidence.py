@@ -89,9 +89,20 @@ class Proof(unittest.TestCase):
             self.assertIsInstance(self.result(),str)
         self.api.assert_not_called()
 
-    def test_cheaper_competitor(self):
+    def test_the_next_cheapest_copy_caps_the_value(self):
+        # 27 Dec 2026: sells for A$135, next copy A$115, this one A$90: worth A$115 and still 21.7% under
         self.live["next"]=115
-        self.assertIn("undercut",self.result())
+        p=self.result()
+        self.assertEqual((p["worth"],p["worth_from"],p["pct"],p["tier"],p["sold"]),(115,"next_copy",21.7,2,135))
+        self.assertIn("next cheapest copy",p["why"][1])
+
+    def test_a_copy_close_in_price_still_ends_it(self):
+        self.live["next"]=108                          # 16.7% under: not enough
+        self.assertIn("next cheapest copy",self.result())
+
+    def test_a_dearer_copy_never_raises_the_value(self):
+        self.live["next"]=500
+        self.assertEqual(self.result()["worth"],135)
 
     def test_out_of_stock(self):
         self.item["estimatedAvailabilities"]=[]

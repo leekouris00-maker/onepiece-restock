@@ -33,11 +33,11 @@ NOTES = {
     "image_matcher": "2: the scanner's matcher has the say over the older point count (19 Dec 2026)",
     "valuation_engine": "2: per-sale printing proof, dated observations below three sales, first-seen replay (22 Dec 2026)",
     "deal_checker": "1: rules file deal_check.json v1 (16 Dec 2026)",
-    "top_pick": "3: exclude hidden offers from fresh sold checks and photo evidence (22 Dec 2026)",
+    "top_pick": "4: 7-day window, value capped at the next cheapest copy instead of refused (27 Dec 2026)",
     "solid_value": "2: filter offers and thin detailed sale rows (22 Dec 2026)",
     "alerts": "1: intelligent alerts (upgrade 5, 20 Dec 2026)",
 }
-TOP_PICK_EVIDENCE = 3            # pick_evidence.py stamps the same number on each pick as evidence_version
+TOP_PICK_EVIDENCE = 4            # pick_evidence.py stamps the same number on each pick as evidence_version
 
 
 def current(here=HERE):
