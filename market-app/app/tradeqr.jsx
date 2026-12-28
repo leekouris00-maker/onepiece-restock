@@ -18,6 +18,8 @@ import { usePref } from '../src/prefs';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 import { pickWholePhoto } from '../src/photo';
+import { useTester } from '../src/beta';
+import { forgetShips } from '../src/ships';
 import { SIGHTED_MEANS, myProof, sendProof } from '../src/tradehub';
 
 export default function TradeQR() {
@@ -26,15 +28,15 @@ export default function TradeQR() {
   const tl = useTradeList(), bs = useBinders();
   const [poster] = usePref('posterName', '');
   const [name, setName] = useState(null), [place, setPlace] = useState(null);
-  const row = tl.row;
-  const binders = (bs.list || []).filter(b => b.source?.kind === 'group' || b.source?.kind === 'pick');
+  const row = tl.row, tester = useTester(d.session);
+  const binders = (bs.binders || []).filter(b => b.source?.kind === 'group' || b.source?.kind === 'pick');
   const live = d.owned.filter(o => o.status !== 'sold');
   const groups = useMemo(() => {
     const m = new Map();
     for (const o of live) { const g = o.group || 'Other'; m.set(g, (m.get(g) || 0) + (Number(o.qty) || 1)); }
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [d.owned]);
-  const items = useMemo(() => onList(d, row, bs.list), [d.owned, row, bs.list]);
+  const items = useMemo(() => onList(d, row, bs.binders), [d.owned, row, bs.binders]);
   const value = items.reduce((n, o) => n + (d.unitAt(o, 0) || 0) * (Number(o.qty) || 1), 0);
   const hiddenItems = row ? row.hidden.map(id => d.owned.find(o => o.id === id)).filter(Boolean) : [];
 
@@ -81,6 +83,8 @@ export default function TradeQR() {
         </View>
       </Panel>
 
+      {tester && row?.id ? <Button ghost icon="boat-outline" style={{ marginTop: 14 }} onPress={() => { forgetShips(); router.push({ pathname: '/ship/[id]', params: { id: row.id } }); }}>Your ship: name, sails and trunks</Button> : null}
+
       <Panel title="Your name on it" style={{ marginTop: 14 }}>
         <Field label="Shown at the top of your list" value={shown} onChangeText={setName} placeholder={poster || 'e.g. Lee’s trade binder'} maxLength={40}
           onBlur={() => { if (name != null && name !== (row?.name || '')) run({ name: name.trim() }, 'Name saved'); }} />
@@ -123,7 +127,7 @@ export default function TradeQR() {
           <T w="semi" size={13} mute style={{ marginTop: 10 }}>BINDERS</T>
           {binders.map(b => <Toggle key={'b' + b.id} label={b.name} dot={colorOf(b.color)} sub={b.source.kind === 'group' ? `Fills from ${b.source.group}` : 'Cards you picked'}
             on={!!row?.binders.includes(b.id)} disabled={tl.status !== 'ok'} onChange={v => flip('binders', b.id, v)} />)}
-          {(bs.list || []).some(b => b.source?.kind === 'set') ? <T mute size={12}>Whole-set binders can’t go on the list (they include cards you don’t own). Switch on their collection group instead.</T> : null}
+          {(bs.binders || []).some(b => b.source?.kind === 'set') ? <T mute size={12}>Whole-set binders can’t go on the list (they include cards you don’t own). Switch on their collection group instead.</T> : null}
         </> : null}
       </Panel>
 

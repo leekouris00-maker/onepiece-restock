@@ -132,21 +132,21 @@ export function CardStrip({ items, width = 58, max = 12 }) {
 }
 
 // Pick cards from your own collection (several, or one with `single`). picked = owned ids already chosen.
-export function PickCards({ open, onClose, onDone, picked, single, title = 'Pick from your collection', minValue }) {
+export function PickCards({ open, onClose, onDone, picked, single, title = 'Pick from your collection', minValue, from, one, verb = 'send' }) {   // from = someone else's cards; one = one copy of each (28 Dec 2026, offers)
   const d = useData(), c = useTheme();
   const { width } = useWindowDimensions();
   const [q, setQ] = useState(''), [group, setGroup] = useState(null);
   const [sel, setSel] = useState(() => new Set(picked || []));
   React.useEffect(() => { if (open) setSel(new Set(picked || [])); }, [open]);
-  const live = useMemo(() => (d.owned || []).filter(o => o.status !== 'sold' && o.card && o.kind !== 'Sealed').sort((a, b) => (d.unitAt(b, 0) || 0) - (d.unitAt(a, 0) || 0)), [d.owned]);
-  const groups = useMemo(() => [...new Set(live.map(o => o.group || 'Other'))], [live]);
+  const live = useMemo(() => (from || d.owned || []).filter(o => o.status !== 'sold' && o.card && o.kind !== 'Sealed').sort((a, b) => (d.unitAt(b, 0) || 0) - (d.unitAt(a, 0) || 0)), [from, d.owned]);
+  const groups = useMemo(() => (from ? [] : [...new Set(live.map(o => o.group || 'Other'))]), [live]);
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return live.filter(o => (!group || (o.group || 'Other') === group) && (!s || `${clean(o.name)} ${o.num || d.card(o.card)?.num || ''}`.toLowerCase().includes(s))).slice(0, 150);
   }, [live, q, group]);
   const [gridW, setGridW] = useState(0);
   const inner = gridW || Math.min(width, 560) - 36, gap = 10, cw = Math.floor((inner - gap * 2) / 3);
-  const total = live.filter(o => sel.has(o.id)).reduce((n, o) => n + (d.unitAt(o, 0) || 0) * (Number(o.qty) || 1), 0);
+  const total = live.filter(o => sel.has(o.id)).reduce((n, o) => n + (d.unitAt(o, 0) || 0) * (one ? 1 : Number(o.qty) || 1), 0);
   const tap = o => {
     if (single) { onDone([o.id]); return; }
     setSel(s => { const n = new Set(s); if (n.has(o.id)) n.delete(o.id); else n.add(o.id); return n; });
@@ -160,8 +160,8 @@ export function PickCards({ open, onClose, onDone, picked, single, title = 'Pick
           {groups.map(g => <Chip key={g} on={group === g} onPress={() => setGroup(group === g ? null : g)}>{g}</Chip>)}
         </HScroll> : null}
       </>}
-      footer={single ? null : <Button disabled={!sel.size} onPress={() => onDone([...sel])}>{sel.size ? `Use ${sel.size} ${sel.size === 1 ? 'card' : 'cards'} · about ${d.aud(total)}` : 'Tap the cards you’ll send'}</Button>}>
-      {!live.length ? <T mute size={13.5}>No cards in your collection yet. Add the cards you want to send first.</T>
+      footer={single ? null : <Button disabled={!sel.size && !one} onPress={() => onDone([...sel])}>{sel.size ? `Use ${sel.size} ${sel.size === 1 ? 'card' : 'cards'} · about ${d.aud(total)}` : one ? 'Use no cards' : `Tap the cards you’ll ${verb}`}</Button>}>
+      {!live.length ? <T mute size={13.5}>{from ? 'Nothing else to pick from.' : 'No cards in your collection yet. Add the cards you want to send first.'}</T>
         : !list.length ? <T mute size={13.5}>Nothing matches.</T> : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }} onLayout={e => setGridW(Math.round(e.nativeEvent.layout.width))}>
           {list.map(o => {
@@ -169,7 +169,7 @@ export function PickCards({ open, onClose, onDone, picked, single, title = 'Pick
             return (
               <Pressable key={o.id} onPress={() => !low && tap(o)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: low }} accessibilityLabel={clean(o.name)} style={{ width: cw, gap: 4, opacity: low ? 0.4 : 1 }}>
                 <View style={{ borderRadius: 8, borderWidth: 2, borderColor: on ? c.brand : 'transparent', padding: 2 }}>
-                  <CardArt k={o.card} photo={d.ownPhoto(o)} num={o.num || x?.num} width={cw - 8} qty={Number(o.qty) || 1} noZoom />
+                  <CardArt k={o.card} photo={from ? null : d.ownPhoto(o)} num={o.num || x?.num} width={cw - 8} qty={Number(o.qty) || 1} noZoom />
                   {on ? <View style={{ position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="checkmark" size={15} color={c.onBrand} /></View> : null}
                 </View>
                 <T size={12} w="semi" numberOfLines={1}>{clean(o.name)}</T>

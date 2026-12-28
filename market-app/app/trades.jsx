@@ -11,7 +11,9 @@ import { Screen } from '../src/screen';
 import { answerTrade, cancelTrade, myTrades, placeText } from '../src/traders';
 import { BlockedPeople, ReportLink } from '../src/tradesafety';
 import { myVts, useDesk, vtStart, VT_STATUS } from '../src/desk';
-import { BetaTag } from '../src/beta';
+import { BetaTag, useTester } from '../src/beta';
+import { OfferSheet } from '../src/offersheet';
+import { answerOffer, getShip, side } from '../src/ships';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 
@@ -65,8 +67,20 @@ export default function Trades() {
 function Request({ r, got, onChange, desk, vt }) {
   const d = useData(), c = useTheme();
   const [reply, setReply] = useState(r.reply || ''), [busy, setBusy] = useState(false);
-  const value = (r.items || []).reduce((n, x) => { const card = x.card ? d.card(x.card) : null; const p = card ? d.refPrice(card).usd : null; return n + (p == null ? 0 : p * d.fx * (x.qty || 1)); }, 0);
+  const tester = useTester(d.session), offer = r.offer || [], swap = offer.length > 0;
+  const [counter, setCounter] = useState(null);           // { theirs, get }: a counter-offer being put together
+  // accepting says which version of the offer you were looking at; a database without that step answers the old way
+  const answer = status => answerOffer(r, status, reply).catch(e => { if (e.missing) return answerTrade(r.id, status, reply); onChange(); throw e; });
+  const startCounter = async () => {
+    setBusy(true);
+    let aboard = [];
+    if (r.their_list) { try { const s = await getShip(r.their_list, true); aboard = (s?.trunks || []).flatMap(t => t.cards); } catch { /* their offer alone will do */ } }
+    const have = new Set(aboard.map(x => x.id));
+    setCounter({ theirs: [...aboard, ...offer.filter(x => !have.has(x.id))], get: new Map(offer.map(x => [x.id, x.qty || 1])) });
+    setBusy(false);
+  };
   const act = async (f, ok) => { setBusy(true); try { await f(); haptic('success'); toast(ok); onChange(); } catch (e) { toast(e.message || String(e)); } setBusy(false); };
+  const label = r.countered && r.status === 'declined' ? (got ? 'You countered' : 'They countered') : r.counters && r.status === 'new' ? 'Counter-offer' : STATUS[r.status] || r.status;
   const tone = r.status === 'accepted' ? c.up : r.status === 'declined' || r.status === 'cancelled' ? c.mute : c.gold;
   return (
     <Panel style={{ gap: 10 }}>
@@ -75,27 +89,26 @@ function Request({ r, got, onChange, desk, vt }) {
           <T w="bold" size={15.5}>{got ? `${r.name || 'A OneMate collector'} wants` : `You asked ${r.name || 'a collector'}`}</T>
           <T mute size={12.5}>{[when(r.created_at), !got ? placeText(r) : null].filter(Boolean).join(' · ')}</T>
         </View>
-        <T size={12.5} w="semi" style={{ color: tone }}>{STATUS[r.status] || r.status}</T>
+        <T size={12.5} w="semi" style={{ color: tone }}>{label}</T>
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {(r.items || []).slice(0, 12).map(x => (
-          <Pressable key={x.id} onPress={() => x.card && router.push({ pathname: '/card/[k]', params: { k: x.card } })} style={{ width: 64, gap: 2 }}>
-            <CardArt k={x.card} num={x.num} width={64} qty={x.qty > 1 ? x.qty : undefined} />
-            <T size={11} numberOfLines={1}>{clean(x.name)}</T>
-          </Pressable>
-        ))}
-      </View>
-      <T size={13}>{`${(r.items || []).length} ${(r.items || []).length === 1 ? 'card' : 'cards'} · about ${d.aud(value)}${r.cash ? ` · plus A$${Number(r.cash).toLocaleString()} cash` : ''}`}</T>
+      <OfferCards items={r.items || []} />
+      <T size={13}>{`${sideText(d, r.items || [])}${r.cash ? ` · plus A$${Number(r.cash).toLocaleString()} cash` : ''}`}</T>
+      {swap || r.cash_want ? <View style={{ gap: 8 }} testID="offered">
+        <T w="semi" size={14}>{got ? 'They’re offering' : 'You offered'}</T>
+        {swap ? <OfferCards items={offer} /> : null}
+        <T size={13}>{[swap ? sideText(d, offer) : 'No cards', r.cash_want ? `${got ? 'they’d like' : 'and you’d like'} A$${Number(r.cash_want).toLocaleString()} cash on top` : null].filter(Boolean).join(' · ')}</T>
+      </View> : null}
       {r.message ? <View style={{ padding: 10, borderRadius: 10, backgroundColor: c.soft }}><T size={13.5}>{r.message}</T></View> : null}
-      {got && r.their_list ? <Pressable onPress={() => router.push({ pathname: '/t/[id]', params: { id: r.their_list } })} accessibilityRole="link">
-        <T size={13} w="semi" style={{ color: c.accent }}>See their trade list ›</T></Pressable> : null}
+      {got && r.their_list ? <Pressable onPress={() => router.push({ pathname: tester ? '/ship/[id]' : '/t/[id]', params: { id: r.their_list } })} accessibilityRole="link">
+        <T size={13} w="semi" style={{ color: c.accent }}>{tester ? 'Step aboard their ship' : 'See their trade list'} ›</T></Pressable> : null}
       {!got && r.reply ? <View style={{ padding: 10, borderRadius: 10, backgroundColor: c.accentDim }}><T size={12} mute>Their reply</T><T size={13.5}>{r.reply}</T></View> : null}
-      {got && r.status !== 'cancelled' ? <>
+      {got && r.status !== 'cancelled' && !r.countered ? <>
         <Field label={r.status === 'new' ? 'Reply (optional): how to meet or post, or a counter-offer' : 'Your reply'} value={reply} onChangeText={setReply} multiline maxLength={600} style={{ flexBasis: 'auto' }} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button disabled={busy} icon="checkmark" onPress={() => act(() => answerTrade(r.id, 'accepted', reply), 'Accepted: they’ll get a notification')} style={{ flex: 1 }}>{r.status === 'accepted' ? 'Update reply' : 'Accept'}</Button>
-          {r.status !== 'declined' ? <Button ghost disabled={busy} onPress={() => act(() => answerTrade(r.id, 'declined', reply), 'Declined')} style={{ flex: 1 }}>Decline</Button> : null}
+          <Button disabled={busy} icon="checkmark" onPress={() => act(() => answer('accepted'), 'Accepted: they’ll get a notification')} style={{ flex: 1 }}>{r.status === 'accepted' ? 'Update reply' : 'Accept'}</Button>
+          {r.status !== 'declined' ? <Button ghost disabled={busy} onPress={() => act(() => answer('declined'), 'Declined')} style={{ flex: 1 }}>Decline</Button> : null}
         </View>
+        {tester && r.status === 'new' ? <Button ghost icon="swap-horizontal" disabled={busy} onPress={startCounter}>Make a counter-offer</Button> : null}
       </> : null}
       {!got && (r.status === 'new' || r.status === 'accepted') ? <View style={{ flexDirection: 'row', gap: 10 }}>
         {r.list_id ? <Button ghost icon="albums-outline" onPress={() => router.push({ pathname: '/t/[id]', params: { id: r.list_id } })} style={{ flex: 1 }}>Their list</Button> : null}
@@ -121,7 +134,24 @@ function Request({ r, got, onChange, desk, vt }) {
         <Ionicons name="information-circle-outline" size={15} color={c.mute} />
         <T mute size={12} style={{ flex: 1 }}>When the trade’s done, mark the cards sold or remove them in your collection so they leave your list.</T>
       </View> : null}
+      {counter ? <OfferSheet open onClose={() => setCounter(null)} counter={r.id} name={r.name === 'A OneMate collector' ? null : r.name} theirs={counter.theirs}
+        get={counter.get} setGet={m => setCounter(x => ({ ...x, get: m }))} giveStart={(r.items || []).map(x => [x.id, x.qty || 1])} onSent={() => { setCounter(null); onChange(); }} /> : null}
       <ReportLink target={{ rid: r.id }} name={r.name} session={d.session} onDone={onChange} />
     </Panel>
+  );
+}
+
+// "3 cards · about A$120 · 1 with no price": a card nobody can price is never quietly left out
+const sideText = (d, xs) => { const t = side(d, xs); return `${t.n} ${t.n === 1 ? 'card' : 'cards'} · about ${d.aud(t.value)}${t.unpriced ? ` · ${t.unpriced} with no price` : ''}`; };
+function OfferCards({ items }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {items.slice(0, 12).map(x => (
+        <Pressable key={x.id} onPress={() => x.card && router.push({ pathname: '/card/[k]', params: { k: x.card } })} style={{ width: 64, gap: 2 }}>
+          <CardArt k={x.card} num={x.num} width={64} qty={x.qty > 1 ? x.qty : undefined} />
+          <T size={11} numberOfLines={1}>{clean(x.name)}</T>
+        </Pressable>
+      ))}
+    </View>
   );
 }
