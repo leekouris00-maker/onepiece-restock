@@ -10,15 +10,16 @@ import { useTheme } from '../src/theme';
 import { Button, CardArt, Chip, Empty, Note, Panel, T } from '../src/ui';
 import { ChipRow, Screen } from '../src/screen';
 import { usePref } from '../src/prefs';
-import { STATES, findTraders, placeText } from '../src/traders';
+import { STATES, findTraders, placeText, useBlocks } from '../src/traders';
 import { TrustLine } from '../src/trust';
 
 export default function Traders() {
   useTrack('traders');
   const d = useData(), c = useTheme();
   const [st, setSt] = usePref('tradersState', '');
+  const blocks = useBlocks();
   const [list, setList] = useState(null), [err, setErr] = useState('');
-  useEffect(() => { setList(null); findTraders(st).then(x => { setList(x); setErr(''); }, e => setErr(e.message)); }, [st]);
+  useEffect(() => { setList(null); findTraders(st).then(x => { setList(x); setErr(''); }, e => setErr(e.message)); }, [st, blocks]);
   const others = (list || []).filter(x => !x.mine);
   return (
     <Screen max={820}>

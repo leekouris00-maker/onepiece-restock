@@ -45,7 +45,9 @@ export default function TradeList() {
   };
   useEffect(load, [id, d.session?.user?.id]);
 
-  const { inner } = useLayout(900), gap = 12, cols = Math.max(3, Math.min(6, Math.floor((inner + gap) / (130 + gap)))), w = Math.floor((inner - gap * (cols - 1)) / cols);
+  // the cards sit inside a panel, so measure the room they really have (using the page's width left space for only 2 of the 3 columns on a phone)
+  const { inner } = useLayout(900), [gridW, setGridW] = useState(0), room = gridW || inner - 34;
+  const gap = 12, cols = Math.max(3, Math.min(6, Math.floor((room + gap) / (130 + gap)))), w = Math.floor((room - gap * (cols - 1)) / cols);
   const all = useMemo(() => (list?.items || []).map(r => {
     const card = d.card(r.card), p = d.refPrice(card).usd;
     return { r, card, each: p == null ? null : p * d.fx, num: card?.num || r.num || '' };
@@ -112,7 +114,7 @@ export default function TradeList() {
               {SORTS.map(([k, label]) => <Chip key={k} on={sort === k} onPress={() => setSort(k)} style={{ minHeight: 34 }}>{label}</Chip>)}
             </View>
             <Panel style={{ marginTop: 12 }}>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, rowGap: 16 }}>
+              <View onLayout={e => { const v = Math.floor(e.nativeEvent.layout.width); if (v > 0 && v !== gridW) setGridW(v); }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap, rowGap: 16 }}>
                 {items.map(x => {
                   const on = picked.has(x.r.id);
                   return (

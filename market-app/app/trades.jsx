@@ -8,7 +8,7 @@ import { clean, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Button, CardArt, Empty, Field, Note, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
-import { answerTrade, cancelTrade, myTrades, placeText } from '../src/traders';
+import { answerTrade, cancelTrade, myTrades, placeText, useBlocks } from '../src/traders';
 import { BlockedPeople, ReportLink } from '../src/tradesafety';
 import { myVts, useDesk, vtStart, VT_STATUS } from '../src/desk';
 import { BetaTag } from '../src/beta';
@@ -27,7 +27,8 @@ export default function Trades() {
   const desk = useDesk(d.session);
   const [vts, setVts] = useState([]);
   const load = useCallback(() => { myTrades().then(x => { setData(x); setErr(''); }, e => setErr(e.message)); }, []);
-  useEffect(() => { if (d.session) load(); }, [d.session?.user?.id]);
+  const blocks = useBlocks();
+  useEffect(() => { if (d.session) load(); }, [d.session?.user?.id, blocks]);
   useEffect(() => { if (d.session && desk.can) myVts().then(setVts, () => setVts([])); }, [d.session?.user?.id, desk.can]);
   const byReq = new Map(vts.filter(v => v.request_id).map(v => [v.request_id, v]));
 
