@@ -102,3 +102,10 @@
 - `binder_motion_test.py`: the built site in Chrome (serve `web-dist` with `spa.py` first): drag to an empty pocket and onto
   a card, tap to swap, Undo, two quick moves, a card dropped outside, taking one out, a finger drag to the next page, and
   "reduce motion". After each it checks the order and that no copy or hidden card is left behind. Records video to `SHOTS`.
+
+## Scanner in English and Japanese (28 Dec 2026)
+
+- `unit/scanlang.test.mjs`: which cards a number is looked up in, and swapping between sure twins only.
+- `scan_language_test.py`: the built site in Chrome: the English / Japanese switch, Library, the picture check, switching
+  in the results, a number only Japan has, adding, the live camera with Stack into a group, and a mixed stack.
+  Build with `build-web.sh` (a plain `expo export` has no text reader) and make `/tmp/cam/cards.y4m` with `mk.py`.
