@@ -2,7 +2,7 @@
 // who sees what on a trade, and the payment link. The same fee tables are in supabase/2026-12-18-verified-consign.sql.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CAP, CONSIGN_MIN, FEE_TIERS, VT_STEPS, CS_STEPS, consignCut, consignPayout, csOpen, csStep, checkState, dollars, needPhotos, photosLeft, tierWords, tradeFee, vtPayLink, vtSides, vtStep, vtTotal } from '../../src/desk.js';
+import { CAP, CONSIGN_MIN, FEE_TIERS, VT_STEPS, CS_STEPS, consignCut, consignPayout, csOpen, csStep, checkState, dollars, leavingWords, needPhotos, photosLeft, tierWords, tradeFee, vtPayLink, vtSides, vtStep, vtTotal } from '../../src/desk.js';
 
 test('verified trade fee: by the value of the cards you send, less for members', () => {
   assert.deepEqual([0, 50, 99.99].map(v => tradeFee(v, false)), [8, 8, 8]);
@@ -65,6 +65,15 @@ test('trackers: every status lands on a step, or stops the tracker', () => {
   assert.equal(csStep('declined'), -1); assert.equal(CS_STEPS.length, 6);
   assert.deepEqual(['asked', 'listed', 'sold', 'return'].map(csOpen), [true, true, true, true]);
   assert.deepEqual(['paid', 'declined', 'withdrawn', 'returned'].map(csOpen), [false, false, false, false]);
+});
+
+test('closing an account: what happens to open deals', () => {
+  assert.deepEqual(leavingWords([], []), []); assert.deepEqual(leavingWords([{ status: 'done' }, { status: 'cancelled' }], [{ status: 'paid' }]), []);
+  assert.deepEqual(leavingWords([{ status: 'pay' }, { status: 'post' }], []), ['2 verified trades will be cancelled. We refund any fee you’ve paid.']);
+  const kept = leavingWords([{ status: 'post', a_posted: true }], []);
+  assert.match(kept[0], /^1 verified trade has cards on the way/); assert.match(kept[1], /90 days/);
+  assert.match(leavingWords([], [{ status: 'sold' }])[0], /still owe you for 1 card/);
+  assert.match(leavingWords([], [{ status: 'here' }, { status: 'posted' }])[0], /^2 cards are/);
 });
 
 test('the payment link says which trade and side it is for', () => {

@@ -117,3 +117,9 @@
   phone, going ahead with a fake, unsaved checks, blocked and banned pairs, one card in two trades, photos).
 - `verified_consign_test.sql` and `.py` and `unit/desk.test.mjs` follow the new rules.
 - `tests/test_desk_prices.py` (repo root): the card values the fee and cap are worked out from.
+
+## Closing an account with deals open (28 Dec 2026)
+
+- `account_delete_test.sql`: local Postgres 16 check of `supabase/2026-12-28b-account-delete.sql`: an account closed at
+  every stage of a verified trade and a consignment, both traders gone, a login deleted from the dashboard, and what is
+  forgotten 90 days on. `verified_consign_test.py` checks the warning on Help and privacy and the owner's desk.

@@ -93,7 +93,7 @@ function TradeRow({ v, onChange }) {
           <T mute size={12.5}>{[
             v[s + '_value'] != null ? `sends about ${dollars(Math.round(v[s + '_value']))}${v.status !== 'lines' && v[s + '_unpriced'] ? ` + ${v[s + '_unpriced']} to value` : ''}` : `${(items || []).length} cards`,
             v[s + '_fee'] != null ? `fee + postage ${dollars(vtTotal(v[s + '_fee'], v.post_fee))}${v[s + '_pro'] ? ' (member)' : ''}` : null,
-            v[s + '_paid_at'] ? (v.status === 'cancelled' ? 'paid: refund due unless you’ve sent it' : 'paid') : null, v[s + '_banned'] ? 'stopped from trading' : null, v[s + '_track'] ? `posted ${v[s + '_track']}` : null, v[s + '_here_at'] ? 'parcel here' : null,
+            v[s + '_paid_at'] ? (v.status === 'cancelled' ? 'paid: refund due unless you’ve sent it' : 'paid') : null, v[s + '_banned'] ? 'stopped from trading' : null, !v[s + '_user'] && v[s + '_contact'] ? 'closed their account: use this email' : null, v[s + '_track'] ? `posted ${v[s + '_track']}` : null, v[s + '_here_at'] ? 'parcel here' : null,
             v[s + '_out'] ? `sent ${v[s + '_out']}` : null, v[s + '_got_at'] ? 'received' : null].filter(Boolean).join(' · ')}</T>
           {checking ? <View style={{ gap: 12 }}>{(items || []).map(x => <CheckRow key={x.id} v={v} side={s} x={x} busy={busy} save={(res, n) => act(() => ownerCheck(v.id, s, x.id, res, n), res ? 'Check saved' : 'Check cleared')} />)}</View>
             : <>
@@ -147,7 +147,7 @@ function TradeRow({ v, onChange }) {
         {v.status === 'return' ? <Chip onPress={() => step('returned', null, null, 'Closed')}>Everything posted back</Chip> : null}
         {held ? <Chip onPress={() => step('recheck', null, null, 'Back to checking')}>Check again</Chip> : null}
       </View> : null}
-      {sides.filter(([s, , , items]) => v[s + '_banned'] || (items || []).some(x => ['fake', 'swapped'].includes(checkOf(v, s, x.id)?.result))).map(([s, name]) => (
+      {sides.filter(([s, , , items]) => v[s + '_user'] !== null && (v[s + '_banned'] || (items || []).some(x => ['fake', 'swapped'].includes(checkOf(v, s, x.id)?.result)))).map(([s, name]) => (
         <Chip key={s} onPress={() => step(v[s + '_banned'] ? 'unban' : 'ban', s, null, v[s + '_banned'] ? `${name} can trade again` : `${name} is stopped from trading`)} style={{ alignSelf: 'flex-start' }}>{v[s + '_banned'] ? `Let ${name} trade again` : `Stop ${name} trading`}</Chip>))}
 
       {!closed ? <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -212,6 +212,7 @@ function ConsignRow({ x, onChange }) {
       <T mute size={12.5}>{`Worth about ${dollars(Math.round(x.est))} when asked · lowest price ${dollars(x.floor)}${x.member ? ' · member (10%)' : ' · 15%'}${x.track ? ` · posted ${x.track}` : ''}`}</T>
       {x.note ? <T size={13}>{`“${x.note}”`}</T> : null}
       <Pressable onPress={() => mail(x.email, `Your OneMate consignment ${x.id}`)} accessibilityRole="link" hitSlop={6}><T size={12.5} style={{ color: c.accent }}>{x.email}</T></Pressable>
+      {x.user_id === null && x.contact ? <T size={12.5} style={{ color: c.gold }}>They closed their account. Email them about this one.</T> : null}
       {x.owner_note ? <T mute size={12.5}>{`Your note: ${x.owner_note}`}</T> : null}
       {x.status === 'sold' || x.status === 'paid' ? <T size={13.5}>{`Sold ${dollars(x.sale_price)} · your cut ${dollars(x.cut)} · pay them `}<T w="bold" size={14.5}>{dollars(x.payout)}</T></T> : null}
 

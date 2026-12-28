@@ -232,6 +232,11 @@ async def run(case, member=False, tester=False, owner=False):
             cons[0].update(status='sold', sale_price=160, cut=16 if member else 24, payout=144 if member else 136, pro=member)
             t = await go('/consign')
             check(('you get A$144' if member else 'you get A$136') in t, f'{case}: a sale shows what you get')
+            vt['v'].update(status='check')
+            await go('/about'); t = await tap('Delete my account', wait=1800, shot='delete')
+            check('You have deals open' in t and '1 verified trade has cards on the way or with us' in t and 'We still owe you for 1 card' in t, f'{case}: deleting the account says what happens to open deals')
+            t = await tap('Keep my account'); check('You have deals open' not in t, f'{case}: and can be backed out of')
+            vt['v'].update(status='done')
             t = await go('/tools'); check('Verified trades' in t and 'Sell through our store' in t and 'Trade desk' not in t, f'{case}: Tools lists both, not the owner’s desk')
             t = await go('/item/o3'); check('Sell it through our store' in t, f'{case}: a A$126 card in the collection offers consignment')
             t = await go('/item/o5'); check('Sell it through our store' not in t, f'{case}: a A$21 card doesn’t')
@@ -266,6 +271,13 @@ async def run(case, member=False, tester=False, owner=False):
             cfg = called('owner_set_desk')[-1]['cfg']
             check(cfg['address'] == ADDRESS and cfg['post_fee'] == 9.5, 'owner: the setup saves the address and postage')
             t = await go('/selling'); check('Trade desk' in t, 'owner: Store manager links to the desk')
+        if case == 'member':
+            vt['v'].update(status='check'); await go('/about'); await tap('Delete my account', wait=1800); t = await tap('Delete everything', wait=2500)
+            check(len(called('delete_my_account')) == 1 and 'We’ll email you about the deals' in t, 'member: deleting is never refused, and says we’ll be in touch')
+        if case == 'owner':
+            desk['trades'][0].update(status='check', b_user=None, b_contact='ben@x', b_name='Closed account'); desk['consignments'][0].update(status='sold', user_id=None, contact='ann@x', sale_price=300, cut=45, payout=255)
+            t = await go('/desk', shot='desk-closed'); check('closed their account: use this email' in t and 'ben@x' in t, 'owner: a closed account is marked, with its email')
+            t = await tap('Consignments 1'); check('They closed their account' in t and 'A$255' in t, 'owner: so is a sale we still owe on')
         check(not errs, f'{case}: no page errors {errs[:2]}')
         await b.close()
 

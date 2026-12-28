@@ -76,6 +76,22 @@ export const CS_STATUS = { asked: 'Waiting for our answer', accepted: 'Accepted:
   sold: 'Sold: payout on its way', paid: 'Paid', declined: 'Not taken', withdrawn: 'Withdrawn', return: 'Coming back to you', returned: 'Returned' };
 export const csOpen = s => !['paid', 'declined', 'withdrawn', 'returned'].includes(s);
 
+// Closing an account with deals open (28 Dec 2026, supabase/2026-12-28b-account-delete.sql): what to say first, as
+// [sentence], or [] when there's nothing open. The database does the rest; deleting is never refused.
+export function leavingWords(vts, cons) {
+  const open = (vts || []).filter(v => !['done', 'cancelled'].includes(v.status)), cs = (cons || []).filter(x => csOpen(x.status));
+  const early = v => ['lines', 'value', 'pay'].includes(v.status) || (v.status === 'post' && !v.a_posted && !v.b_posted && !v.a_here && !v.b_here);
+  const kept = open.filter(v => !early(v)).length, gone = open.filter(early).length;
+  const held = cs.filter(x => ['posted', 'here', 'listed', 'return'].includes(x.status)).length, owed = cs.filter(x => x.status === 'sold').length;
+  const n = (k, one, many) => (k === 1 ? `1 ${one}` : `${k} ${many}`);
+  return [
+    gone ? `${n(gone, 'verified trade', 'verified trades')} will be cancelled. We refund any fee you’ve paid.` : null,
+    kept ? `${n(kept, 'verified trade has', 'verified trades have')} cards on the way or with us. We finish it by email.` : null,
+    held ? `${n(held, 'card is', 'cards are')} with our store or on the way to us. We email you about getting it back or paying you.` : null,
+    owed ? `We still owe you for ${n(owed, 'card', 'cards')} we sold. We email you to pay it.` : null,
+    kept || held || owed ? 'We keep your email and the record of these until 90 days after they’re settled. Wait until they’re finished if you’d rather follow them here.' : null].filter(Boolean);
+}
+
 // ---------- the database ----------
 export const NEEDS = 'Needs one database step first: run supabase/2026-12-28-desk-gaps.sql';
 const missing = e => e && (e.code === 'PGRST202' || e.code === 'PGRST205' || e.code === '42P01' || e.code === '42883' || /could not find|does not exist|schema cache/i.test(e.message || ''));

@@ -12,13 +12,17 @@ morning after the price files update (.github/workflows/push-alerts.yml).
     isn't good enough to set a cap by, so those are left with no price.
   * No price: saved as null, with the card's name. The owner then values it by hand (Trade desk).
 The database ignores prices over 10 days old, so if this stops running trades wait for the owner; they never go through
-on old numbers. Needs SUPABASE_URL and SUPABASE_SERVICE_KEY. `--dry` prints a summary and changes nothing.
+on old numbers.
+
+It also forgets deleted accounts (forget): 90 days after a trade or consignment closed, the email and card photos kept
+for someone who has since deleted their account go (market-app/supabase/2026-12-28b-account-delete.sql). Needs SUPABASE_URL and SUPABASE_SERVICE_KEY. `--dry` prints a summary and changes nothing.
 """
 import argparse
 import datetime
 import json
 import os
 import sys
+import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -88,6 +92,33 @@ def rows(now=None):
     return out
 
 
+def remove_files(paths):
+    """Delete photo files: only the storage service can, not SQL."""
+    key = os.environ["SUPABASE_SERVICE_KEY"].strip()
+    h = {"apikey": key, "Content-Type": "application/json"}
+    if key.count(".") == 2:          # as in push_alerts.sb: only the older JWT keys go in Authorization too
+        h["Authorization"] = "Bearer " + key
+    for i in range(0, len(paths), 100):
+        req = urllib.request.Request(os.environ["SUPABASE_URL"].rstrip("/") + "/storage/v1/object/deskphotos", method="DELETE",
+                                     data=json.dumps({"prefixes": paths[i:i + 100]}).encode(), headers=h)
+        urllib.request.urlopen(req, timeout=30).read()
+
+
+def forget():
+    """The files first, then the record of them, so a failed delete is tried again tomorrow."""
+    try:
+        todo = P.sb("POST", "rpc/desk_forget", {"p_do": False}) or {}
+    except RuntimeError as e:
+        if "PGRST202" in str(e):
+            print("::notice::No desk_forget yet: run market-app/supabase/2026-12-28b-account-delete.sql")
+            return
+        raise
+    if todo.get("photos"):
+        remove_files(todo["photos"])
+    done = P.sb("POST", "rpc/desk_forget", {"p_do": True}) or {}
+    print(f"deleted accounts forgotten: {done.get('cleared', 0)} records, {len(todo.get('photos') or [])} photos")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true")
@@ -108,6 +139,7 @@ def main(argv=None):
                 print("::notice::No desk_prices table yet: run market-app/supabase/2026-12-28-desk-gaps.sql")
                 return 0
             raise
+    forget()
     return 0
 
 
