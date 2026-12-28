@@ -11,6 +11,7 @@ import { Heading } from './screen';
 import { earns, ebaySearch, openBuy, tcgProduct, useSettings } from './earn';
 import { storePhoto, useListings } from './store';
 import { HScroll } from './hscroll';
+import { useTester } from './beta';
 
 const aud = n => 'A$' + Number(n).toLocaleString('en-AU', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 export const listingPrice = aud;
@@ -36,6 +37,7 @@ function BuyRow({ icon, label, sub, price, onPress, lead }) {
 // Card page: this store's copies first, then TCGplayer and eBay
 export function BuyBox({ card, search }) {
   const d = useData(), c = useTheme(), s = useSettings();
+  const tester = useTester(d.session);      // the Deal Checker is testers only (28 Dec 2026: its row showed to everyone)
   const { byCard } = useListings();
   const mine = byCard.get(card.k) || [];
   const tcg = tcgProduct(card.k);
@@ -52,7 +54,7 @@ export function BuyBox({ card, search }) {
         onPress={() => openBuy(tcg)} /> : null}
       <BuyRow icon="pricetag-outline" label="eBay Australia" sub="Buy It Now, cheapest first" onPress={() => openBuy(ebaySearch(q), card.k)} />
       {/* 16 Dec 2026: found one? the Deal Checker starts with this card filled in (app/check.jsx) */}
-      {card.num ? <BuyRow icon="shield-checkmark-outline" label="Found one? Check the price" sub="Good buy, fair or overpriced, delivered to Australia"
+      {card.num && tester ? <BuyRow icon="shield-checkmark-outline" label="Found one? Check the price" sub="Good buy, fair or overpriced, delivered to Australia"
         onPress={() => router.push({ pathname: '/check', params: { q: checkText(card) } })} /> : null}
       {earns(s) ? <T mute size={11.5} style={{ paddingVertical: 8 }}>Buying through these links can earn OneMate a small commission, at no extra cost to you.</T> : null}
     </View>
