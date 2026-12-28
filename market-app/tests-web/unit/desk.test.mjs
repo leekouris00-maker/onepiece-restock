@@ -2,7 +2,7 @@
 // who sees what on a trade, and the payment link. The same fee tables are in supabase/2026-12-18-verified-consign.sql.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CAP, CONSIGN_MIN, FEE_TIERS, VT_STEPS, CS_STEPS, consignCut, consignPayout, csOpen, csStep, dollars, itemsValue, tierWords, tradeFee, vtPayLink, vtSides, vtStep, vtTotal } from '../../src/desk.js';
+import { CAP, CONSIGN_MIN, FEE_TIERS, VT_STEPS, CS_STEPS, consignCut, consignPayout, csOpen, csStep, checkState, dollars, needPhotos, photosLeft, tierWords, tradeFee, vtPayLink, vtSides, vtStep, vtTotal } from '../../src/desk.js';
 
 test('verified trade fee: by the value of the cards you send, less for members', () => {
   assert.deepEqual([0, 50, 99.99].map(v => tradeFee(v, false)), [8, 8, 8]);
@@ -27,10 +27,21 @@ test('money words', () => {
   assert.equal(dollars(8), 'A$8'); assert.equal(dollars(17.5), 'A$17.50'); assert.equal(dollars(1000), 'A$1,000'); assert.equal(dollars('12'), 'A$12');
 });
 
-test('value of a side: catalogue price × rate × how many; cards with no price count as nothing', () => {
-  const d = { fx: 1.5, card: k => (k === 't:1' ? { k, m: 10 } : k === 't:2' ? { k, m: null } : null), refPrice: c => ({ usd: c.m }) };
-  assert.equal(itemsValue(d, [{ card: 't:1', qty: 2 }, { card: 't:2', qty: 1 }, { card: 'u:x' }, { card: null }]), 30);
-  assert.equal(itemsValue(d, null), 0);
+test('photos: only the cards the database asks for, front and back', () => {
+  const v = { a_items: [{ id: 'a1' }, { id: 'a2' }], b_items: [{ id: 'b1' }], need: ['a2', 'b1'], photos: [{ side: 'a', item: 'a2', face: 'front', path: 'x' }, { side: 'b', item: 'a2', face: 'back', path: 'y' }] };
+  assert.deepEqual(needPhotos(v, 'a').map(x => x.id), ['a2']);
+  assert.equal(photosLeft(v, 'a'), 1, 'the other side’s photo doesn’t count'); assert.equal(photosLeft(v, 'b'), 2);
+  assert.equal(photosLeft({ a_items: [{ id: 'a1' }] }, 'a'), 0, 'before the database step: nothing asked');
+});
+
+test('the check: what the saved results lead to', () => {
+  const v = checks => checkState({ a_items: [{ id: 'a1' }], b_items: [{ id: 'b1' }, { id: 'b2' }], checks: checks.map(([side, item, result]) => ({ side, item, result })) });
+  const pass = [['a', 'a1', 'pass'], ['b', 'b1', 'pass'], ['b', 'b2', 'pass']];
+  assert.deepEqual(v([]), { left: 3, total: 3, next: null });
+  assert.equal(v(pass).next, 'ship'); assert.equal(v(pass.slice(1)).next, null);
+  assert.equal(v([pass[0], pass[1], ['b', 'b2', 'condition']]).next, 'choose');
+  assert.equal(v([['a', 'a1', 'condition'], pass[1], ['b', 'b2', 'condition']]).next, 'return', 'both sides differ: nobody left to choose');
+  for (const bad of ['fake', 'swapped', 'unsure']) assert.equal(v([['b', 'b1', bad]]).next, 'return', bad + ' stops it straight away');
 });
 
 test('a trade as each trader sees it', () => {
@@ -48,7 +59,7 @@ test('a trade as each trader sees it', () => {
 });
 
 test('trackers: every status lands on a step, or stops the tracker', () => {
-  assert.deepEqual(['lines', 'pay', 'post', 'check', 'problem', 'ship', 'sent', 'done'].map(vtStep), [0, 1, 2, 3, 3, 3, 4, 5]);
+  assert.deepEqual(['lines', 'value', 'pay', 'post', 'check', 'problem', 'ship', 'sent', 'done'].map(vtStep), [0, 0, 1, 2, 3, 3, 3, 4, 5]);
   assert.equal(vtStep('cancelled'), -1); assert.equal(vtStep('return'), -1); assert.equal(VT_STEPS.length, 6);
   assert.deepEqual(['asked', 'accepted', 'posted', 'here', 'listed', 'sold', 'paid'].map(csStep), [0, 1, 1, 2, 3, 4, 5]);
   assert.equal(csStep('declined'), -1); assert.equal(CS_STEPS.length, 6);

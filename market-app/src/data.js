@@ -579,6 +579,14 @@ export function DataProvider({ children }) {
         const { data } = await supabase.storage.from('proofs').list(uid, { limit: 100 });
         if (data && data.length) await supabase.storage.from('proofs').remove(data.map(f => `${uid}/${f.name}`));
       } catch {}
+      // photos of cards in verified trades (28 Dec 2026, src/desk.js): one folder per trade
+      try {
+        const { data: trades } = await supabase.storage.from('deskphotos').list(uid, { limit: 1000 });
+        for (const t of trades || []) {
+          const { data } = await supabase.storage.from('deskphotos').list(`${uid}/${t.name}`, { limit: 1000 });
+          if (data && data.length) await supabase.storage.from('deskphotos').remove(data.map(f => `${uid}/${t.name}/${f.name}`));
+        }
+      } catch {}
       const r = await supabase.rpc('delete_my_account');
       if (r.error) {
         if (/delete_my_account|function|schema cache/i.test(r.error.message)) throw new Error('Account deletion isn\'t switched on in the database yet (run supabase/delete-account.sql once).');

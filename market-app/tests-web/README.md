@@ -109,3 +109,11 @@
 - `scan_language_test.py`: the built site in Chrome: the English / Japanese switch, Library, the picture check, switching
   in the results, a number only Japan has, adding, the live camera with Stack into a group, and a mixed stack.
   Build with `build-web.sh` (a plain `expo export` has no text reader) and make `/tmp/cam/cards.y4m` with `mk.py`.
+
+## Trade desk gaps (28 Dec 2026)
+
+- `desk_gaps_test.sql`: local Postgres 16 check of `supabase/2026-12-28-desk-gaps.sql` on the whole chain (an empty `cron.job`
+  first, as for looks_quests): each of the six gaps tried as an attack (accepting a list that changed, values from the
+  phone, going ahead with a fake, unsaved checks, blocked and banned pairs, one card in two trades, photos).
+- `verified_consign_test.sql` and `.py` and `unit/desk.test.mjs` follow the new rules.
+- `tests/test_desk_prices.py` (repo root): the card values the fee and cap are worked out from.
