@@ -23,7 +23,6 @@ const SERIF = Platform.OS === 'web' ? 'Georgia, "Times New Roman", serif' : unde
 export default function Poster() {
   const d = useData(), c = useTheme(), pts = usePoints();
   useTrack('poster');
-  const email = d.session?.user?.email || '';
   const [name, setName] = usePref('posterName', '');
   const [editing, setEditing] = useState(false);
   const [looksOpen, setLooksOpen] = useState(false);
@@ -102,7 +101,7 @@ export default function Poster() {
       </View>
       {editing ? <Panel>
         <T mute size={12.5}>The name on your poster (only you see it unless you share it).</T>
-        <TextInput value={name} onChangeText={setName} placeholder={email.split('@')[0] || 'Your name'} placeholderTextColor={c.mute} maxLength={22} autoFocus
+        <TextInput value={name} onChangeText={setName} placeholder="Your name" placeholderTextColor={c.mute} maxLength={22} autoFocus
           onSubmitEditing={() => setEditing(false)} accessibilityLabel="Poster name"
           style={{ color: c.ink, backgroundColor: c.soft, borderRadius: 12, paddingHorizontal: 14, minHeight: 46, fontSize: 16 }} />
       </Panel> : null}
