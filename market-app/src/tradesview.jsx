@@ -17,11 +17,13 @@ import { Button, CardArt, Note, Panel, SearchBar, Sheet, Skel, T } from './ui';
 import { Heading } from './screen';
 import { useBinders } from './binders';
 import { useListings } from './store';
-import { useTester } from './beta';
+import { testerNow, useTester } from './beta';
+import { setPick } from './ships';
 import { placeText } from './traders';
 import { searchCards, versionTag } from './find';
 import { HUB_SQL, MAX_WANTS, SIGHTED_MEANS, loadHub, setWant, wantKeys } from './tradehub';
 import { TrustLine } from './trust';
+import { Harbour } from './harbour';
 import { usePlan } from './earn';
 import { toast } from './toast';
 import { haptic } from './haptic';
@@ -34,7 +36,11 @@ const ago = iso => {
   return dd === 1 ? 'yesterday' : dd < 14 ? `${dd} days ago` : new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
 };
 const n = (x, one, many) => `${x} ${x === 1 ? one : many || one + 's'}`;
-const openList = (id, pick) => router.push({ pathname: '/t/[id]', params: pick && pick.length ? { id, pick: pick.join(',') } : { id } });
+// 28 Dec 2026: testers step aboard the ship instead of the flat list, with the matched cards already picked
+const openList = (id, pick) => {
+  if (testerNow()) { for (const k of pick || []) setPick(id, k, 1); router.push({ pathname: '/ship/[id]', params: { id } }); return; }
+  router.push({ pathname: '/t/[id]', params: pick && pick.length ? { id, pick: pick.join(',') } : { id } });
+};
 
 // a few overlapping card pictures
 function Thumbs({ keys, width = 34, max = 4 }) {
@@ -177,7 +183,7 @@ export function TradesView({ tick }) {
   const bs = useBinders(), store = useListings(), tester = useTester(d.session), plan = usePlan(d.session);
   const [hub, setHub] = useState(null);
   const [adding, setAdding] = useState(false), [more, setMore] = useState(false), [allFeed, setAllFeed] = useState(false);
-  const keys = useMemo(() => (uid && d.cat ? wantKeys(d, bs.list) : []), [uid, d.cat, d.favs, d.owned, bs.list]);
+  const keys = useMemo(() => (uid && d.cat ? wantKeys(d, bs.binders) : []), [uid, d.cat, d.favs, d.owned, bs.binders]);
   const keysRef = useRef(keys); keysRef.current = keys;
   const load = useCallback(() => loadHub(keysRef.current).then(setHub), []);
   // the first load waits a moment for the watchlist and binders, so matches aren't asked for twice
@@ -207,6 +213,7 @@ export function TradesView({ tick }) {
 
   return (
     <View style={{ gap: 12, marginTop: 12 }}>
+      {tester && uid ? <Harbour keys={keys} tick={tick} owner={plan.owner} /> : null}
       {hub?.status === 'ok' && hub.people ? <T mute size={13} testID="trade-stats">{`${n(hub.people, 'collector')} sharing ${n(hub.cards, 'card')} for trade`}</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Way icon="people-outline" label="Find traders" onPress={() => router.push('/traders')} />

@@ -20,6 +20,8 @@ import { toast } from '../../src/toast';
 import { ListPoster } from '../../src/posterview';
 import { ChestLine } from '../../src/bounty';
 import { haptic } from '../../src/haptic';
+import { useTester } from '../../src/beta';
+import { setPick } from '../../src/ships';
 
 const SORTS = [['price', 'Price'], ['num', 'Number'], ['name', 'Name']];
 
@@ -33,7 +35,7 @@ export default function TradeList() {
   const [where, setWhere] = useState(null), [asking, setAsking] = useState(false);
   useEffect(() => { tradePlace(String(id)).then(setWhere); }, [id]);
   const [, setTrade] = usePref('trade', { give: [], get: [], pct: 100 });
-  const mine = !!list?.mine;
+  const mine = !!list?.mine, tester = useTester(d.session);
   const tl = useTradeList();
   const load = () => {
     if (!supabase) { setErr('Trade lists aren’t set up in this build.'); return; }
@@ -99,6 +101,7 @@ export default function TradeList() {
             {mine ? <Pressable onPress={() => router.push('/poster')} hitSlop={8} style={{ alignSelf: 'center', marginTop: 8 }} accessibilityRole="link">
               <T w="semi" size={13} style={{ color: c.accent }}>Change your poster’s looks ›</T></Pressable> : null}
           </View> : null}
+          {tester ? <Button ghost icon="boat-outline" style={{ alignSelf: 'flex-start', marginBottom: 12 }} onPress={() => { for (const k of picked) setPick(String(id), k, 1); router.push({ pathname: '/ship/[id]', params: { id: String(id) } }); }}>{mine ? 'See your ship' : 'Step aboard their ship'}</Button> : null}
           <T mute size={13}>{mine ? 'Your trade list, as others see it' : 'Trade list on OneMate'}</T>
           <T head size={28}>{list.name}</T>
           {placeText(where) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}><Ionicons name="location-outline" size={14} color={c.mute} /><T mute size={13.5}>{placeText(where)}</T></View> : null}

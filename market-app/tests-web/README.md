@@ -123,3 +123,11 @@
 - `account_delete_test.sql`: local Postgres 16 check of `supabase/2026-12-28b-account-delete.sql`: an account closed at
   every stage of a verified trade and a consignment, both traders gone, a login deleted from the dashboard, and what is
   forgotten 90 days on. `verified_consign_test.py` checks the warning on Help and privacy and the owner's desk.
+
+Ships and trunks (28 Dec 2026, testers only)
+- `ships_test.sql`: local Postgres 16 check of `supabase/2026-12-28c-ships.sql` on the whole chain: trunks (each card once, held
+  and hidden cards left off, nothing private), testers only, the harbour's order, offers, a changed offer, counter-offers.
+- `ships_test.py` (RAW=<repo root>/): the harbour, a ship, a trunk, an offer, a counter-offer, your own ship, a member who
+  isn't a tester, and before the SQL. `ONLY=visit` runs one case. `unit/ships.test.mjs`: names, sums, trunk order.
+- The pictures come from `art/ship`: `python3 ship.py -- navy F_s_navy.png 1200 900 64` (also canvas, black, crimson),
+  `python3 trunk.py -- closed|open|front F_t_open.png 1100 1100 96` (run in that folder; needs `pip install bpy`), then `pack.py`.
