@@ -27,9 +27,19 @@ export const answerTrade = (rid, status, reply) => call('answer_trade', { rid, n
 export const cancelTrade = rid => call('cancel_trade', { rid });
 export const myTrades = () => call('my_trades', {}).then(x => x || { got: [], sent: [] });
 // report (with a reason) and block, or just block: { lid } or { rid }. supabase/2026-12-15c-trade-safety.sql
-export const reportTrader = (target, reason, note) => call('report_trader', { lid: target.lid || null, rid: target.rid || null, reason: reason || null, note: note || null });
+export const reportTrader = (target, reason, note) => call('report_trader', { lid: target.lid || null, rid: target.rid || null, reason: reason || null, note: note || null }).then(blocksChanged);
+// 28 Dec 2026: the pages underneath stay open while you block someone, so they have to be told: goes up by one after
+// every block or unblock, and each page that shows other people's cards loads again (blocked people drop off straight away)
+let blockN = 0;
+const blockSubs = new Set();
+function blocksChanged(x) { blockN++; traded = null; blockSubs.forEach(f => f(blockN)); return x; }
+export function useBlocks() {
+  const [n, setN] = useState(blockN);
+  useEffect(() => { setN(blockN); blockSubs.add(setN); return () => { blockSubs.delete(setN); }; }, []);
+  return n;
+}
 export async function myBlocks() { try { return (await call('my_blocks', {})) || []; } catch { return []; } }
-export const unblockTrader = bid => call('unblock_trader', { bid });
+export const unblockTrader = bid => call('unblock_trader', { bid }).then(blocksChanged);
 export async function tradePlace(lid) { try { return await call('trade_place', { lid }); } catch { return null; } }
 
 // every card key / number up for trade by others (Search filter), cached for 5 minutes

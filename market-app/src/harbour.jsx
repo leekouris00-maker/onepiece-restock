@@ -9,7 +9,7 @@ import { CardArt, Note, Skel, T } from './ui';
 import { Heading } from './screen';
 import { HScroll } from './hscroll';
 import { BetaTag } from './beta';
-import { placeText } from './traders';
+import { placeText, useBlocks } from './traders';
 import { SHIPS_SQL, loadHarbour, shipName } from './ships';
 import { ShipPicture } from './shipart';
 
@@ -41,9 +41,10 @@ function ShipTile({ x, mine, width = 232 }) {
 export function Harbour({ keys, tick, owner }) {
   const c = useTheme();
   const [h, setH] = useState(null), [err, setErr] = useState(null);
+  const blocks = useBlocks();
   useEffect(() => { let on = true;
     const t = setTimeout(() => loadHarbour(keys).then(x => { if (on) { setH(x || { ships: [] }); setErr(null); } }, e => { if (on) setErr(e); }), keys.length ? 0 : 500);
-    return () => { on = false; clearTimeout(t); }; }, [keys.length, tick]);
+    return () => { on = false; clearTimeout(t); }; }, [keys.length, tick, blocks]);
   if (err) return err.missing ? (owner ? <Note tone="warn" title="Ships need one database step">{`Run ${SHIPS_SQL} in Supabase › SQL Editor. Until then nothing else changes.`}</Note> : null)
     : <Note title="Couldn’t load the harbour">Check your connection, then pull down to try again.</Note>;
   const ships = h?.ships || [];

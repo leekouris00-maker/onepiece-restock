@@ -8,14 +8,14 @@ import { useData } from './data';
 import { useTheme } from './theme';
 import { Panel, T } from './ui';
 import { versionTag } from './find';
-import { placeText, tradersFor } from './traders';
+import { placeText, tradersFor, useBlocks } from './traders';
 
 export function UpForTrade({ card, versions }) {
   const d = useData(), c = useTheme();
-  const [list, setList] = useState(null);
+  const [list, setList] = useState(null), blocks = useBlocks();
   const keys = [card.k, ...(versions || []).map(v => v.k)].filter(Boolean);
   const num = String(card.num || '').toUpperCase();
-  useEffect(() => { let live = true; setList(null); tradersFor(keys.slice(0, 200), num ? [num] : []).then(x => live && setList(x)); return () => { live = false; }; }, [card.k]);
+  useEffect(() => { let live = true; setList(null); tradersFor(keys.slice(0, 200), num ? [num] : []).then(x => live && setList(x)); return () => { live = false; }; }, [card.k, blocks]);
   if (!list || !list.length) return null;
   return (
     <Panel title={`Up for trade (${list.length})`} style={{ marginTop: 16 }} right={<Pressable onPress={() => router.push('/traders')} hitSlop={8}><T size={12.5} style={{ color: c.accent }}>All traders</T></Pressable>}>
