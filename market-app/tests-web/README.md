@@ -138,3 +138,5 @@ Card photos and trading in person (28 Dec 2026, testers only)
   storage.objects gained `metadata` and `created_at`, as on Supabase.
 - `meet_test.py` (RAW=<repo root>/): every screen, with a QR code played through Chrome's fake camera. `unit/meets.test.mjs`,
   `../tests/test_meet_alerts.py`.
+- `two_phones_test.py`: two signed-in browsers trade with each other on a real local database (`DB=two`, a fresh chain; then
+  `grant select, insert, delete on storage.objects to authenticated`): ship, offer, accept, photos, plan, codes, collections.
