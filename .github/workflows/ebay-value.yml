@@ -32,6 +32,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with:
+          # the newest commit when the job starts, not when it was queued: a queued run otherwise works on
+          # files the run before it has since saved, and its own Save clashes (28 Dec 2026)
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-python@v6
         with:
@@ -84,7 +88,7 @@ jobs:
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git commit -m "Update eBay good value"
           for i in 1 2 3 4 5; do
-            git pull --rebase && git push && exit 0
+            if git pull --rebase; then git push && exit 0; else git rebase --abort 2>/dev/null || true; fi
             sleep $((i * 5))
           done
           exit 1
