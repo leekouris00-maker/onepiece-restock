@@ -22,6 +22,7 @@ import { versionTag } from '../src/find';
 import { GRIDS, useBinders } from '../src/binders';
 import { usePlan } from '../src/earn';
 import { BINDER_SCAN_LIVE } from '../src/soon';
+import { LANGS, inLang, langOf, numbersIn, readsNames } from '../src/scanlang';
 
 const LAYOUTS = [['3x3', '9 pockets'], ['4x3', '12 pockets'], ['2x2', '4 pockets']];
 
@@ -40,26 +41,32 @@ export default function BinderScan() {
   const [err, setErr] = useState('');
   const [load, setLoad] = useState(0);
   const [edit, setEdit] = useState(null);            // { page, i } pocket being fixed
-  const [cond, setCond] = useState('Raw'), [lang, setLang] = useState('EN'), [group, setGroup] = useState('');
+  const [cond, setCond] = useState('Raw'), [langPref, setLangPref] = usePref('scanLang', null), [group, setGroup] = useState('');
   const [adding, setAdding] = useState(false);
+  const lang = langPref || 'EN';                     // the same choice as the scanner (src/scanlang.js)
   const camIn = useRef(null), fileIn = useRef(null);
 
   // card number → versions (price list + your own cards), and the name index for reading names
-  const byNum = useMemo(() => {
-    const m = new Map();
+  const indexes = useMemo(() => {
+    const en = new Map();
     for (const x of [...(d.cat?.list || []), ...d.custom]) {
       const n = String(x.num || '').toUpperCase();
-      if (n && x.t !== 'sealed') (m.get(n) || m.set(n, []).get(n)).push(x);
+      if (n && x.t !== 'sealed') (en.get(n) || en.set(n, []).get(n)).push(x);
     }
-    return m;
+    return { EN: en, JP: numbersIn('JP', en, d.jpByNum, d.custom) };
   }, [d.cat, d.custom]);
-  const index = useMemo(() => nameIndex(byNum), [byNum]);
+  const byNum = indexes[lang];
+  const index = useMemo(() => (readsNames(lang) ? nameIndex(byNum) : []), [byNum, lang]);
+  // Changing the language after a page was read: the same numbers, looked up again in the other language
+  const repick = (x, l) => { const nums = (x.nums || []).filter(k => indexes[l].has(k)), was = x.k && inLang(d.card(x.k), l, d.jpOf, d.card);
+    return { lang: l, k: was && langOf(was) === l ? was.k : pick(nums, d.cat, l) }; };
+  const setLang = l => { setLangPref(l); setPages(ps => ps.map(p => ({ ...p, pockets: p.pockets.map(x => (x.none ? x : { ...x, ...repick(x, l) })) }))); };
   const groups = [...new Set(d.owned.map(o => o.group || 'Other'))].sort();
   const fixedGroup = binder?.source?.kind === 'group' ? binder.source.group : null;
-  useEffect(() => { getPref('lastAdd', null).then(l => { if (fixedGroup) setGroup(fixedGroup); else if (binder) setGroup(binder.name); else if (l?.group) setGroup(l.group); if (l?.lang) setLang(l.lang); }); }, [binder?.id]);
+  useEffect(() => { getPref('lastAdd', null).then(l => { if (fixedGroup) setGroup(fixedGroup); else if (binder) setGroup(binder.name); else if (l?.group) setGroup(l.group); }); }, [binder?.id]);
 
-  const pick = (nums, cat) => {
-    const list = nums.flatMap(k => byNum.get(k) || []);
+  const pick = (nums, cat, l = lang) => {
+    const list = nums.flatMap(k => indexes[l].get(k) || []);
     return nums.length === 1 && list.length ? baseVersion(list, cat).k : null;
   };
 
@@ -78,7 +85,7 @@ export default function BinderScan() {
         setBusy({ id, page: f + 1, of: files.length, pocket: 0, pockets: n });
         await readPage(img, cols, rows, reader, byNum, index, (i, r) => {
           setBusy(b => (b ? { ...b, pocket: i + 1 } : b));
-          setPages(ps => ps.map(p => (p.id === id ? { ...p, pockets: [...p.pockets, r.none ? r : { ...r, k: pick(r.nums, d.cat) }] } : p)));
+          setPages(ps => ps.map(p => (p.id === id ? { ...p, pockets: [...p.pockets, r.none ? r : { ...r, lang, k: pick(r.nums, d.cat) }] } : p)));
         }, (cells, found) => setPages(ps => ps.map(p => (p.id === id ? { ...p, cells, found } : p))));
       }
       haptic('success');
@@ -99,10 +106,9 @@ export default function BinderScan() {
       const g = (fixedGroup || group.trim() || 'Binder');
       const rowsOut = new Map(), order = [];
       for (const x of all) {
-        let card = d.card(x.k);
+        const card = d.card(x.k);
         if (!card) continue;
-        const ln = x.lang || lang;                                          // a pocket can be set to Japanese on its own
-        if (ln === 'JP' && !card.jp) card = d.jpOf(card) || card;         // a Japanese copy goes in as the Japanese card
+        const ln = langOf(card);                                            // the card picked decides the language
         const key = card.k + '|' + ln;
         if (!rowsOut.has(key)) {
           const old = d.owned.find(o => o.card === card.k && o.status !== 'sold' && (o.lang || 'EN') === ln && o.cond === cond && (o.group || 'Other') === g);
@@ -158,6 +164,7 @@ export default function BinderScan() {
       {!binder ? <View style={{ marginTop: 12 }}>
         <Choice label="Pockets per page" value={grid} onChange={setGridPref} options={LAYOUTS} />
       </View> : <T size={13} w="semi" style={{ marginTop: 10 }}>{`${cols * rows} pockets per page (from the binder)`}</T>}
+      {busy ? null : <View style={{ marginTop: 12 }}><Choice label="Language of the cards" value={lang} onChange={setLang} options={LANGS} /></View>}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
         <Button icon="camera-outline" disabled={!!busy || !d.cat} onPress={() => camIn.current && camIn.current.click()} style={{ flexGrow: 1 }}>{pages.length ? 'Scan another page' : 'Take a photo'}</Button>
@@ -181,7 +188,7 @@ export default function BinderScan() {
         {unsure ? <T size={12.5} style={{ color: c.gold }}>{`${unsure} pocket${unsure === 1 ? '' : 's'} to check (yellow): tap to pick the right card or leave it out.`}</T> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <Choice label="Condition" value={cond} onChange={setCond} options={['Raw', 'PSA 10', 'PSA 9', 'Other graded']} />
-          <Choice label="Language" value={lang} onChange={setLang} options={['EN', 'JP']} />
+          
           {fixedGroup ? <T mute size={12.5}>{`Goes in the group “${fixedGroup}” (this binder shows that group).`}</T> : <>
             {groups.length ? <Choice label="Group in your collection" value={group} onChange={setGroup} options={groups} /> : null}
             <Field label={groups.length ? 'Or a new group' : 'Group in your collection'} value={group} onChangeText={setGroup} placeholder="Binder" />
@@ -200,7 +207,7 @@ export default function BinderScan() {
       </Panel> : null}
 
       <Sheet open={!!editing} onClose={() => setEdit(null)} title={editing ? `Pocket ${editing.i + 1}` : ''}>
-        {editing ? <FixPocket x={editing} byNum={byNum} lang={editing.lang || lang} onLang={l => setPocket(edit.page, edit.i, { lang: l })}
+        {editing ? <FixPocket x={editing} byNum={indexes[editing.lang || lang]} lang={editing.lang || lang} onLang={l => setPocket(edit.page, edit.i, repick(editing, l))}
           onPick={k => { setPocket(edit.page, edit.i, { k, nums: [d.card(k)?.num || ''], sure: true, none: false, skip: false, unseen: false }); setEdit(null); }}
           onSkip={() => { setPocket(edit.page, edit.i, { skip: true }); setEdit(null); }} /> : null}
       </Sheet>
@@ -244,7 +251,7 @@ function PageResult({ p, n, lang, reading, onPocket, onRemove }) {
           const r = p.pockets.find(x => x.i === i);
           const card = r && r.k && !r.skip ? d.card(r.k) : null;
           const warn = r && !r.none && !r.skip && (!r.k || !r.sure);
-          const jp = (r?.lang || lang) === 'JP';
+          const jp = card && langOf(card) === 'JP';
           const label = !r ? (!done && i === reading ? 'Reading' : 'Waiting') : r.skip ? 'Left out' : r.unseen ? 'Not in the photo' : r.none ? 'Nothing read · tap' : `${r.nums.length} matches`;
           return (
             <Pressable key={i} disabled={!r} onPress={() => onPocket(i)} accessibilityRole="button"
@@ -281,7 +288,7 @@ function FixPocket({ x, byNum, lang, onLang, onPick, onSkip }) {
       <T mute size={13}>{x.unseen ? 'This pocket wasn’t in the photo. Type the number if there’s a card in it.' : x.none ? 'Nothing was read here. Type the number if there’s a card in this pocket.'
         : x.byName ? 'Found by the name on the card. Pick the version in the pocket, or type the number.' : !x.sure ? 'Only the number could be read, so check it’s right: pick the version in the pocket, or type the number.'
         : 'Pick the version in the pocket (alt arts share the number), or type the number.'}</T>
-      <Choice label="This card is" value={lang} onChange={onLang} options={[['EN', 'English'], ['JP', 'Japanese']]} />
+      <Choice label="This card is" value={lang} onChange={onLang} options={LANGS} />
       <TextInput value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} placeholder="Card number, e.g. OP13-120" placeholderTextColor={c.mute} keyboardAppearance="dark"
         style={{ height: 46, borderRadius: 10, backgroundColor: c.soft, paddingHorizontal: 14, color: c.ink, fontFamily: F.bold, fontSize: 16, outlineStyle: 'none' }} />
       {list.map(v => (

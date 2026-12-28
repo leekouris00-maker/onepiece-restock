@@ -25,6 +25,7 @@ import { resetsText, spendScan, useScans } from '../src/scans';
 import { AddedBar, DestPicker, Finish, baseVersion, useAutoScan } from '../src/autoscan';
 import { AppCamera, appCamera, canRead, forget, pickPicture, readRegion, readSnap, saveToPhotos, useCameraPermissions } from '../src/camera';
 import { HScroll } from '../src/hscroll';
+import { LANGS, inLang, langName, langOf, numbersIn, otherLang, readsNames } from '../src/scanlang';
 
 const CARD = 63 / 88;
 
@@ -110,26 +111,35 @@ export default function Scan() {
   }, [d.cat]);
 
   // Where the card outline sits on screen (also used to know which part of the picture to read)
-  const top = ins.top + 64, bottom = ins.bottom + 150;
-  const fw = Math.min(W * 0.8, (H - top - bottom) * CARD, 440), fh = fw / CARD;
-  const fx = (W - fw) / 2, fy = top + Math.max(0, (H - top - bottom - fh) / 2);
+  // The language switch sits above it: on a tall screen the outline stays where it always was, on a short one it gives way
+  const top = ins.top + 64, bottom = ins.bottom + 150, under = ins.top + 106 + (limited && scans && !scans.unlimited ? 36 : 0);
+  const fw = Math.min(W * 0.8, (H - under - bottom) * CARD, 440), fh = fw / CARD;
+  const fx = (W - fw) / 2, fy = Math.max(under, top + Math.max(0, (H - top - bottom - fh) / 2));
   const frame = useRef({});
   frame.current = { W, H, fx, fy, fw, fh };
 
-  // card number -> catalog versions (TCGplayer cards plus your own JP/other cards)
-  const byNum = useMemo(() => {
-    const m = new Map();
-    for (const x of [...(d.cat?.list || []), ...d.custom]) {
-      const n = String(x.num || '').toUpperCase();
-      if (n) (m.get(n) || m.set(n, []).get(n)).push(x);
-    }
-    return m;
-  }, [d.cat, d.custom]);
+  // card number -> catalog versions (plus your own cards)
+  // 28 Dec 2026: in the language the scanner is set to (src/scanlang.js). The first time, a Stack that was already
+  // set to Japanese copies counts as the choice.
+  const [langPref, setLangPref] = usePref('scanLang', null);
+  const lang = langPref || (auto.dest?.lang === 'JP' ? 'JP' : 'EN');
+  const indexes = useMemo(() => ({ EN: numbersIn('EN', d.byNum), JP: numbersIn('JP', d.byNum, d.jpByNum, d.custom) }), [d.cat, d.custom]);
+  const byNum = indexes[lang];
+  const indexesRef = useRef(indexes); indexesRef.current = indexes;
+  const langRef = useRef(lang); langRef.current = lang;
   const byNumRef = useRef(byNum);
   byNumRef.current = byNum;
-  const names = useMemo(() => nameIndex(byNum), [byNum]);
+  const names = useMemo(() => (readsNames(lang) ? nameIndex(byNum) : []), [byNum, lang]);
   const namesRef = useRef(names);
   namesRef.current = names;
+  // The refs move at once, so a card shown straight after the switch is already looked up in the new language
+  const setLang = useCallback(l => {
+    if (l === langRef.current) return;
+    langRef.current = l; byNumRef.current = indexesRef.current[l];
+    lastAdd.current = { code: '', t: 0 }; unsure.current = { code: '', n: 0 };
+    shotSeq.current++; setShotCard(null); setSeen('');
+    setLangPref(l);
+  }, [setLangPref]);
 
   // The camera's view of the card (the outline plus a margin), for the picture check. src: the video or a picture
   // with the outline at [vx, vy, vw, vh]; whole = true for a picture that IS the photo of the card (Library).
@@ -170,7 +180,7 @@ export default function Scan() {
         });
         return;
       }
-      if (m.other) { lastAdd.current = { code: m.other, t: Date.now() }; picks.current[m.other] = [m.other]; setHistory(h => [m.other, ...h.filter(x => x !== m.other)].slice(0, 12)); }
+      if (m.other) { lastAdd.current = { code: m.other, t: Date.now() }; picks.current[m.other] = [m.other]; remember(m.other); }
       if (one) await autoAdd(one);
     } catch {
       toast('Could not confirm the scan. Check your collection before trying again.');
@@ -200,9 +210,10 @@ export default function Scan() {
     setFound({ code: label, codes, list, also, snap, look: more.look || null, was: more.was || null, others: snap && codes.length === 1 && !more.look && !more.fixed ? othersOf(label, also) : [] });
     setSeen('');
     picks.current[label] = codes;
-    setHistory(h => [label, ...h.filter(x => x !== label)].slice(0, 12));
+    remember(label);
   }, [addToTray, autoAdd]);
   const picks = useRef({});
+  const remember = (label, l = langRef.current) => setHistory(h => [{ label, lang: l }, ...h.filter(x => x.label !== label || x.lang !== l)].slice(0, 12));
   const scanned = useCallback(async (codes, also = [], title = null, auto = false, more = {}) => {
     if (await gate(title || [].concat(codes)[0])) show(codes, also, title, auto, more);
   }, [gate, show]);
@@ -297,7 +308,8 @@ export default function Scan() {
         const vx = (x - ox) / s, vy = (y - oy) / s, vw = w / s, vh = h / s;
         // a cycle of 4: the tight number strip, the name line (plain text), the whole outline (close-ups /
         // a card held off-centre), and the lower half (name + number when the card sits small or high)
-        const mode = n++ % 4, plain = mode === 1 || mode === 3;
+        // a Japanese card's name can't be read here, so all four looks go for the number (capitals and digits only)
+        const jp = !readsNames(lang), mode = n++ % 4, plain = !jp && (mode === 1 || mode === 3);
         const canvas = mode === 0 ? grab(v, vx + vw * 0.45, vy + vh * 0.87, vw * 0.57, vh * 0.13, 300)
           : mode === 1 ? grab(v, vx + vw * 0.05, vy + vh * 0.82, vw * 0.9, vh * 0.18, 240)
           : mode === 2 ? grab(v, vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06, 1500)
@@ -321,7 +333,7 @@ export default function Scan() {
     };
     tick();
     return () => { alive = false; };
-  }, [reader, cam, scanned]);
+  }, [reader, cam, scanned, lang]);
 
   // the phone app's read loop: a quiet picture, the card outline read by the phone's text reader, the same
   // decide() as the website. Each read sees the name and the number together, so there are no modes.
@@ -344,7 +356,7 @@ export default function Scan() {
         const text = await readSnap(p, [vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06]);
         if (!alive) return;
         const codes = findCodes(text, byNumRef.current);
-        texts.push(text); while (texts.length > 2) texts.shift();
+        if (readsNames(lang)) { texts.push(text); while (texts.length > 2) texts.shift(); }
         if (codes.length) lastRead = Date.now();
         setStuck(Date.now() - lastRead > 6000);
         recent.push(...(codes.length ? codes : ['']));
@@ -359,7 +371,7 @@ export default function Scan() {
     };
     tick();
     return () => { alive = false; };
-  }, [reader, cam, scanned]);
+  }, [reader, cam, scanned, lang]);
 
   // the phone app's Library button: pick a picture, read the corner, then the lower part, then all of it
   const onAppPhoto = async () => {
@@ -391,14 +403,14 @@ export default function Scan() {
     if (!file) return;
     if (!byNumRef.current.size) { toast('Prices are still loading. Try again in a moment.'); return; }
     setBusyPhoto(true);
-    const url = URL.createObjectURL(file);
+    const url = URL.createObjectURL(file), jp = !readsNames(langRef.current);
     try {
       const r = reader || await getReader(setLoad);
       const img = await new Promise((res, rej) => { const i = new window.Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That picture couldn’t be opened. Try another one.')); i.src = url; });
       const iw = img.naturalWidth, ih = img.naturalHeight;
       const part = { num: [iw * 0.45, ih * 0.86, iw * 0.57, ih * 0.14, 300], name: [iw * 0.03, ih * 0.8, iw * 0.94, ih * 0.2, 300],
         card: [iw * 0.3, ih * 0.75, iw * 0.7, ih * 0.25, 500], low: [0, ih * 0.5, iw, ih * 0.5, 800], all: [0, 0, iw, ih, 2000] };
-      const got = await readShot(img, mode => readText(r, mode === 'num' || mode === 'card' || mode === 'all', grab(img, ...part[mode])));
+      const got = await readShot(img, mode => readText(r, jp || mode === 'num' || mode === 'card' || mode === 'all', grab(img, ...part[mode])));
       // 17 Dec 2026: the picture itself goes to the picture check (a photo of one card, so all of it)
       if (got) await scanned(got.hits, got.also, got.title, false, { snap: snapOf(img, null, true) });
       else setFound({ code: null, list: [] });
@@ -456,7 +468,7 @@ export default function Scan() {
         const text = await read(mode);
         const codes = findCodes(text, known);
         recent.push(...(codes.length ? codes : ['']));
-        if (mode !== 'num') texts.push(text);
+        if (mode !== 'num' && readsNames(langRef.current)) texts.push(text);
       }
       if (recent.some(Boolean) && decide(recent, texts, known, namesRef.current)) break;
     }
@@ -489,7 +501,7 @@ export default function Scan() {
       }
       const fits = look && look.status === 'match' ? list.filter(x => look.group.includes(x.k)) : [];
       picks.current[label] = hits;
-      setHistory(h => [label, ...h.filter(x => x !== label)].slice(0, 12));
+      remember(label);
       setShotCard({ label, codes: hits, also, n: list.length, x: baseVersion(fits.length ? fits : list, catRef.current) || list[0], snap, look, was, seen: fits.length === 1 });
       haptic('success'); track('scan_photo_read');
     } catch { if (mine()) setShotCard({ none: true }); } finally { if (done) done(); }
@@ -515,7 +527,7 @@ export default function Scan() {
           card: [vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06, 1500], low: [vx - vw * 0.04, vy + vh * 0.5, vw * 1.08, vh * 0.53, 700], all: [0, 0, cv.width, cv.height, 2000] };
         scanShot(cv, async mode => {
           const r = reader || await getReader(setLoad);
-          return readText(r, mode === 'num' || mode === 'card' || mode === 'all', grab(cv, ...part[mode]));
+          return readText(r, !readsNames(langRef.current) || mode === 'num' || mode === 'card' || mode === 'all', grab(cv, ...part[mode]));
         }, null, snapOf(cv, [vx, vy, vw, vh]));
       } catch (e) { toast(e.message || String(e)); }
       return;
@@ -548,9 +560,13 @@ export default function Scan() {
 
   const lookUp = () => {
     const raw = typed.trim().toUpperCase().replace(/\s+/g, '');
-    const code = findCodes(raw, byNum)[0] || findCodes(raw)[0] || raw;
+    const code = findCodes(raw, byNum)[0] || findCodes(raw, indexes[otherLang(lang)])[0] || findCodes(raw)[0] || raw;
     setTyping(false); setTyped('');
-    if (byNum.has(code)) show(code); else setFound({ code, list: [] });
+    if (byNum.has(code)) { show(code); return; }
+    // a number that only exists in the other language: show it, and switch the scanner to that language
+    const to = otherLang(lang);
+    if (indexes[to].has(code)) { setLang(to); show(code); toast(`${code} is only in the ${langName(to)} list, so the scanner is set to ${langName(to)}`); return; }
+    setFound({ code, list: [] });
   };
 
   const status = photoMode ? (cam === 'starting' ? 'Starting the camera…'
@@ -624,6 +640,10 @@ export default function Scan() {
           <ProTag /><T w="semi" size={12} style={{ color: c.accent }}>unlimited</T>
         </Pressable>
       </View> : null}
+      {/* which language the cards are in: a line of its own under the title, in every mode */}
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: ins.top + 62 + (limited && scans && !scans.unlimited && !photoMode ? 36 : 0), left: 0, right: 0, alignItems: 'center' }}>
+        <LangSwitch lang={lang} onLang={setLang} over />
+      </View>
       {flash ? <View pointerEvents="none" style={{ position: 'absolute', top: fy + fh / 2 - 34, left: 0, right: 0, alignItems: 'center' }}>
         <View style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, backgroundColor: c.accent, alignItems: 'center', maxWidth: '86%' }}>
           <T w="bold" size={15} style={{ color: c.onAccent }} numberOfLines={1}>✓ {flash.text}</T>
@@ -663,8 +683,8 @@ export default function Scan() {
         </View> : null}
         {photoMode ? null : <>
         {history.length ? <HScroll contentContainerStyle={{ gap: 8 }} style={{ maxWidth: '100%', flexGrow: 0 }}>
-          {history.map(h => <Pressable key={h} onPress={() => show(picks.current[h] || h, [], picks.current[h] && picks.current[h].length > 1 ? h : null)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 12, justifyContent: 'center', backgroundColor: 'rgba(26,32,28,0.92)' }}>
-            <T size={12.5} w="semi">{h}</T></Pressable>)}
+          {history.map(({ label: h, lang: l }) => <Pressable key={h + l} onPress={() => { setLang(l); show(picks.current[h] || h, [], picks.current[h] && picks.current[h].length > 1 ? h : null); }} style={{ paddingHorizontal: 12, height: 32, borderRadius: 12, justifyContent: 'center', backgroundColor: 'rgba(26,32,28,0.92)' }}>
+            <T size={12.5} w="semi">{l === 'JP' ? `${h} JP` : h}</T></Pressable>)}
         </HScroll> : null}
         {direct ? (auto.count ? <AddedBar auto={auto} onOpen={() => setFinish(true)} /> : null)
           : tray && tray.length ? <TrayBar tray={tray} onOpen={() => setReview(true)} /> : null}
@@ -696,7 +716,8 @@ export default function Scan() {
       </Sheet> : null}
 
       {found ? <Sheet onClose={() => setFound(null)} ins={ins} tall>
-        <Results found={found} stack={stack} onAgain={() => setFound(null)} onType={() => { setFound(null); setTyping(true); }}
+        <Results found={found} stack={stack} lang={lang} other={(found.codes || []).some(k => indexes[otherLang(lang)].has(k))}
+          onLang={l => { setLang(l); show(found.codes, [], found.codes.length > 1 ? found.code : null, false, { snap: found.snap || null }); }} onAgain={() => setFound(null)} onType={() => { setFound(null); setTyping(true); }}
           onPick={k => show(k, [...(found.codes || [found.code]), ...(found.also || [])].filter(x => x && x !== k), null, false, { snap: found.snap || null, fixed: true })}
           onOther={m => show(m.other, [...(found.codes || [found.code]), ...(found.also || [])].filter(x => x && x !== m.other), null, false, { snap: found.snap, look: m, was: m.read })}
           onStack={x => { if (direct) autoAdd(x); else addToTray(x); setFound(null); }} />
@@ -716,7 +737,7 @@ export default function Scan() {
       </Sheet> : null}
 
       {pickDest ? <Sheet onClose={() => setPickDest(false)} ins={ins} tall>
-        <DestPicker auto={auto} onDone={() => setPickDest(false)} onTray={() => setPickDest(false)} />
+        <DestPicker auto={auto} lang={lang} onLang={setLang} onDone={() => setPickDest(false)} onTray={() => setPickDest(false)} />
       </Sheet> : null}
 
       {finish ? <Sheet onClose={() => setFinish(false)} ins={ins} tall>
@@ -782,7 +803,7 @@ function Sheet({ children, onClose, ins, tall }) {
   );
 }
 
-function Results({ found, onAgain, onType, onPick, onStack, onOther, stack }) {
+function Results({ found, onAgain, onType, onPick, onStack, onOther, stack, lang, other, onLang }) {
   const d = useData(), c = useTheme();
   const { width } = useWindowDimensions();
   const { code, list } = found;
@@ -818,6 +839,8 @@ function Results({ found, onAgain, onType, onPick, onStack, onOther, stack }) {
           <T w="bold" size={22}>{code}</T>
           <T mute size={13}>{list.length === 1 ? '1 version' : `${list.length} versions · highest first`}</T>
         </View>
+        {/* 28 Dec 2026: the same number in the other language, one tap away (the picture is checked again) */}
+        {other ? <View style={{ flexDirection: 'row' }}><LangSwitch lang={lang} onLang={onLang} /></View> : null}
         {found.was ? <T size={12.5} testID="scan-switched" style={{ color: c.up }}>{`Read as ${found.was}, but the picture is this card.`}</T> : null}
         {list.length > 1 || doubt ? <T mute size={12.5} testID="scan-look">{look && look.status === 'busy' ? 'Looking at the artwork…'
           : doubt ? (one ? 'We couldn’t match the picture to this card. Check the number on yours before you add it.' : 'We couldn’t match the picture to any of these. Check the number on your card before you add one.')
@@ -832,7 +855,7 @@ function Results({ found, onAgain, onType, onPick, onStack, onOther, stack }) {
         <View style={{ flexDirection: cols === 1 ? 'row' : 'row', flexWrap: 'wrap', gap: 12, rowGap: 18 }}>
           {shown.map(x => {
             const own = ownCount(x.k), set = x.mine ? x.setName : d.cat?.byId[x.g]?.code, sold = d.comps[x.k]?.sales?.[0];
-            const add = () => { setPref('didScan', true); track('scan_add'); if (!stack) logScanned(1); return stack ? onStack(x) : router.push({ pathname: '/item/[id]', params: { id: 'new', card: x.k } }); };
+            const add = () => { setPref('didScan', true); track('scan_add'); if (!stack) logScanned(1); return stack ? onStack(x) : router.push({ pathname: '/item/[id]', params: { id: 'new', card: x.k, lang: langOf(x) } }); };
             return (
               <View key={x.k} style={cols === 1 ? { flexDirection: 'row', gap: 14, flex: 1 } : { width: tileW, gap: 6 }}>
                 <Pressable onPress={add} accessibilityRole="button" accessibilityLabel={`${stack ? 'Add to stack' : 'Add'}: ${clean(x.n)}, ${versionTag(d.cat, x)}`}
@@ -843,7 +866,7 @@ function Results({ found, onAgain, onType, onPick, onStack, onOther, stack }) {
                   {seenAs.includes(x.k) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Ionicons name="checkmark-circle" size={14} color={c.up} /><T w="semi" size={11.5} style={{ color: c.up }}>Artwork matches</T></View> : null}
                   <T w="bold" size={13.5} numberOfLines={2} style={{ color: c.accent }}>{versionTag(d.cat, x)}</T>
                   <T mute size={12} numberOfLines={1}>{[set, x.r, own ? `you own ${own}` : null].filter(Boolean).join(' · ')}</T>
-                  <T w="bold" size={16}>{x.mine ? 'Your card' : d.money(x.m)}</T>
+                  <T w="bold" size={16}>{x.mine ? 'Your card' : d.money(x.m) + (x.jp && x.ms === 'en' ? ' guide' : '')}</T>
                   {sold ? <T mute size={11.5} numberOfLines={1}>eBay sold {d.money(sold.price)} · {sold.sold}</T> : null}
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
                     <Pressable onPress={add} accessibilityRole="button"
@@ -877,6 +900,18 @@ function Results({ found, onAgain, onType, onPick, onStack, onOther, stack }) {
   );
 }
 
+// English | Japanese
+function LangSwitch({ lang, onLang, over }) {
+  const c = useTheme();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel="Language of the cards" style={{ flexDirection: 'row', padding: 3, borderRadius: 14, backgroundColor: over ? 'rgba(26,32,28,0.92)' : c.soft }}>
+      {LANGS.map(([k, name]) => <Pressable key={k} onPress={() => { if (k !== lang) { haptic(); onLang(k); } }} accessibilityRole="radio" accessibilityState={{ checked: k === lang }} accessibilityLabel={`${name} cards`} hitSlop={{ top: 8, bottom: 8 }}
+        style={{ height: 30, paddingHorizontal: 14, borderRadius: 11, justifyContent: 'center', backgroundColor: k === lang ? c.accent : 'transparent' }}>
+        <T w="semi" size={12.5} style={{ color: k === lang ? c.onAccent : c.ink }}>{name}</T></Pressable>)}
+    </View>
+  );
+}
+
 // "5 cards · A$123 · Review" above the scanner buttons
 function TrayBar({ tray, onOpen }) {
   const d = useData(), c = useTheme();
@@ -894,12 +929,12 @@ function TrayBar({ tray, onOpen }) {
   );
 }
 
-// Check the stack, set condition / language / group once, add everything in one go
+// Check the stack, set condition / group once (each card keeps the language it was scanned in, unless changed for all), add everything in one go
 function Review({ tray, setTray, onDone }) {
   const d = useData(), c = useTheme();
-  const [cond, setCond] = useState('Raw'), [lang, setLang] = useState('EN'), [group, setGroup] = useState(''), [paid, setPaid] = useState('');
+  const [cond, setCond] = useState('Raw'), [lang, setLang] = useState('scan'), [group, setGroup] = useState(''), [paid, setPaid] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { getPref('lastAdd', null).then(l => { if (l) { if (l.group) setGroup(l.group); if (l.lang) setLang(l.lang); if (l.cond && !['Sealed', 'Opened'].includes(l.cond)) setCond(l.cond); } }); }, []);
+  useEffect(() => { getPref('lastAdd', null).then(l => { if (l) { if (l.group) setGroup(l.group); if (l.cond && !['Sealed', 'Opened'].includes(l.cond)) setCond(l.cond); } }); }, []);
   const groups = [...new Set(d.owned.map(o => o.group || 'Other'))].sort();
   const n = tray.reduce((a, t) => a + t.qty, 0);
   const bump = (k, by) => setTray(t => t.map(x => (x.k === k ? { ...x, qty: x.qty + by } : x)).filter(x => x.qty > 0));
@@ -909,16 +944,20 @@ function Review({ tray, setTray, onDone }) {
       const g = group.trim() || 'Other', p = parseFloat(String(paid).replace(',', '.'));
       const out = [];
       for (const t of tray) {
-        const x = d.card(t.k); if (!x) continue;
-        const old = d.owned.find(o => o.card === t.k && o.status !== 'sold' && (o.lang || 'EN') === lang && o.cond === cond && (o.group || 'Other') === g);
+        const x = inLang(d.card(t.k), lang === 'scan' ? langOf(d.card(t.k)) : lang, d.jpOf, d.card); if (!x) continue;
+        // a Japanese card with no known English twin stays what it is; an English card can still be kept as a JP copy
+        const ln = lang === 'scan' || x.jp ? langOf(x) : lang;
+        const same = out.find(o => o.card === x.k && o.lang === ln);      // two entries that became the same card
+        if (same) { same.qty += t.qty; continue; }
+        const old = d.owned.find(o => o.card === x.k && o.status !== 'sold' && (o.lang || 'EN') === ln && o.cond === cond && (o.group || 'Other') === g);
         if (old) out.push({ ...old, qty: (Number(old.qty) || 1) + t.qty });
-        else out.push({ id: newId(), card: t.k, name: clean(x.n), qty: t.qty, kind: x.t === 'sealed' ? 'Sealed' : x.t === 'don' ? 'DON!!' : 'Card', cond, lang, group: g,
+        else out.push({ id: newId(), card: x.k, name: clean(x.n), qty: t.qty, kind: x.t === 'sealed' ? 'Sealed' : x.t === 'don' ? 'DON!!' : 'Card', cond, lang: ln, group: g,
           paid: isNaN(p) ? null : p, value: null, notes: '', status: 'owned', soldFor: null, added: today() });
       }
       const was = out.filter(o => d.owned.some(x => x.id === o.id)).map(o => ({ ...d.owned.find(x => x.id === o.id) }));
       const made = out.filter(o => !d.owned.some(x => x.id === o.id)).map(o => o.id);
       await d.saveMany(out);
-      setPref('lastAdd', { group: g, cond, lang });
+      setPref('lastAdd', { group: g, cond, lang: lang === 'scan' ? langOf(d.card(tray[tray.length - 1].k)) : lang });
       setPref('didScan', true);
       track('scan_add'); logScanned(n);
       haptic('success');
@@ -949,7 +988,7 @@ function Review({ tray, setTray, onDone }) {
       })}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 }}>
         <Choice label="Condition" value={cond} onChange={setCond} options={['Raw', 'PSA 10', 'PSA 9', 'Other graded']} />
-        <Choice label="Language" value={lang} onChange={setLang} options={['EN', 'JP']} />
+        <Choice label="Language" value={lang} onChange={setLang} options={[['scan', 'As scanned'], ['EN', 'All English'], ['JP', 'All Japanese']]} />
         {groups.length ? <Choice label="Group" value={group} onChange={setGroup} options={groups} /> : null}
         <Field label={groups.length ? 'Or a new group' : 'Group'} value={group} onChangeText={setGroup} placeholder="Binder" />
         <Field label="Paid each, A$ (optional)" value={paid} onChangeText={setPaid} keyboardType="decimal-pad" />
