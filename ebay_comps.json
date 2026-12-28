@@ -3265,7 +3265,7 @@
   },
   "j:EB05-057_p1": {
    "q": "one piece EB05-057 Nojiko japanese parallel",
-   "at": "2026-12-25T21:47+00:00",
+   "at": "2026-12-28T21:47+00:00",
    "count": 8,
    "median": 11.81,
    "p25": 10.0,
@@ -3447,7 +3447,7 @@
   },
   "t:x-nike-gomu-en": {
    "q": "nike one piece gomu gomu don card english",
-   "at": "2026-12-25T21:47+00:00",
+   "at": "2026-12-28T21:47+00:00",
    "always": true,
    "count": 2,
    "median": 331.29,
@@ -3493,13 +3493,13 @@
   },
   "t:x-nike-gomu-ja": {
    "q": "nike one piece gomu gomu don card",
-   "at": "2026-12-25T21:47+00:00",
+   "at": "2026-12-28T21:47+00:00",
    "always": true,
-   "count": 3,
-   "median": 118.32,
-   "p25": 110.5,
+   "count": 2,
+   "median": 119.36,
+   "p25": 118.32,
    "p75": 120.4,
-   "min": 110.5,
+   "min": 118.32,
    "max": 120.4,
    "newest": "2026-12-20",
    "sales": [
@@ -3518,40 +3518,28 @@
      "sold": "2026-10-04",
      "offer": false,
      "grade": "Raw"
-    },
-    {
-     "title": "ONE PIECE Card Game DON Card Nike Air Max Plus SP Gomu Gomu Promo Sealed Japan",
-     "url": "https://www.ebay.com/itm/398420728970?nordt=true",
-     "price": 110.5,
-     "sold": "2026-09-26",
-     "offer": false,
-     "grade": "Raw"
     }
    ],
    "none": false,
    "days": {
-    "from": "2026-09-26",
+    "from": "2026-10-04",
     "p": [
      [
       0,
-      110.5
-     ],
-     [
-      8,
       120.4
      ],
      [
-      85,
+      77,
       118.32
      ]
     ]
    },
    "v": 3,
-   "raw": 4
+   "raw": 3
   },
   "t:x-nike-mera-en": {
    "q": "nike one piece mera mera don card english",
-   "at": "2026-12-25T21:47+00:00",
+   "at": "2026-12-28T21:47+00:00",
    "always": true,
    "count": 7,
    "median": 170.0,
@@ -3664,7 +3652,7 @@
   },
   "t:x-nike-mera-ja": {
    "q": "nike one piece mera mera don card",
-   "at": "2026-12-25T21:47+00:00",
+   "at": "2026-12-28T21:47+00:00",
    "always": true,
    "count": 1,
    "median": 67.2,
@@ -3698,11 +3686,11 @@
   },
   "t:x-nike-ope-en": {
    "q": "nike one piece ope ope don card english",
-   "at": "2026-12-25T21:47+00:00",
+   "at": "2026-12-28T21:47+00:00",
    "always": true,
-   "count": 34,
-   "median": 129.75,
-   "p25": 123.6,
+   "count": 30,
+   "median": 130.0,
+   "p25": 120.0,
    "p75": 150.0,
    "min": 107.5,
    "max": 172.39,
@@ -3791,115 +3779,107 @@
    ],
    "none": false,
    "days": {
-    "from": "2026-09-26",
+    "from": "2026-09-29",
     "p": [
      [
       0,
-      125.8
-     ],
-     [
-      2,
-      129.5
-     ],
-     [
-      3,
-      123.6
-     ],
-     [
-      4,
-      140.5
-     ],
-     [
-      5,
       120.0
      ],
      [
-      7,
+      1,
+      140.5
+     ],
+     [
+      2,
+      120.0
+     ],
+     [
+      4,
       123.0
      ],
      [
-      9,
+      6,
       128.34
      ],
      [
-      10,
+      7,
       127.5
      ],
      [
-      11,
+      8,
       135.0
      ],
      [
-      12,
+      9,
       138.0
      ],
      [
-      13,
+      10,
       150.0
      ],
      [
-      15,
+      12,
       151.5
      ],
      [
-      21,
+      18,
       150.0
      ],
      [
-      29,
+      26,
       165.0
      ],
      [
-      31,
+      28,
       107.75
      ],
      [
-      33,
+      30,
       130.0
      ],
      [
-      36,
+      33,
       125.0
      ],
      [
-      45,
+      42,
       150.0
      ],
      [
-      51,
+      48,
       132.5
      ],
      [
-      52,
+      49,
       119.0
      ],
      [
-      54,
+      51,
       125.0
      ],
      [
-      64,
+      61,
       172.39
      ],
      [
-      83,
+      80,
       120.0
      ]
     ]
    },
    "v": 3,
    "firm": {
-    "n": 27,
+    "n": 24,
     "median": 130.0,
-    "p25": 123.6,
+    "p25": 123.0,
     "p75": 150.0,
     "newest": "2026-12-18"
    },
-   "raw": 39
+   "raw": 35
   },
   "t:x-nike-ope-ja": {
    "q": "nike one piece ope ope don card",
-   "at": "2026-12-25T21:47+00:00",
+   "at": "2026-12-28T21:47+00:00",
    "always": true,
    "count": 2,
    "median": 45.0,
@@ -4097,15 +4077,23 @@
   },
   "j:EB05-052_p1": {
    "q": "one piece EB05-052 Gloriosa japanese parallel",
-   "at": "2026-12-25T21:47+00:00",
+   "at": "2026-12-28T21:47+00:00",
    "count": 10,
-   "median": 13.69,
-   "p25": 12.8,
+   "median": 13.39,
+   "p25": 12.48,
    "p75": 14.09,
    "min": 11.89,
    "max": 18.64,
-   "newest": "2026-12-19",
+   "newest": "2026-12-25",
    "sales": [
+    {
+     "title": "One Piece Gloriosa (parallel/illust:NAKAKI PANTZ) (SR/P) EB05-052 [NM] Japanese",
+     "url": "https://www.ebay.com/itm/307272949930?nordt=true",
+     "price": 12.1,
+     "sold": "2026-12-25",
+     "offer": false,
+     "grade": "Raw"
+    },
     {
      "title": "Gloriosa SR Parallel EB05-052 Japanese ONE PIECE Card Heroines Edition - NM",
      "url": "https://www.ebay.com/itm/137889914476?nordt=true",
@@ -4127,14 +4115,6 @@
      "url": "https://www.ebay.com/itm/168827965333?nordt=true",
      "price": 13.31,
      "sold": "2026-12-18",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece Gloriosa (parallel/illust:NAKAKI PANTZ) (SR/P) EB05-052 [NM] Japanese",
-     "url": "https://www.ebay.com/itm/307272949930?nordt=true",
-     "price": 13.92,
-     "sold": "2026-11-27",
      "offer": false,
      "grade": "Raw"
     },
@@ -4212,26 +4192,26 @@
       15.99
      ],
      [
-      28,
-      13.92
-     ],
-     [
       49,
       13.7
      ],
      [
       50,
       11.89
+     ],
+     [
+      56,
+      12.1
      ]
     ]
    },
    "v": 3,
    "firm": {
     "n": 9,
-    "median": 13.46,
-    "p25": 12.8,
+    "median": 13.31,
+    "p25": 12.48,
     "p75": 14.09,
-    "newest": "2026-12-19"
+    "newest": "2026-12-25"
    },
    "raw": 11
   },
@@ -7638,7 +7618,7 @@
   },
   "j:EB05-010_p2": {
    "q": "one piece EB05-010 Nico Robin japanese parallel",
-   "at": "2026-12-25T21:47+00:00",
+   "at": "2026-12-28T21:47+00:00",
    "count": 0,
    "median": null,
    "p25": null,
@@ -7651,13 +7631,13 @@
    "v": 3,
    "pc": [
     0,
-    13,
+    14,
     0,
     0
    ],
    "held": "unproven",
    "found": 0,
-   "raw": 20
+   "raw": 21
   },
   "j:OP17-022_p2": {
    "median": 745.27,
@@ -7671,7 +7651,7 @@
   },
   "j:EB04-007_p2": {
    "q": "one piece EB04-007 Roronoa Zoro japanese parallel",
-   "at": "2026-12-25T21:47+00:00",
+   "at": "2026-12-28T21:47+00:00",
    "count": 4,
    "median": 174.91,
    "p25": 170.0,
@@ -8229,7 +8209,7 @@
   },
   "j:OP01-016_p2": {
    "q": "one piece OP01-016 Nami japanese parallel",
-   "at": "2026-12-25T21:47+00:00",
+   "at": "2026-12-28T21:47+00:00",
    "count": 0,
    "median": null,
    "p25": null,
@@ -8241,8 +8221,8 @@
    "none": true,
    "v": 3,
    "held": "same-art",
-   "found": 27,
-   "raw": 63
+   "found": 21,
+   "raw": 57
   },
   "j:OP14-112_p2": {
    "median": 232.5,
@@ -11467,14 +11447,130 @@
    "sweep": true
   },
   "j:OP09-118": {
-   "median": 8.99,
-   "count": 10,
-   "newest": "2026-12-13",
-   "none": false,
-   "at": "2026-12-15T21:47+00:00",
    "q": "one piece OP09-118 Gol.D.Roger japanese",
+   "at": "2026-12-28T21:47+00:00",
+   "auto": true,
+   "count": 11,
+   "median": 8.99,
+   "p25": 6.32,
+   "p75": 16.79,
+   "min": 5.42,
+   "max": 19.0,
+   "newest": "2026-12-27",
+   "sales": [
+    {
+     "title": "Gol.D.Roger OP09-118 SEC Emperors in the New World ONE PIECE Card Game Japan NM",
+     "url": "https://www.ebay.com/itm/198054201343?nordt=true",
+     "price": 5.42,
+     "sold": "2026-12-27",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Gol.D.Roger OP09-118 SEC Holo Emperors in the New World ONE PIECE Japanese",
+     "url": "https://www.ebay.com/itm/198165118542?nordt=true",
+     "price": 19.0,
+     "sold": "2026-12-26",
+     "offer": true,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Gol.D.Roger OP09-118 The Four Emperors SEC ONE PIECE Card Game Japanese NM",
+     "url": "https://www.ebay.com/itm/318676704322?nordt=true",
+     "price": 11.84,
+     "sold": "2026-12-13",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Gol.D.Roger OP09-118 Secret Rare Emperors in the New World One Piece Japanese NM",
+     "url": "https://www.ebay.com/itm/287656797219?nordt=true",
+     "price": 8.99,
+     "sold": "2026-11-08",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Gol.D.Roger OP09-118 Secret Rare Emperors in the New World One Piece Japanese NM",
+     "url": "https://www.ebay.com/itm/920084046111?nordt=true",
+     "price": 8.4,
+     "sold": "2026-11-03",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Gol.D.Roger OP09-118 SEC Emperors in the New World ONE PIECE Card Game Japanese",
+     "url": "https://www.ebay.com/itm/317929567936?nordt=true",
+     "price": 6.32,
+     "sold": "2026-11-02",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Gol.D.Roger [Foil] OP09-118 One Piece Japanese Emperors in the New World",
+     "url": "https://www.ebay.com/itm/800591019707?nordt=true",
+     "price": 16.79,
+     "sold": "2026-10-12",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    }
+   ],
+   "none": false,
+   "days": {
+    "from": "2026-10-12",
+    "p": [
+     [
+      0,
+      16.79
+     ],
+     [
+      21,
+      6.32
+     ],
+     [
+      22,
+      8.4
+     ],
+     [
+      27,
+      8.99
+     ],
+     [
+      62,
+      11.84
+     ],
+     [
+      75,
+      19.0
+     ],
+     [
+      76,
+      5.42
+     ]
+    ]
+   },
    "v": 2,
-   "sweep": true
+   "firm": {
+    "n": 6,
+    "median": 8.7,
+    "p25": 6.32,
+    "p75": 11.84,
+    "newest": "2026-12-27"
+   },
+   "pc": [
+    10,
+    1,
+    0,
+    0
+   ],
+   "raw": 31
   },
   "j:OP07-059_p1": {
    "median": 12.58,
@@ -16411,16 +16507,6 @@
    "none": true,
    "at": "2026-12-18T21:47+00:00",
    "q": "one piece ST37-008 Roronoa Zoro japanese parallel",
-   "v": 2,
-   "sweep": true
-  },
-  "j:ST37-010_p1": {
-   "median": null,
-   "count": 0,
-   "newest": "",
-   "none": true,
-   "at": "2026-12-18T21:47+00:00",
-   "q": "one piece ST37-010 Koza japanese parallel",
    "v": 2,
    "sweep": true
   },
@@ -25504,19 +25590,529 @@
    "v": 3,
    "raw": 7,
    "sweep": true
+  },
+  "t:732599": {
+   "q": "one piece OP18-022 Monkey.D.Luffy Alternate Art",
+   "at": "2026-12-28T21:47+00:00",
+   "auto": true,
+   "count": 184,
+   "median": 40.0,
+   "p25": 32.4,
+   "p75": 48.49,
+   "min": 18.51,
+   "max": 78.5,
+   "newest": "2026-12-28",
+   "sales": [
+    {
+     "title": "Bandai One Piece Card Game Monkey.D.Luffy Leader Alt Art OP18-022 5000",
+     "url": "https://www.ebay.com/itm/880214741454?nordt=true",
+     "price": 25.59,
+     "sold": "2026-12-28",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Bandai One Piece CCG Monkey D. Luffy Leader OP18-022 Alt Art Foil EN",
+     "url": "https://www.ebay.com/itm/366906459039?nordt=true",
+     "price": 25.0,
+     "sold": "2026-12-28",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Monkey.D.Luffy (Alternate Art) [OP18 - OP18-022] LD Foil NM OP18: The Dominan...",
+     "url": "https://www.ebay.com/itm/960325828283?nordt=true",
+     "price": 32.79,
+     "sold": "2026-12-27",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Monkey D. Luffy OP18-022 Leader Alternate Art Foil One Piece English NM",
+     "url": "https://www.ebay.com/itm/138030602392?nordt=true",
+     "price": 39.99,
+     "sold": "2026-12-27",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Monkey.D.Luffy (OP18) Alternate Art Holo Foil Leader #OP18-022",
+     "url": "https://www.ebay.com/itm/801076043739?nordt=true",
+     "price": 22.0,
+     "sold": "2026-12-27",
+     "offer": true,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Monkey.D.Luffy (022) (Alternate Art) Foil L The Dominance of God OP18-022 NM",
+     "url": "https://www.ebay.com/itm/237242195542?nordt=true",
+     "price": 24.99,
+     "sold": "2026-12-27",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "One Piece Monkey.D.Luffy OP18-022 The Dominance of God Alternate Art Leader NM",
+     "url": "https://www.ebay.com/itm/206780103993?nordt=true",
+     "price": 34.15,
+     "sold": "2026-12-27",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Monkey.D.Luffy (022) (Alternate Art) Foil L The Dominance of God OP18-022 NM",
+     "url": "https://www.ebay.com/itm/168950093223?nordt=true",
+     "price": 23.44,
+     "sold": "2026-12-26",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Monkey D Luffy OP18-022 Alt Art Leader One Piece DOMINANCE OF GOD ENGLISH OP18",
+     "url": "https://www.ebay.com/itm/840212920946?nordt=true",
+     "price": 38.0,
+     "sold": "2026-12-26",
+     "offer": true,
+     "grade": "Raw",
+     "ph": 1
+    },
+    {
+     "title": "Monkey.D.Luffy (022) (Alternate Art) OP18-022 Op18: the Dominance of God Foil",
+     "url": "https://www.ebay.com/itm/820526418798?nordt=true",
+     "price": 24.99,
+     "sold": "2026-12-26",
+     "offer": false,
+     "grade": "Raw",
+     "ph": 1
+    }
+   ],
+   "none": false,
+   "days": {
+    "from": "2026-11-22",
+    "p": [
+     [
+      0,
+      50.0
+     ],
+     [
+      1,
+      49.99
+     ],
+     [
+      2,
+      52.95
+     ],
+     [
+      3,
+      41.0
+     ],
+     [
+      4,
+      43.32
+     ],
+     [
+      5,
+      45.0
+     ],
+     [
+      6,
+      50.75
+     ],
+     [
+      7,
+      44.86
+     ],
+     [
+      8,
+      44.99
+     ],
+     [
+      9,
+      39.0
+     ],
+     [
+      10,
+      44.5
+     ],
+     [
+      11,
+      39.95
+     ],
+     [
+      12,
+      43.25
+     ],
+     [
+      13,
+      34.2
+     ],
+     [
+      14,
+      34.5
+     ],
+     [
+      15,
+      39.0
+     ],
+     [
+      16,
+      40.0
+     ],
+     [
+      17,
+      28.0
+     ],
+     [
+      18,
+      38.02
+     ],
+     [
+      19,
+      33.0
+     ],
+     [
+      20,
+      35.0
+     ],
+     [
+      21,
+      46.36
+     ],
+     [
+      22,
+      38.18
+     ],
+     [
+      23,
+      34.48
+     ],
+     [
+      24,
+      27.73
+     ],
+     [
+      26,
+      29.99
+     ],
+     [
+      27,
+      30.0
+     ],
+     [
+      28,
+      33.91
+     ],
+     [
+      29,
+      30.45
+     ],
+     [
+      30,
+      28.5
+     ],
+     [
+      31,
+      26.2
+     ],
+     [
+      32,
+      23.0
+     ],
+     [
+      33,
+      28.99
+     ],
+     [
+      34,
+      24.99
+     ],
+     [
+      35,
+      32.79
+     ],
+     [
+      36,
+      25.3
+     ]
+    ]
+   },
+   "v": 2,
+   "firm": {
+    "n": 130,
+    "median": 40.0,
+    "p25": 31.99,
+    "p75": 49.0,
+    "newest": "2026-12-28"
+   },
+   "pc": [
+    14,
+    0,
+    1,
+    1
+   ],
+   "raw": 194
+  },
+  "t:733605": {
+   "q": "one piece OP18-049 Mr.2.Bon.Kurei Bentham TR",
+   "at": "2026-12-28T21:47+00:00",
+   "auto": true,
+   "count": 100,
+   "median": 34.41,
+   "p25": 27.5,
+   "p75": 39.29,
+   "min": 13.0,
+   "max": 55.0,
+   "newest": "2026-12-28",
+   "sales": [
+    {
+     "title": "Mr.2.Bon.Kurei(Bentham) (TR) OP18-049 Op18: the Dominance of God Foil",
+     "url": "https://www.ebay.com/itm/147739000540?nordt=true",
+     "price": 13.0,
+     "sold": "2026-12-28",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Mr.2.Bon.Kurei(Bentham) (TR) Foil R The Dominance of God OP18-049 NM",
+     "url": "https://www.ebay.com/itm/168950093229?nordt=true",
+     "price": 19.99,
+     "sold": "2026-12-27",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Mr.2.Bon.Kurei(Bentham) (TR) OP18-049 The Dominance of God Foil",
+     "url": "https://www.ebay.com/itm/900200530697?nordt=true",
+     "price": 19.99,
+     "sold": "2026-12-27",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Mr.2.Bon.Kurei(Bentham) (TR) OP18-049 Op18: the Dominance of God Foil",
+     "url": "https://www.ebay.com/itm/128271232232?nordt=true",
+     "price": 19.0,
+     "sold": "2026-12-26",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "Mr.2.Bon.Kurei(Bentham) (TR) One Piece Card Game Foil [OP18 - OP18-049]",
+     "url": "https://www.ebay.com/itm/366901057587?nordt=true",
+     "price": 27.83,
+     "sold": "2026-12-26",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Mr.2.Bon.Kurei(Bentham) (TR) OP18-049 Dominance of God Foil Rare Alt Art",
+     "url": "https://www.ebay.com/itm/366887343792?nordt=true",
+     "price": 20.0,
+     "sold": "2026-12-26",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "Mr.2.Bon.Kurei(Bentham) (TR) OP18-049 The Dominance of God One Piece Foil NM",
+     "url": "https://www.ebay.com/itm/820506091479?nordt=true",
+     "price": 25.04,
+     "sold": "2026-12-26",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Mr.2.Bon.Kurei(Bentham) (TR) OP18-049 The Dominance of God One Piece Foil NM",
+     "url": "https://www.ebay.com/itm/960350803898?nordt=true",
+     "price": 19.99,
+     "sold": "2026-12-26",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Mr.2.Bon.Kurei(Bentham) (TR) OP18-049 The Dominance of God One Piece Foil NM",
+     "url": "https://www.ebay.com/itm/860265706090?nordt=true",
+     "price": 17.75,
+     "sold": "2026-12-26",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Mr.2.Bon.Kurei(Bentham) (TR) OP18-049 The Dominance of God One Piece Foil NM",
+     "url": "https://www.ebay.com/itm/960350819648?nordt=true",
+     "price": 19.99,
+     "sold": "2026-12-25",
+     "offer": false,
+     "grade": "Raw"
+    }
+   ],
+   "none": false,
+   "days": {
+    "from": "2026-11-20",
+    "p": [
+     [
+      0,
+      47.49
+     ],
+     [
+      1,
+      44.95
+     ],
+     [
+      2,
+      38.22
+     ],
+     [
+      3,
+      40.49
+     ],
+     [
+      4,
+      38.49
+     ],
+     [
+      5,
+      30.44
+     ],
+     [
+      6,
+      37.0
+     ],
+     [
+      7,
+      35.0
+     ],
+     [
+      8,
+      37.14
+     ],
+     [
+      9,
+      35.0
+     ],
+     [
+      10,
+      37.99
+     ],
+     [
+      11,
+      33.0
+     ],
+     [
+      14,
+      27.5
+     ],
+     [
+      15,
+      39.0
+     ],
+     [
+      16,
+      32.11
+     ],
+     [
+      17,
+      37.99
+     ],
+     [
+      18,
+      28.0
+     ],
+     [
+      19,
+      27.91
+     ],
+     [
+      21,
+      28.0
+     ],
+     [
+      22,
+      25.0
+     ],
+     [
+      23,
+      25.0
+     ],
+     [
+      24,
+      27.95
+     ],
+     [
+      25,
+      23.49
+     ],
+     [
+      26,
+      29.09
+     ],
+     [
+      27,
+      34.52
+     ],
+     [
+      28,
+      23.0
+     ],
+     [
+      29,
+      31.44
+     ],
+     [
+      33,
+      24.36
+     ],
+     [
+      34,
+      19.99
+     ],
+     [
+      35,
+      19.99
+     ],
+     [
+      36,
+      19.99
+     ],
+     [
+      37,
+      19.99
+     ],
+     [
+      38,
+      13.0
+     ]
+    ]
+   },
+   "v": 2,
+   "firm": {
+    "n": 71,
+    "median": 35.0,
+    "p25": 27.69,
+    "p75": 39.99,
+    "newest": "2026-12-28"
+   },
+   "raw": 185
   }
  },
  "usage": {
   "plan": "starter",
-  "monthly_used": 3721,
+  "monthly_used": 3967,
   "monthly_quota": 5000,
   "rpm_limit": 120,
-  "day_utc": "2026-12-27",
-  "used": 3721,
+  "day_utc": "2026-12-28",
+  "used": 3967,
   "daily_cap": null,
   "expires": null,
   "trial_hours": null,
   "trial_started": null
  },
- "updated": "2026-12-27"
+ "updated": "2026-12-28"
 }
