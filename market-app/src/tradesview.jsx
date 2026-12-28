@@ -19,7 +19,7 @@ import { useBinders } from './binders';
 import { useListings } from './store';
 import { testerNow, useTester } from './beta';
 import { setPick } from './ships';
-import { placeText } from './traders';
+import { placeText, useBlocks } from './traders';
 import { searchCards, versionTag } from './find';
 import { HUB_SQL, MAX_WANTS, SIGHTED_MEANS, loadHub, setWant, wantKeys } from './tradehub';
 import { TrustLine } from './trust';
@@ -188,6 +188,9 @@ export function TradesView({ tick }) {
   const load = useCallback(() => loadHub(keysRef.current).then(setHub), []);
   // the first load waits a moment for the watchlist and binders, so matches aren't asked for twice
   useEffect(() => { const t = setTimeout(load, uid && !keys.length ? 500 : 0); return () => clearTimeout(t); }, [uid, keys.length, tick]);
+  // blocked or unblocked someone: clear what's on screen, then load again without them
+  const blocks = useBlocks(), seenBlocks = useRef(blocks);
+  useEffect(() => { if (seenBlocks.current === blocks) return; seenBlocks.current = blocks; setHub(null); load(); }, [blocks]);
 
   const me = hub?.me || null, wants = me?.wants || [];
   const addWant = async k => {

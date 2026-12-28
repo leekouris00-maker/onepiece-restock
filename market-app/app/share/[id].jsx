@@ -18,7 +18,8 @@ export default function Shared() {
     if (!supabase) { setErr('Sharing isn’t set up in this build.'); return; }
     supabase.rpc('get_share', { sid: String(id) }).then(r => { if (r.error) setErr('This link isn’t working.'); else setRows(r.data || []); });
   }, [id]);
-  const { inner } = useLayout(900), gap = 12, cols = Math.max(3, Math.min(6, Math.floor((inner + gap) / (130 + gap)))), w = Math.floor((inner - gap * (cols - 1)) / cols);
+  const { inner } = useLayout(900), [gridW, setGridW] = useState(0), room = gridW || inner - 34;   // the room inside the panel
+  const gap = 12, cols = Math.max(3, Math.min(6, Math.floor((room + gap) / (130 + gap)))), w = Math.floor((room - gap * (cols - 1)) / cols);
   const items = useMemo(() => (rows || []).map(r => {
     const card = d.card(r.card), p = d.refPrice(card).usd;
     return { r, card, each: p == null ? null : p * d.fx };
@@ -33,7 +34,7 @@ export default function Shared() {
         <T head size={28}>{title}</T>
         <T mute size={14} style={{ marginTop: 2 }}>{count} cards · worth about <T w="bold" size={14}>{d.cat ? d.aud(total) : '…'}</T> at today’s prices</T>
         <Panel style={{ marginTop: 16 }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, rowGap: 16 }}>
+          <View onLayout={e => { const v = Math.floor(e.nativeEvent.layout.width); if (v > 0 && v !== gridW) setGridW(v); }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap, rowGap: 16 }}>
             {items.map(({ r, card, each }, i) => (
               <Pressable key={i} onPress={() => card && router.push({ pathname: '/card/[k]', params: { k: card.k } })} style={{ width: w, gap: 3 }}>
                 <OwnedArt o={r} d={d} card={card} k={r.card} num={card?.num || r.num} width={w} qty={r.qty} big />
