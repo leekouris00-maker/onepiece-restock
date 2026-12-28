@@ -69,6 +69,7 @@ export const COMMANDS = [
   { id: 'traders', group: 'Money tools', label: 'Find traders', sub: 'Collectors sharing their trade list, by state; pick cards and send a trade request', icon: 'people-outline', run: page('/traders') },
   { id: 'trades', group: 'Money tools', label: 'Trade requests', sub: 'Requests people sent you, and the ones you sent', icon: 'paper-plane-outline', run: page('/trades'), need: 'session' },
   // 18 Dec 2026 (src/desk.js): testers only until the desk is opened to everyone; then change need to 'session'
+  { id: 'fakes', group: 'Money tools', label: 'How to spot a fake', sub: 'What to check while the card is in your hand', icon: 'eye-outline', run: page('/fakes'), need: 'tester' },
   { id: 'verified', group: 'Money tools', label: 'Verified trades', sub: 'Swap through OneMate: we check both sides’ cards, then send them on (beta)', icon: 'shield-checkmark-outline', run: page('/verified'), need: 'tester', tile: true },
   { id: 'consign', group: 'Store', label: 'Sell through our store', sub: 'Post us a card and we sell it for you, for a commission (beta)', icon: 'storefront-outline', run: page('/consign'), need: 'tester', tile: true },
   { id: 'desk', group: 'Store', label: 'Trade desk', sub: 'Owner: verified trades and consignments to handle, and their setup', icon: 'file-tray-full-outline', run: page('/desk'), need: 'owner' },

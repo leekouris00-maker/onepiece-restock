@@ -190,8 +190,44 @@ def binder_photo_alerts(pem, dry=False, now=None):
     return sent
 
 
+def meet_alerts(pem, dry=False):
+    """Trading in person (market-app/supabase/2026-12-28d-meet-in-person.sql): a phone notification when the other
+    person suggests a place and time, agrees, or calls it off. Never mentions the place: a locked phone shows this."""
+    words = {"plan": ("{} suggested where to meet", "Open Trade requests to agree or suggest another."), "agree": ("{} agreed to meet", "It's on. The details are in Trade requests."),
+             "off": ("{} can't make it", "The plan to meet is off. You can suggest another time.")}
+    try:
+        rows = sb("GET", "trade_meets?select=rid,rev,tell,tell_what,trade_requests(from_user,to_user,from_name)&tell=not.is.null&told_at=is.null&done_at=is.null&order=updated_at.asc&limit=30") or []
+    except RuntimeError:
+        return 0                              # not in the database yet
+    if not rows:
+        return 0
+    users = sorted({r["tell"] for r in rows})
+    subs = sb("GET", "push_subs?select=endpoint,user_id,sub&user_id=in.(" + ",".join(users) + ")") or []
+    askers = ",".join(sorted({r["trade_requests"]["to_user"] for r in rows}))
+    names = {x["user_id"]: (x.get("name") or "").strip() for x in (sb("GET", "trade_lists?select=user_id,name&user_id=in.(" + askers + ")") or [])}
+    sent = 0
+    for r in rows:
+        q = r["trade_requests"]
+        who = (names.get(q["to_user"]) if r["tell"] == q["from_user"] else q.get("from_name")) or "A OneMate collector"
+        title, body = words.get(r["tell_what"], words["plan"])
+        payload = {"title": title.format(who), "body": body, "url": SITE + "trades", "tag": "meet-" + r["rid"]}
+        if dry:
+            print("  meet", r["rid"][:8], payload["title"]); continue
+        for x in subs:
+            if x["user_id"] != r["tell"]:
+                continue
+            res = send(pem, x["sub"], payload)
+            if res == "gone":
+                sb("DELETE", "push_subs?endpoint=eq." + urllib.parse.quote(x["endpoint"], safe=""))
+            elif res == "ok":
+                sent += 1
+        # only if it hasn't changed again since: a newer change gets its own notification
+        sb("PATCH", f"trade_meets?rid=eq.{r['rid']}&rev=eq.{r['rev']}&tell_what=eq.{r['tell_what']}", {"told_at": datetime.datetime.now(datetime.timezone.utc).isoformat()})
+    return sent
+
+
 def run_once(pem, dry=False):
-    sent = store_request_alerts(pem, dry) + trade_request_alerts(pem, dry) + trade_report_alerts(pem, dry) + binder_photo_alerts(pem, dry)
+    sent = store_request_alerts(pem, dry) + trade_request_alerts(pem, dry) + meet_alerts(pem, dry) + trade_report_alerts(pem, dry) + binder_photo_alerts(pem, dry)
     for p in new_posts():
         if dry:
             print("  post", p["id"][:8], p["title"])

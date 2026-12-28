@@ -92,14 +92,14 @@ def rows(now=None):
     return out
 
 
-def remove_files(paths):
+def remove_files(paths, bucket="deskphotos"):
     """Delete photo files: only the storage service can, not SQL."""
     key = os.environ["SUPABASE_SERVICE_KEY"].strip()
     h = {"apikey": key, "Content-Type": "application/json"}
     if key.count(".") == 2:          # as in push_alerts.sb: only the older JWT keys go in Authorization too
         h["Authorization"] = "Bearer " + key
     for i in range(0, len(paths), 100):
-        req = urllib.request.Request(os.environ["SUPABASE_URL"].rstrip("/") + "/storage/v1/object/deskphotos", method="DELETE",
+        req = urllib.request.Request(os.environ["SUPABASE_URL"].rstrip("/") + "/storage/v1/object/" + bucket, method="DELETE",
                                      data=json.dumps({"prefixes": paths[i:i + 100]}).encode(), headers=h)
         urllib.request.urlopen(req, timeout=30).read()
 
@@ -117,6 +117,21 @@ def forget():
         remove_files(todo["photos"])
     done = P.sb("POST", "rpc/desk_forget", {"p_do": True}) or {}
     print(f"deleted accounts forgotten: {done.get('cleared', 0)} records, {len(todo.get('photos') or [])} photos")
+
+
+def tidy_card_photos():
+    """Photos of cards put up for trade that nothing uses any more (market-app/supabase/2026-12-28d-meet-in-person.sql)."""
+    try:
+        todo = (P.sb("POST", "rpc/proof_tidy", {"p_do": False}) or {}).get("photos") or []
+    except RuntimeError as e:
+        if "PGRST202" in str(e):
+            print("::notice::No proof_tidy yet: run market-app/supabase/2026-12-28d-meet-in-person.sql")
+            return
+        raise
+    if todo:
+        remove_files(todo, "cardproofs")
+    P.sb("POST", "rpc/proof_tidy", {"p_do": True})
+    print(f"card photos tidied: {len(todo)}")
 
 
 def main(argv=None):
@@ -140,6 +155,7 @@ def main(argv=None):
                 return 0
             raise
     forget()
+    tidy_card_photos()
     return 0
 
 

@@ -19,7 +19,7 @@ export function newLinkId() {
 
 // listed / place / state: from supabase/2026-12-02-traders.sql (has = those columns exist)
 const fromRow = r => (r ? { id: r.id, name: r.name || '', live: !!r.live, groups: r.groups || [], binders: r.binders || [], hidden: r.hidden || [],
-  listed: !!r.listed, place: r.place || '', state: r.state || '', has: 'listed' in r } : null);
+  listed: !!r.listed, place: r.place || '', state: r.state || '', ship: r.ship_name || '', has: 'listed' in r } : null);
 
 // shared between screens
 let cache = { uid: null, status: 'idle', row: null };
