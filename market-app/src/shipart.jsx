@@ -42,3 +42,21 @@ export function TrunkOpen({ width, cards }) {
     </View>
   );
 }
+
+// ---------- 28 Dec 2026: the figurehead and the finish ----------
+// ships cut out of their picture (hull and all: the sea in front hides the part that's under water), the empty sea, and a gilt frame
+export const CUT = { navy: require('../assets/ship/navy_cut.webp'), canvas: require('../assets/ship/canvas_cut.webp'), black: require('../assets/ship/black_cut.webp'), crimson: require('../assets/ship/crimson_cut.webp') };
+export const SEA = require('../assets/ship/sea.webp'), SEA_FRONT = require('../assets/ship/sea_front.webp'), FRAME = require('../assets/ship/frame.webp');
+export const CUT_ASP = 0.75, SEA_ASP = 0.262, FRONT_ASP = 0.1185, FRAME_ASP = 1.3065, FRAME_WIN = [0.1678, 0.1298, 0.6627, 0.7064];       // window: left, top, width, height
+
+// one card from the ship in a gilt frame, over the sea at the bow
+export function Figurehead({ card, width, style }) {
+  const h = Math.round(width * FRAME_ASP), [x, y, w, wh] = FRAME_WIN;
+  return (
+    <View pointerEvents="none" style={[{ width, height: h }, style]}>
+      <View style={{ position: 'absolute', left: x * width, top: y * h, width: w * width, height: wh * h, backgroundColor: '#0a0a09', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <CardArt k={card.card} num={card.num} width={Math.ceil(w * width)} noZoom /></View>
+      <Image source={FRAME} accessible={false} resizeMode="stretch" style={{ position: 'absolute', width, height: h }} />
+    </View>
+  );
+}

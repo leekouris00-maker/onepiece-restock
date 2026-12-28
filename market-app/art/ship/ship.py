@@ -167,6 +167,13 @@ sun((math.radians(60),0,math.radians(20)),2.4,(.72,.84,1),.03)      # moon on th
 sun((math.radians(-68),0,math.radians(28)),2.3,(.62,.78,1),.05)      # rim from behind
 a=bpy.data.lights.new('a','AREA'); a.energy=900; a.size=9; a.color=(1,.80,.58); o=bpy.data.objects.new('a',a); o.location=(6,-13,7); o.rotation_euler=(Vector((0,0,4))-o.location).to_track_quat('-Z','Y').to_euler(); col.objects.link(o)
 cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); col.objects.link(co); sc.camera=co; cam.lens=52; co.location=(9.6,-19.5,2.7); co.rotation_euler=(Vector((.55,0,3.92))-co.location).to_track_quat('-Z','Y').to_euler()
+cut=argv[5] if len(argv)>5 else ''
+if cut:
+    sc.render.film_transparent=True; sc.render.image_settings.color_mode='RGBA'
+    ships=set(o for o in col.objects if o.parent is emp)
+    for o in list(col.objects):
+        if o.type in ('MESH','CURVE'): o.visible_camera=(o in ships) if cut=='ship' else (o is sea)
+        if cut=='sea' and o in ships: o.hide_render=True
 sc.render.engine='CYCLES'; sc.cycles.samples=S; sc.cycles.use_denoising=True; sc.cycles.max_bounces=5; sc.cycles.transparent_max_bounces=8; sc.cycles.sample_clamp_indirect=4
 sc.render.resolution_x=W; sc.render.resolution_y=H; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=.55
 sc.render.image_settings.file_format='PNG'; sc.render.filepath=out; bpy.ops.render.render(write_still=True)

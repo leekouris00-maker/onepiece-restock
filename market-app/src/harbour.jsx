@@ -11,7 +11,7 @@ import { HScroll } from './hscroll';
 import { BetaTag } from './beta';
 import { placeText } from './traders';
 import { SHIPS_SQL, loadHarbour, shipName } from './ships';
-import { ShipPicture } from './shipart';
+import { Figurehead, ShipPicture } from './shipart';
 
 export const openShip = id => router.push({ pathname: '/ship/[id]', params: { id } });
 const n = (x, one) => `${x} ${one}${x === 1 ? '' : 's'}`;
@@ -21,9 +21,10 @@ function ShipTile({ x, mine, width = 232 }) {
   const line = mine ? (!x.live ? 'In dry dock: only you can see it' : !x.listed ? 'Out of sight: QR only' : `${n(x.count, 'card')} aboard`) : `${n(x.trunks, 'trunk')} · ${n(x.count, 'card')}`;
   return (
     <Pressable onPress={() => openShip(x.id)} accessibilityRole="button" testID={mine ? 'my-ship' : 'ship-tile'}
-      accessibilityLabel={`${mine ? 'Your ship, ' : ''}${shipName(x)}. ${line}${wanted ? `. Has ${n(x.has_n, 'card')} you’re after` : ''}`}
+      accessibilityLabel={`${mine ? 'Your ship, ' : ''}${shipName(x)}. ${line}${wanted ? `. Has ${n(x.has_n, 'card')} you’re after` : ''}${x.figurehead ? `. Figurehead: ${x.figurehead.name}` : ''}`}
       style={({ pressed }) => ({ width, borderRadius: 14, overflow: 'hidden', backgroundColor: c.panel, borderWidth: 1, borderColor: wanted ? c.brand : c.edge, opacity: pressed ? 0.8 : 1 })}>
       <ShipPicture look={x.look} width={width} small />
+      {x.figurehead ? <Figurehead card={x.figurehead} width={58} style={{ position: 'absolute', right: 8, top: Math.round(width * 0.75) - 68 }} /> : null}
       {mine ? <View style={{ position: 'absolute', top: 10, left: 10, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: 'rgba(10,10,9,0.78)' }}><T w="semi" size={11.5}>Yours</T></View> : null}
       <View style={{ padding: 12, gap: 3 }}>
         <T w="semi" size={15} numberOfLines={1}>{shipName(x)}</T>

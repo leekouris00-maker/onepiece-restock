@@ -18,9 +18,10 @@ import { useTester } from '../../src/beta';
 import { ReportLink } from '../../src/tradesafety';
 import { TrustLine } from '../../src/trust';
 import { placeText } from '../../src/traders';
+import { PickCards } from '../../src/deskui';
 import { OfferSheet } from '../../src/offersheet';
-import { LOOKS, clearPicks, forgetShips, getShip, moved, saveShip, setPick, shipName, side, trunkCards, usePicks, wantedIn } from '../../src/ships';
-import { SHIP_ASP, ShipPicture, TRUNK_ASP, TrunkOpen, TrunkShut } from '../../src/shipart';
+import { LOOKS, clearPicks, forgetShips, getShip, moved, saveShip, setFigurehead, setPick, shipName, side, trunkCards, usePicks, wantedIn } from '../../src/ships';
+import { Figurehead, SHIP_ASP, ShipPicture, TRUNK_ASP, TrunkOpen, TrunkShut } from '../../src/shipart';
 import { toast } from '../../src/toast';
 import { haptic } from '../../src/haptic';
 import { MyPhotos, ProofTag, TheirPhotos } from '../../src/proofview';
@@ -96,7 +97,12 @@ function Deck({ ship, keys, inner, picks, reload }) {
   const all = ship.trunks.flatMap(t => t.cards), total = side(d, all), wide = inner > 640;
   const cols = inner > 700 ? 4 : inner > 520 ? 3 : 2, gap = 14, w = Math.floor((inner - gap * (cols - 1)) / cols), pic = Math.min(inner, 640);
   return <>
-    <View style={{ alignItems: 'center', marginTop: -6 }}><ShipPicture look={ship.look} width={wide ? pic : inner + 24} style={wide ? null : { marginHorizontal: -12 }} /></View>
+    <View style={{ alignSelf: 'center', marginTop: -6, marginHorizontal: wide ? 0 : -12 }}><ShipPicture look={ship.look} width={wide ? pic : inner + 24} />
+      {/* the figurehead: one card they're proud of. Tap it to open its trunk. */}
+      {ship.figurehead ? <Pressable testID="figurehead" onPress={() => { haptic(); router.push({ pathname: '/ship/[id]', params: { id: ship.id, trunk: ship.figurehead.trunk } }); }} accessibilityRole="button"
+        accessibilityLabel={`Figurehead: ${clean(ship.figurehead.name)}. Open its trunk`} style={({ pressed }) => ({ position: 'absolute', right: '4%', bottom: 0, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+        <Figurehead card={ship.figurehead} width={Math.round((wide ? pic : inner + 24) * 0.235)} /></Pressable> : null}
+    </View>
     <View style={{ gap: 4, marginTop: 4 }}>
       <T head size={28} testID="ship-name">{shipName(ship)}</T>
       <T mute size={14}>{[ship.mine ? 'Your ship' : ship.ship ? ship.name : null, placeText(ship)].filter(Boolean).join(' · ') || 'Place not shown'}</T>
@@ -146,12 +152,20 @@ function Leaning({ t, width, at }) {
 function FitOut({ ship, reload }) {
   const c = useTheme();
   const [name, setName] = useState(ship.ship || ''), [busy, setBusy] = useState(false);
-  const ids = ship.trunks.map(t => t.id);
+  const ids = ship.trunks.map(t => t.id), [picking, setPicking] = useState(false), cards = useMemo(() => ship.trunks.flatMap(t => t.cards), [ship]);
+  const head = async id => { setBusy(true); try { await setFigurehead(id); await reload(); haptic('success'); toast(id ? 'Figurehead up' : 'Figurehead taken down'); } catch (e) { toast(e.message); } setBusy(false); };
   const save = async (nm, look, order, ok) => { setBusy(true); try { await saveShip(nm.trim(), look, order); await reload(); if (ok) toast(ok); } catch (e) { toast(e.message); } setBusy(false); };
   return (
     <Panel title="Fit out your ship" style={{ marginTop: 26 }}>
       <Field label="Ship name" value={name} onChangeText={setName} maxLength={30} placeholder={shipName({ name: ship.name })} style={{ flexBasis: 'auto' }}
         onBlur={() => { if (name.trim() !== (ship.ship || '')) save(name, ship.look, ids, 'Ship renamed'); }} />
+      {ship.trunks.length && 'figurehead' in ship ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
+        {ship.figurehead ? <CardArt k={ship.figurehead.card} num={ship.figurehead.num} width={40} noZoom /> : null}
+        <View style={{ flex: 1, minWidth: 0 }}><T w="semi" size={14}>Figurehead</T><T mute size={12.5} numberOfLines={2}>{ship.figurehead ? clean(ship.figurehead.name) : 'One card, framed at the front of your ship'}</T></View>
+        {ship.figurehead ? <IconBtn icon="close" label="Take the figurehead down" onPress={() => !busy && head(null)} /> : null}
+        <Button ghost small disabled={busy} onPress={() => setPicking(true)}>{ship.figurehead ? 'Change' : 'Choose'}</Button>
+      </View> : null}
+      <PickCards open={picking} single from={cards} title="Your figurehead" onClose={() => setPicking(false)} onDone={ids => { setPicking(false); head(ids[0]); }} />
       <T mute size={12.5} style={{ marginTop: 4 }}>Sails</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {LOOKS.map(([k, label]) => (

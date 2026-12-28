@@ -140,3 +140,9 @@ Card photos and trading in person (28 Dec 2026, testers only)
   `../tests/test_meet_alerts.py`.
 - `two_phones_test.py`: two signed-in browsers trade with each other on a real local database (`DB=two`, a fresh chain; then
   `grant select, insert, delete on storage.objects to authenticated`): ship, offer, accept, photos, plan, codes, collections.
+
+The figurehead and the finish (28 Dec 2026, testers only)
+- `figurehead_test.sql`: local Postgres 16 check of `supabase/2026-12-28e-figurehead.sql` on the whole chain. `figurehead_test.py`
+  (RAW=<repo root>/): the framed card, the two ships crossing cards, the shared picture, reduced motion.
+- Pictures: in `art/ship`, `python3 ship.py -- navy C_navy.png 1000 750 48 ship` (each look), `ship.py -- navy C_sea.png 1500 1125 64 sea`,
+  `frame.py -- C_frame.png 620 794 128`, then `pack2.py`, which prints the sizes `src/shipart.jsx` needs.

@@ -21,6 +21,7 @@ export const LOOKS = [['navy', 'Navy'], ['canvas', 'Canvas'], ['black', 'Black']
 export const shipName = x => (x?.ship || (!x?.name || x.name === 'A OneMate collector' ? 'Unnamed ship' : `${x.name}${/s$/i.test(x.name) ? '’' : '’s'} ship`));
 
 export const loadHarbour = keys => call('harbour', { keys: (keys || []).slice(0, 6000) });
+export const setFigurehead = id => call('set_figurehead', { oid: id || null });
 export const saveShip = (name, look, order) => call('save_ship', { p_name: name || null, p_look: look || null, p_order: order || [] });
 // want / give: [{ id, qty }]. cash = you add it; cashWant = they add it. counter = the request this answers.
 export const sendOffer = ({ lid, want, give, msg, cash, cashWant, counter }) => call('send_offer', { lid: lid || null, want, give: give || [], msg: msg || null,

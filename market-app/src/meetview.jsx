@@ -14,6 +14,7 @@ import { QR } from './qr';
 import { QrScan, canScan } from './qrscan';
 import { myTrades } from './traders';
 import { TIMES, clock, codeIn, dayChoices, lacking, looksLikeHome, meetAgree, meetCode, meetConfirm, meetMove, meetOff, meetPlan, momentOf, mySide, qrText, spaced, whenText, whyText } from './meets';
+import { SwapFinish } from './swapscene';
 import { toast } from './toast';
 import { haptic } from './haptic';
 
@@ -116,7 +117,7 @@ function FinishSheet({ r, who, mine, theirs, onClose }) {
   if (done) return (
     <Sheet open onClose={onClose} title="Trade finished" footer={<Button onPress={onClose}>Done</Button>}>
       <View style={{ alignItems: 'center', gap: 10, paddingVertical: 14 }} testID="meet-done">
-        <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.brandTint, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="checkmark-done" size={32} color={c.brand} /></View>
+        <View style={{ alignSelf: 'stretch' }}><SwapFinish r={r} mine={mine} theirs={theirs} at={Date.now()} /></View>
         <T w="semi" size={16}>Both phones confirmed it</T>
         <T mute size={13.5} style={{ textAlign: 'center' }}>It now counts on both of your ships. You can update your collection from this trade.</T>
       </View>
@@ -154,7 +155,7 @@ function FinishSheet({ r, who, mine, theirs, onClose }) {
 }
 
 function Done({ r, m, who, mine, theirs, act, busy }) {
-  const d = useData(), c = useTheme(), [sure, setSure] = useState(false);
+  const d = useData(), c = useTheme(), [sure, setSure] = useState(false), [seen, setSeen] = useState(false);
   const count = xs => xs.reduce((n, x) => n + (Number(x.qty) || 1), 0), cards = n => `${n} ${n === 1 ? 'card' : 'cards'}`;
   const move = () => act(async () => { await meetMove(r.id); setSure(false); d.refresh(); }, 'Collection updated');
   return (
@@ -165,6 +166,8 @@ function Done({ r, m, who, mine, theirs, act, busy }) {
         : sure ? <><T size={13.5}>{[mine.length ? `This takes ${cards(count(mine))} out of your collection` : null, theirs.length ? `${mine.length ? 'and' : 'This'} adds ${cards(count(theirs))} to the group “Traded for”` : null].filter(Boolean).join(' ')}.</T>
             <View style={{ flexDirection: 'row', gap: 10 }}><Button disabled={busy} style={{ flex: 1 }} onPress={move}>Update it</Button><Button ghost disabled={busy} style={{ flex: 1 }} onPress={() => setSure(false)}>Not now</Button></View></>
         : <Button ghost icon="albums-outline" onPress={() => setSure(true)}>Update my collection</Button>}
+      <Pressable onPress={() => setSeen(true)} accessibilityRole="button" hitSlop={8} style={{ minHeight: 36, justifyContent: 'center' }}><T w="semi" size={13.5}>See the swap again ›</T></Pressable>
+      {seen ? <Sheet open onClose={() => setSeen(false)} title="Your swap" footer={<Button onPress={() => setSeen(false)}>Close</Button>}><SwapFinish r={r} mine={mine} theirs={theirs} at={m.done_at} /></Sheet> : null}
       <T mute size={12}>Something wrong with a card? Use Report or block below. We keep this trade’s photos for 90 days.</T>
     </View>
   );
