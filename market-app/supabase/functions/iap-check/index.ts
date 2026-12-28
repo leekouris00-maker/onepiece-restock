@@ -29,6 +29,14 @@ export function memberFromRC(sub: any, now = new Date()) {
   return { source, until: until.toISOString(), status, note: source === 'google' ? 'Google Play' : 'App Store' };
 }
 
+// Which one wins when the account already has Pro from somewhere else: someone who also pays on the website (or has
+// a longer gift) keeps the longer one. The free trial never beats a plan they've bought (28 Dec 2026): Apple's test
+// purchases last a day or less, so buying during the 7-day trial left the Pro page saying "free trial".
+export function keepCurrent(cur: any, row: any, now = new Date()) {
+  if (!cur || cur.source === row.source || !(new Date(cur.until) > new Date(row.until))) return false;
+  return !(cur.source === 'trial' && new Date(row.until) > now);
+}
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return json('ok');
   const url = Deno.env.get('SUPABASE_URL')!, service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, rc = Deno.env.get('REVENUECAT_SECRET_KEY');
@@ -44,8 +52,7 @@ Deno.serve(async req => {
   const row = memberFromRC((await r.json()).subscriber);
   const { data: cur } = await admin.from('members').select('source,until').eq('user_id', uid).maybeSingle();
   if (!row) return json({ member: !!(cur && new Date(cur.until) > new Date()), changed: false });
-  // someone who also pays on the website (or has a longer gift) keeps the longer one
-  if (cur && cur.source !== row.source && new Date(cur.until) > new Date(row.until)) return json({ member: true, changed: false, source: cur.source, until: cur.until });
+  if (keepCurrent(cur, row)) return json({ member: true, changed: false, source: cur.source, until: cur.until });
   const { error } = await admin.from('members').upsert({ user_id: uid, ...row, stripe_sub: null, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
   if (error) return json({ error: error.message }, 500);
   return json({ member: new Date(row.until) > new Date(), changed: true, ...row });
