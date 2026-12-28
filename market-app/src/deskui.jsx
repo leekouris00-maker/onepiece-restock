@@ -1,7 +1,7 @@
 // Shared pieces of the trade desk screens (18 Dec 2026): the step tracker, the fee table, the rules with their
 // tick box, a strip of cards, the "pick from your collection" sheet and the packing slip. See src/desk.js.
 import React, { useMemo, useState } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData } from './data';
@@ -10,7 +10,8 @@ import { Button, CardArt, Chip, SearchBar, Sheet, T } from './ui';
 import { HScroll } from './hscroll';
 import { ProTag } from './buy';
 import { emit } from './bus';
-import { CAP, CONSIGN_MIN, CUT, CUT_MIN, CUT_PRO, FEE_TIERS, POST_DAYS, UNSOLD_DAYS, dollars, tierWords } from './desk';
+import { CAP, CONSIGN_MIN, CUT, CUT_MIN, CUT_PRO, FACES, FEE_TIERS, POST_DAYS, UNSOLD_DAYS, dollars, photoOf, tierWords } from './desk';
+import { deskPhotoUrl } from './deskphotos';
 
 // Where it's up to: dots joined by a line, the current step named underneath. steps = [[id, label]], at = index (-1 = stopped)
 export function Steps({ steps, at, stopped }) {
@@ -93,7 +94,8 @@ export function TradeRules() {
       <Rule icon="swap-horizontal">Cards for cards only. No money passes between the two of you.</Rule>
       <Rule icon="cube-outline">{`Both of you post tracked to OneMate within ${POST_DAYS} days of paying. Cards are yours, and your risk, until we sign for them.`}</Rule>
       <Rule icon="shield-checkmark-outline">We check every card against its listing: genuine, the right version and language, condition as described. We film every parcel being opened. It’s a careful check by a person, not a grading service.</Rule>
-      <Rule icon="alert-circle-outline">If a card doesn’t pass, the other trader chooses: go ahead anyway, or cancel and everything goes back. The trader whose card failed pays the return postage and keeps no refund.</Rule>
+      <Rule icon="alert-circle-outline">If a card’s condition isn’t as described, the other trader chooses: go ahead, or cancel and everything goes back. If a card isn’t genuine, isn’t the one listed, or we can’t be sure, the trade stops. The trader whose card failed pays the return postage and keeps no refund.</Rule>
+      <Rule icon="camera-outline">Cards worth A$50 or more need a photo of the front and back. The other trader and OneMate see them, and we compare them with the card that arrives.</Rule>
       <Rule icon="time-outline">If one of you doesn’t post in time, the trade is cancelled, the other’s cards go back free and their fee is refunded.</Rule>
       <Rule icon="lock-closed-outline">{`Up to ${dollars(CAP)} a side for now. Once we’ve sent the cards on, the swap is final.`}</Rule>
     </View>
@@ -178,6 +180,33 @@ export function PickCards({ open, onClose, onDone, picked, single, title = 'Pick
         </View>
       )}
     </Sheet>
+  );
+}
+
+// Front and back photos of one card. onAdd(face) = you can add or change them; without it they're only shown.
+export function CardPhotos({ v, side, item, onAdd, busy }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      {FACES.map(([face, label]) => <DeskPhoto key={face} name={`${clean(item.name)}, ${label.toLowerCase()}`} label={label} path={photoOf(v, side, item.id, face)?.path} onAdd={onAdd && !busy ? () => onAdd(face) : null} adds={!!onAdd} />)}
+    </View>
+  );
+}
+function DeskPhoto({ path, label, name, onAdd, adds }) {
+  const c = useTheme();
+  const { height } = useWindowDimensions();
+  const [url, setUrl] = useState(null), [open, setOpen] = useState(false);
+  React.useEffect(() => { let on = true; setUrl(null); if (path) deskPhotoUrl(path).then(u => { if (on) setUrl(u); }); return () => { on = false; }; }, [path]);
+  if (!path && !adds) return null;
+  return (
+    <>
+      <Pressable onPress={() => (path ? setOpen(true) : onAdd && onAdd())} accessibilityRole="button" accessibilityLabel={path ? `Photo of ${name}` : `Add photo of ${name}`}
+        style={{ width: 58, height: 78, borderRadius: 6, borderWidth: 1, borderStyle: path ? 'solid' : 'dashed', borderColor: path ? c.line : c.mute, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: c.soft }}>
+        {url ? <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : <><Ionicons name={path ? 'image-outline' : 'camera-outline'} size={18} color={c.mute} /><T mute size={11}>{label}</T></>}
+      </Pressable>
+      <Sheet open={open} onClose={() => setOpen(false)} title={name} footer={onAdd ? <Button ghost icon="camera-outline" onPress={() => { setOpen(false); onAdd(); }}>Change this photo</Button> : null}>
+        {url ? <Image source={{ uri: url }} style={{ width: '100%', height: Math.min(560, height * 0.62) }} resizeMode="contain" accessibilityLabel={name} /> : <T mute>Couldn’t load the photo.</T>}
+      </Sheet>
+    </>
   );
 }
 
