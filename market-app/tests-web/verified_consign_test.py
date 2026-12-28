@@ -113,7 +113,7 @@ async def run(case, member=False, tester=False, owner=False):
                 if fn == 'owner_set_desk': desk['config'].update(body['cfg']); return await route.fulfill(json=None)
                 return await route.fulfill(json=None)
             if '/storage/v1/object/sign/' in u: return await (route.fulfill(json={'signedURL': '/object/sign/x.png?token=t'}) if m == 'POST' else route.fulfill(path=PHOTO, content_type='image/png'))
-            if '/storage/v1/object/deskphotos' in u and m == 'POST': calls.append(('upload', u)); return await route.fulfill(json={'Key': 'x', 'Id': '1'})
+            if '/storage/v1/object/deskphotos' in u and m == 'POST': calls.append(('upload', u)); await asyncio.sleep(3); return await route.fulfill(json={'Key': 'x', 'Id': '1'})
             if '/storage/v1/object/deskphotos' in u and m == 'DELETE': return await route.fulfill(json=[])
             if '/auth/v1/user' in u: return await route.fulfill(json=sess['user'])
             if '/rest/v1/' in u: return await route.fulfill(json=[])
@@ -169,7 +169,10 @@ async def run(case, member=False, tester=False, owner=False):
             check('2 photos to add' in t and 'Accept these cards' not in t and 'Ben’s photos' in t, f'{case}: photos wanted before accepting, and Ben’s show')
             for face in ('front', 'back'):
                 async with pg.expect_file_chooser() as fc: await pg.get_by_label(f'Add photo of Sabo (Alternate Art), {face}').click()
-                await (await fc.value).set_files(PHOTO); await pg.wait_for_timeout(2500)
+                await (await fc.value).set_files(PHOTO)
+                if face == 'front':     # a slow upload: the other side says it's waiting, then can be tapped
+                    await pg.wait_for_timeout(1200); check('Saving…' in await txt(), f'{case}: the second photo waits while the first is saved')
+                await pg.get_by_label(f'Photo of Sabo (Alternate Art), {face}', exact=True).wait_for(timeout=20000); await pg.wait_for_timeout(600)
             t = await txt(); await pg.screenshot(path=f'{OUT}/desk-{case}-photos.png', full_page=True)
             await pg.get_by_label('Photo of Kaido (SP), front').click(); await pg.wait_for_timeout(900)
             check(await pg.get_by_label('Kaido (SP), front', exact=True).last.is_visible(), f'{case}: a photo opens large'); await pg.screenshot(path=f'{OUT}/desk-{case}-big.png')

@@ -197,11 +197,12 @@ function DeskPhoto({ path, label, name, onAdd, adds }) {
   const [url, setUrl] = useState(null), [open, setOpen] = useState(false);
   React.useEffect(() => { let on = true; setUrl(null); if (path) deskPhotoUrl(path).then(u => { if (on) setUrl(u); }); return () => { on = false; }; }, [path]);
   if (!path && !adds) return null;
+  const wait = !path && !onAdd;          // another photo is still being saved: say so, rather than ignore the tap
   return (
     <>
-      <Pressable onPress={() => (path ? setOpen(true) : onAdd && onAdd())} accessibilityRole="button" accessibilityLabel={path ? `Photo of ${name}` : `Add photo of ${name}`}
-        style={{ width: 58, height: 78, borderRadius: 6, borderWidth: 1, borderStyle: path ? 'solid' : 'dashed', borderColor: path ? c.line : c.mute, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: c.soft }}>
-        {url ? <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : <><Ionicons name={path ? 'image-outline' : 'camera-outline'} size={18} color={c.mute} /><T mute size={11}>{label}</T></>}
+      <Pressable onPress={() => (path ? setOpen(true) : onAdd && onAdd())} accessibilityRole="button" disabled={wait} accessibilityState={{ disabled: wait }} accessibilityLabel={path ? `Photo of ${name}` : `Add photo of ${name}`}
+        style={{ opacity: wait ? 0.5 : 1, width: 58, height: 78, borderRadius: 6, borderWidth: 1, borderStyle: path ? 'solid' : 'dashed', borderColor: path ? c.line : c.mute, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: c.soft }}>
+        {url ? <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : <><Ionicons name={path ? 'image-outline' : 'camera-outline'} size={18} color={c.mute} /><T mute size={11}>{wait ? 'Saving…' : label}</T></>}
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={name} footer={onAdd ? <Button ghost icon="camera-outline" onPress={() => { setOpen(false); onAdd(); }}>Change this photo</Button> : null}>
         {url ? <Image source={{ uri: url }} style={{ width: '100%', height: Math.min(560, height * 0.62) }} resizeMode="contain" accessibilityLabel={name} /> : <T mute>Couldn’t load the photo.</T>}
