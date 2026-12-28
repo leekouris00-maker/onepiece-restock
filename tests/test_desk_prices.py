@@ -45,7 +45,7 @@ class DeskPrices(unittest.TestCase):
         self.assertEqual([ref(f"t:{i}") for i in range(1, 6)], [12, 10, 10, 7, 10])
 
     def test_saves_in_batches(self):
-        with mock.patch.dict(os.environ, ENV), mock.patch.object(D, "BATCH", 4), mock.patch.object(D.P, "sb") as sb:
+        with mock.patch.dict(os.environ, ENV), mock.patch.object(D, "BATCH", 4), mock.patch.object(D, "forget"), mock.patch.object(D.P, "sb") as sb:
             self.assertEqual(quiet(D.main, [])[0], 0)
         self.assertEqual([len(c.args[2]) for c in sb.call_args_list], [4, 2])
 
@@ -59,6 +59,23 @@ class DeskPrices(unittest.TestCase):
         with mock.patch.dict(os.environ, ENV), mock.patch.object(D.P, "sb", side_effect=RuntimeError("POST desk_prices: 500 oops")):
             with self.assertRaises(RuntimeError):
                 quiet(D.main, [])
+
+    def test_forget_deletes_the_files_before_the_record(self):
+        log = []
+        sb = lambda m, path, body: log.append(body["p_do"]) or {"photos": ["u/t/a.jpg"], "cleared": 1}  # noqa: E731
+        with mock.patch.object(D.P, "sb", sb), mock.patch.object(D, "remove_files", lambda p: log.append(p)):
+            quiet(D.forget)
+        self.assertEqual(log, [False, ["u/t/a.jpg"], True])
+
+    def test_forget_keeps_the_record_when_a_file_wont_go(self):
+        with mock.patch.object(D.P, "sb", return_value={"photos": ["x"]}) as sb, mock.patch.object(D, "remove_files", side_effect=OSError("down")):
+            with self.assertRaises(OSError):
+                quiet(D.forget)
+        self.assertEqual(sb.call_count, 1)
+
+    def test_forget_before_the_sql_is_run(self):
+        with mock.patch.object(D.P, "sb", side_effect=RuntimeError("404 PGRST202")):
+            self.assertIn("2026-12-28b-account-delete.sql", quiet(D.forget)[1])
 
     def test_dry_and_no_keys_change_nothing(self):
         with mock.patch.object(D.P, "sb") as sb, mock.patch.dict(os.environ, {"SUPABASE_URL": "", "SUPABASE_SERVICE_KEY": ""}):

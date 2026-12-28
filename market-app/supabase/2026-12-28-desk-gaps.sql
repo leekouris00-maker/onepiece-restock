@@ -1,5 +1,6 @@
 -- OneMate: six safety gaps in the trade desk closed (28 Dec 2026).
 -- Paste into Supabase > SQL Editor > New query, then Run. Safe to run again.
+-- (If you do, run 2026-12-28b-account-delete.sql after it.)
 -- Needs 2026-12-18-verified-consign.sql and 2026-12-15c-trade-safety.sql. If the 18 Dec file is ever run again, run this one after it.
 --
 --   1. Accepting is tied to the exact cards on screen (verified_trades.rev): if anything changed, you look again first.
