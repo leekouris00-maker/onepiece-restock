@@ -14,12 +14,19 @@ import { usePref, setPref } from './prefs';
 import { haptic } from './haptic';
 import { toast } from './toast';
 import { canMatch } from './artmatchweb';
+import { LANGS, langOf } from './scanlang';
 
 const CONDS = ['Raw', 'PSA 10', 'PSA 9', 'Other graded'];
 
 // the plain version of a card number: a Regular print (else Starter deck, else Promo), cheapest first; else the cheapest
+// (Japanese cards: the plain print of its own set, then a reprint, then anything else that isn't a parallel)
 export function baseVersion(list, cat) {
   const cheap = l => [...l].sort((a, b) => (a.m ?? Infinity) - (b.m ?? Infinity))[0] || null;
+  const jp = list.filter(x => x.jp);
+  if (jp.length) for (const fits of [x => !x.ver && !x.src, x => x.ver === 'Reprint', x => !/^Parallel/.test(x.ver || '')]) {
+    const l = jp.filter(fits);
+    if (l.length) return cheap(l);
+  }
   for (const tag of ['Regular', 'Starter deck', 'Promo']) {
     const l = list.filter(x => versionTag(cat, x) === tag);
     if (l.length) return cheap(l);
@@ -37,7 +44,7 @@ export function useAutoScan() {
   // put one card in: same card/group/condition/language row gets one more, else a new row
   const add = useCallback(async x => {
     if (!dest || !x) return null;
-    const g = dest.group || 'Other', cond = dest.cond || 'Raw', lang = dest.lang || 'EN';
+    const g = dest.group || 'Other', cond = dest.cond || 'Raw', lang = langOf(x);      // the card found decides the language
     const old = d.owned.find(o => o.card === x.k && o.status !== 'sold' && (o.lang || 'EN') === lang && o.cond === cond && (o.group || 'Other') === g);
     const row = old ? { ...old, qty: (Number(old.qty) || 1) + 1 }
       : { id: newId(), card: x.k, name: clean(x.n), qty: 1, kind: x.t === 'sealed' ? 'Sealed' : x.t === 'don' ? 'DON!!' : 'Card', cond, lang, group: g,
@@ -101,14 +108,14 @@ export function useAutoScan() {
 }
 
 // "Where should the cards go?"
-export function DestPicker({ auto, onDone, onTray }) {
+export function DestPicker({ auto, lang, onLang, onDone, onTray }) {
   const d = useData(), c = useTheme();
   const cur = auto.dest || {};
   const [kind, setKind] = useState(cur.kind || 'group');
   const [binderId, setBinderId] = useState(cur.kind === 'binder' ? cur.id : null);
   const groups = useMemo(() => [...new Set(d.owned.map(o => o.group || 'Other'))].sort(), [d.owned]);
   const [group, setGroup] = useState(cur.kind === 'group' ? cur.group : groups[0] || 'Scanned');
-  const [cond, setCond] = useState(cur.cond || 'Raw'), [lang, setLang] = useState(cur.lang || 'EN');
+  const [cond, setCond] = useState(cur.cond || 'Raw');
   const [versions, setVersions] = useState(cur.versions === 'match' && !canMatch() ? 'ask' : cur.versions || (canMatch() ? 'match' : 'ask'));
   const binders = auto.binders || [];
   const go = () => {
@@ -149,7 +156,7 @@ export function DestPicker({ auto, onDone, onTray }) {
           <Field label={groups.length ? 'Or a new group' : 'Group'} value={group} onChangeText={setGroup} placeholder="Scanned" style={{ flexBasis: 'auto', flexGrow: 0 }} />
         </View>}
       <Choice label="Condition" value={cond} onChange={setCond} options={CONDS} />
-      <Choice label="Language" value={lang} onChange={setLang} options={['EN', 'JP']} />
+      <Choice label="Language of the cards" value={lang} onChange={onLang} options={LANGS} />
       {/* 17 Dec 2026: on the website the camera's view can be set against each version's picture (src/artmatch.js) */}
       <Choice label="Cards with several versions" value={versions} onChange={setVersions} options={[...(canMatch() ? [['match', 'Match the picture']] : []), ['regular', 'Add the regular one'], ['ask', 'Ask me each time']]} />
       {versions === 'match' ? <T mute size={12}>A clear match adds the card automatically. If the picture is unclear, you choose the printing.</T> : null}

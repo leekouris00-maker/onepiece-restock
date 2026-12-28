@@ -158,6 +158,11 @@ export async function readPage(img, cols, rows, reader, known, index, onPocket =
         if (!numA.length) numA = await numsIn(p.x + p.w * 0.30, p.y + p.h * 0.78, p.w * 0.74, p.h * 0.24, p.h * 0.24 * zoom * 0.8);
       }
       if (!numA.length) numB = await numsIn(p.x - p.w * 0.02, p.y + p.h * 0.48, p.w * 1.04, p.h * 0.54, 700);
+      // no name index (Japanese cards: the name can't be read here), so the number decides on its own, to be checked
+      if (!index.length) {
+        const only = decidePocket(numA, numB, '', known, index), r = only ? { i, ...only } : { i, none: true };
+        out.push(r); onPocket(i, r); continue;
+      }
       const line = grab(img, p.x + p.w * 0.04, p.y + p.h * 0.76, p.w * 0.92, p.h * 0.2, 300);
       await setMode('text');
       const t1 = await reader.recognize(line);
