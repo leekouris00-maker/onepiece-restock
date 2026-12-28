@@ -17,8 +17,8 @@ def check(ok, what):
     print('  ok  ' if ok else '  FAIL', what)
     if not ok: fails.append(what)
 ago = lambda h: (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=h)).isoformat()
-SIGHTED = {'sighted': ago(30), 'verified': 2, 'agreed': 5}
-PLAIN = {'sighted': None, 'verified': 0, 'agreed': 3}
+SIGHTED = {'sighted': ago(30), 'verified': 2, 'met': 0, 'agreed': 5}
+PLAIN = {'sighted': None, 'verified': 0, 'met': 3, 'agreed': 9}
 NONE = {'sighted': None, 'verified': 0, 'agreed': 0}
 
 def hub(me=True):
@@ -134,7 +134,7 @@ async def member(pg):
     check('Binder sighted · ' in t and '2 verified trades' in t, 'trust line on a match')
     check('Wanted by you' in t and await pg.get_by_test_id('my-wants').count() == 1, 'your wanted cards')
     check('Ben is after 2 cards' in t and 'You have one of them on your trade list' in t, 'feed: a wanted post, and that you have one')
-    check('Cal has 14 cards up for trade' in t and '3 trades agreed' in t, 'feed: a list put up, with trades agreed')
+    check('Cal has 14 cards up for trade' in t and 'Met 3 traders' in t and 'agreed' not in t, 'feed: a list put up, with who they’ve met')
     check('A verified trade was completed' in t and '3 cards checked by OneMate' in t, 'feed: a finished verified trade')
     check('Shop card for the feed' in t and 'New in the OneMate store · A$42' in t and 'An old listing' not in t, 'feed: a new store card (not a 40-day-old one)')
     check('It isn’t a check of any card’s authenticity or condition' in t and 'Get “Binder sighted” for your list' in t, 'what sighted means, and the way to get it')
@@ -160,7 +160,7 @@ async def member(pg):
     check('Binder sighted · ' in t and '2 verified trades' in t, 'trust line on their list')
     await goto(pg, '/traders', 4000)
     t = await txt(pg); await pg.screenshot(path=f'{OUT}/hub-traders.png', full_page=True)
-    check('Binder sighted · ' in t and '3 trades agreed' in t, 'trust lines in Find traders')
+    check('Binder sighted · ' in t and 'Met 3 traders' in t, 'trust lines in Find traders')
     await goto(pg, '/tradeqr', 4000)
     t = await txt(pg); await pg.screenshot(path=f'{OUT}/hub-qr.png', full_page=True)
     check('Binder sighted' in t and 'handwritten note' in t and 'Send a photo' in t and 'Only you and OneMate can open the photo' in t, 'My trade QR: how to get Binder sighted')

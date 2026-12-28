@@ -53,14 +53,15 @@ export function wantKeys(d, binders) {
   return [...out].slice(0, 6000);
 }
 
-// "Binder sighted · 18 Dec", "2 verified trades", "3 trades agreed"
+// "Binder sighted · 18 Dec", "2 verified trades", "Met 3 traders". 28 Dec 2026: "trades agreed" is gone: an accepted request
+// isn't a trade that happened. Met = different people, each trade confirmed on both phones (src/meets.js).
 const day = iso => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
 export function trustBits(t) {
   if (!t) return [];
   const out = [];
   if (t.sighted) out.push({ key: 'sighted', icon: 'shield-checkmark', text: `Binder sighted · ${day(t.sighted)}` });
   if (Number(t.verified) > 0) out.push({ key: 'verified', icon: 'checkmark-done', text: `${t.verified} verified ${Number(t.verified) === 1 ? 'trade' : 'trades'}` });
-  else if (Number(t.agreed) > 0) out.push({ key: 'agreed', icon: 'swap-horizontal', text: `${t.agreed} ${Number(t.agreed) === 1 ? 'trade' : 'trades'} agreed` });
+  if (Number(t.met) > 0) out.push({ key: 'met', icon: 'people', text: `Met ${t.met} ${Number(t.met) === 1 ? 'trader' : 'traders'}` });
   return out;
 }
 export const SIGHTED_MEANS = 'Binder sighted means OneMate saw a photo of a page of that binder, with their name and the date written beside it, on that day. It isn’t a check of any card’s authenticity or condition.';

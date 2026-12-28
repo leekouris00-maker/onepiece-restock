@@ -131,3 +131,10 @@ Ships and trunks (28 Dec 2026, testers only)
   isn't a tester, and before the SQL. `ONLY=visit` runs one case. `unit/ships.test.mjs`: names, sums, trunk order.
 - The pictures come from `art/ship`: `python3 ship.py -- navy F_s_navy.png 1200 900 64` (also canvas, black, crimson),
   `python3 trunk.py -- closed|open|front F_t_open.png 1100 1100 96` (run in that folder; needs `pip install bpy`), then `pack.py`.
+
+Card photos and trading in person (28 Dec 2026, testers only)
+- `meet_test.sql`: local Postgres 16 check of `supabase/2026-12-28d-meet-in-person.sql` on the whole chain: who can add and see
+  photos, copies refused, plans, codes (wrong, own, expired, guessed), finishing, collection update, tidying. `shim.sql`'s
+  storage.objects gained `metadata` and `created_at`, as on Supabase.
+- `meet_test.py` (RAW=<repo root>/): every screen, with a QR code played through Chrome's fake camera. `unit/meets.test.mjs`,
+  `../tests/test_meet_alerts.py`.

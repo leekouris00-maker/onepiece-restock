@@ -23,6 +23,8 @@ import { LOOKS, clearPicks, forgetShips, getShip, moved, saveShip, setPick, ship
 import { SHIP_ASP, ShipPicture, TRUNK_ASP, TrunkOpen, TrunkShut } from '../../src/shipart';
 import { toast } from '../../src/toast';
 import { haptic } from '../../src/haptic';
+import { MyPhotos, ProofTag, TheirPhotos } from '../../src/proofview';
+import { fullProof, lacking } from '../../src/meets';
 
 const n = (x, one) => `${x} ${one}${x === 1 ? '' : 's'}`;
 const ago = iso => { const dd = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000); return dd < 1 ? 'today' : dd === 1 ? 'yesterday' : dd < 30 ? `${dd} days ago` : new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }); };
@@ -32,7 +34,7 @@ export default function ShipPage() {
   useTrack('trade_list');
   const { id, trunk } = useLocalSearchParams();
   const lid = String(id), d = useData(), c = useTheme(), tester = useTester(d.session), bs = useBinders(), tl = useTradeList();
-  const [ship, setShip] = useState(undefined), [err, setErr] = useState(null), [offering, setOffering] = useState(false);
+  const [ship, setShip] = useState(undefined), [err, setErr] = useState(null), [offering, setOffering] = useState(false), [photo, setPhoto] = useState(null);
   const picks = usePicks(lid);
   const load = fresh => getShip(lid, fresh).then(x => { setShip(x || null); setErr(null); }, setErr);
   useEffect(() => { if (tester) load(); }, [lid, tester]);
@@ -65,7 +67,7 @@ export default function ShipPage() {
       <Screen max={900} onRefresh={() => load(true)}>
         <Stack.Screen options={{ title: open ? shipName(ship) : '' }} />
         {trunk && !open ? <Note title="That trunk isn’t on this ship any more" action="See the ship" onAction={() => router.setParams({ trunk: undefined })}>It may have been taken off since you opened it.</Note>
-          : open ? <Trunk t={open} keys={keys} inner={inner} mine={mine} picks={picks} toggle={toggle} hide={hide} />
+          : open ? <Trunk t={open} keys={keys} inner={inner} mine={mine} picks={picks} toggle={toggle} hide={hide} proofs={ship.proofs ? { ...ship.proofs, ready: true } : {}} need={ship.need || []} onPhoto={setPhoto} />
           : <Deck ship={ship} keys={keys} inner={inner} picks={picks} reload={() => load(true)} />}
         {!mine && !open ? <ReportLink target={{ lid }} name={ship.name} session={d.session} style={{ alignSelf: 'center', marginTop: 24 }} onDone={() => { forgetShips(); if (router.canGoBack()) router.back(); else router.replace('/'); }} /> : null}
         <View style={{ height: pickedItems.length ? 110 : 20 }} />
@@ -79,6 +81,8 @@ export default function ShipPage() {
           <Button icon="swap-horizontal" onPress={() => setOffering(true)}>{ship.open ? 'Change your offer' : 'Make an offer'}</Button>
         </View>
       </View> : null}
+      {photo && mine ? <MyPhotos item={photo} proof={(ship.proofs || {})[photo.id]} need={(ship.need || []).includes(photo.id)} shipName={shipName(ship)} onClose={() => { setPhoto(null); load(true); }} onChange={forgetShips} />
+        : photo ? <TheirPhotos item={photo} proof={(ship.proofs || {})[photo.id]} onClose={() => setPhoto(null)} /> : null}
       {!mine ? <OfferSheet open={offering} onClose={() => setOffering(false)} lid={lid} name={ship.name === 'A OneMate collector' ? null : ship.name} theirs={theirs} wants={ship.wants}
         get={picks} setGet={m => { for (const k of picks.keys()) if (!m.has(k)) setPick(lid, k, 0); for (const [k, q] of m) setPick(lid, k, q); }}
         onSent={() => { setOffering(false); clearPicks(lid); load(true); }} /> : null}
@@ -102,6 +106,7 @@ function Deck({ ship, keys, inner, picks, reload }) {
     {ship.open ? <View style={{ marginTop: 12 }}><Note title="You have an offer waiting here" action="See it" onAction={() => router.push('/trades')}>Sending another replaces it.</Note></View> : null}
     {ship.mine && !ship.live ? <View style={{ marginTop: 12 }}><Note title="Your ship is in dry dock" action="Launch it" onAction={() => router.push('/tradeqr')}>Only you can see it. Switch your trade list on to launch it.</Note></View>
       : ship.mine && !ship.listed ? <View style={{ marginTop: 12 }}><Note title="People can’t find your ship yet" action="Show it" onAction={() => router.push('/tradeqr')}>Only people with your QR code can see it. Switch on “Let people find my trade list”.</Note></View> : null}
+    {ship.mine && ship.proofs && lacking(all, ship.proofs, ship.need).length ? <View style={{ marginTop: 12 }}><Note title={`${n(lacking(all, ship.proofs, ship.need).length, 'card')} could use photos`}>Cards worth A$50 or more need photos before you can plan to meet someone. Open a trunk and tap the camera on a card.</Note></View> : null}
     <Heading style={{ marginTop: 20 }} right={ship.trunks.length ? <T mute size={13}>{n(ship.trunks.length, 'trunk')}</T> : null}>Trunks</Heading>
     {!ship.trunks.length ? <Panel><T mute>{ship.mine ? 'No trunks yet. Each binder or group you put up for trade becomes one.' : 'Nothing aboard right now.'}</T>
       {ship.mine ? <Button onPress={() => router.push('/tradeqr')}>Choose your trunks</Button> : null}</Panel> : null}
@@ -171,7 +176,7 @@ function FitOut({ ship, reload }) {
 }
 
 // ---------- an open trunk: the binder's pages ----------
-function Trunk({ t, keys, inner, mine, picks, toggle, hide }) {
+function Trunk({ t, keys, inner, mine, picks, toggle, hide, proofs, need, onPhoto }) {
   const d = useData(), c = useTheme();
   const [shown, setShown] = useState(PAGES);
   const look = lookOf({ color: t.color, source: t.source || {} }), light = look.backing.light;
@@ -206,6 +211,7 @@ function Trunk({ t, keys, inner, mine, picks, toggle, hide }) {
                     {on ? <View pointerEvents="none" style={{ position: 'absolute', top: 12, left: 10, width: 24, height: 24, borderRadius: 12, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="checkmark" size={16} color={c.onBrand} /></View> : null}
                     {mine ? <Pressable onPress={() => hide(x)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Keep ${clean(x.name)} off your ship`}
                       style={{ position: 'absolute', top: 10, left: 9, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(10,10,9,0.85)', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="eye-off-outline" size={16} color={c.ink} /></Pressable> : null}
+                    <ProofTag proof={proofs[x.id]} need={need.includes(x.id)} mine={mine && !!proofs.ready} name={clean(x.name)} onPress={() => onPhoto(x)} size={mine ? 30 : 26} style={{ position: 'absolute', right: 9, top: Math.round((pocketW - SLEEVE_X) * 88 / 63) - 26 }} />
                     <T w="semi" size={cols > 3 ? 11 : 12.5} numberOfLines={1} style={{ textAlign: 'center', color: light ? 'rgba(40,32,20,0.92)' : c.ink, fontVariant: ['tabular-nums'] }}>{v == null ? 'No price' : d.aud(v)}</T>
                     <T size={10.5} mute numberOfLines={1} style={[{ textAlign: 'center', paddingBottom: 4 }, light ? { color: 'rgba(40,32,20,0.7)' } : null]}>{[x.cond && x.cond !== 'Raw' ? x.cond : null, x.lang && x.lang !== 'EN' ? x.lang : null].filter(Boolean).join(' · ') || num || ' '}</T>
                   </Pressable>

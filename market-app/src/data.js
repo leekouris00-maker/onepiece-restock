@@ -587,6 +587,14 @@ export function DataProvider({ children }) {
           if (data && data.length) await supabase.storage.from('deskphotos').remove(data.map(f => `${uid}/${t.name}/${f.name}`));
         }
       } catch {}
+      // photos of cards put up for trade (28 Dec 2026, src/proofs.js): one folder per card
+      try {
+        const { data: folders } = await supabase.storage.from('cardproofs').list(uid, { limit: 1000 });
+        for (const t of folders || []) {
+          const { data } = await supabase.storage.from('cardproofs').list(`${uid}/${t.name}`, { limit: 100 });
+          if (data && data.length) await supabase.storage.from('cardproofs').remove(data.map(f => `${uid}/${t.name}/${f.name}`));
+        }
+      } catch {}
       const r = await supabase.rpc('delete_my_account');
       if (r.error) {
         if (/delete_my_account|function|schema cache/i.test(r.error.message)) throw new Error('Account deletion isn\'t switched on in the database yet (run supabase/delete-account.sql once).');
