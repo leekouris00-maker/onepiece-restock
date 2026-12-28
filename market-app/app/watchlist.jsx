@@ -25,7 +25,7 @@ export default function Watchlist() {
   return (
     <Screen max={820}>
       <T mute size={13.5}>Cards you’re keeping an eye on. Star any card on its page, or a whole deck in Market → Decks; set a price alert on the card’s page.</T>
-      {d.favLocal && d.session ? <Note style={{ marginTop: 12 }}>Your watchlist is saved on this device only for now. Once supabase/watchlist.sql has been run in Supabase, it saves to your account.</Note> : null}
+      {d.favLocal && d.session ? <Note style={{ marginTop: 12 }}>Your watchlist is saved on this device only for now.</Note> : null}
       <View style={{ marginTop: 14, gap: 14 }}>
         <AlertList />
         <DealHunter />

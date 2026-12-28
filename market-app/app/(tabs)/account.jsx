@@ -107,7 +107,7 @@ function Account() {
         <Row icon="chatbubble-ellipses-outline" label="Report a problem or idea" hint="Goes straight to us" onPress={() => emit('feedback')} />
         <Row icon="help-circle-outline" label="Help and privacy" onPress={() => router.push('/about')} last />
       </Panel>
-      {d.favLocal && d.session ? <T mute size={12}>Watchlist is kept on this device for now (run supabase/watchlist.sql to save it to your account).</T> : null}
+      {d.favLocal && d.session ? <T mute size={12}>Your watchlist is saved on this device only for now.</T> : null}
       <T mute size={11.5} style={{ textAlign: 'center', marginTop: 10 }}>Version {VERSION}</T>
     </View></Screen>
   );

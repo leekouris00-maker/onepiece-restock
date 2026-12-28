@@ -94,7 +94,7 @@ export const COMMANDS = [
   { id: 'pro', group: 'Store', label: 'Pro', sub: RESTOCKS_LIVE ? 'Restocks sooner, eBay deal alerts, unlimited price alerts' : 'Unlimited scanning, eBay deal alerts, unlimited price alerts', icon: 'flash-outline', run: page('/pro') },
   { id: 'selling', group: 'Store', label: 'Store manager', sub: 'Owner: buy requests and your listings', icon: 'create-outline', run: page('/selling'), need: 'owner' },
   { id: 'earn', group: 'Store', label: 'Earn settings', sub: 'Owner: affiliate IDs, Pro price and payment links', icon: 'cash-outline', run: page('/earn'), need: 'owner' },
-  { id: 'shop', group: 'Rewards', label: 'Points shop (preview)', sub: 'Swap points for store credit, packs and singles', icon: 'sparkles-outline', keys: ['g o'], run: page('/shop') },
+  { id: 'shop', group: 'Rewards', label: 'Points shop', sub: 'Swap points for store credit, packs and singles', icon: 'sparkles-outline', keys: ['g o'], run: page('/shop') },
 
   { id: 'palette', group: 'Help', label: 'Search all functions', sub: 'Type what you want to do, or a card name', icon: 'flash-outline', keys: ['mod+k'], run: () => emit('palette') },
   { id: 'keys', group: 'Help', label: 'Keyboard shortcuts', sub: 'Every key for this page and the whole app', icon: 'keypad-outline', keys: ['?'], run: () => emit('cheatsheet') },

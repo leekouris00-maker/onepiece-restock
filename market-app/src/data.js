@@ -230,6 +230,7 @@ function TabBox({ on, children }) {
 // tab screen -> the same screen behind a DataGate
 export const gated = Screen => { const G = props => <DataGate><Screen {...props} /></DataGate>; G.displayName = 'Gated(' + (Screen.name || 'Screen') + ')'; return G; };
 
+const noTable = e => e.code === '42P01' || e.code === 'PGRST205' || /could not find the table|does not exist/i.test(e.message || '');
 export function DataProvider({ children }) {
   const [base0, setCat] = useState(null);            // English cards (TCGplayer)
   const [jpRaw, setJpRaw] = useState(null);            // Japanese cards (jp_catalog.json), priced below
@@ -412,11 +413,20 @@ export function DataProvider({ children }) {
   const [loaded, setLoaded] = useState(false);        // first load of this account done (saved copy or fresh)
   const uid = session?.user?.id;
   const cacheKey = uid ? 'mine:' + uid : null;
+  const favStale = useRef(false);                      // the last watchlist load failed
   const loadFavs = useCallback(async () => {
-    const local = async () => { setFavLocal(true); try { setFavs(JSON.parse(await AsyncStorage.getItem('favs:' + (uid || 'guest')) || '[]')); } catch { setFavs([]); } };
+    // guests keep theirs on the device; "local" for a member only means the table isn't in the database yet (28 Dec 2026:
+    // it was also set before sign-in had loaded and after any failed load, so stars could stay on one device)
+    const local = async () => { setFavLocal(!!session); try { setFavs(JSON.parse(await AsyncStorage.getItem('favs:' + (uid || 'guest')) || '[]')); } catch { setFavs([]); } };
     if (!supabase || !session) return local();
     const r = await supabase.from('watchlist').select('*');
-    if (r.error) return local();                       // table not created yet (run supabase/watchlist.sql)
+    if (r.error && noTable(r.error)) return local();   // table not created yet (run supabase/watchlist.sql)
+    if (r.error) {                                     // a failed load: show the last saved copy, and look a card up before changing it
+      favStale.current = true; setFavLocal(false);
+      try { const c = JSON.parse(await AsyncStorage.getItem('favcopy:' + uid) || 'null'); if (c) setFavs(f => (f.length ? f : c)); } catch { /* no copy */ }
+      return;
+    }
+    favStale.current = false; AsyncStorage.setItem('favcopy:' + uid, JSON.stringify(r.data || [])).catch(() => {});
     cols.dealNm = r.data?.length ? 'deal_nm' in r.data[0] :
       !(await supabase.from('watchlist').select('deal_nm').limit(1)).error;
     if (r.data && r.data[0]) { cols.notified = 'notified' in r.data[0]; cols.deal = 'deal_below' in r.data[0]; }
@@ -523,7 +533,8 @@ export function DataProvider({ children }) {
     // watchlist + price alerts (A$). Kept in the database when supabase/watchlist.sql has been run, else on this device.
     async setFav(card, f) {
       // fields left out keep their current value; pass null to clear one
-      const old = favs.find(x => x.card === card) || {};
+      let old = favs.find(x => x.card === card) || {};
+      if (favStale.current && !favLocal && supabase && session) { const r = await supabase.from('watchlist').select('*').eq('card', card); check(r); old = r.data?.[0] || {}; }
       const pick = k => (f && k in f ? f[k] : old[k] ?? null);
       const row = { card, below: pick('below'), above: pick('above'), created_at: old.created_at || new Date().toISOString() };
       if (cols.deal) row.deal_below = pick('deal_below');

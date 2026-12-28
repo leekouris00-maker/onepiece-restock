@@ -1,6 +1,7 @@
 // Command palette (Ctrl/⌘ K, or the ⚡ button): type what you want to do or a card name, Enter to go.
 // Shortcut sheet (?): every key for the page you're on and the whole app.
 // KeyHost is mounted once by the app: it installs the keyboard and owns these two overlays.
+import { testerNow } from './beta';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
@@ -79,7 +80,7 @@ function Palette({ open, onClose }) {
       return [...rec.map(x => ({ ...asItem(x), head: rec[0] === x ? 'Recent' : null })), ...rest.map((x, i) => ({ ...asItem(x), head: i === 0 ? 'Things you can do' : null }))];
     }
     // a pasted eBay link (16 Dec 2026): the one useful thing to do with it is check the deal
-    if (/\bebay\.[a-z.]+\/|^\d{11,13}$/.test(s)) return [{ key: 'check-link', kind: 'cmd', icon: 'shield-checkmark-outline', label: 'Check this deal', sub: 'Good buy, fair or overpriced (Pro)', head: 'eBay listing',
+    if (testerNow() && /\bebay\.[a-z.]+\/|^\d{11,13}$/.test(s)) return [{ key: 'check-link', kind: 'cmd', icon: 'shield-checkmark-outline', label: 'Check this deal', sub: 'Good buy, fair or overpriced (Pro)', head: 'eBay listing',
       run: () => router.push({ pathname: '/check', params: { q: q.trim(), go: '1' } }) }];
     const toks = s.split(/\s+/);
     const scored = [];

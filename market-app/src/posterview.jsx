@@ -43,9 +43,8 @@ export function ownsLook(pts, slot, val, bounty) {
 // everything the poster shows. tryOn: { slot, val } to see a look you don't have yet
 export function usePoster(pts, tryOn) {
   const d = useData();
-  const email = d.session?.user?.email || '';
   const [name] = usePref('posterName', '');
-  const shown = (name || email.split('@')[0] || 'Collector').slice(0, 22);
+  const shown = (name || 'Collector').slice(0, 22);
   const b = pts.bounty || 0;
   const live = d.owned.filter(o => o.status !== 'sold');
   const value = live.reduce((s, o) => s + (d.unitAt(o, 0) || 0) * (Number(o.qty) || 1), 0);
