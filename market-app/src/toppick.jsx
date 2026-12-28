@@ -3,6 +3,8 @@
 // what the card is worth, not suspiciously cheap, under eBay sold prices where we have them, from a strong seller,
 // language confirmed, nothing in the title saying fake/graded/damaged, and the card's price is holding up.
 // The listing is looked at again right before it's shown. Free accounts (while Pro is on) see how good it is, not what it is.
+import { decided as isDecided, remember } from './pickdone';
+import { usePref } from './prefs';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -88,13 +90,16 @@ export function usePick(quick) {
   }, [quick]);
   // 14 Dec 2026: queue = deal picks waiting for the owner (older files only had one, "pending"); suggest = the posted
   // suggested pick (suggest_pick.py); suggestQueue = suggestions waiting for the owner
-  const queue = data ? data.queue || (data.pending ? [data.pending] : []) : [];
+  const [done, setDone] = usePref('pickDone', {});       // decided here, not in the file yet (src/pickdone.js)
+  const left = l => l.filter(q => !isDecided(q, done, data.updated));
+  const queue = data ? left(data.queue || (data.pending ? [data.pending] : [])) : [];
   // 15 Dec 2026: solid = "Solid value", the list under the top pick (ebay_value.py solid_now), live without a Post
   // 15 Dec 2026 (late): board = the deals board (ebay_value.py board_now): the pick, solid value, then more
   return { board: boardOf(data), ready: !!data, pick: data ? data.pick || null : null, pending: data ? data.pending || null : null, queue,
     solid: data ? data.solid || [] : [],
-    suggest: data ? data.suggest || null : null, suggestQueue: data ? data.suggest_queue || [] : [],
-    approval: !!(data && data.approval), updated: data ? data.updated : null, counts: data ? data.counts || null : null, reload: () => load(true) };
+    suggest: data ? data.suggest || null : null, suggestQueue: data ? left(data.suggest_queue || []) : [],
+    decide: (id, how) => setDone(m => remember(m, id, how)),
+    approval: !!(data && data.approval), updated: data ? data.updated : null, counts: data ? data.counts || null : null, reload: () => load(true, true, true) };
 }
 
 function Why({ lines }) {
@@ -561,10 +566,9 @@ export function SuggestedPickCard({ s, locked, style, more }) {
 // live for Pro; Skip -> never shown again (a skipped suggestion can come back after 30 days); Ban seller -> skipped
 // and that seller's listings are out. review_pick() (supabase/2026-12-12c-pick-reviews.sql) also starts the eBay
 // job, so a decision shows in a minute or two.
-function ReviewItem({ q, done, busy, onReview }) {
+function ReviewItem({ q, busy, onReview }) {
   const c = useTheme();
   const sug = q.kind === 'suggest';
-  const decided = done[q.id];
   const img = sug ? q.listing_image || q.image : q.image;
   return (
     <View style={{ gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.edge }}>
@@ -588,8 +592,6 @@ function ReviewItem({ q, done, busy, onReview }) {
       </View>
       <Why lines={q.why || []} />
       <Button ghost icon="open-outline" onPress={() => openBuy(q.url, 'review:' + (q.card || q.num))}>Check the photos on eBay</Button>
-      {decided ? <T w="semi" size={14} style={{ color: decided === 'approved' ? c.up : c.down }}>
-        {decided === 'approved' ? 'Posted. Pro members see it in a minute or two.' : decided === 'banned' ? 'Skipped, and that seller is out.' : 'Skipped.'}</T> : (
         <View style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button icon="send" style={{ flex: 1 }} disabled={!!busy} onPress={() => onReview(q, 'approved')}>{busy === q.id + 'approved' ? 'Posting…' : 'Post'}</Button>
@@ -599,7 +601,6 @@ function ReviewItem({ q, done, busy, onReview }) {
             <T size={12.5} w="medium" style={{ color: c.down }}>{busy === q.id + 'banned' ? 'Saving…' : 'Skip and ban this seller'}</T>
           </Pressable> : null}
         </View>
-      )}
       <T mute size={11.5}>{`Found ${since(q.checked)}.`}</T>
     </View>
   );
@@ -607,9 +608,9 @@ function ReviewItem({ q, done, busy, onReview }) {
 
 export function ReviewPicks({ style }) {
   const d = useData(), c = useTheme(), plan = usePlan(d.session);
-  const { queue, suggestQueue, approval, pick, suggest, reload } = usePick();
+  const { queue, suggestQueue, approval, pick, suggest, reload, decide } = usePick();
   const [busy, setBusy] = useState(null);
-  const [done, setDone] = useState({});
+  const [done, setDone] = useState([]);                  // decided on this visit: [{ id, name, how }]
   if (!plan.owner || !approval) return null;
   const all = [...queue, ...suggestQueue];
   const head = (
@@ -618,9 +619,15 @@ export function ReviewPicks({ style }) {
       <T size={12} w="semi" mute style={{ letterSpacing: 0.4, flex: 1 }}>{`PICKS TO REVIEW${all.length ? ` · ${all.length}` : ''}`}</T>
     </View>
   );
+  const doneLines = done.map(x => (
+    <View key={x.id} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      <Ionicons name="checkmark-circle" size={16} color={c.up} />
+      <T size={13.5} style={{ flex: 1 }} numberOfLines={2}>{`${x.how === 'approved' ? 'Posted. Pro members see it in a few minutes' : x.how === 'banned' ? 'Skipped, and that seller is out' : 'Skipped.'} · ${x.name}`}</T>
+    </View>
+  ));
   if (!all.length) return (
-    <Panel style={style}>{head}
-      <T mute size={13.5}>{pick || suggest ? 'Nothing new to review. What Pro sees now is what you posted.' : 'Nothing to review right now. When a pick passes every check you’ll get a notification.'}</T>
+    <Panel style={style}>{head}{doneLines}
+      <T mute size={13.5}>{done.length ? 'All done. You’ll get a notification when another pick passes every check.' : pick || suggest ? 'Nothing new to review. What Pro sees now is what you posted.' : 'Nothing to review right now. When a pick passes every check you’ll get a notification.'}</T>
     </Panel>
   );
   const review = async (q, how) => {
@@ -632,14 +639,16 @@ export function ReviewPicks({ style }) {
     setBusy(null);
     if (error) { toast(error.message || 'Couldn’t save that'); return; }
     track('pick_' + how + (q.kind === 'suggest' ? '_suggest' : ''));
-    setDone(m => ({ ...m, [q.id]: how }));
+    setDone(l => [...l.filter(x => x.id !== q.id), { id: q.id, name: q.kind === 'suggest' ? q.name : q.title, how }]);
+    decide(q.id, how);
     toast(how === 'approved' ? 'Posted: Pro members see it in a minute or two' : how === 'banned' ? 'Skipped, and that seller is out' : 'Skipped');
-    setTimeout(() => reload(), 90000);
+    [120000, 240000].forEach(ms => setTimeout(() => reload(), ms));     // the eBay job takes 2 to 4 minutes
   };
   return (
     <Panel style={[{ borderColor: c.gold || c.accent, borderWidth: 1 }, style]}>{head}
       <T mute size={12.5}>Only you see this. Check each one, then Post it for Pro members or Skip it. A deal you post shows while it passes every check; a suggestion shows for up to a week.</T>
-      {all.map(q => <ReviewItem key={q.id} q={q} done={done} busy={busy} onReview={review} />)}
+      {doneLines}
+      {all.map(q => <ReviewItem key={q.id} q={q} busy={busy} onReview={review} />)}
     </Panel>
   );
 }

@@ -31,7 +31,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # The branch as it is NOW, not as it was when the run was asked for (28 Dec 2026): a run that waited behind another
+      # one started from the files from before that one saved, and its own save then clashed and was lost.
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-python@v6
         with:

@@ -62,6 +62,13 @@ async def run(case, owner, member, data, width=390):
             t2 = await pg.evaluate('document.body.innerText')
             res.append(('shows Posted / Skipped', ('Posted.' in t2 and 'Skipped.' in t2) or t2[:400]))
             await pg.screenshot(path=f'/tmp/review-{case}-after.png', full_page=True)
+            # 28 Dec 2026: the file still lists both (the eBay job hasn't run yet), but they must not come back
+            await pg.goto('http://localhost:8765/pick'); await pg.wait_for_timeout(5000)
+            t3 = await pg.evaluate('document.body.innerText')
+            res.append(('reopened: neither pick comes back', ('Skip and ban this seller' not in t3 and 'PICKS TO REVIEW' in t3 and 'PICKS TO REVIEW ·' not in t3) or t3[:500]))
+            await pg.goto('http://localhost:8765/'); await pg.wait_for_timeout(5000)
+            h2 = await pg.evaluate('document.body.innerText')
+            res.append(('Home: no review tile either', 'to review' not in h2.lower() or h2[:400]))
         elif member:
             res.append(('Home tile: Our suggested pick', 'our suggested pick' in home.lower() or home[:300].replace('\n', ' | ')))
             res.append(('pick page shows the suggestion', ('OUR SUGGESTED PICK' in t and 'cheapest clean copy' in t and 'Open on eBay' in t
