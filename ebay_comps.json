@@ -247,7 +247,7 @@
   },
   "t:725432": {
    "q": "one piece OP13-051 Boa Hancock OP13-051 Mini Case Set Vol. 3 Sunohara Artwork",
-   "at": "2026-12-26T21:47+00:00",
+   "at": "2026-12-29T21:47+00:00",
    "count": 0,
    "median": null,
    "p25": null,
@@ -259,12 +259,12 @@
    "none": true,
    "v": 2,
    "held": "same-art",
-   "found": 8,
-   "raw": 23
+   "found": 9,
+   "raw": 25
   },
   "t:735246": {
    "q": "one piece OP18-093 Sleeptids These Things Are a Vision of the World...",
-   "at": "2026-12-26T21:47+00:00",
+   "at": "2026-12-29T21:47+00:00",
    "count": 0,
    "median": null,
    "p25": null,
@@ -276,8 +276,8 @@
    "none": true,
    "v": 2,
    "held": "same-art",
-   "found": 5,
-   "raw": 5
+   "found": 7,
+   "raw": 7
   },
   "t:709836": {
    "q": "one piece OP17-118 Rocks.D.Xebec",
@@ -671,7 +671,7 @@
   },
   "t:725427": {
    "q": "one piece P-108 Monkey.D.Luffy P-108 Mini Case Set Vol. 3 Sunohara Artwork",
-   "at": "2026-12-26T21:47+00:00",
+   "at": "2026-12-29T21:47+00:00",
    "count": 0,
    "median": null,
    "p25": null,
@@ -683,7 +683,7 @@
    "none": true,
    "v": 2,
    "held": "same-art",
-   "found": 25,
+   "found": 23,
    "raw": 26
   },
   "t:723150": {
@@ -2958,7 +2958,7 @@
   },
   "t:583768": {
    "q": "one piece P-069 Koala Event Pack Vol. 5",
-   "at": "2026-12-26T21:47+00:00",
+   "at": "2026-12-29T21:47+00:00",
    "auto": true,
    "count": 0,
    "median": null,
@@ -4217,7 +4217,7 @@
   },
   "j:ST10-006_p3": {
    "q": "one piece ST10-006 Monkey.D.Luffy japanese",
-   "at": "2026-12-26T21:47+00:00",
+   "at": "2026-12-29T21:47+00:00",
    "count": 2,
    "median": 107.18,
    "p25": 2.5,
@@ -4266,11 +4266,11 @@
     0,
     1
    ],
-   "raw": 14
+   "raw": 15
   },
   "t:725434": {
    "q": "one piece OP13-051 Boa Hancock OP13-051 Mini Case Set Vol. 3 Ryuda Artwork",
-   "at": "2026-12-26T21:47+00:00",
+   "at": "2026-12-29T21:47+00:00",
    "count": 0,
    "median": null,
    "p25": null,
@@ -4283,11 +4283,11 @@
    "v": 2,
    "held": "same-art",
    "found": 12,
-   "raw": 20
+   "raw": 21
   },
   "t:725409": {
    "q": "one piece OP12-008 Shanks OP12-008 Mini Case Set Vol. 3 Ryuda Artwork",
-   "at": "2026-12-26T21:47+00:00",
+   "at": "2026-12-29T21:47+00:00",
    "count": 0,
    "median": null,
    "p25": null,
@@ -4299,8 +4299,8 @@
    "none": true,
    "v": 2,
    "held": "same-art",
-   "found": 10,
-   "raw": 11
+   "found": 11,
+   "raw": 13
   },
   "t:733596": {
    "q": "one piece OP18-065 Saint Gunko Holy Knights of God Super-Alt Art",
@@ -12688,12 +12688,10 @@
    "count": 0,
    "newest": "",
    "none": true,
-   "at": "2026-12-26T21:47+00:00",
-   "q": "one piece EB01-001 Kouzuki Oden japanese parallel",
-   "v": 2,
-   "held": "same-art",
-   "found": 1,
-   "raw": 2,
+   "at": "2026-12-29T21:47+00:00",
+   "q": "one piece EB01-001 Kouzuki Oden japanese sp",
+   "v": 3,
+   "raw": 1,
    "sweep": true
   },
   "j:OP17-058_p1": {
@@ -16547,16 +16545,6 @@
    "none": true,
    "at": "2026-12-18T21:47+00:00",
    "q": "one piece ST38-004 Miss.Goldenweek japanese parallel",
-   "v": 2,
-   "sweep": true
-  },
-  "j:ST38-005_p1": {
-   "median": null,
-   "count": 0,
-   "newest": "",
-   "none": true,
-   "at": "2026-12-18T21:47+00:00",
-   "q": "one piece ST38-005 Miss Doublefinger japanese parallel",
    "v": 2,
    "sweep": true
   },
@@ -24856,93 +24844,93 @@
   },
   "t:735289": {
    "q": "one piece DON Card Gold OP18",
-   "at": "2026-12-26T21:47+00:00",
+   "at": "2026-12-29T21:47+00:00",
    "auto": true,
-   "count": 127,
-   "median": 6.5,
-   "p25": 4.68,
-   "p75": 10.0,
-   "min": 2.25,
-   "max": 18.99,
-   "newest": "2026-12-26",
+   "count": 146,
+   "median": 6.0,
+   "p25": 4.25,
+   "p75": 9.0,
+   "min": 2.0,
+   "max": 15.84,
+   "newest": "2026-12-29",
    "sales": [
     {
-     "title": "DON!! Card (Alternate Art) (Gold) DON!! The Dominance of God One Piece Foil NM",
-     "url": "https://www.ebay.com/itm/960350819640?nordt=true",
-     "price": 4.19,
-     "sold": "2026-12-26",
+     "title": "OP18: The Dominance of God DON!! Card (Alternate Art) (Gold)",
+     "url": "https://www.ebay.com/itm/198875374491?nordt=true",
+     "price": 5.0,
+     "sold": "2026-12-29",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "DON!! Card (Alternate Art) (Gold) DON!! The Dominance of God One Piece Foil NM",
-     "url": "https://www.ebay.com/itm/960350803904?nordt=true",
-     "price": 4.19,
-     "sold": "2026-12-26",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Don!! Card Gold Alternate Art Op18: The Dominance of God Foil English",
-     "url": "https://www.ebay.com/itm/940178385683?nordt=true",
-     "price": 3.25,
-     "sold": "2026-12-25",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "DON!! Card (Alternate Art) (Gold) DON!! The Dominance of God NM/M Foil LO3",
-     "url": "https://www.ebay.com/itm/880223540109?nordt=true",
-     "price": 4.28,
-     "sold": "2026-12-25",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "DON!! Card (Alternate Art) (Gold) DON!! Foil OP18 OP18: The Dominance of God NM",
-     "url": "https://www.ebay.com/itm/407451766387?nordt=true",
-     "price": 4.99,
-     "sold": "2026-12-25",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "DON!! Card (Alternate Art) (Gold) The Dominance of God DON!! Foil NM",
-     "url": "https://www.ebay.com/itm/880159813968?nordt=true",
-     "price": 4.5,
-     "sold": "2026-12-24",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "GOLD Monkey D. Luffy DON!! OP18 English One Piece TCG",
-     "url": "https://www.ebay.com/itm/327511366504?nordt=true",
-     "price": 6.43,
-     "sold": "2026-12-23",
-     "offer": false,
-     "grade": "Raw"
-    },
-    {
-     "title": "Op18 Gold Don!! Say That You Want To Live Card English Bandai One piece NM",
-     "url": "https://www.ebay.com/itm/307330241602?nordt=true",
-     "price": 4.68,
-     "sold": "2026-12-23",
+     "title": "One Piece CCG DON!! Card (Alternate Art) (Gold) OP18 Dominance of Gold Foil",
+     "url": "https://www.ebay.com/itm/287820644303?nordt=true",
+     "price": 4.0,
+     "sold": "2026-12-29",
      "offer": true,
      "grade": "Raw"
     },
     {
-     "title": "Op18 Gold Don!! Say That You Want To Live Card English Bandai One piece",
-     "url": "https://www.ebay.com/itm/860244213333?nordt=true",
+     "title": "One Piece TCG: Gold Foil Don!! Card Monkey D. Luffy  OP18",
+     "url": "https://www.ebay.com/itm/860257283996?nordt=true",
      "price": 4.0,
-     "sold": "2026-12-23",
+     "sold": "2026-12-29",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "Namco One Piece CCG DON!! Card Alt Art Gold OP18 Foil Your Turn +1000",
+     "url": "https://www.ebay.com/itm/138036973986?nordt=true",
+     "price": 3.75,
+     "sold": "2026-12-29",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "Don!! Card Alternate Art Gold OP18 Dominance of God Foil",
+     "url": "https://www.ebay.com/itm/168950089981?nordt=true",
+     "price": 3.0,
+     "sold": "2026-12-29",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "Namco One Piece CCG DON!! Card Alt Art Gold Foil Op18 Dominance of God EN",
+     "url": "https://www.ebay.com/itm/880239095814?nordt=true",
+     "price": 3.75,
+     "sold": "2026-12-29",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "OP18: The Dominance of God DON!! Card (Alternate Art) (Gold)",
+     "url": "https://www.ebay.com/itm/227681271138?nordt=true",
+     "price": 3.0,
+     "sold": "2026-12-29",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece CCG Say That You Want to Live! Holo/Foil OP18 English Don!! (Gold)",
+     "url": "https://www.ebay.com/itm/377771333834?nordt=true",
+     "price": 3.0,
+     "sold": "2026-12-29",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "2026 One Piece TCG S-Chinese Luffy OP18 The Dominance Of God Gold DON! Card SL25",
+     "url": "https://www.ebay.com/itm/407449011202?nordt=true",
+     "price": 3.25,
+     "sold": "2026-12-29",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "One Piece Luffy Gold Don!! Say That You Want to Live! OP-18 Foil Gold - NM",
-     "url": "https://www.ebay.com/itm/920252891559?nordt=true",
-     "price": 5.99,
-     "sold": "2026-12-23",
+     "title": "GOLD DON ALT ART CARD SAY THAT YOU WANT TO LIVE! OP18 THE DOMINANCE OF GOD",
+     "url": "https://www.ebay.com/itm/257913386204?nordt=true",
+     "price": 3.94,
+     "sold": "2026-12-29",
      "offer": false,
      "grade": "Raw"
     }
@@ -24957,7 +24945,7 @@
      ],
      [
       1,
-      11.5
+      10.0
      ],
      [
       2,
@@ -25094,18 +25082,30 @@
      [
       37,
       4.19
+     ],
+     [
+      38,
+      4.75
+     ],
+     [
+      39,
+      4.18
+     ],
+     [
+      40,
+      3.75
      ]
     ]
    },
    "v": 3,
    "firm": {
-    "n": 94,
-    "median": 6.52,
-    "p25": 4.99,
-    "p75": 10.0,
-    "newest": "2026-12-26"
+    "n": 105,
+    "median": 6.43,
+    "p25": 4.5,
+    "p75": 9.18,
+    "newest": "2026-12-29"
    },
-   "raw": 173
+   "raw": 193
   },
   "j:OP15-046_p1": {
    "median": null,
@@ -26104,15 +26104,15 @@
  },
  "usage": {
   "plan": "starter",
-  "monthly_used": 3967,
+  "monthly_used": 4225,
   "monthly_quota": 5000,
   "rpm_limit": 120,
-  "day_utc": "2026-12-28",
-  "used": 3967,
+  "day_utc": "2026-12-29",
+  "used": 4225,
   "daily_cap": null,
   "expires": null,
   "trial_hours": null,
   "trial_started": null
  },
- "updated": "2026-12-28"
+ "updated": "2026-12-29"
 }
