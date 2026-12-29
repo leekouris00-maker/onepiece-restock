@@ -1,20 +1,17 @@
 // A QR code drawn on the phone (no website involved, so it shows even without signal).
-import React, { useEffect, useState } from 'react';
-import { Image, View } from 'react-native';
-import QRCode from 'qrcode';
+// Drawn as an SVG: the qrcode package's toDataURL needs a browser canvas, so in the iPhone app it failed and left
+// a plain white square (29 Dec 2026).
+import React, { useMemo } from 'react';
+import { View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { qrPath } from './qrpath';
 
 export function QR({ value, size = 240 }) {
-  const [src, setSrc] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    QRCode.toDataURL(value, { margin: 2, width: Math.round(size * 2), errorCorrectionLevel: 'M', color: { dark: '#0a0d0b', light: '#ffffff' } })
-      .then(s => alive && setSrc(s), () => alive && setSrc(null));
-    return () => { alive = false; };
-  }, [value, size]);
+  const { d, box } = useMemo(() => qrPath(value), [value]);
   return (
-    <View style={{ width: size, height: size, borderRadius: 12, overflow: 'hidden', backgroundColor: '#ffffff' }}>
-      {src ? <Image source={{ uri: src }} style={{ width: size, height: size }}
-        accessibilityLabel={`QR code for ${value}`} /> : null}
+    <View accessible accessibilityRole="image" accessibilityLabel={`QR code for ${value}`}
+      style={{ width: size, height: size, borderRadius: 12, overflow: 'hidden', backgroundColor: '#ffffff' }}>
+      <Svg width={size} height={size} viewBox={`0 0 ${box} ${box}`}><Path d={d} fill="#0a0d0b" /></Svg>
     </View>
   );
 }
