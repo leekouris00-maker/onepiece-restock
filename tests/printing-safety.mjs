@@ -83,5 +83,9 @@ test('collection estimates require at least three prices and reject contradictor
   assert.ok(collectionEvidence({...row, sales}));
   for (const count of [0,1,2]) assert.ok(!collectionEvidence({...row, count}));
   assert.ok(!collectionEvidence({...row, sales: [sales[0],sales[0],sales[1]]}));
-  assert.ok(!collectionEvidence({...row, sales: [...sales, {...sales[0], offer: true}]}));
+  // 30 Dec 2026: an accepted offer is left out of the count, it no longer throws the whole card out
+  assert.ok(collectionEvidence({...row, sales: [...sales, {...sales[0], offer: true}]}));
+  assert.ok(!collectionEvidence({...row, sales: sales.map((s,i) => ({...s, offer: i===0}))}));
+  assert.ok(collectionEvidence({...row, sales: sales.map(s => ({...s, offer: true})), firm: {n:3}}));
+  assert.ok(!collectionEvidence({...row, sales: [...sales, {...sales[0], price: 0}]}));
 });

@@ -60,13 +60,13 @@ export function useSetInfo() {
 
 // The set's pack/box picture (TCGplayer product photo, white background); its top card if there's none
 function SetCover({ info, code, w }) {
-  const [bad, setBad] = useState(0);
+  const c = useTheme(), [bad, setBad] = useState(0), [ok, setOk] = useState(false);      // white only once the picture is there: it used to flash as an empty white box
   const srcs = info?.cover ? [ownImage(info.cover, false), tcgImage(info.cover, 200)].filter(Boolean) : [];
   React.useEffect(() => setBad(0), [info?.cover]);
   if (bad >= srcs.length) return <CardArt k={info?.top?.[0]?.k} num={code} width={w} />;
   return (
-    <View style={{ width: w, height: Math.round(w * 88 / 63), borderRadius: w / 7, overflow: 'hidden', backgroundColor: '#fff', padding: w > 50 ? 4 : 3 }}>
-      <Image alt="" source={{ uri: srcs[bad] }} style={{ width: '100%', height: '100%' }} contentFit="contain" loading="eager" onError={() => setBad(b => b + 1)} />
+    <View style={{ width: w, height: Math.round(w * 88 / 63), borderRadius: w / 7, overflow: 'hidden', backgroundColor: ok ? '#fff' : c.soft, padding: w > 50 ? 4 : 3 }}>
+      <Image alt="" source={{ uri: srcs[bad] }} style={{ width: '100%', height: '100%' }} contentFit="contain" loading="eager" onLoad={() => setOk(true)} onError={() => setBad(b => b + 1)} />
     </View>
   );
 }

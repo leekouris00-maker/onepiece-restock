@@ -21,6 +21,7 @@ import os
 import re
 import sys
 from hunter_pages import pages
+from sold_now import sold_now
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -117,10 +118,10 @@ def prices():
         med = e.get("median") if e and not e.get("none") else None
         off = med is not None and m is not None and m >= 3 and (med < m / 4 or med > m * 4)
         if med is not None and (e.get("count") or 0) >= 3 and not off:
-            return med
+            return sold_now(e)
         if m is not None:
             return m
-        return med if med is not None and not off else None
+        return sold_now(e) if med is not None and not off else None
 
     return cards, ref_usd, fx
 
@@ -421,9 +422,10 @@ def moves_message(hits, cards, fx):
             "url": SITE + "report", "tag": "moves"}
 
 
-def weekly_message(rows, series, cards, fx, day, worth=None):
+def weekly_message(rows, series, cards, fx, day, worth=None, before=None):
     """Monday report notification for one person, or None when nothing they own has a price. day: what the prices are up
     to (price_day). worth(row) -> (A$ each, where from), collection_value.Values.item; without it, TCGplayer prices only.
+    before(row) -> A$ each a week earlier for a price that rests on eBay sales (collection_value.Values.before), or None.
     A price holds until it changes, so a card that hasn't moved for a month counts at its price, not as missing."""
     now_t = then_t = 0.0                              # A$
     best = None
@@ -434,7 +436,7 @@ def weekly_message(rows, series, cards, fx, day, worth=None):
             now = s[-1][1] * fx
             then = (price_on(s, day - 7) or s[-1][1]) * fx
         else:
-            then = now
+            then = (before(o) if before and src == "ebay" else None) or now
         if now is None:
             continue
         q = max(1, int(float(o.get("qty") or 1)))
@@ -523,7 +525,8 @@ def collection_alerts(cards, fx, deliver, by_user, now_day=None, here=HERE):
         except RuntimeError:
             tracked = {}
         for uid, rows in everything.items():
-            msg = weekly_message(rows, series, cards, fx, upto or day.toordinal(), lambda o: values.item(o, tracked.get((uid, o.get("card")))))
+            msg = weekly_message(rows, series, cards, fx, upto or day.toordinal(), lambda o: values.item(o, tracked.get((uid, o.get("card")))),
+                                 lambda o: values.before(o, (upto or day.toordinal()) - 7))
             if msg:
                 n = deliver(uid, msg)
                 sent += n

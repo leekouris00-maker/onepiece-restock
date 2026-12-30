@@ -11,6 +11,8 @@ import json
 import os
 import re
 
+from sold_now import sold_before, sold_now
+
 GRADE = re.compile(r"^\s*(PSA|BGS|BECKETT|CGC|TAG|SGC)\s*(\d+(?:\.\d)?)", re.I)
 ITEM = re.compile(r"/itm/(?:[^/?]+/)?(\d{9,})")
 EUR_USD = 1.08                       # only when the Cardmarket file doesn't say (data.js uses the same)
@@ -31,10 +33,14 @@ def evidence(e):
         return False
     if not isinstance(e.get("sales"), list):
         return True                  # the compact Japanese entries carry only the count
+    if any(not s or not (s.get("price") or 0) > 0 for s in e["sales"]):
+        return False
+    if ((e.get("firm") or {}).get("n") or 0) >= 3:      # ordinary sales over all 90 days, accepted offers left out
+        return True
     ids = set()
     for s in e["sales"]:
-        if not s or s.get("offer") or s.get("best_offer") or not (s.get("price") or 0) > 0:
-            return False
+        if s.get("offer") or s.get("best_offer"):
+            continue                 # 30 Dec 2026: left out, it doesn't throw the card out (printingSafety.js)
         m = ITEM.search(str(s.get("url") or ""))
         if s.get("id") or m:
             ids.add(str(s.get("id") or m.group(1)))
@@ -78,7 +84,7 @@ class Values:
             return eur * self.eur, "cardmarket"
         e = self.comps.get(key)
         if evidence(e) and (not special or (e.get("v") or 0) >= 3):
-            return e["median"], "ebay"
+            return sold_now(e), "ebay"
         if special or ver.lower().startswith("parallel"):
             return None, None
         m = en[6] if en else None
@@ -90,10 +96,11 @@ class Values:
             return self.japanese(key)
         e = self.comps.get(key)
         if key.startswith("t:x-"):
-            return (e["median"], "ebay") if evidence(e) else (None, None)
+            return (sold_now(e), "ebay") if evidence(e) else (None, None)
         foreign = (lang or "EN") != "EN"
-        if (tracked or (e or {}).get("always")) and evidence(e) and foreign == (tracked == "ja"):
-            return e["median"], "ebay"
+        want = (e or {}).get("want")         # which copies the lookup was for (ebay_comps.py); older entries don't say
+        if (tracked or want or (e or {}).get("always")) and evidence(e) and foreign == ((want or tracked) == "ja"):
+            return sold_now(e), "ebay"
         m = self._en_m(key)
         return (m, "tcgplayer") if m is not None else (None, None)
 
@@ -105,8 +112,16 @@ class Values:
         key = o.get("card") or ""
         g = grade_key(o.get("cond"))
         e = self.comps.get(f"{key}|{g}") if g else None
-        usd, src = (e["median"], "ebay") if evidence(e) else self.raw(key, o.get("lang"), tracked)
+        usd, src = (sold_now(e), "ebay") if evidence(e) else self.raw(key, o.get("lang"), tracked)
         return (usd * self.fx, src) if usd is not None else (None, None)
+
+    def before(self, o, day):
+        """A$ each on an earlier day (date.toordinal()) for a row item() valued on eBay sales: from the sales up to then
+        (data.js unitAt). None when there weren't enough by then."""
+        key, g = o.get("card") or "", grade_key(o.get("cond"))
+        e = self.comps.get(f"{key}|{g}") if g else None
+        usd = sold_before(e if evidence(e) else self.comps.get(key), day)
+        return usd * self.fx if usd is not None else None
 
 
 def load(here):

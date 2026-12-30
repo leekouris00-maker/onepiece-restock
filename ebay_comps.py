@@ -351,7 +351,7 @@ DON_CHECK = 3             # entries["v"] for DON!! lookups made with this check
 DON_RX = re.compile(r"don\s*!!|don\s*card|\bdon\b|ドン", re.I)
 DON_CODE = re.compile(r"\b(OP|EB|ST|PRB)[\s-]?(\d{2})(?!\d)", re.I)
 DON_JUNK = re.compile(r"\b(lot|lots|bundle|bulk|playset|set of|\d+\s?(?:x|pcs|cards)|x\s?\d+|pre-?order|choose|you pick|custom|"
-                      r"orica|proxy|fan\s?art|sticker|sleeves?|playmat|damaged)\b|\+\s*\d+\s*don|\d+\s*枚", re.I)
+                      r"orica|fan\s?art|sticker|sleeves?|playmat|damaged)\b|prox(?:y|ies)|\+\s*\d+\s*don|\d+\s*枚", re.I)
 DON_SLAB = re.compile(r"\b(PSA|BGS|CGC|SGC|TAG|ARS)\b", re.I)
 DON_ALT = re.compile(r"\balt\b|alternate|parallel|パラレル", re.I)
 DON_BARE = re.compile(r"^DON!! Card((?: \((?:Alternate Art|Gold)\))*)$")
@@ -1101,7 +1101,10 @@ def main():
                              str(w["id"]).split("|")[0], proof=catl.needs_proof(w["id"]))
                if t else {**slim(resp), "v": VERSION_CHECK})
         items[w["id"]] = {"q": w["q"], "at": now.isoformat(timespec="minutes"), **({"auto": True} if w.get("auto") else {}),
-                          **({"always": True} if w.get("always") else {}), **got}
+                          **({"always": True} if w.get("always") else {}),
+                          # 30 Dec 2026: which copies were looked up, so the app can value an English card on this without
+                          # its owner having to track it (a Japanese-only search on an English card is somebody's own)
+                          "want": w.get("lang") or "en", **got}
         if w.get("grade") and not t:
             items[w["id"]] = only_grade(items[w["id"]], w["grade"])
         r = items[w["id"]]

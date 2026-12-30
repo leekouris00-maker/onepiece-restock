@@ -139,7 +139,8 @@ export const PRO_PERKS = [
   // ['podium-outline', 'The deals board', 'The best eBay listings right now, ranked: our top pick first, each one under recent sales of the exact card and checked every 30 minutes'],
   // 16 Dec 2026: app/check.jsx. Pro only (Lee): free accounts get no checks.
   // ['shield-checkmark-outline', 'Deal Checker', 'Paste any eBay link, or a listing’s title and price from anywhere else: good buy, fair or overpriced against what that exact card sells for, delivered to Australia. 30 checks a day'],
-  ['flame-outline', 'Before it spikes', 'Every card climbing the meta while its price is still flat (free accounts see 2)'],
+  // 30 Dec 2026: "Before it spikes" came off this list. Of the 27 cards it had flagged with two weeks behind them, none
+  // rose 5% and 16 fell 5% or more (similar cards: -3%). The list is free in Meta now, with no claim about the price.
   ['sparkles-outline', 'More points on everything', 'Check-ins, streaks, milestones and weekly bounties all pay more'],
   ['pricetag-outline', 'eBay deal alerts', 'A phone alert when an Australian eBay seller lists your card under the price you set, postage included'],
   ['pulse-outline', 'Alerts on cards you own', 'A phone alert when an English card you own, worth A$10 or more, jumps or drops 20% in a week or hits its highest price ever'],

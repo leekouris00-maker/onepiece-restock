@@ -1,5 +1,6 @@
 import { available, rateLine, rateOf, show, showWhole, usable } from './currency';
 import { collectionEvidence, displayableSale } from './printingSafety';
+import { farOff, soldBefore, soldNow } from './recent';
 import 'react-native-url-polyfill/auto';
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform, View } from 'react-native';
@@ -124,7 +125,7 @@ function pricedExtras(b, comps) {
   const list = b.list.map(x => {
     if (!x.x) return x;
     const e = comps[x.k];
-    return collectionEvidence(e) ? { ...x, m: e.median, ms: 'ebay', n90: e.count } : { ...x, m: null, ms: null };
+    return collectionEvidence(e) ? { ...x, m: soldNow(e), ms: 'ebay', n90: e.count } : { ...x, m: null, ms: null };
   });
   return { ...b, list, byKey: Object.fromEntries(list.map(x => [x.k, x])) };
 }
@@ -356,7 +357,7 @@ export function DataProvider({ children }) {
       const r = cmItems && cmItems[x.k], eur = r ? (r[0] ?? r[1]) : null;
       const cm = r ? { avg30: r[0], trend: r[1], low: r[2], avg7: r[3], id: r[4], eur } : null;
       if (eur != null) return { ...x, m: eur * cmRate, ms: 'cm', cm };
-      if (jpSoldOk(e, en && en.n) && collectionEvidence(e)) return { ...x, m: e.median, ms: 'ebay' };
+      if (jpSoldOk(e, en && en.n) && collectionEvidence(e)) return { ...x, m: soldNow(e), ms: 'ebay' };
       if (jpWords(en && en.n) || /^parallel/i.test(x.ver || '')) return { ...x, m: null, ms: null };
       return { ...x, m: en && en.m != null ? en.m : null, ms: en && en.m != null ? 'en' : null };
     });
@@ -739,7 +740,7 @@ export function DataProvider({ children }) {
     const g = o.card ? gradeKey(o.cond) : null;
     if (!g) return rawVal(o);
     const cg = comps[o.card + '|' + g];
-    if (collectionEvidence(cg)) return { a: cg.median * fx, src: `eBay median, ${g}`, key: o.card + '|' + g };
+    if (collectionEvidence(cg)) return { a: soldNow(cg) * fx, src: `eBay recent sales, ${g}`, key: o.card + '|' + g, was: b => soldBefore(cg, b) };
     const gs = salesOf(o.card).filter(x => gradeKey(x.grade) === g).map(x => toUsd(x.price, x.cur));
     if (gs.length >= 3) return { a: median(gs) * fx, src: `your logged ${g} sales`, gs: gs.length };
     const r = rawVal(o);
@@ -747,18 +748,21 @@ export function DataProvider({ children }) {
   };
   const rawVal = o => {
     const c = card(o.card); if (!c) return { a: null, src: 'no price yet' };
-    if (c.x) return c.m != null ? { a: c.m * fx, src: 'eBay sold median' } : { a: null, src: 'no eBay sales yet' };
+    if (c.x) return c.m != null ? { a: c.m * fx, src: 'eBay recent sales', was: b => soldBefore(comps[c.k], b) } : { a: null, src: 'no eBay sales yet' };
     if (c.jp) {
       const raw = salesOf(c.k).filter(s => (s.grade || 'Raw') === 'Raw').map(s => toUsd(s.price, s.cur));
       if (c.ms === 'cm') return { a: c.m * fx, src: 'Cardmarket 30-day average, Japanese' };
-      if (c.ms === 'ebay') return { a: c.m * fx, src: 'eBay median, Japanese' };
+      if (c.ms === 'ebay') return { a: c.m * fx, src: 'eBay recent sales, Japanese', was: b => soldBefore(comps[c.k], b) };
       if (raw.length >= 3) return { a: median(raw) * fx, src: 'your logged sales' };
       if (c.m != null) return { a: c.m * fx, src: 'English price (TCGplayer) as a guide, no Japanese price yet' };
       return { a: null, src: 'no price yet' };
     }
     // TCGplayer only prices English cards; a Japanese copy uses Japanese-only eBay prices when the card is tracked that way
     const jp = (o.lang || 'EN') !== 'EN' && !c.mine, w = watchOf(c.k), jpSearch = w?.lang === 'ja';
-    const cp = compOf(c.k); if (collectionEvidence(cp) && jp === jpSearch) return { a: cp.median * fx, src: jp ? 'eBay median, Japanese' : 'eBay median' };
+    // 30 Dec 2026: any card with good sales, tracked or not ("want" says whether the lookup was for English or Japanese
+    // copies; an entry without it is from before and still needs the card to be tracked)
+    const any = comps[c.k], cp = compOf(c.k) || (any && any.want ? any : null);
+    if (collectionEvidence(cp) && jp === (cp.want ? cp.want === 'ja' : jpSearch)) return { a: soldNow(cp) * fx, src: jp ? 'eBay recent sales, Japanese' : 'eBay recent sales', was: b => soldBefore(cp, b) };
     const raw = salesOf(c.k).filter(s => (s.grade || 'Raw') === 'Raw').map(s => toUsd(s.price, s.cur));
     if (raw.length >= 3) return { a: median(raw) * fx, src: 'your logged sales' };
     if (jp) { const tw = jpOf(c); if (tw && tw.ms === 'cm') return { a: tw.m * fx, src: 'Cardmarket 30-day average, Japanese' }; }
@@ -775,9 +779,11 @@ export function DataProvider({ children }) {
   };
   // TCGplayer price a given number of days ago (the last change on or before that day)
   const priceAt = (c, a) => { if (!c || a <= 0 || !c.h.length) return c?.m ?? null; let v = null; for (const [ago, p] of c.h) if (ago >= a) v = p; return v ?? c.h[0][1] ?? c.m; };
-  // one item's A$ value each, a given number of days ago
+  // one item's A$ value each, a given number of days ago. A card valued on its eBay sales uses the sales up to then
   const unitAt = (o, a) => {
-    const now = ownVal(o); if (!a || !now.src.startsWith('TCGplayer')) return now.a;
+    const now = ownVal(o); if (!a) return now.a;
+    if (now.was) { const s = now.was(a); return s == null ? now.a : s * fx; }
+    if (!now.src.startsWith('TCGplayer')) return now.a;
     const p = priceAt(card(o.card), a); return p == null ? now.a : p * fx;
   };
   // total collection value (A$) for each of the last `days` days, oldest first
@@ -787,7 +793,8 @@ export function DataProvider({ children }) {
       let n = 0;
       for (const { now, c, q } of live) {
         let u = now.a;
-        if (a && now.src.startsWith('TCGplayer')) { const p = priceAt(c, a); if (p != null) u = p * fx; }
+        if (a && now.was) { const s = now.was(a); if (s != null) u = s * fx; }
+        else if (a && now.src.startsWith('TCGplayer')) { const p = priceAt(c, a); if (p != null) u = p * fx; }
         n += (u || 0) * q;
       }
       out.push(n);
@@ -795,18 +802,18 @@ export function DataProvider({ children }) {
     return out;
   };
 
-  // Best price to compare against for a card (US$): eBay sold median when there are sales, else TCGplayer market
+  // Best price to compare against for a card (US$): what it sells for on eBay now (src/recent.js), else TCGplayer market
   const refPrice = c => {
     if (!c) return { usd: null, src: '', n: null };
     const e = comps[c.k];
     if (c.jp) return c.ms === 'cm' ? { usd: c.m, src: 'Cardmarket, Japanese', n: null }
-      : c.ms === 'ebay' ? { usd: c.m, src: 'eBay sold median, Japanese', n: e.count }
+      : c.ms === 'ebay' ? { usd: c.m, src: 'recent eBay sales, Japanese', n: e.count }
       : c.m != null ? { usd: c.m, src: 'English price as a guide', n: null } : { usd: null, src: '', n: null };
     // an eBay median 4× away from TCGplayer is nearly always a search catching another version: don't trust it
-    const off = e && e.median != null && c.m != null && c.m >= 3 && (e.median < c.m / 4 || e.median > c.m * 4);
-    if (e && !e.none && e.median != null && e.count >= 3 && !off) return { usd: e.median, src: 'eBay sold median', n: e.count };
+    const off = e && farOff(e.median, c.m);
+    if (e && !e.none && e.median != null && e.count >= 3 && !off) return { usd: soldNow(e), src: 'recent eBay sales', n: e.count };
     if (c.m != null) return { usd: c.m, src: 'TCGplayer market', n: null };
-    if (e && !e.none && e.median != null && !off) return { usd: e.median, src: 'eBay sold median', n: e.count };
+    if (e && !e.none && e.median != null && !off) return { usd: soldNow(e), src: 'recent eBay sales', n: e.count };
     return { usd: null, src: '', n: null };
   };
   // How many sales an owned item's value rests on (null = not from sales)
