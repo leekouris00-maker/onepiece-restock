@@ -133,7 +133,7 @@ export function MetaView({ part: partParam }) {
 
       {/* climbing the meta, price about the same (src/game.js beforeSpike). 30 Dec 2026: was "Before it spikes", for Pro.
           What it flagged since 5 Dec fell more often than it rose, so it says what is so and predicts nothing; free for everyone */}
-      {part === 'cards' && meta ? <Panel title="In more decks, price steady" right={<Info title="In more decks, price steady">{`Compared over the same ${meta.window_days} days, ${basisText(meta)}. Online events only, and a small sample. This isn’t a prediction: so far, most cards here haven’t gone up afterwards.`}</Info>}>
+      {part === 'cards' && meta ? <Panel title="In more decks, price not up" right={<Info title="In more decks, price not up">{`Compared over the same ${meta.window_days} days, ${basisText(meta)}. Online events only, and a small sample. This isn’t a prediction: so far, most cards here haven’t gone up afterwards.`}</Info>}>
         <T mute size={13}>{`More decks are playing these, and the price is up 5% or less in ${meta.window_days} days.`}</T>
         {!spikes.before.length ? <T size={13.5}>Nothing right now: every card more decks are playing has already gone up.</T> : null}
         {spikes.before.slice(0, 12).map(r => (
