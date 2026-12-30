@@ -38,7 +38,7 @@ export function weekOf(d, sig) {
   const today = todayOrd(), seen = new Set(), highs = [], near = [];
   for (const x of rows) {
     const k = x.o.card || '';
-    if (!k.startsWith('t:') || seen.has(k) || x.unit < MIN_AUD || !d.ownVal(x.o).src.startsWith('TCGplayer')) continue;
+    if (!k.startsWith('t:') || seen.has(k) || x.unit < MIN_AUD || !/^(TCGplayer|eBay recent sales$)/.test(d.ownVal(x.o).src)) continue;
     seen.add(k);
     const s = sig?.items?.[k.slice(2)], m = d.card(k)?.m;
     if (!s || m == null) continue;

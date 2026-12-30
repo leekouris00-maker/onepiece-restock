@@ -7,13 +7,14 @@ import { useTheme } from './theme';
 import { CardArt, Delta, T } from './ui';
 import { srcShort } from './find';
 import { nameParts } from './insight';
+import { soldNow } from './recent';
 
 // memo: long result lists don't redraw every row on each letter typed (each row still follows data changes)
 export const CardRow = React.memo(function CardRow({ card, showSet, onOpen, active }) {
   const d = useData(), c = useTheme();
   const sl = d.salesOf(card.k), last = sl[0], cp = d.compOf(card.k), mv = d.move(card), own = d.ownCount(card.k);
   const [name, ver] = card.t === 'sealed' ? [clean(card.n), ''] : nameParts(clean(card.n));
-  const ebay = last ? d.money(d.toUsd(last.price, last.cur)) : cp ? d.money(cp.median) : null;
+  const ebay = last ? d.money(d.toUsd(last.price, last.cur)) : cp ? d.money(soldNow(cp)) : null;
   return (
     <Pressable onPress={() => { onOpen && onOpen(); router.push({ pathname: '/card/[k]', params: { k: card.k } }); }} accessibilityRole="button" accessibilityLabel={`${clean(card.n)}, ${card.num || ''}${own ? `, you own ${own}` : ''}, ${d.money(card.m)}`}
       style={({ pressed, hovered }) => ({ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 9, paddingHorizontal: 18, opacity: pressed ? 0.6 : 1,

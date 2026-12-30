@@ -58,3 +58,9 @@ test('best and worst lots use dollar change times quantity',()=>{
  const r=run([base,{...base,a:20},sold,{...sold,soldFor:70}]);
  assert.deepEqual([r.up[0].d,r.down[0].d,r.best[0].d,r.worst[0].d],[40,-120,20,-20]);
 });
+test('a card valued on eBay sales uses what they said each day, and waits for a month of them',()=>{
+ const was=a=>a>=10?40:50;
+ const r=run([{...base,a:100,quote:{src:'eBay recent sales',was}}]);
+ assert.equal(r.tracked,2); assert.equal(r.history[0],160); assert.equal(r.history[25],200); assert.equal(r.history[30],200);
+ assert.equal(run([{...base,quote:{src:'eBay recent sales',was:a=>a>20?null:50}}]).tracked,0);
+});

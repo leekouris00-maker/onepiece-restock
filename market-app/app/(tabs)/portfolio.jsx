@@ -281,7 +281,7 @@ function Collection() {
           </Panel>
         );
       })}
-      {!empty ? <Info label="How values are worked out" style={{ marginTop: 18 }}>Values use your own estimate first, then the eBay median for cards you track, then your logged sales, then TCGplayer. Japanese cards use Cardmarket’s 30-day average for Japanese copies where it has one.</Info> : null}
+      {!empty ? <Info label="How values are worked out" style={{ marginTop: 18 }}>Values use your own estimate first, then what the card sold for on eBay lately (the middle of the last five days with a sale, when it has three or more sales), then your logged sales, then TCGplayer’s US price in A$. Japanese cards use Cardmarket’s 30-day average for Japanese copies where it has one.</Info> : null}
       {!empty ? <TcgCredit style={{ marginTop: 4 }} /> : null}
 
       {menu ? <ItemMenu o={menu} onClose={() => setMenu(null)} onSelect={o => startSel(o)} /> : null}

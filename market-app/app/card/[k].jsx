@@ -37,6 +37,8 @@ import { CardSignals } from '../../src/signals';
 import { MarketIntel } from '../../src/marketintel';
 import { priceAge, priceDay } from '../../src/pricedate';
 import { nameParts } from '../../src/insight';
+import { farOff, newestSale, soldBands, soldFresh, soldNow } from '../../src/recent';
+import { collectionEvidence } from '../../src/printingSafety';
 
 // Let long names wrap after the dots in "Monkey.D.Luffy" (an invisible break point) instead of mid-word
 const breakable = s => s.replace(/\.(?=\S)/g, '.​');
@@ -79,7 +81,8 @@ export default function CardScreen() {
   const enOf = card.jp && card.en ? d.card(card.en) : null;      // the English card this Japanese one is priced from
   const jpTwin = d.jpOf(card);                                    // the Japanese regular print of this English card
   const jpSame = d.jpMatch(card);                                 // the Japanese print of this exact version (alt arts too)
-  const ref = d.refPrice(card), fav = d.favs.find(f => f.card === card.k);
+  // what leads the page (30 Dec 2026): recent eBay sales of this exact card when they're good evidence, else TCGplayer
+  const lead = leadPrice(card, cp), ref = lead ? { usd: lead, src: 'recent eBay sales', n: cp.count } : d.refPrice(card), fav = d.favs.find(f => f.card === card.k);
   const star = () => run(async () => {
     if (fav) { const f = fav; await d.unFav(card.k); toast('Removed from watchlist', { action: { label: 'Undo', onPress: () => d.setFav(card.k, f).catch(e => toast(e.message)) } }); }
     else { await d.setFav(card.k, {}); haptic(); toast('Added to watchlist', { action: { label: 'Undo', onPress: () => d.unFav(card.k).catch(e => toast(e.message)) } }); }
@@ -171,7 +174,7 @@ export default function CardScreen() {
 
       {/* the price is the biggest thing on the page, with the eBay sold figures straight under it (15 Dec 2026) */}
       {!card.mine && !card.jp && !card.x ? <PriceHero card={card} mv={mv} cp={cp} updated={d.cat?.meta?.updated} /> : null}
-      {!card.mine && !card.jp && !card.x ? <PriceMeaning card={card} cp={cp} own={n} play={play} /> : null}
+      {!card.mine && !card.jp && !card.x ? <PriceMeaning card={card} cp={cp} own={n} play={play} us={lead != null} /> : null}
 
       {versions.length ? <View style={{ marginTop: 16, gap: 8 }}>
         <T mute size={12.5} w="semi">{`Other versions of ${card.num} (${versions.length})`}{wide ? '  ·  ← → to flip through' : ''}</T>
@@ -192,7 +195,7 @@ export default function CardScreen() {
       {card.jp ? <JpPrices card={card} enOf={enOf} cp={cp} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: card.jp ? 10 : 18 }}>
         {!card.mine && !card.jp && !card.x && jpSame ? <JpStat jp={jpSame} /> : null}
-        {card.x ? <Stat label="eBay sold median" value={d.money(card.m)} /> : null}
+        {card.x ? <Stat label="Recent eBay sales" value={d.money(card.m)} /> : null}
         {card.x ? <Stat label="Sales (90 days)" value={card.n90 != null ? String(card.n90) : '–'} /> : null}
         {raw.length || card.mine ? <Stat label="Your logged sales, raw median" value={raw.length ? d.money(median(raw)) : '–'} /> : null}
       </View>
@@ -326,7 +329,7 @@ function LastSold({ card, cp, w, search, onTrack }) {
     <View style={{ marginTop: 16, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 10 }}>
       <View style={{ gap: 2 }}>
         <T w="bold" size={16}>Last sold on eBay</T>
-        {priced && cp.median != null ? <T mute size={12.5}>Median {d.money(cp.median)} over the last 90 days · checked {agoDay(String(cp.at).slice(0, 10))}</T> : null}
+        {priced && cp.median != null ? <T mute size={12.5}>About {d.money(soldNow(cp))} now, {d.money(cp.median)} over 90 days · checked {agoDay(String(cp.at).slice(0, 10))}</T> : null}
         {priced && cp.median != null ? <View style={{ marginTop: 4 }}><Confidence n={cp.count} /></View> : null}
         {has && cp.xp ? <T mute size={12} testID="sold-proven">Each of these sales was matched to this artwork by its photo.</T> : null}
       </View>
@@ -370,11 +373,14 @@ const midOf = a => { const v = [...a].sort((x, y) => x - y), m = v.length >> 1; 
 const quart = (a, q) => { const v = [...a].sort((x, y) => x - y), i = (v.length - 1) * q, lo = Math.floor(i); return v[lo] + (v[Math.min(v.length - 1, lo + 1)] - v[lo]) * (i - lo); };
 function priceGuide(cp, now = Date.now()) {
   const raw = (cp.sales || []).filter(x => x.price != null && (!x.grade || x.grade === 'Raw'));
-  // the daily lookup's own quartiles cover every sale it found (the page only carries the newest few)
-  if (cp.p25 != null && cp.p75 != null && (cp.count || 0) >= 5) {
+  // 30 Dec 2026 (src/recent.js): the 90-day spread, placed around what it sells for now. No line at all when the newest
+  // sale is over 30 days old
+  if (!soldFresh(cp, now)) return null;
+  const b = soldBands(cp);
+  if (b) {
     const age0 = x => (now - Date.parse(String(x.sold) + 'T12:00:00')) / 864e5;
     const r = raw.filter(x => age0(x) <= 30).map(x => x.price), o = raw.filter(x => age0(x) > 30).map(x => x.price);
-    return { n: cp.count, lo: cp.p25, hi: cp.p75, trend: r.length >= 3 && o.length >= 3 ? (midOf(r) - midOf(o)) / midOf(o) * 100 : null, recent: r.length };
+    return { n: cp.count, lo: b.lo, hi: b.hi, trend: r.length >= 3 && o.length >= 3 ? (midOf(r) - midOf(o)) / midOf(o) * 100 : null, recent: r.length };
   }
   if (raw.length < 5) return null;
   const prices = raw.map(x => x.price);
@@ -398,7 +404,7 @@ function PriceGuide({ cp, money }) {
         <Cell label="Fair" value={`${money(g.lo)}–${money(g.hi)}`} />
         <Cell label="High" value={`over ${money(g.hi)}`} tone={c.gold} />
       </View>
-      <T mute size={12}>{`From ${g.n} sales: half of them sold in the fair range.`}{g.trend != null ? <T size={12} style={{ color: Math.abs(g.trend) < 3 ? c.mute : g.trend > 0 ? c.up : c.down }}>
+      <T mute size={12}>{`From ${g.n} sales in 90 days, set around what it sells for now.`}{g.trend != null ? <T size={12} style={{ color: Math.abs(g.trend) < 3 ? c.mute : g.trend > 0 ? c.up : c.down }}>
         {Math.abs(g.trend) < 3 ? ' Steady over the last 30 days.' : ` Last 30 days: ${g.trend > 0 ? '▲' : '▼'} ${Math.abs(g.trend).toFixed(0)}% vs the 60 days before (${g.recent} sales).`}</T> : null}</T>
     </View>
   );
@@ -512,7 +518,7 @@ function JpPrices({ card, enOf, cp }) {
     <View style={{ marginTop: 18, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 10 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <Stat label="Cardmarket, Japanese" value={cm ? d.money(card.m) : '–'} />
-        <Stat label="eBay sold, Japanese" value={has ? d.money(cp.median) : '–'} />
+        <Stat label="eBay sold, Japanese" value={has ? d.money(soldNow(cp)) : '–'} />
         <Stat label={special ? 'English version (not used)' : 'English price (guide)'} value={enOf && enOf.m != null ? d.money(enOf.m) : '–'} />
       </View>
       {cm ? <T mute size={12.5}>
@@ -521,7 +527,7 @@ function JpPrices({ card, enOf, cp }) {
         <T size={12.5} style={{ color: c.link }} onPress={() => openBuy(`https://www.cardmarket.com/en/OnePiece/Products/Search?searchString=${encodeURIComponent(card.num)}`)}>See it on Cardmarket</T></T>
         : <T mute size={12.5}>Not on Cardmarket’s Japanese price guide (promos, reprints and a few cards aren’t matched yet).</T>}
       <T mute size={12.5}>{has
-        ? `eBay: median of ${cp.count} Japanese sales of this exact version in the last 90 days${!cm && cp.count < 3 ? (special ? ' (under 3 sales, so no price is set yet)' : ' (under 3 sales, so the English price is used for value)') : ''}.`
+        ? `eBay: recent sales of this exact Japanese version, ${cp.count} in the last 90 days${!cm && cp.count < 3 ? (special ? ' (under 3 sales, so no price is set yet)' : ' (under 3 sales, so the English price is used for value)') : ''}.`
         : st && st.code !== 'none' ? `eBay: ${st.title.charAt(0).toLowerCase() + st.title.slice(1)}. ${st.code === 'pending' ? 'Its sales are on hold until each one is matched to this exact printing; see “Last sold on eBay” below.' : 'See “Last sold on eBay” below.'}`
         : special ? 'eBay: no Japanese sales of this exact version yet. It’s looked up again over the next few days.'
           : 'eBay: no Japanese sold price yet. Tap “Get eBay sold prices” below and it’s looked up in the morning.'}</T>
@@ -568,27 +574,36 @@ function MoreFromSet({ card }) {
 
 // The price, big, with its 7-day change beside it; under it one ruled strip: what it actually sells for on eBay,
 // the cheapest listing, and how many sales that rests on.
+const leadPrice = (card, cp) => {
+  if (!card || card.mine || card.jp || card.x || !collectionEvidence(cp) || !soldFresh(cp)) return null;
+  const now = soldNow(cp);
+  return now != null && !farOff(now, card.m) ? now : null;
+};
 function PriceHero({ card, mv, cp, updated }) {
   const d = useData(), c = useTheme();
-  const has = !!cp && !cp.none && cp.median != null;
-  const cell = (label, value, first, tone) => (
+  const has = !!cp && !cp.none && cp.median != null, lead = leadPrice(card, cp);
+  const cell = (label, value, first, tone, sub) => (
     <View style={{ flex: 1, minWidth: 0, paddingVertical: 12, paddingLeft: first ? 0 : 12, paddingRight: 8, borderLeftWidth: first ? 0 : 1, borderLeftColor: c.line }}>
       <T size={12} mute numberOfLines={1}>{label}</T>
       <FitT w="medium" size={17} style={[{ marginTop: 2 }, tone ? { color: tone } : null]}>{value}</FitT>
+      {sub}
     </View>
   );
+  const week = mv != null && Math.abs(mv) >= 0.05;
   return (
-    <View style={{ marginTop: 20 }}>
-      <T size={12} mute>{`TCGplayer market${updated ? ' · ' + priceDay(updated) : ''}`}</T>
+    <View style={{ marginTop: 20 }} testID="price-hero">
+      <T size={12} mute>{lead != null ? `Selling for now on eBay · last sale ${agoDay(newestSale(cp))}` : `US price in ${d.cur === 'AUD' ? 'A$' : d.cur}, from TCGplayer${updated ? ' · ' + priceDay(updated) : ''}`}</T>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, marginTop: 2, minHeight: 40 }}>
-        <T head size={34} style={{ lineHeight: 40 }} accessibilityLabel={`Price ${d.money(card.m)}`}>{d.money(card.m)}</T>
-        {mv != null && Math.abs(mv) >= 0.05
+        <T head size={34} style={{ lineHeight: 40 }} accessibilityLabel={`Price ${d.money(lead ?? card.m)}`}>{d.money(lead ?? card.m)}</T>
+        {lead != null ? null : week
           ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Delta pct={mv} size={15} /><T size={13} mute>7 days</T></View>
           : <T size={13} mute>{mv == null ? '' : 'No change in 7 days'}</T>}
       </View>
       <View style={{ flexDirection: 'row', marginTop: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line }}>
-        {cell('eBay sold median', has ? d.money(cp.median) : '–', true)}
-        {cell('Lowest listing', d.money(card.l))}
+        {lead != null
+          ? cell('US price', d.money(card.m), true, null, week ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}><Delta pct={mv} size={12} /><T size={11.5} mute>7 days</T></View> : null)
+          : cell('eBay sold lately', has ? d.money(soldNow(cp)) : '–', true)}
+        {cell('Lowest in the US', d.money(card.l))}
         {cell('Sales, 90 days', has ? String(cp.count ?? '–') : '–', false, has && cp.count < 3 ? c.down : null)}
       </View>
     </View>

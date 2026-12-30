@@ -9,7 +9,6 @@ import { useTheme } from './theme';
 import { Button, CardArt, Chip, Info, Panel, T } from './ui';
 import { ChipRow } from './screen';
 import { usePlan } from './earn';
-import { ProNote, ProTag, lockedFor } from './buy';
 import { usePref } from './prefs';
 import { affected, banText, basisText, beforeSpike, cardsFor, deckText as textOf, deckWord, fieldBasis, foundIn, leaderIdFor, matchupsFor, myNums, nameFor, newsWithin, niceDate, profilesOf, retryMeta, shortLeader, todayIso, useGame } from './game';
 import { useMetaSheet } from './metasheets';
@@ -42,7 +41,6 @@ export function MetaView({ part: partParam }) {
   const price = num => { const x = cardsFor(d, num)[0]; return x && x.m ? d.money(x.m) : ''; };
   const move = num => { const x = cardsFor(d, num)[0]; return x ? d.move(x) : null; };
   const spikes = useMemo(() => beforeSpike(d, meta, game), [d.cat, meta, game]);
-  const locked = lockedFor(usePlan(d.session));
   const [muPick, setMuPick] = usePref('muLeader', '');
   const muLeaders = (meta && meta.matchups && meta.matchups.leaders) || [];
   const muLeader = muLeaders.includes(muPick) ? muPick : muLeaders[0] || '';
@@ -133,11 +131,12 @@ export function MetaView({ part: partParam }) {
         </>}
       </Panel> : null}
 
-      {/* before it spikes: climbing the meta, price hasn't caught up (src/game.js beforeSpike) */}
-      {part === 'cards' && meta ? <Panel title="Before it spikes" right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ProTag /><Info title="Before it spikes">{`Compared over the same ${meta.window_days} days, ${basisText(meta)}. Online events only, and a small sample: a price check, not financial advice.`}</Info></View>}>
-        <T mute size={13}>More decks are playing these, but the price hasn’t moved yet.</T>
-        {!spikes.before.length ? <T size={13.5}>Nothing right now: every card climbing the meta has already gone up in price.</T> : null}
-        {spikes.before.slice(0, locked ? 2 : 12).map(r => (
+      {/* climbing the meta, price about the same (src/game.js beforeSpike). 30 Dec 2026: was "Before it spikes", for Pro.
+          What it flagged since 5 Dec fell more often than it rose, so it says what is so and predicts nothing; free for everyone */}
+      {part === 'cards' && meta ? <Panel title="In more decks, price not up" right={<Info title="In more decks, price not up">{`Compared over the same ${meta.window_days} days, ${basisText(meta)}. Online events only, and a small sample. This isn’t a prediction: so far, most cards here haven’t gone up afterwards.`}</Info>}>
+        <T mute size={13}>{`More decks are playing these, and the price is up 5% or less in ${meta.window_days} days.`}</T>
+        {!spikes.before.length ? <T size={13.5}>Nothing right now: every card more decks are playing has already gone up.</T> : null}
+        {spikes.before.slice(0, 12).map(r => (
           <Pressable key={r.num} onPress={() => sheet.card(r.num, r.watch.x.k)} accessibilityRole="button"
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <CardArt k={r.watch.x.k} num={r.num} width={34} />
@@ -152,7 +151,6 @@ export function MetaView({ part: partParam }) {
             </View>
           </Pressable>
         ))}
-        {locked && spikes.before.length > 2 ? <ProNote>{`${spikes.before.length - 2} more card${spikes.before.length - 2 === 1 ? '' : 's'} before they spike, with Pro`}</ProNote> : null}
         {spikes.moving.length ? <T mute size={12}>{`Already moving: ${spikes.moving.slice(0, 4).map(r => `${clean(r.watch.x.n).replace(/\s*\(.*\)\s*$/, '')} +${r.watch.chg.toFixed(0)}%`).join(' · ')}`}</T> : null}
       </Panel> : null}
 
