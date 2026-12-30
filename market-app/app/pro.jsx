@@ -9,7 +9,7 @@ import { useTheme } from '../src/theme';
 import { Button, CardArt, Note, Panel, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
 import { RESTOCKS_LIVE } from '../src/soon';
-import { PRO_PERKS, earnRates, leftWords, loadPlan, loadSettings, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
+import { PRO_PERKS, earnRates, leftWords, loadPlan, loadSettings, proCheckout, renewsOn, timesMore, usePlan, useSettings } from '../src/earn';
 import { ProTag } from '../src/buy';
 import { scanFree } from '../src/scans';
 import { siteBase } from '../src/ocr';
@@ -80,7 +80,7 @@ function Perk({ p: [icon, title, sub], c, dim }) {
 // it does, why that isn't the same as looking prices up, and what changes from free. The full list is one tap away.
 const JOBS = [
   ['trending-up-outline', 'Know when to sell', [
-    ['pulse-outline', 'We watch every card you own and tell your phone when one jumps or drops 20% in a week, or hits its highest price ever.'],
+    ['pulse-outline', 'We watch the English cards you own worth A$10 or more, and tell your phone when one jumps or drops 20% in a week or hits its highest price ever.'],
     ['trending-up-outline', 'See whether today’s price is a high or just normal, back to the start instead of 3 months.']]],
   ['pricetag-outline', 'Pay less for the cards you want', [
     ['pricetag-outline', 'Name your price. When an Australian eBay seller lists the card under it, postage included, your phone tells you.'],
@@ -196,7 +196,7 @@ export default function Pro() {
         </Panel> : null}
       {plan.live && plan.member && !plan.trial ? <Panel>
           <T w="bold" size={18} style={{ color: c.accent }}>{plan.owner && !plan.source ? 'You have Pro (owner)' : 'You have Pro'}</T>
-          {plan.until && plan.source ? <T mute size={13.5}>{plan.source === 'gift' ? `Gift, until ${day(plan.until)}` : plan.status === 'canceled' ? `Cancelled: Pro until ${day(plan.until)}` : `Renews ${day(plan.until)}`}</T> : null}
+          {plan.until && plan.source ? <T mute size={13.5}>{plan.source === 'gift' ? `Gift, until ${day(plan.until)}` : plan.status === 'canceled' ? `Cancelled: Pro until ${day(plan.until)}` : `Renews ${day(renewsOn(plan))}`}</T> : null}
           {plan.portal && plan.source === 'stripe' ? <Button ghost onPress={() => Linking.openURL(plan.portal)}>Manage or cancel</Button> : null}
         </Panel> : null}
       {/* the plans near the top, so the price isn't hidden under the list (and again at the end) */}

@@ -52,7 +52,7 @@ export function PushSection() {
           <Button ghost={!!on} disabled={busy || on === null} icon={on ? 'notifications-off-outline' : 'notifications-outline'} onPress={go}>{busy ? 'One moment…' : on ? 'Turn notifications off' : 'Turn notifications on'}</Button>
           {on ? <T mute size={12.5}>On for this device. Set alerts on any card’s page (Price alert).</T> : null}
           {on && prefs ? <View style={{ gap: 10, marginTop: 6 }}>
-            {[['pick', 'New top pick', 'The moment a new deal goes live, before it sells'], ['moves', 'Big moves on cards you own', 'Up or down 20% in a week, or a new highest price'], ['weekly', 'Monday collection report', 'Your week: value, movers and new highs']].filter(([k]) => prefs[k] !== undefined && (k !== 'pick' || tester)).map(([k, label, sub]) => (
+            {[['pick', 'New top pick', 'The moment a new deal goes live, before it sells'], ['moves', 'Big moves on cards you own', 'English cards worth A$10+: up or down 20% in a week, or a new highest price'], ['weekly', 'Monday collection report', 'Your week: value, movers and new highs']].filter(([k]) => prefs[k] !== undefined && (k !== 'pick' || tester)).map(([k, label, sub]) => (
               <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><T w="semi" size={14}>{label}</T>{locked ? <ProTag /> : null}</View>
