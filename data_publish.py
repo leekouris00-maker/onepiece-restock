@@ -17,6 +17,7 @@ import json
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import card_images
 
@@ -90,24 +91,21 @@ def there(client, bucket):
         token = r.get("NextContinuationToken")
 
 
-def publish(here, have, put, now):
-    """Sends what changed, then ready.json. -> the files sent."""
-    sent = []
+def publish(here, have, put, now, at_once=16):
+    """Sends what changed, then ready.json. -> the files sent. Every file is checked before the first one goes."""
+    files = {}
     for f in wanted(here):
         body = open(os.path.join(here, f), "rb").read()
         if f.endswith(".json"):
             json.loads(body)                 # a broken file never goes out: this raises and ready.json isn't sent
-        if have.get(f) != hashlib.md5(body).hexdigest():
-            put(f, body)
-            sent.append(f)
+        files[f] = body
     try:
-        extra = link_files(*[json.load(open(os.path.join(here, f), encoding="utf-8")) for f in ("market_catalog.json", "jp_catalog.json")])
+        files.update(link_files(*[json.load(open(os.path.join(here, f), encoding="utf-8")) for f in ("market_catalog.json", "jp_catalog.json")]))
     except OSError:
-        extra = {}
-    for f, body in extra.items():
-        if have.get(f) != hashlib.md5(body).hexdigest():
-            put(f, body)
-            sent.append(f)
+        pass
+    sent = [f for f, body in files.items() if have.get(f) != hashlib.md5(body).hexdigest()]
+    with ThreadPoolExecutor(at_once) as pool:      # one at a time took about a second each: ten minutes for them all
+        list(pool.map(lambda f: put(f, files[f]), sent))      # list(): one that failed raises here, before ready.json
     put("ready.json", json.dumps({"at": int(now)}).encode())
     return sent
 
