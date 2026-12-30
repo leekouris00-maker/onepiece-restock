@@ -1155,6 +1155,7 @@ def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, re
         since = prev.get("picked") if prev and prev.get("id") == x["id"] else None
         if evidence is None:
             p = tp.make(tier, score, x, facts, now, since=since)
+            p["checked"] = cache[x["id"]]["at"]
         else:
             try:
                 p = evidence.evaluate(x, live, now)
@@ -1243,6 +1244,7 @@ def solid_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, r
             continue
         cards.add(ck)
         p = tp.make_solid(score, x, facts, now, since=(was.get(x["id"]) or {}).get("picked"))
+        p["checked"] = cache[x["id"]]["at"]      # 30 Dec 2026: when it was looked at, not when this run was
         p["why"] = p["why"] + notes
         p.update(seller_id=x.get("seller_id"), seller=x.get("seller"),
                  photo=(x.get("photo") or (cache.get(x["id"]) or {}).get("photo") or {}).get("verdict"))

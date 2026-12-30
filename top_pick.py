@@ -40,6 +40,7 @@ different versions needs eBay sales of the matched one.
 
     python top_pick.py            (prints the pick from the current ebay_value.json; writes nothing)
 """
+import collections
 import json
 import calendar
 import math
@@ -397,6 +398,41 @@ def printing_unconfirmed(x, comps):
     return None
 
 
+def both_searches(x, check, comps, who, t, fx, now, days):
+    """The sweep's sales and a newer live check's sales of one printing, valued together, or None when they can't be.
+    30 Dec 2026: a listing whose photo named its printing was valued on the sweep alone, and a newer live check was thrown
+    away. The two are different searches, so they find different sales: Yamato OP16-079's sweep asked for "parallel" and
+    kept four at A$49 to A$69, its check asked for "alt art" and found twelve others, mostly lower. Shown as 29% under, it
+    was nearer 9%. Only when the title's words name this one printing: otherwise the check pools its siblings' sales."""
+    if not check or now - (check.get("at") or 0) >= days * 86400:
+        return None
+    if tuple(who.candidates) != (who.key,) or comps["ident"].needs_proof(who.key):
+        return None
+    e = (comps.get("items") or {}).get(who.key)
+    if not e or e.get("none") or (e.get("v") or 0) < 2 or not e.get("sales"):
+        return None
+    if str(e.get("at") or "")[:10] > time.strftime("%Y-%m-%d", time.gmtime(check["at"])):
+        return None                           # the sweep is the newer of the two
+    swept, live, ids = collections.Counter(), collections.Counter(), set()
+    from market_value import item_id
+    for s in e["sales"]:
+        iid = s.get("id") or item_id(s.get("url"))
+        usd = _price(s.get("price"))
+        if s.get("offer") or s.get("best_offer") or not usd or (iid and iid in ids):
+            continue
+        ids.add(iid)
+        swept[(str(s.get("sold") or "")[:10], round(usd, 2))] += 1
+    for s in check.get("sales") or []:
+        live[(s[0], round(s[1], 2))] += 1
+    # a check keeps no item numbers: the same price on the same day in both is the same sale
+    prices = [p for (day, p), n in (swept | live).items() for _ in range(n) if _days_ago(day, now) <= t["sold_days"]]
+    if len(prices) < t["min_sold"]:
+        return None
+    lo, hi = _quartiles(prices)
+    return dict(median=round(statistics.median(prices) * fx, 2), n=len(prices), p25=round(lo * fx, 2),
+                p75=round(hi * fx, 2), src="both")
+
+
 def sold_for(x, tier, comps, checks, fx, now, days=CHECK_DAYS):
     """Recent eBay sales of this exact card, for this tier's window: dict(median, n, p25, p75, src) in A$, or None.
     A live check (same printing, raw only) wins over the daily sweep in ebay_comps.json."""
@@ -413,6 +449,9 @@ def sold_for(x, tier, comps, checks, fx, now, days=CHECK_DAYS):
             if not who.key:
                 return None
             if who.how == "picture":
+                both = both_searches(x, c, comps, who, t, fx, now, days)
+                if both:
+                    return both
                 c = None
         elif ident.needs_proof(x.get("card")):
             c = None
@@ -876,6 +915,7 @@ def ranked(items, cat, comps, now, supply=None, checks=None):
 
 
 def make(tier, score, x, facts, now, since=None):
+    # "checked" is when the listing itself was looked at: ebay_value.py puts the real time in when it reuses an earlier look
     keep = ("id", "title", "url", "image", "price", "post", "gst", "total", "where", "offers", "lang", "lang_by",
             "num", "card", "ref", "ref_kind", "ref_n", "ref_name", "found")
     p = {k: x.get(k) for k in keep}

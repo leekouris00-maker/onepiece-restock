@@ -96,6 +96,10 @@ export function usePlan(session) {
   return { ready: !!p, live, member, trial, trialLeft: trial ? daysLeft(p.until) : null, pro: !live || member, owner: !!p?.owner, until: p?.until || null, source: p?.source || null, status: p?.status || null,
     price: s.pro_price || null, link: s.pro_link || null, portal: s.pro_portal || null, reload: () => loadPlan(uid, true) };
 }
+// The day a paid plan renews (30 Dec 2026). A web subscription's `until` carries STRIPE_GRACE_DAYS extra, so a late
+// payment doesn't switch Pro off (stripe_sync.py GRACE_DAYS: keep the two the same), and the page showed that date.
+export const STRIPE_GRACE_DAYS = 3;
+export const renewsOn = ({ until, source }) => (source === 'stripe' ? new Date(new Date(until).getTime() - STRIPE_GRACE_DAYS * 864e5) : new Date(until));
 // whole days left until a date (rounded up: 6.2 days → 7, last few hours → 1); 0 once it's passed
 export const daysLeft = until => Math.max(0, Math.ceil((new Date(until).getTime() - Date.now()) / 864e5));
 // Free Pro trial for new accounts (supabase/2026-12-08e-pro-trial.sql): its length, 0 = off
@@ -138,7 +142,7 @@ export const PRO_PERKS = [
   ['flame-outline', 'Before it spikes', 'Every card climbing the meta while its price is still flat (free accounts see 2)'],
   ['sparkles-outline', 'More points on everything', 'Check-ins, streaks, milestones and weekly bounties all pay more'],
   ['pricetag-outline', 'eBay deal alerts', 'A phone alert when an Australian eBay seller lists your card under the price you set, postage included'],
-  ['pulse-outline', 'Alerts on cards you own', 'A phone alert when a card you own jumps or drops 20% in a week, or hits its highest price ever'],
+  ['pulse-outline', 'Alerts on cards you own', 'A phone alert when an English card you own, worth A$10 or more, jumps or drops 20% in a week or hits its highest price ever'],
   ['notifications-outline', 'Unlimited price alerts', `Free accounts get ${FREE_ALERTS}`],
   ['pricetags-outline', 'eBay sold prices first', 'Your tracked cards go to the front of the daily lookups'],
   // Binders (14 Dec 2026): src/binders.js FREE_BINDERS / PRO_GRIDS, app/binder/[id].jsx
