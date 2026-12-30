@@ -25,7 +25,7 @@ export default function Tools() {
   const placed = new Set(GROUPS.flatMap(g => Object.keys(g[1])));
   const rest = tools.filter(x => !placed.has(x.id));       // a new tool nobody has placed yet still shows
   const go = <Ionicons name="chevron-forward" size={16} color={c.mute} />;
-  const row = (x, sub) => <MenuItem key={x.id} icon={x.icon} label={x.label} sub={sub || x.sub} onPress={() => x.run(d)} right={go} />;
+  const row = (x, sub) => <MenuItem key={x.id} icon={x.icon} label={x.label} sub={sub || x.sub} href={x.run.to} onPress={() => x.run(d)} right={go} />;
   return (
     <Screen max={720}>
       <View style={{ gap: 14 }}>
@@ -35,7 +35,7 @@ export default function Tools() {
         })}
         <Panel style={{ gap: 0 }}>
           {rest.map(x => row(x))}
-          <MenuItem icon="apps-outline" label="All functions" sub="Everything the app does, and where to find it" onPress={() => router.push('/help')} right={go} />
+          <MenuItem icon="apps-outline" label="All functions" sub="Everything the app does, and where to find it" href="/help" right={go} />
         </Panel>
       </View>
     </Screen>

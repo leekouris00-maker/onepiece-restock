@@ -8,6 +8,7 @@ import { useTheme } from './theme';
 import { CardArt, Change, T } from './ui';
 import { OwnedArt } from './slab';
 import { nameParts } from './insight';
+import { cardLink } from './link';
 
 export function setNameOf(d, card, o) {
   if (card?.mine) return card.setName || 'My cards';
@@ -16,7 +17,6 @@ export function setNameOf(d, card, o) {
 }
 
 const openItem = o => router.push({ pathname: '/item/[id]', params: { id: o.id } });
-const openCard = k => router.push({ pathname: '/card/[k]', params: { k } });
 
 let closeOpen = null;   // only one row's swipe actions open at a time
 
@@ -134,7 +134,7 @@ export function CardTile({ card, width = 120 }) {
   const [name, ver] = card.t === 'sealed' ? [clean(card.n), ''] : nameParts(clean(card.n));
   const mv = d.move(card), now = card.m, then = mv == null ? null : now / (1 + mv / 100);
   return (
-    <Pressable onPress={() => openCard(card.k)} accessibilityRole="button" accessibilityLabel={`${clean(card.n)}, ${card.num || ''}, ${d.money(card.m)}`} style={({ pressed }) => ({ width, gap: 3, opacity: pressed ? 0.7 : 1 })}>
+    <Pressable accessibilityRole="button" {...cardLink(card.k)} accessibilityLabel={`${clean(card.n)}, ${card.num || ''}, ${d.money(card.m)}`} style={({ pressed }) => ({ width, gap: 3, opacity: pressed ? 0.7 : 1 })}>
       <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={width} big />
       <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 6 }}>{name}</T>
       <T size={12} mute numberOfLines={1}>{card.jp ? `${card.num} · JP${card.ms === 'en' ? ' · EN guide' : ''}` : ver || card.num}</T>

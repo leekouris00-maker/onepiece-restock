@@ -17,6 +17,7 @@ import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 import { BinderMenu } from '../src/bindermenu';
 import { useTradeList } from '../src/tradelist';
+import { forOwner } from '../src/setup';
 
 export default function Binders() {
   React.useEffect(() => { loadPosterFonts(); }, []);   // the serif lettering on the name plates
@@ -42,7 +43,7 @@ export default function Binders() {
   return (
     <Screen max={900}>
       <T mute size={14} style={{ marginBottom: 12 }}>Your cards page by page, like a real binder. Fill one from a group, a whole set, or pick the cards yourself.</T>
-      {b.local && d.session ? <T mute size={12} style={{ marginBottom: 10 }}>Binders are on this device until the binders database update (supabase/2026-11-26-binders.sql) is run.</T> : null}
+      {b.local && d.session ? <T mute size={12} style={{ marginBottom: 10 }}>{forOwner('Binders are on this device until the binders database update (supabase/2026-11-26-binders.sql) is run.', 'Binders are saved on this device for now.')}</T> : null}
       {!b.ready ? <T mute>Loading…</T> : null}
       {full ? <ProNote style={{ marginBottom: 14 }}>{`Free accounts keep ${FREE_BINDERS} ${FREE_BINDERS === 1 ? 'binder' : 'binders'}. Pro makes as many as you like.`}</ProNote> : null}
       {/* a shelf of binder covers: two across on a phone, more on a computer */}

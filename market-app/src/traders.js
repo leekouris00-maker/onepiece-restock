@@ -4,15 +4,16 @@
 // and optional cash. The other person accepts or declines with a reply. No emails or contact details are shared.
 import { useEffect, useState } from 'react';
 import { supabase } from './data';
+import { needs } from './setup';
 
 export const STATES = ['VIC', 'NSW', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT', 'NZ'];
-const NEEDS = 'Needs one database step first: run supabase/2026-12-02-traders.sql';
+const needsTraders = () => needs('2026-12-02-traders.sql', 'Find traders');
 const SAFETY = 'Report and block isn’t switched on yet. Email hello@onemate.au and we’ll help.';
 const missing = e => e && (e.code === 'PGRST202' || e.code === 'PGRST205' || e.code === '42P01' || e.code === '42883' || /could not find|does not exist|schema cache/i.test(e.message || ''));
 const call = async (fn, args) => {
   if (!supabase) throw new Error('Not available in this build.');
   const r = await supabase.rpc(fn, args);
-  if (r.error) throw new Error(missing(r.error) ? (/report_trader|block/.test(fn) ? SAFETY : NEEDS) : r.error.message);
+  if (r.error) throw new Error(missing(r.error) ? (/report_trader|block/.test(fn) ? SAFETY : needsTraders()) : r.error.message);
   return r.data;
 };
 export const placeText = x => [x?.place, x?.state].filter(Boolean).join(', ');

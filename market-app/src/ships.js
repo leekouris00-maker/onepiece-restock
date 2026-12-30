@@ -6,13 +6,14 @@
 // and covers.
 import { useEffect, useState } from 'react';
 import { supabase } from './data';
+import { needs } from './setup';
 
 export const SHIPS_SQL = 'supabase/2026-12-28c-ships.sql';
 const missing = e => e && (e.code === 'PGRST202' || e.code === 'PGRST204' || e.code === '42883' || e.code === '42703' || /could not find|does not exist|schema cache/i.test(e.message || ''));
 const call = async (fn, args) => {
   if (!supabase) throw new Error('Not available in this build.');
   const r = await supabase.rpc(fn, args);
-  if (r.error) { const e = new Error(missing(r.error) ? `Needs one database step first: run ${SHIPS_SQL}` : r.error.message); e.missing = missing(r.error); throw e; }
+  if (r.error) { const e = new Error(missing(r.error) ? needs(SHIPS_SQL, 'Ships') : r.error.message); e.missing = missing(r.error); throw e; }
   return r.data;
 };
 

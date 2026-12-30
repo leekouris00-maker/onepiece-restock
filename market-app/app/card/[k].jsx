@@ -28,6 +28,8 @@ import { useMetaSheet } from '../../src/metasheets';
 import { UpForTrade } from '../../src/upfortrade';
 import { on, emit } from '../../src/bus';
 import { BuyBox, ProNote } from '../../src/buy';
+import { nameCard, usePageTitle } from '../../src/pagetitle';
+import { cardHref, cardLink, setHref } from '../../src/link';
 import { openBuy, usePlan, FREE_ALERTS } from '../../src/earn';
 import { TcgCredit } from '../../src/credit';
 import { FeaturedShop } from '../../src/sponsors';
@@ -49,6 +51,7 @@ export default function CardScreen() {
   const { width } = useWindowDimensions();
   const wide = width >= 1000;
   const card = d.card(k);
+  usePageTitle(k ? cardHref(k) : null, card ? nameCard(clean(card.n), card.num, card.mine ? null : d.money(card.m)) : null);
   const [msg, setMsg] = useState('');
   const w = d.watchOf(k), sold = useSold(card, d.comps[k]);
   // a Japanese special version's sales from before 13 Dec 2026 mixed in other versions: not shown until looked up again
@@ -180,7 +183,7 @@ export default function CardScreen() {
         <T mute size={12.5} w="semi">{`Other versions of ${card.num} (${versions.length})`}{wide ? '  ·  ← → to flip through' : ''}</T>
         <ChipRow>
           {versions.map(x => (
-            <Pressable key={x.k} onPress={() => router.replace({ pathname: '/card/[k]', params: { k: x.k } })} accessibilityRole="button"
+            <Pressable key={x.k} accessibilityRole="button" {...cardLink(x.k, () => router.replace({ pathname: '/card/[k]', params: { k: x.k } }))}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, paddingRight: 12, borderRadius: 12, backgroundColor: pressed ? c.raise : c.soft, maxWidth: 260 })}>
               <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={28} />
               <View style={{ flexShrink: 1 }}>
@@ -210,8 +213,8 @@ export default function CardScreen() {
       <MarketIntel card={card} />
       {!card.mine && !card.x ? <CardSignals card={card} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 12 }}>
-        {enOf ? <T style={{ color: c.link }} onPress={() => router.push({ pathname: '/card/[k]', params: { k: enOf.k } })}>English version</T> : null}
-        {jpSame ? <T style={{ color: c.link }} onPress={() => router.push({ pathname: '/card/[k]', params: { k: jpSame.k } })}>Japanese version</T> : null}
+        {enOf ? <T style={{ color: c.link }} {...cardLink(enOf.k)}>English version</T> : null}
+        {jpSame ? <T style={{ color: c.link }} {...cardLink(jpSame.k)}>Japanese version</T> : null}
       </View>
 
       <Tools card={card} ref_={ref} fav={fav} run={run} />
@@ -567,7 +570,7 @@ function MoreFromSet({ card }) {
   if (!list.length) return null;
   const name = d.cat?.byId[card.g]?.name || 'this set';
   return <View style={{ marginTop: 22 }}>
-    <Heading onMore={() => router.push({ pathname: '/set/[id]', params: { id: card.g } })}>{`More from ${name.replace(/^[A-Z]{2,4}-?\d{2}:\s*/, '')}`}</Heading>
+    <Heading {...(d.cat?.byId[card.g] ? { href: setHref(d.cat.byId[card.g]) } : null)} onMore={() => router.push({ pathname: '/set/[id]', params: { id: card.g } })}>{`More from ${name.replace(/^[A-Z]{2,4}-?\d{2}:\s*/, '')}`}</Heading>
     <TileRail pad={20}>{list.map(x => <CardTile key={x.k} card={x} width={t.width} />)}</TileRail>
   </View>;
 }
