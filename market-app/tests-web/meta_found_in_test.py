@@ -48,7 +48,7 @@ async def main():
         ('shot', shot('fi-cardpage')),
     ]))
     ok.append(await run('wide', True, True, [
-        ('meta tab', lambda pg: goto(pg, '/market?tab=meta&part=cards', 6000)), ('panels', has('Most played cards', 'Before it spikes', 'In more decks lately')),
+        ('meta tab', lambda pg: goto(pg, '/market?tab=meta&part=cards', 6000)), ('panels', has('Most played cards', 'In more decks, price steady', 'In more decks lately')),
         ('tap top card', lambda pg: tap(pg, ': which decks play it')), ('card sheet', has('FOUND IN', 'Prices and versions')), ('shot', shot('fi-wide')),
     ], width=1440))
     sys.exit(0 if all(ok) else 1)

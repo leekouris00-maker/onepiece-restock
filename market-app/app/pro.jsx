@@ -15,7 +15,6 @@ import { scanFree } from '../src/scans';
 import { siteBase } from '../src/ocr';
 import { trialDays, FREE_ALERTS } from '../src/earn';
 import { useSignals } from '../src/history';
-import { myNums, useGame } from '../src/game';
 import { proNow } from '../src/insight';
 import { MoreRows } from '../src/lead';
 import { weekOf } from './report';
@@ -84,7 +83,7 @@ const JOBS = [
     ['trending-up-outline', 'See whether today’s price is a high or just normal, back to the start instead of 3 months.']]],
   ['pricetag-outline', 'Pay less for the cards you want', [
     ['pricetag-outline', 'Name your price. When an Australian eBay seller lists the card under it, postage included, your phone tells you.'],
-    ['flame-outline', 'See every card more decks are playing while its price is still flat. Free accounts see 2.']]],
+    ['notifications-outline', 'Set an alert on every card you’re after, not just one.']]],
   ['time-outline', 'Get hours back', [
     ['scan-outline', null], ['layers-outline', null], ['document-text-outline', 'What your collection did, every Monday, without checking a thing.']]],
 ];
@@ -96,13 +95,11 @@ const WHY_NOT = [
 
 // Real counts from this person's own collection (src/insight.js proNow). Nothing to say = not shown.
 function RightNow({ d, member }) {
-  const c = useTheme(), sig = useSignals(), { game, meta } = useGame();
-  const own = useMemo(() => myNums(d, '').own, [d.owned, d.cat]);
-  const rows = useMemo(() => (d.cat && d.loaded && sig && d.owned.length ? proNow(d, weekOf(d, sig), meta, game, own) : []), [d.cat, d.loaded, d.owned, d.comps, sig, meta, game, own]);
-  if (!rows.some(r => r.id !== 'spike')) return null;
+  const c = useTheme(), sig = useSignals();
+  const rows = useMemo(() => (d.cat && d.loaded && sig && d.owned.length ? proNow(weekOf(d, sig)) : []), [d.cat, d.loaded, d.owned, d.comps, sig]);
+  if (!rows.length) return null;
   const words = r => (r.id === 'high' ? [`${r.n} of your cards ${r.n === 1 ? 'is' : 'are'} at or within 5% of ${r.n === 1 ? 'its' : 'their'} highest price ever`, `Worth ${d.whole(r.aud / d.fx)} together`]
-    : r.id === 'jump' ? [`${r.n} of your cards moved 20% or more this week`, 'Pro sends an alert when that happens']
-    : [`${r.n} card${r.n === 1 ? '' : 's'} in more decks, price still flat`, r.mine ? `You own ${r.mine} of them` : 'You don’t own any of them yet']);
+    : [`${r.n} of your cards moved 20% or more this week`, 'Pro sends an alert when that happens']);
   return (
     <Panel title="Your cards, right now" style={{ marginTop: 18, gap: 14 }}>
       {rows.map(r => { const [a, b] = words(r); return (
@@ -167,7 +164,13 @@ export default function Pro() {
   const yearFirst = !!(year && off);
   const perMonth = year && dollars(year.price) ? `A$${(dollars(year.price) / 12).toFixed(2)} a month` : null;
   const canBuy = settled && plan.live && (!plan.member || plan.trial);
+  // 30 Dec 2026: signed out, the button said "Sign in to start Pro" and the price was nowhere on the page
+  const cost = !d.session && plan.price ? <View testID="pro-price" style={{ alignItems: 'center', gap: 2 }}>
+    <T head size={26}>{plan.price}</T>
+    {year?.price ? <T mute size={13.5}>{`or ${year.price}${off ? `, which saves ${off}%` : ''}`}</T> : null}
+  </View> : null;
   const buy = canBuy ? <View style={{ gap: 10 }}>
+    {cost}
     {year && d.session ? (yearFirst ? <>
         <Button onPress={() => start(year.link)}>{`Yearly${year.price ? ' · ' + year.price : ''}${off ? ` · save ${off}%` : ''}`}</Button>
         {perMonth ? <T mute size={12.5} style={{ textAlign: 'center', marginTop: -4 }}>{`Works out at ${perMonth}`}</T> : null}
@@ -221,7 +224,6 @@ export default function Pro() {
         ['Price alerts', String(FREE_ALERTS), 'Unlimited'],
         ['Alerts on cards you own', '–', 'Yes'],
         ['eBay deal alerts', '–', 'Yes'],
-        ['Before it spikes', '2 cards', 'Every card'],
         ['Weekly report', 'Summary', 'Full'],
         ['Binders', '1', 'Unlimited'],
         ...(known ? [['Points you earn', `${rates.free}%`, `${rates.pro}%`]] : []),

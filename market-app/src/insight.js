@@ -2,7 +2,7 @@
 // saying why the information is useful. Each busy page now opens on one sentence about the reader's own cards; the
 // sums behind those sentences live here, with no React in them, so they can be tested (tests-web/unit/insight.test.mjs).
 // Every sentence is something we can count. No advice, no guesses.
-import { beforeSpike, deckDecks, deckRows, deckWon, eventsNow } from './game';
+import { deckDecks, deckRows, deckWon, eventsNow } from './game';
 
 // "Rebecca (October Championship 2024 Online Regional)" -> ["Rebecca", "October Championship 2024 Online Regional"].
 // In a list the long name was cut off exactly where it said which version the card is. "(001)" style numbers and a
@@ -95,13 +95,11 @@ export function soldGap(m, cp) {
 
 // What Pro would be showing this person about the cards they own today. week = weekOf() from the weekly report.
 // Only lines with something in them; the Pro page leaves the panel out when there are none.
-export function proNow(d, week, meta, game, own) {
+export function proNow(week) {
   const out = [];
   const near = [...(week?.highs || []), ...(week?.nearAll || [])];
   if (near.length) out.push({ id: 'high', n: near.length, aud: near.reduce((a, x) => a + x.now, 0), items: near.map(x => x.o) });
   const jumps = (week?.rows || []).filter(x => x.then && x.unit >= 10 && Math.abs(x.now - x.then) / x.then >= 0.2);
   if (jumps.length) out.push({ id: 'jump', n: jumps.length, items: jumps.map(x => x.o) });
-  const spikes = beforeSpike(d, meta, game).before;
-  if (spikes.length) out.push({ id: 'spike', n: spikes.length, mine: spikes.filter(r => own.has(r.num)).length, items: [] });
   return out;
 }
