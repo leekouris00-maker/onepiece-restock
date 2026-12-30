@@ -13,7 +13,7 @@ import { clean, logScanned, newId, today, track, useData } from '../src/data';
 import { F, useTheme } from '../src/theme';
 import { CardArt, Choice, Field, T, RoundAction } from '../src/ui';
 import { decide, findCodes, getReader, grab, mixups, nameIndex } from '../src/ocr';
-import { canMatch, checkCard } from '../src/artmatchweb';
+import { PictureMatcher, canMatch, lookAt } from '../src/cardlook';
 import { versionTag } from '../src/find';
 import { haptic } from '../src/haptic';
 import { usePref, getPref, setPref } from '../src/prefs';
@@ -23,7 +23,7 @@ import { BINDER_SCAN_LIVE } from '../src/soon';
 import { ProTag, goPro } from '../src/buy';
 import { resetsText, spendScan, useScans } from '../src/scans';
 import { AddedBar, DestPicker, Finish, baseVersion, useAutoScan } from '../src/autoscan';
-import { AppCamera, appCamera, canRead, forget, pickPicture, readRegion, readSnap, saveToPhotos, useCameraPermissions } from '../src/camera';
+import { AppCamera, appCamera, canRead, cropCard, forget, pickPicture, readRegion, readSnap, saveToPhotos, useCameraPermissions } from '../src/camera';
 import { HScroll } from '../src/hscroll';
 import { LANGS, inLang, langName, langOf, numbersIn, otherLang, readsNames } from '../src/scanlang';
 
@@ -165,7 +165,7 @@ export default function Scan() {
   const addByPicture = async (label, list, also, snap) => {
     checking.current = true;
     try {
-      const m = snap ? await checkCard({ canvas: snap }, label, list, othersOf(label, also)) : { status: 'off', group: [] };
+      const m = snap ? await lookAt(snap, label, list, othersOf(label, also)) : { status: 'off', group: [] };
       if (m.miss && !m.other && !(unsure.current.code === label && unsure.current.n >= 1)) {
         unsure.current = { code: label, n: 1 }; lastAdd.current = { code: '', t: 0 };      // look again
         return;
@@ -343,17 +343,18 @@ export default function Scan() {
     const recent = [], texts = [];
     const tick = async () => {
       if (!alive) return;
-      if (paused.current || spending.current || Date.now() < cool.current || !appCam.current) { lastRead = Date.now(); setTimeout(tick, 250); return; }
+      if (paused.current || spending.current || checking.current || Date.now() < cool.current || !appCam.current) { lastRead = Date.now(); setTimeout(tick, 250); return; }
+      let p = null;
       try {
         camBusy.current = true;
-        const p = await appCam.current.snap().finally(() => { camBusy.current = false; });
+        p = await appCam.current.snap().finally(() => { camBusy.current = false; });
         if (!p) { setTimeout(tick, 250); return; }
-        if (!alive) { forget(p); return; }
+        if (!alive) return;
         const { W: cw, H: ch, fx: x, fy: y, fw: w, fh: h } = frame.current;
         const s = Math.max(cw / p.width, ch / p.height);                 // the camera is shown "cover"
         const ox = (cw - p.width * s) / 2, oy = (ch - p.height * s) / 2;
         const vx = (x - ox) / s, vy = (y - oy) / s, vw = w / s, vh = h / s;
-        const text = await readSnap(p, [vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06]);
+        const text = await readSnap(p, [vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06], true);
         if (!alive) return;
         const codes = findCodes(text, byNumRef.current);
         if (readsNames(lang)) { texts.push(text); while (texts.length > 2) texts.shift(); }
@@ -364,9 +365,12 @@ export default function Scan() {
         const got = decide(recent, texts, byNumRef.current, namesRef.current);
         if (got && !paused.current && !spending.current) {
           recent.length = 0; texts.length = 0;
-          await scanned(got.hits, got.also, got.title, true);
+          // 30 Dec 2026: the picture the number was just read from also says which version it is, as on the website
+          const snap = await cropCard(p, [vx, vy, vw, vh]);
+          if (!alive) return;
+          await scanned(got.hits, got.also, got.title, true, { snap });
         } else if (codes[0]) setSeen(codes[0]);
-      } catch {}
+      } catch {} finally { if (p) forget(p); }
       if (alive) setTimeout(tick, 60);
     };
     tick();
@@ -386,7 +390,7 @@ export default function Scan() {
         codes = findCodes(await readRegion(pic, x, y, w, h, out), byNumRef.current);
         if (codes.length) break;
       }
-      if (codes.length) await scanned(codes[0]);
+      if (codes.length) await scanned(codes[0], [], null, false, { snap: await cropCard(pic) });
       else setFound({ code: null, list: [] });
     } catch (err) {
       haptic('warn'); toast(err.message || String(err));
@@ -495,7 +499,7 @@ export default function Scan() {
       if (!mine()) return;
       // 17 Dec 2026: the picture just taken says which version it is, and corrects a misread number
       if (snap && hits.length === 1) {
-        look = await checkCard({ canvas: snap }, label, list, othersOf(label, also));
+        look = await lookAt(snap, label, list, othersOf(label, also));
         if (!mine()) return;
         if (look.other) { was = label; also = [label, ...also].filter(k => k !== look.other); label = look.other; hits = [label]; list = (byNumRef.current.get(label) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1)); }
       }
@@ -545,7 +549,7 @@ export default function Scan() {
       if (canRead) {
         const pic = p, [vx, vy, vw, vh] = outlineIn(pic.width, pic.height);
         reading = true;
-        scanShot(pic, mode => (mode === 'card' ? readRegion(pic, vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06) : readRegion(pic, 0, 0, pic.width, pic.height, 1800)), () => forget(pic));
+        scanShot(pic, mode => (mode === 'card' ? readRegion(pic, vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06) : readRegion(pic, 0, 0, pic.width, pic.height, 1800)), () => forget(pic), await cropCard(pic, [vx, vy, vw, vh]));
       }
     } catch (e) { toast(e.message || String(e)); } finally { setSnapping(false); if (p && !reading) forget(p); }
   };
@@ -596,6 +600,7 @@ export default function Scan() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
+      <PictureMatcher />
       {appCamera && perm?.granted ? <AppCamera ref={appCam} torch={!!torch} onReady={() => { setCam('on'); setTorch(t => (t == null ? false : t)); }} /> : null}
       {Platform.OS === 'web' ? <video ref={video} playsInline muted autoPlay
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', background: '#000' }} /> : null}
@@ -819,7 +824,7 @@ function Results({ found, onAgain, onType, onPick, onStack, onOther, stack, lang
     // (A name printed on several numbers: the picture is set against all of them, with no number to check.)
     else if (found.snap && list.length && (list.length > 1 || one) && canMatch()) {
       setLook({ status: 'busy' });
-      checkCard({ canvas: found.snap }, code, list, one ? found.others || [] : []).then(m => { if (!on) return; if (m.other && onOther) onOther(m); else setLook(m); });
+      lookAt(found.snap, code, list, one ? found.others || [] : []).then(m => { if (!on) return; if (m.other && onOther) onOther(m); else setLook(m); });
     }
     return () => { on = false; };
   }, [found]);

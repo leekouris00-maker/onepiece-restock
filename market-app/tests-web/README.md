@@ -109,3 +109,8 @@
 - `scan_language_test.py`: the built site in Chrome: the English / Japanese switch, Library, the picture check, switching
   in the results, a number only Japan has, adding, the live camera with Stack into a group, and a mixed stack.
   Build with `build-web.sh` (a plain `expo export` has no text reader) and make `/tmp/cam/cards.y4m` with `mk.py`.
+
+## The iPhone app's picture check (30 Dec 2026)
+
+- `app_picture_test.py`: the hidden web view's own file from an iOS export, on simulated photos of real cards (how to run
+  it is at the top of the file). It covers the matching and the bridge, not the camera, the crop or a real phone.
