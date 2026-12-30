@@ -8,7 +8,10 @@ rm -rf web-dist
 CI=1 npx expo export --platform web --output-dir web-dist
 python3 - <<'PY'
 p='web-dist/index.html'; s=open(p).read()
-tags=('<meta name="impact-site-verification" value="e6569d2e-99ef-4999-9abd-995c87ece3d0">'   # TCGplayer affiliate program (Impact) site check
+# iPhones zoom in on their own when you tap a small text box unless zooming is capped; the cap doesn't stop pinching there.
+# On Android it does stop pinching, so it's added on iPhones and iPads only (30 Dec 2026).
+tags=('<script>/iPhone|iPad|Macintosh.*Mobile/.test(navigator.userAgent)&&(document.querySelector("meta[name=viewport]").content+=", maximum-scale=1")</script>'
+ '<meta name="impact-site-verification" value="e6569d2e-99ef-4999-9abd-995c87ece3d0">'   # TCGplayer affiliate program (Impact) site check
  '<meta name="apple-mobile-web-app-capable" content="yes">'
  '<meta name="mobile-web-app-capable" content="yes">'
  '<meta name="apple-mobile-web-app-status-bar-style" content="black">'
@@ -33,9 +36,16 @@ fonts=sorted([f for f in glob.glob('web-dist/assets/**/Geist*.ttf', recursive=Tr
 # Open the connections to the card-picture server and the database while the app's code loads
 import os as _os
 tags+='<link rel="preconnect" href="https://tcgplayer-cdn.tcgplayer.com"><link rel="preconnect" href="https://img.onemate.au"><link rel="preconnect" href="https://wsrv.nl"><link rel="preconnect" href="'+_os.environ['EXPO_PUBLIC_SUPABASE_URL']+'" crossorigin>'
+# The small fonts (scripts/webfonts.py) take the place of the full ones, under the same names: browsers go by what's in
+# the file, not by its ending. A new icon that isn't in the small icon font yet: that build keeps the full one.
+import subprocess, shutil
+small_icons=subprocess.run(['python3','scripts/webfonts.py','--check']).returncode==0
+for f in fonts:
+    w='webfonts/'+os.path.basename(f).split('.')[0]+'.woff2'
+    if os.path.exists(w) and (small_icons or 'Ionicons' not in w): shutil.copyfile(w,f)
 tags+=''.join('<link rel="preload" as="font" type="font/ttf" crossorigin href="/'+os.path.relpath(f,'web-dist').replace(os.sep,'/')+'">' for f in fonts)
 s=s.replace('</head>', tags+'</head>',1)
-s=s.replace('content="width=device-width, initial-scale=1, shrink-to-fit=no"','content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"')
+s=s.replace('content="width=device-width, initial-scale=1, shrink-to-fit=no"','content="width=device-width, initial-scale=1, viewport-fit=cover"')
 open(p,'w').write(s); open('web-dist/404.html','w').write(s); open('web-dist/.nojekyll','w').write(''); open('web-dist/CNAME','w').write('onemate.au\n')
 import json
 # The screens people open most (the five tabs, card and item pages, the scanner): the app loads their code ahead of time
@@ -79,3 +89,9 @@ cp node_modules/tesseract.js/dist/tesseract.min.js node_modules/tesseract.js/dis
 CORE=$(node -p "require('path').dirname(require.resolve('tesseract.js-core/package.json', { paths: [require('path').dirname(require.resolve('tesseract.js/package.json'))] }))")
 cp "$CORE"/tesseract-core-lstm.wasm.js "$CORE"/tesseract-core-simd-lstm.wasm.js "$CORE"/tesseract-core-relaxedsimd-lstm.wasm.js web-dist/ocr/
 cp node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz web-dist/ocr/
+# The scanner's main reader (PP-OCRv6 on ONNX Runtime, src/scanreader.js). The engine is gzipped here and unpacked on
+# the phone, so its size doesn't depend on the web host. New model or engine: use a new folder name (pp2), because
+# phones keep these files for good.
+mkdir -p web-dist/ocr/pp1
+cp scanner/pp-worker.mjs scanner/pp-core.mjs scanner/rec-ascii-1.onnx scanner/MODEL_LICENSES.md scanner/LICENSE-APACHE-2.0.txt node_modules/onnxruntime-web/dist/ort.wasm.bundle.min.mjs web-dist/ocr/pp1/
+gzip -9nc node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm > web-dist/ocr/pp1/ort.wasm.gz

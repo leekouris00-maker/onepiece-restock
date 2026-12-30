@@ -20,6 +20,7 @@ import { usePlan } from '../../src/earn';
 import { goPro, lockedFor } from '../../src/buy';
 import { TcgCredit } from '../../src/credit';
 import { HScroll } from '../../src/hscroll';
+import { pressed } from '../../src/a11y';
 
 const FIRST_ROWS = 30, MORE_ROWS = 40;
 const SORTS = [['value', 'Highest value'], ['profit', 'Profit / loss'], ['move', 'Biggest change'], ['name', 'Name'], ['new', 'Newest']];
@@ -261,7 +262,7 @@ function Collection() {
         const vis = closed ? items : items.slice(0, Math.max(0, left)); if (!closed) left -= vis.length;
         return (
           <Panel key={g} style={{ marginTop: 14, gap: 0 }}>
-            <Pressable onPress={() => setShut(s => ({ ...s, [g]: !s[g] }))} accessibilityRole="button" accessibilityState={{ expanded: !closed }}
+            <Pressable onPress={() => setShut(s => ({ ...s, [g]: !s[g] }))} accessibilityRole="button" aria-expanded={!closed}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, marginBottom: closed ? 0 : 8 }}>
               <View style={{ flex: 1 }}>
                 <T w="bold" size={15.5} numberOfLines={1}>{g}</T>
@@ -416,7 +417,7 @@ const TableRow = React.memo(function TableRow({ o, sel, toggle, onMenu, active }
   return (
     <View nativeID={'own-' + o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: c.line,
       backgroundColor: active ? c.soft : 'transparent', borderRadius: active ? 10 : 0, marginHorizontal: -8, paddingHorizontal: 8, borderLeftWidth: 3, borderLeftColor: active ? c.accent : 'transparent' }}>
-      {sel ? <Pressable onPress={() => toggle(o)} hitSlop={6} accessibilityRole="checkbox" accessibilityState={{ checked: sel.has(o.id) }}>
+      {sel ? <Pressable onPress={() => toggle(o)} hitSlop={6} accessibilityRole="checkbox" aria-checked={sel.has(o.id)}>
         <Ionicons name={sel.has(o.id) ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={sel.has(o.id) ? c.accent : c.mute} /></Pressable> : null}
       <Pressable onPress={() => (sel ? toggle(o) : router.push({ pathname: '/item/[id]', params: { id: o.id } }))} accessibilityRole="link"
         style={({ hovered }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0, borderRadius: 8, padding: 2, backgroundColor: hovered ? c.soft : 'transparent' })}>
@@ -447,7 +448,7 @@ function Pill({ icon, label, onPress, featured, on }) {
   const c = useTheme();
   const hi = featured || on;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={on != null ? { selected: !!on } : undefined}
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} {...pressed(on)}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingHorizontal: 14, borderRadius: 999,
         borderWidth: 1, borderColor: featured ? c.brand || c.accent : on ? c.accent : c.edge,
         backgroundColor: pressed ? c.raise : hi ? c.accentDim : c.panel })}>

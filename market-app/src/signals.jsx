@@ -13,13 +13,14 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { RAW_BASE, supabase, track, useData } from './data';
+import { supabase, track, useData } from './data';
 import { useTheme } from './theme';
 import { Chip, Panel, T } from './ui';
 import { goPro, ProTag } from './buy';
 import { usePlan } from './earn';
 import { usePref } from './prefs';
 import { BetaNote, BetaTag, useTester } from './beta';
+import { getFile } from './files';
 
 // ---------- settings (same figures as card_signals.py) ----------
 export const MIN_ARBITRAGE_CARD_AUD = 25;
@@ -40,7 +41,7 @@ export const gradingCost = p10 => (p10 >= 2250 ? GRADING.express : p10 >= 1500 ?
 const files = {};
 const bucketOf = card => (card && card.g != null && !card.mine && !card.x ? (card.jp ? 'jp-' : '') + String(card.g).replace(/[^A-Za-z0-9_-]/g, '_') : null);
 function loadBucket(b) {
-  if (!files[b]) files[b] = fetch(RAW_BASE + `card_signals/${b}.json?h=` + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  if (!files[b]) files[b] = getFile(`card_signals/${b}.json?h=` + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.json() : null)).catch(() => null);
   return files[b];
 }
 export function useSignals(card) {
@@ -237,10 +238,18 @@ function Grading({ e, card, fx, locked, go }) {
   const g = e.grade;
   const raw = (e.sold || card.m || 0) * fx;
   if (!raw || raw < 20) return null;
-  const gem = g ? g.gem : 0.85;
+  // 30 Dec 2026: nobody has told us this card's own PSA 10 rate, so 85% is a guess from recent sets. Say so, let it be
+  // changed, and don't call a card "worth grading" when a slightly worse run of grades would lose money.
+  const [rate, setRate] = usePref('gradeGemOverride', '');
+  const mineRate = Number(String(rate).replace(/[^0-9.]/g, ''));
+  const own = !!g && !g.gem_est, gem = mineRate > 0 && mineRate <= 100 ? mineRate / 100 : g ? g.gem : 0.85, guess = !own && !(mineRate > 0 && mineRate <= 100);
   const P10 = g && g.psa10 ? g.psa10 * fx : null, P9 = g && g.psa9 ? g.psa9 * fx : null;
   const head = <>
-    <Row label={g && !g.gem_est ? 'PSA 10 gem rate' : 'Est. set gem rate (PSA 10)'}><T w="semi" size={13.5}>{`${Math.round(gem * 100)}%`}</T></Row>
+    <Row label={own ? 'Chance of a PSA 10' : guess ? 'Chance of a PSA 10 (our guess, not this card’s own)' : 'Chance of a PSA 10 (yours)'}>
+      {locked || own ? <T w="semi" size={13.5}>{`${Math.round(gem * 100)}%`}</T>
+        : <TextInput value={String(rate)} onChangeText={setRate} placeholder={`${Math.round((g ? g.gem : 0.85) * 100)}%`} keyboardType="decimal-pad" accessibilityLabel="Chance of a PSA 10, in percent"
+            placeholderTextColor={c.mute} style={{ width: 64, textAlign: 'right', color: c.ink, backgroundColor: c.soft, borderRadius: 8, paddingHorizontal: 8, minHeight: 32 }} />}
+    </Row>
     <Row label="Raw · PSA 9 · PSA 10 (recent sales)"><T w="semi" size={13.5}>{locked ? '' : `${A(raw, 0)} · ${P9 ? A(P9, 0) : '–'} · ${P10 ? A(P10, 0) : '–'}`}</T>{locked ? <Hidden w={120} /> : null}</Row>
   </>;
   if (locked && !P10) return null;   // nothing behind a lock here: the free calculator in Tools does this with your own numbers
@@ -253,7 +262,9 @@ function Grading({ e, card, fx, locked, go }) {
   const roi = ev / (raw + cost);
   const spread = exit(P10) - exit(nine);
   const even = spread > 0 ? (raw + cost - exit(nine)) / spread : null;
-  const verdict = ev >= 40 && roi >= 0.15 ? [`Worth grading (+${A(ev, 0)} EV)`, 'up'] : ev >= -15 ? ['Borderline: grade for your collection only', 'warn'] : [`Keep raw (${A(ev, 0)} EV)`, 'down'];
+  // on a guess, "worth grading" also has to hold if only 6 in 10 come back a PSA 10
+  const shaky = guess && even != null && even > 0.6;
+  const verdict = ev >= 40 && roi >= 0.15 && shaky ? [`Only if it grades 10: needs ${Math.round(even * 100)}% or better`, 'warn'] : ev >= 40 && roi >= 0.15 ? [`Worth grading (+${A(ev, 0)} EV)`, 'up'] : ev >= -15 ? ['Borderline: grade for your collection only', 'warn'] : [`Keep raw (${A(ev, 0)} EV)`, 'down'];
   return (
     <Mod icon="ribbon-outline" title="Worth grading? (AU costs)">
       {head}

@@ -35,7 +35,7 @@ function Segments({ value, options, onChange }) {
       {options.map(([v, l]) => {
         const on = v === value;
         return (
-          <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={4}
+          <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" aria-selected={on} hitSlop={4}
             style={({ pressed }) => ({ height: 32, minWidth: 44, paddingHorizontal: 12, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.soft : pressed ? c.panel : 'transparent' })}>
             <T w="medium" size={13} style={{ color: on ? c.ink : c.mute }}>{l}</T>
           </Pressable>

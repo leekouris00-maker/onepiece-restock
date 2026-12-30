@@ -18,6 +18,7 @@ import { useDecks } from '../../src/decks';
 import { TcgCredit } from '../../src/credit';
 import { copyText } from '../../src/device';
 import { DeckShops } from '../../src/deckshops';
+import { pressed } from '../../src/a11y';
 
 const pct = v => `${Math.round((v || 0) * 100)}%`;
 
@@ -108,7 +109,7 @@ export default function TopDeck() {
                 </View>
               </Pressable>
               <Pressable onPress={() => toggle(r)} disabled={!r.card} hitSlop={6} accessibilityRole="button"
-                accessibilityLabel={w ? `Stop watching ${r.num}` : `Watch ${r.num}`} accessibilityState={{ selected: w }}
+                accessibilityLabel={w ? `Stop watching ${r.num}` : `Watch ${r.num}`} {...pressed(w)}
                 style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center', opacity: r.card ? 1 : 0.3 }}>
                 <Ionicons name={w ? 'star' : 'star-outline'} size={20} color={w ? c.gold : c.mute} />
               </Pressable>

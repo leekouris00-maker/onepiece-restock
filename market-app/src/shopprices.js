@@ -4,7 +4,7 @@
 //   shops  [{ name, base, read, n }]                                   read = unix time of the shop's last reading
 //   cards  "OP13-046" -> [[shop index, A$ price, product handle, variant id, version words], ...]
 // Prices are Australian dollars as the shop shows them (never converted).
-import { RAW_BASE } from './data';
+import { getFile } from './files';
 
 export const SHOP_STALE_HOURS = 36;     // older than this: the section says when the prices were read
 export const SHOP_HIDE_DAYS = 7;        // older than this: the shop isn't shown at all
@@ -14,7 +14,7 @@ export function loadShopPrices(refresh = false) {
   const hour = Math.floor(Date.now() / 36e5);
   if (!refresh && file && hour === cachedHour) return file;
   cachedHour = hour;
-  file = fetch(RAW_BASE + 'shop_prices.json?h=' + (refresh ? Date.now() : hour))
+  file = getFile('shop_prices.json?h=' + (refresh ? Date.now() : hour))
     .then(r => r.ok ? r.json() : null).catch(() => null)
     .then(j => {
       if (j && Array.isArray(j.shops) && j.cards) return j;

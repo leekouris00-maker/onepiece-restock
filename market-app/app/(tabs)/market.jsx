@@ -39,7 +39,7 @@ function Tabs({ tab, setTab }) {
     <View style={{ borderBottomWidth: 1, borderBottomColor: c.line, marginTop: 12, marginHorizontal: -pad }}>
       <ScrollView ref={sv} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 22, paddingHorizontal: pad }} accessibilityRole="tablist">
         {TABS.map(([v, l]) => (
-          <Pressable key={v} onPress={() => setTab(v)} accessibilityRole="tab" accessibilityState={{ selected: tab === v }}
+          <Pressable key={v} onPress={() => setTab(v)} accessibilityRole="tab" aria-selected={tab === v}
             onLayout={e => { xs.current[v] = { x: e.nativeEvent.layout.x }; if (v === tab) show(v); }}
             style={{ alignItems: 'center', justifyContent: 'center', minHeight: 44, borderBottomWidth: 2, borderBottomColor: tab === v ? c.ink : 'transparent' }}>
             <T w="medium" size={15} style={{ color: tab === v ? c.ink : c.mute }}>{l}</T>
@@ -68,7 +68,7 @@ function Switch2({ value, onChange, options, label }) {
   return (
     <View style={{ flexDirection: 'row', padding: 3, borderRadius: 10, backgroundColor: c.soft }} accessibilityRole="tablist" accessibilityLabel={label}>
       {options.map(([v, l, a11y]) => (
-        <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" accessibilityState={{ selected: value === v }} accessibilityLabel={a11y || l}
+        <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" aria-selected={value === v} accessibilityLabel={a11y || l}
           hitSlop={4} style={{ minWidth: 44, minHeight: 30, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: value === v ? c.raise : 'transparent' }}>
           <T w="semi" size={12.5} style={{ color: value === v ? c.ink : c.mute }}>{l}</T>
         </Pressable>

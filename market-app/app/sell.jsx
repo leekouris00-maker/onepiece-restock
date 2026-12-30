@@ -15,6 +15,7 @@ import { ownerConsign } from '../src/desk';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 import { HScroll } from '../src/hscroll';
+import { pressed } from '../src/a11y';
 
 const num = v => (v === '' || v == null ? null : Number(String(v).replace(',', '.').replace(/[^0-9.]/g, '')));
 const GRADED = /^(PSA|BGS|CGC|TAG|SGC|Other graded)/;
@@ -185,7 +186,7 @@ function PickOwned({ open, onClose, onPick, current, listed }) {
           {list.map(o => {
             const x = o.card ? d.card(o.card) : null, on = o.id === current, st = onSale.get(o.id);
             return (
-              <Pressable key={o.id} onPress={() => onPick(o)} accessibilityRole="button" accessibilityState={{ selected: on }}
+              <Pressable key={o.id} onPress={() => onPick(o)} accessibilityRole="button" {...pressed(on)}
                 accessibilityLabel={`${clean(o.name)}${st ? (st === 'live' ? ', already on sale' : ', draft listing') : ''}`} style={{ width: cw, gap: 4 }}>
                 <View style={{ borderRadius: 8, borderWidth: 2, borderColor: on ? c.accent : 'transparent', padding: 2, opacity: st ? 0.55 : 1 }}>
                   <CardArt k={o.card} photo={d.ownPhoto(o)} num={o.num || x?.num} width={cw - 8} qty={Number(o.qty) || 1} />

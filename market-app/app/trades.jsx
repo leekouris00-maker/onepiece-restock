@@ -50,7 +50,7 @@ export default function Trades() {
       <Stack.Screen options={{ title: 'Trade requests' }} />
       <View style={{ flexDirection: 'row', gap: 22, borderBottomWidth: 1, borderBottomColor: c.line }} accessibilityRole="tablist">
         {[['got', `Received${waiting ? ` (${waiting})` : ''}`], ['sent', 'Sent']].map(([v, l]) => (
-          <Pressable key={v} onPress={() => setTab(v)} accessibilityRole="tab" accessibilityState={{ selected: tab === v }}
+          <Pressable key={v} onPress={() => setTab(v)} accessibilityRole="tab" aria-selected={tab === v}
             style={{ minHeight: 44, justifyContent: 'center', marginBottom: -1, borderBottomWidth: 2, borderBottomColor: tab === v ? c.ink : 'transparent' }}>
             <T w="medium" size={15} style={{ color: tab === v ? c.ink : c.mute }}>{l}</T>
           </Pressable>

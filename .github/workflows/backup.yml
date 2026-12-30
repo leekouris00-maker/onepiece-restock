@@ -1,0 +1,58 @@
+# A copy of the database every night (30 Dec 2026): accounts' collections, binders, trades, points. Supabase's free plan
+# keeps none. It is locked with BACKUP_PASSPHRASE before it leaves this machine and goes to a PRIVATE Cloudflare bucket.
+# It is never saved to this repo or as a workflow file: this repo is public.
+#
+# Does nothing until these secrets exist (Settings > Secrets and variables > Actions):
+#   SUPABASE_DB_URL        Supabase > Connect > Session pooler, with the database password in it
+#   BACKUP_PASSPHRASE      a long password you also keep somewhere safe: without it the backups can't be opened
+#   BACKUP_ACCESS_KEY_ID, BACKUP_SECRET_ACCESS_KEY    a new R2 token for the bucket below only (Object Read & Write)
+# and a new R2 bucket "onemate-backups" with NO public address. (R2_ACCOUNT_ID is already there.)
+# On Supabase's paid plan daily backups are built in; then this is a second copy, or can be left off.
+#
+# To open one:  openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in FILE -out db.dump      then  pg_restore --list db.dump
+name: Database backup
+
+on:
+  schedule:
+    - cron: "23 15 * * *"     # 2:23am Melbourne in summer
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DB: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      BUCKET: ${{ vars.BACKUP_BUCKET || 'onemate-backups' }}
+    steps:
+      - name: Copy, lock, send
+        run: |
+          set -euo pipefail
+          if [ -z "$DB" ] || [ -z "$BACKUP_PASSPHRASE" ] || [ -z "$AWS_ACCESS_KEY_ID" ]; then
+            echo "::notice::Database backup: the secrets aren't set yet, nothing done (see the top of backup.yml)."; exit 0
+          fi
+          F="onemate-$(date -u +%F).dump.enc"
+          # the newest pg_dump: it must not be older than the database
+          docker run --rm -e DB postgres:17-alpine sh -c 'pg_dump "$DB" --format=custom --no-owner --schema=public --schema=auth' > db.dump
+          [ "$(stat -c%s db.dump)" -gt 20000 ] || { echo "::error::The copy is far too small"; exit 1; }
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSPHRASE -in db.dump -out "$F"
+          rm db.dump
+          aws s3 cp "$F" "s3://$BUCKET/daily/$F" --endpoint-url "$R2" --only-show-errors
+          # keep 35 days, plus the first of each month
+          OLD=$(date -u -d '35 days ago' +%F)
+          aws s3 ls "s3://$BUCKET/daily/" --endpoint-url "$R2" | awk '{print $4}' | while read -r K; do
+            D=${K#onemate-}; D=${D%.dump.enc}
+            if [[ "$D" < "$OLD" && "$D" != *-01 ]]; then aws s3 rm "s3://$BUCKET/daily/$K" --endpoint-url "$R2" --only-show-errors; fi
+          done
+          echo "Saved $F"

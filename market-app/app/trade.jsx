@@ -15,6 +15,7 @@ import { usePref } from '../src/prefs';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 import { Progress } from '../src/progress';
+import { pressed } from '../src/a11y';
 
 const EMPTY = { give: [], get: [], pct: 100 };
 const sumOf = list => Math.round(list.reduce((n, l) => n + (l.each || 0) * l.qty, 0) * 100) / 100;
@@ -104,7 +105,7 @@ export default function Trade() {
           <View style={{ alignItems: 'flex-end' }}><T mute size={12.5}>You get{tr.pct !== 100 ? ` (at ${tr.pct}%)` : ''}</T><T w="bold" size={20}>{d.aud(get)}</T></View>
         </View>
         <View style={{ flexDirection: 'row', gap: 4 }}>
-          <View style={{ flex: give / big || 0.001 }}><Progress v={1} h={10} /></View>
+          <View style={{ flex: give / big || 0.001 }}><Progress v={1} h={10} label="Your side of the trade" /></View>
           <View style={{ flex: get / big || 0.001, height: 10, borderRadius: 5, backgroundColor: '#4fc3f7' }} />
         </View>
         <T w="bold" size={16} style={{ color: !give && !get ? c.mute : Math.abs(diff) < Math.max(give, get) * 0.05 ? c.accent : diff > 0 ? c.up : c.down }}>
@@ -225,7 +226,7 @@ function History({ trades, onUndo }) {
         const isOpen = open === t.id, done = !!t.undone, diff = (t.getTotal || 0) - (t.giveTotal || 0);
         return (
           <View key={t.id} style={{ borderRadius: 12, backgroundColor: isOpen ? c.soft : 'transparent', opacity: done ? 0.55 : 1 }}>
-            <Pressable onPress={() => setOpen(isOpen ? null : t.id)} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} accessibilityLabel={`Trade ${when(t.at)}`}
+            <Pressable onPress={() => setOpen(isOpen ? null : t.id)} accessibilityRole="button" aria-expanded={isOpen} accessibilityLabel={`Trade ${when(t.at)}`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, minHeight: 56 }}>
               <Ionicons name={done ? 'arrow-undo-outline' : 'swap-horizontal'} size={20} color={done ? c.mute : c.accent} />
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -356,7 +357,7 @@ function PickSheet({ open, onClose, lines, toggle }) {
             {cards.map(o => {
               const on = picked.has(o.id), x = o.card ? d.card(o.card) : null;
               return (
-                <Pressable key={o.id} onPress={() => toggle(o)} accessibilityRole="button" accessibilityState={{ selected: on }}
+                <Pressable key={o.id} onPress={() => toggle(o)} accessibilityRole="button" {...pressed(on)}
                   accessibilityLabel={`${clean(o.name)}${on ? ', in the trade' : ''}`} style={{ width: cw, gap: 4 }}>
                   <View style={{ borderRadius: 8, borderWidth: 2, borderColor: on ? c.accent : 'transparent', padding: 2 }}>
                     <CardArt k={o.card} photo={d.ownPhoto(o)} num={o.num || x?.num} width={cw - 8} qty={Number(o.qty) || 1} />

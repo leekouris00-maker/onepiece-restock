@@ -70,7 +70,7 @@ export function BoxEV({ setId, compact }) {
   );
   return (
     <Panel style={{ gap: 10 }}>
-      {compact ? <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }}>{head}</Pressable> : head}
+      {compact ? <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open}>{head}</Pressable> : head}
       {open ? <>
         <T size={13.5}>{good
           ? `On average a box’s cards are worth ${d.money(diff)} more than the sealed box. That’s before selling fees, and most boxes land below average: a few big pulls carry the average.`

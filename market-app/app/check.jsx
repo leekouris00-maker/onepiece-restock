@@ -10,7 +10,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { RAW_BASE, supabase, useData } from '../src/data';
+import { supabase, useData } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Image } from 'expo-image';
 import { Button, CardArt, Chip, Field, Note, Panel, Sheet, T } from '../src/ui';
@@ -21,6 +21,7 @@ import { BetaNote, useTester } from '../src/beta';
 import { fromEbay, fromText, parseInput, verdict, verdictWord, versionWords } from '../src/dealcheck';
 import { PictureMatcher, canMatch, lookAtListing } from '../src/cardlook';
 import { DealBuyingGuide } from '../src/marketintel';
+import { getFile } from '../src/files';
 
 export const DAILY = 30;
 // The function's name in Supabase. Lee deployed it from the dashboard on 16 Dec 2026 and Supabase named it
@@ -31,7 +32,7 @@ export const loadCheckData = () => {
   const hour = Math.floor(Date.now() / 36e5);
   if (file && loadedHour === hour) return file;
   loadedHour = hour;
-  file = fetch(RAW_BASE + 'deal_check.json?h=' + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.json() : null)).catch(() => null)
+  file = getFile('deal_check.json?h=' + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.json() : null)).catch(() => null)
   .then(j => {
     if (j?.rules && j.cards) return j;
     if (loadedHour === hour) file = null;

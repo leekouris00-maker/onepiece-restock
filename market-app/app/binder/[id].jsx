@@ -482,7 +482,7 @@ function SetProgress({ st, d }) {
   const c = useTheme();
   const f = st.total ? st.have / st.total : 0, done = st.have >= st.total;
   return (
-    <View style={{ marginTop: 10, gap: 5 }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: st.total, now: st.have }}>
+    <View style={{ marginTop: 10, gap: 5 }} accessibilityRole="progressbar" accessibilityLabel="Cards in this set" aria-valuemin={0} aria-valuemax={st.total} aria-valuenow={st.have}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
         <T size={12} w="medium">{done ? 'Set complete' : `${st.have} of ${st.total} · ${Math.floor(f * 100)}%`}</T>
         {!done && st.missingCost ? <T mute size={12} mono>{`${d.aud(st.missingCost)} to finish${st.unpriced ? ` · ${st.unpriced} not priced` : ''}`}</T> : null}
@@ -523,7 +523,7 @@ function DealStrip({ deals, d }) {
   return (
     <View style={{ marginTop: 10, borderRadius: 10, backgroundColor: c.brandTint, borderWidth: 1, borderColor: 'rgba(226,178,63,0.28)' }}>
       {/* one slim line; tap it for the listings */}
-      <Pressable onPress={() => setOpen(o => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }}
+      <Pressable onPress={() => setOpen(o => !o)} accessibilityRole="button" aria-expanded={open}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 40, paddingVertical: 6 }}>
         <Ionicons name="flash" size={14} color={c.brand} />
         <T size={13} style={{ flex: 1 }} numberOfLines={2}><T size={13} w="semi">{`${deals.length} missing ${deals.length === 1 ? 'card' : 'cards'}`}</T>

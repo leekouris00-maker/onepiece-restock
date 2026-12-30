@@ -10,6 +10,7 @@ import { useTheme } from '../src/theme';
 import { Button, Field, Panel, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
 import { toast } from '../src/toast';
+import { Social } from '../src/social';
 import { siteBase } from '../src/ocr';
 
 const MIN = 6;
@@ -76,6 +77,7 @@ export default function Signup() {
         : <Panel>
             <T mute>Your collection, sales and photos are saved to your account, so they follow you to any device.</T>
             {s.pro_live && trialDays(s) ? <T w="semi" size={14} style={{ color: c.accent }}>{`New accounts get ${trialDays(s)} days of Pro free. No card needed.`}</T> : null}
+            <Social onDone={() => { if (back && router.canGoBack()) router.back(); else router.replace('/account'); }} />
             {msg ? <T style={{ color: c.down }}>{msg}</T> : null}
             <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" style={{ flexBasis: 'auto' }} />
             <Field label={`Password (at least ${MIN} characters)`} value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" textContentType="newPassword" style={{ flexBasis: 'auto' }} />

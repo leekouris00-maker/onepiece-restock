@@ -14,7 +14,9 @@ wsrv.nl resizer. Only kept if it is card-shaped, so a banner or a broken address
 These are tried every run until they're copied (never parked in "miss" for a week).
 
 Each picture is saved twice as WebP: small (200 wide, lists) and large (Japanese 600, English 400,
-card pages). Keys:  en/<TCGplayer product id>-s.webp  en/<id>-l.webp  jp/<Bandai id>-s.webp  jp/<id>-l.webp
+card pages), plus a middle size (280 wide) for the tiles in the app's rows (30 Dec 2026: a tile was loading the
+large one, about twice the download). Older pictures get theirs from the large copy already in the bucket, up to
+MID_PER_RUN a run; "mid": true tells the app every picture has one. Keys:  en/<TCGplayer product id>-s.webp  en/<id>-l.webp  jp/<Bandai id>-s.webp  jp/<id>-l.webp
 Pictures never change, so they're stored with a one-year immutable cache.
 
 The bucket is listed first and only missing pictures are copied, newest sets first, at most --max per run
@@ -44,6 +46,8 @@ TCG = "https://tcgplayer-cdn.tcgplayer.com/product/{}_400w.jpg"
 BANDAI = "www.onepiece-cardgame.com/images/cardlist/card/{}.png"
 WSRV = "https://wsrv.nl/?url={}"
 SMALL = 200
+MIDDLE = 280
+MID_PER_RUN = 6000
 LARGE = {"en": 400, "jp": 600}
 CACHE = "public, max-age=31536000, immutable"
 RETRY_MISS_DAYS = 7
@@ -139,11 +143,31 @@ def to_webp(raw, width):
 def copy_one(key, put, fetch=get, convert=to_webp):
     raw = download(key, fetch)
     lang = key.split("/", 1)[0]
-    small, large = convert(raw, SMALL), convert(raw, LARGE[lang])
+    small, mid, large = convert(raw, SMALL), convert(raw, MIDDLE), convert(raw, LARGE[lang])
     if put:
+        put(key + "-m.webp", mid)
         put(key + "-l.webp", large)
         put(key + "-s.webp", small)       # small last: a key counts once both are there
-    return len(small) + len(large)
+    return len(small) + len(mid) + len(large)
+
+
+def add_middle(names, base, put, limit=MID_PER_RUN, fetch=get, convert=to_webp, threads=THREADS, log=print):
+    """Makes the middle size of pictures copied before it existed. -> True when every picture has one."""
+    need = sorted(have_keys(names) - {n[:-7] for n in names if n.endswith("-m.webp")})
+    todo, failed = need[:limit], 0
+
+    def one(key):
+        put(key + "-m.webp", convert(fetch(f"{base}/{key}-l.webp"), MIDDLE))
+    with cf.ThreadPoolExecutor(threads) as pool:
+        for f in cf.as_completed([pool.submit(one, k) for k in todo]):
+            try:
+                f.result()
+            except Exception as e:
+                failed += 1
+                if failed <= 5:
+                    log(f"  middle size: {type(e).__name__} {str(e)[:80]}")
+    log(f"middle size: {len(todo) - failed} made, {len(need) - len(todo) + failed} left")
+    return len(need) == len(todo) and not failed
 
 
 def r2_client():
@@ -167,7 +191,7 @@ def list_bucket(client, bucket):
         token = r.get("NextContinuationToken")
 
 
-def summary(base, all_keys, have, miss, today):
+def summary(base, all_keys, have, miss, today, mid=False):
     left = [k for k in all_keys if k not in have and k not in miss]
     out = {"base": base, "updated": today, "count": len(have), "left": len(left)}
     if not left:
@@ -175,6 +199,8 @@ def summary(base, all_keys, have, miss, today):
     else:
         out["en"] = sorted(k[3:] for k in have if k.startswith("en/"))
         out["jp"] = sorted(k[3:] for k in have if k.startswith("jp/"))
+    if mid:
+        out["mid"] = True
     if miss:
         out["miss"] = dict(sorted(miss.items()))
     return out
@@ -253,7 +279,8 @@ def main(argv=None):
     bucket = os.environ.get("R2_BUCKET") or "onemate-images"
     base = (os.environ.get("IMG_BASE") or "https://img.onemate.au").rstrip("/")
     client = r2_client()
-    have = have_keys(list_bucket(client, bucket))
+    names = list_bucket(client, bucket)
+    have = have_keys(names)
     try:
         old_miss = json.load(open(a.out, encoding="utf-8")).get("miss", {})
     except Exception:
@@ -262,13 +289,14 @@ def main(argv=None):
     def put(name, body):
         client.put_object(Bucket=bucket, Key=name, Body=body, ContentType="image/webp", CacheControl=CACHE)
 
+    mid = add_middle(names, base, put)
     have, miss = run(keys, have, old_miss, put, a.max, today)
     shown = have & set(keys)
     if not serving(base, shown):
         print(f"::warning::Card pictures: {base} isn't serving the copied pictures yet (custom domain not "
               "connected to the bucket?). Pictures are in the bucket; the app keeps using TCGplayer/Bandai until it works.")
         shown = set()
-    out = summary(base, keys, shown, miss, today)
+    out = summary(base, keys, shown, miss, today, mid and bool(shown))
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))
     print(f"card_images.json: {out['count']} copied, {out['left']} left, {len(miss)} couldn't be downloaded")

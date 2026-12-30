@@ -117,6 +117,7 @@ export default function Stats() {
           ))}
         </Panel>
 
+        <Errors />
         <Reports />
         <Proofs />
 
@@ -138,6 +139,37 @@ export default function Stats() {
 // an answer within 24 hours, so open ones come first with the time left; a phone notification arrives for each new one
 // (restock_alerts.py). "Stop them trading" takes the person off search and closes their requests.
 const hoursLeft = at => Math.round(24 - (Date.now() - new Date(at).getTime()) / 3600000);
+// Errors people ran into (30 Dec 2026, src/errors.jsx): the same one on the same page and version is one line, counted
+function Errors() {
+  const c = useTheme();
+  const [st, setSt] = useState({ status: 'loading', list: [] }), [open, setOpen] = useState(null);
+  const load = useCallback(async () => {
+    const r = await supabase.rpc('owner_errors');
+    if (r.error) setSt({ status: /could not find|does not exist/i.test(r.error.message) || r.error.code === 'PGRST202' ? 'missing' : 'error', error: r.error.message, list: [] });
+    else setSt({ status: 'ok', list: r.data || [] });
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const clear = async () => { const r = await supabase.rpc('owner_errors_clear'); if (r.error) toast(r.error.message); else { toast('Cleared'); load(); } };
+  const day = t => new Date(t).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  return (
+    <Panel title="Errors people ran into">
+      {st.status === 'loading' ? <T mute size={13.5}>Loading…</T>
+        : st.status === 'missing' ? <T mute size={13.5}>Run supabase/2026-12-30-audit-fixes.sql in Supabase → SQL Editor to start keeping these.</T>
+        : st.status === 'error' ? <T mute size={13.5}>{st.error}</T>
+        : !st.list.length ? <T mute size={13.5}>None. When a page breaks for someone, it shows up here.</T> : <>
+          {st.list.map(x => (
+            <Pressable key={x.id} testID={`error-${x.id}`} onPress={() => setOpen(open === x.id ? null : x.id)} accessibilityRole="button" aria-expanded={open === x.id}
+              style={{ gap: 3, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.line }}>
+              <T w="semi" size={14}>{x.message}</T>
+              <T mute size={12.5}>{`${x.page || '/'} · ${x.times} ${x.times === 1 ? 'time' : 'times'} · last ${day(x.last_at)} · ${x.platform || 'web'} · version ${x.version || '?'}`}</T>
+              {open === x.id && x.stack ? <T mute mono size={11}>{x.stack}</T> : null}
+            </Pressable>))}
+          <Button ghost onPress={clear}>Clear the list</Button>
+        </>}
+    </Panel>
+  );
+}
+
 function Reports() {
   const c = useTheme();
   const [st, setSt] = useState({ status: 'loading', list: [] });

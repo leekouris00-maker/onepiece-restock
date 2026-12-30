@@ -9,6 +9,7 @@ import { SIDE, useWide } from '../../src/layout';
 import { emit } from '../../src/bus';
 import { keyParts } from '../../src/keys';
 import { Logo } from '../../src/logo';
+import { Guard } from '../../src/errors';
 
 const ICONS = { index: 'home', search: 'search', market: 'compass', portfolio: 'albums', account: 'person' };
 
@@ -30,10 +31,11 @@ function Side({ state, descriptors }) {
         <T mute size={13.5} style={{ flex: 1 }}>Find anything</T>
         <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, borderWidth: 1, borderColor: c.edge }}><T mute mono size={11}>{keyParts('mod+k')[0]}</T></View>
       </Pressable>
+      <View accessibilityRole="tablist" style={{ gap: 4 }}>
       {state.routes.map((r, i) => {
         const on = state.index === i, label = descriptors[r.key].options.title ?? r.name;
         return (
-          <Pressable key={r.key} onPress={() => { if (!on) goTo(r); }} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}
+          <Pressable key={r.key} onPress={() => { if (!on) goTo(r); }} accessibilityRole="tab" aria-selected={on} accessibilityLabel={label}
             style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 8,
               backgroundColor: on ? c.soft : pressed || hovered ? c.soft : 'transparent' })}>
             <Ionicons name={ICONS[r.name] + (on ? '' : '-outline')} size={20} color={on ? c.accent : c.mute} />
@@ -42,6 +44,7 @@ function Side({ state, descriptors }) {
           </Pressable>
         );
       })}
+      </View>
       <View style={{ flex: 1 }} />
       <View style={{ gap: 2, paddingBottom: 18 }}>
         <SideLink icon="apps-outline" label="All functions" onPress={() => router.push('/help')} />
@@ -68,12 +71,12 @@ function Bar({ state, descriptors }) {
   const c = useTheme(), ins = useSafeAreaInsets();
   return (
     <View style={{ backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.line, paddingBottom: Math.max(ins.bottom, 8) }}>
-      <View style={{ flexDirection: 'row', width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', width: '100%', maxWidth: 640, alignSelf: 'center' }}>
         {state.routes.map((r, i) => {
           const on = state.index === i, label = descriptors[r.key].options.title ?? r.name;
           const go = () => { if (!on) goTo(r); };
           return (
-            <Pressable key={r.key} onPress={go} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}
+            <Pressable key={r.key} onPress={go} accessibilityRole="tab" aria-selected={on} accessibilityLabel={label}
               style={{ flex: 1, alignItems: 'center', paddingTop: 10, paddingBottom: 4, gap: 3 }}>
               <Ionicons name={ICONS[r.name] + (on ? '' : '-outline')} size={22} color={on ? c.ink : c.mute} />
               <T size={11} style={{ color: on ? c.ink : c.mute, fontFamily: F.medium }}>{label}</T>
@@ -88,7 +91,7 @@ function Bar({ state, descriptors }) {
 export default function TabsLayout() {
   const c = useTheme(), wide = useWide();
   return (
-    <Tabs tabBar={p => (wide ? <Side {...p} /> : <Bar {...p} />)}
+    <Tabs screenLayout={({ children }) => <Guard>{children}</Guard>} tabBar={p => (wide ? <Side {...p} /> : <Bar {...p} />)}
       screenOptions={{ headerShown: false, tabBarPosition: wide ? 'left' : 'bottom', sceneStyle: { backgroundColor: c.bg } }}>
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="search" options={{ title: 'Search' }} />

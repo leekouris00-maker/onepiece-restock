@@ -1530,7 +1530,8 @@ def main():
         print("::notice::No EBAY_CLIENT_ID / EBAY_CLIENT_SECRET secrets, so eBay isn't checked.")
         return 0
     cat = json.load(open(CATALOG, encoding="utf-8"))
-    old = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
+    import private_feed
+    old = private_feed.load(OUT) if os.path.exists(OUT) else {}
     comps = tp.load_comps(HERE)             # ebay_comps.json + the per-set sweep files
     now = time.time()
     try:
@@ -1685,8 +1686,7 @@ def main():
     for x in out["items"][:15]:
         print(f"  {x['lang']} {x['num']} A${x['total']:.2f} vs A${x['ref']:.2f} ({x['pct']:.0f}% under) {x['title'][:70]}")
     if not a.dry:
-        with open(OUT, "w", encoding="utf-8") as f:
-            json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+        private_feed.save(OUT, out)
         with open(CHECKS, "w", encoding="utf-8") as f:
             json.dump(checked, f, ensure_ascii=False, separators=(",", ":"))
     return 0

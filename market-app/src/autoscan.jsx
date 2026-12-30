@@ -133,7 +133,7 @@ export function DestPicker({ auto, lang, onLang, onDone, onTray }) {
     haptic('success'); onDone();
   };
   const pickRow = (on, onPress, icon, title, sub) => (
-    <Pressable key={title} onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }}
+    <Pressable key={title} onPress={onPress} accessibilityRole="radio" aria-checked={on}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 10, borderWidth: 1,
         borderColor: on ? c.accent : c.raise, backgroundColor: pressed ? c.raise : on ? c.accentDim : 'transparent' })}>
       <Ionicons name={icon} size={20} color={on ? c.accent : c.ink} />

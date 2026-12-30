@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { hasRecovery } from '../src/recovery';   // first: keeps a password-reset link's keys before the router tidies the address
+import '../src/oauth';                           // likewise the keys from "Continue with Apple / Google"
 import { Platform, View } from 'react-native';
 import { Stack, router, usePathname } from 'expo-router';
 import { useFonts } from 'expo-font';
@@ -23,6 +24,7 @@ import { useReferralCapture } from '../src/referral';
 import { useNotificationTaps } from '../src/push';
 import { QuickNav } from '../src/quicknav';
 import { pageTitle } from '../src/pagetitle';
+import { Guard, watchErrors } from '../src/errors';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -37,12 +39,13 @@ export default function Root() {
   const loaded = fontsOk || !!fontErr;   // a font that fails to load mustn't leave the app on the splash screen: it opens with the phone's own font
   useEffect(() => { if (loaded) SplashScreen.hideAsync().catch(() => {}); }, [loaded]);
   useEffect(() => watchForUpdates(), []);
+  useEffect(() => watchErrors(), []);
   useEffect(() => preloadScreens(), []);
   useEffect(() => registerOffline(), []);
   useEffect(() => installPictureStyle(), []);
   useEffect(() => installFxStyle(), []);
   if (!loaded) return null;
-  return <DataProvider><Nav /></DataProvider>;
+  return <Guard><DataProvider><Nav /></DataProvider></Guard>;
 }
 
 // Keeps the app's own files on the phone so it opens without signal (prices and your collection are saved separately)
@@ -69,7 +72,7 @@ function Nav() {
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style="light" />
-      <Stack screenOptions={{
+      <Stack screenLayout={({ children }) => <Guard>{children}</Guard>} screenOptions={{
         headerStyle: { backgroundColor: c.bg }, headerTintColor: c.ink, headerShadowVisible: false,
         headerTitleStyle: { fontFamily: F.semi, fontSize: 17 }, headerBackTitle: 'Back', contentStyle: { backgroundColor: c.bg },
       }}>

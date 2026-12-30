@@ -25,6 +25,7 @@ import { toast } from '../../src/toast';
 import { haptic } from '../../src/haptic';
 import { MyPhotos, ProofTag, TheirPhotos } from '../../src/proofview';
 import { fullProof, lacking } from '../../src/meets';
+import { pressed } from '../../src/a11y';
 
 const n = (x, one) => `${x} ${one}${x === 1 ? '' : 's'}`;
 const ago = iso => { const dd = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000); return dd < 1 ? 'today' : dd === 1 ? 'yesterday' : dd < 30 ? `${dd} days ago` : new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }); };
@@ -155,7 +156,7 @@ function FitOut({ ship, reload }) {
       <T mute size={12.5} style={{ marginTop: 4 }}>Sails</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {LOOKS.map(([k, label]) => (
-          <Pressable key={k} disabled={busy} onPress={() => { haptic(); save(name, k, ids); }} accessibilityRole="radio" accessibilityState={{ selected: ship.look === k }} accessibilityLabel={`${label} sails`} style={{ gap: 4, alignItems: 'center' }}>
+          <Pressable key={k} disabled={busy} onPress={() => { haptic(); save(name, k, ids); }} accessibilityRole="radio" aria-checked={ship.look === k} accessibilityLabel={`${label} sails`} style={{ gap: 4, alignItems: 'center' }}>
             <View style={{ borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: ship.look === k ? c.brand : c.edge }}><ShipPicture look={k} width={68} small /></View>
             <T size={12} mute={ship.look !== k}>{label}</T>
           </Pressable>))}
@@ -203,7 +204,7 @@ function Trunk({ t, keys, inner, mine, picks, toggle, hide, proofs, need, onPhot
                 const { x, v, num } = e, on = picks.has(x.id), after = !mine && keys.has(x.card);
                 const go = () => x.card && router.push({ pathname: '/card/[k]', params: { k: x.card } });
                 return (
-                  <Pressable key={x.id} onPress={() => (mine ? go() : toggle(x))} onLongPress={go} dataSet={{ nozoom: '' }} accessibilityRole="button" accessibilityState={{ selected: on }} testID="trunk-card"
+                  <Pressable key={x.id} onPress={() => (mine ? go() : toggle(x))} onLongPress={go} dataSet={{ nozoom: '' }} accessibilityRole="button" {...pressed(on)} testID="trunk-card"
                     accessibilityLabel={`${clean(x.name)}${num ? `, ${num}` : ''}${v == null ? '' : `, ${d.aud(v)}`}${after ? ', on your list' : ''}${on ? ', picked' : ''}`} style={{ width: pocketW }}>
                     <Sleeve width={pocketW} picked={on} sheen v={p * per + j} kind={look.sleeve} light={light} slab={x.cond} badge={after ? { text: 'WANTED', tone: 'sale' } : null}>
                       <CardArt k={x.card} num={num} width={pocketW - SLEEVE_X} qty={Number(x.qty) || 1} noZoom />

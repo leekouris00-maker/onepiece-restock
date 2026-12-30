@@ -8,16 +8,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { buildIndex } from './find';
+import { checkOwn, getFile } from './files';
 import { donName } from './don';
 
-const RAW = 'https://raw.githubusercontent.com/leekouris00-maker/onepiece-restock/master/';
 const SB_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const SB_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
 export { checkedComps, heldMarkers, mergeComps } from './comps';
 import { checkedComps, heldMarkers, mergeComps } from './comps';
 import { coverage } from './pricestatus';
-export const RAW_BASE = RAW;
 // A Japanese card's version words for eBay, from its English printing's name (same as ebay_comps.py jp_words):
 // 'manga', 'sp gold' / 'sp silver' / 'sp', 'super', 'parallel', or '' for the plain card.
 export const jpWords = enName => {
@@ -108,13 +107,14 @@ export const jpImage = (k, size = 200, retry = false) =>
 let IMGS = null;
 export function setOwnImages(j) {
   if (!j || !j.base) { IMGS = null; return; }
-  IMGS = { base: j.base, all: !!j.all, en: j.all ? null : new Set(j.en || []), jp: j.all ? null : new Set(j.jp || []) };
+  IMGS = { base: j.base, all: !!j.all, mid: !!j.mid, en: j.all ? null : new Set(j.en || []), jp: j.all ? null : new Set(j.jp || []) };
 }
+// size: false = small (200 wide), 'm' = middle (280, once every picture has one: "mid" in card_images.json), true = large
 export const ownImage = (k, big) => {
   if (!IMGS || !k || (!k.startsWith('t:') && !k.startsWith('j:'))) return null;
   const lang = k[0] === 't' ? 'en' : 'jp', id = k.slice(2);
   if (!IMGS.all && !IMGS[lang].has(id)) return null;
-  return `${IMGS.base}/${lang}/${encodeURIComponent(id)}-${big ? 'l' : 's'}.webp`;
+  return `${IMGS.base}/${lang}/${encodeURIComponent(id)}-${big === 'm' && IMGS.mid ? 'm' : big ? 'l' : 's'}.webp`;
 };
 // Number formatters made once: building one per price (toLocaleString with options) was a big share of drawing time
 // 'PSA 10' / 'Beckett 9.5' / 'cgc 9.0' -> 'PSA 10' / 'BGS 9.5' / 'CGC 9'; raw, sealed or 'Other graded' -> null
@@ -146,7 +146,7 @@ export async function loadJSON(name, fresh, every = 36e5) {   // every: how long
     if (c) { refreshLater(name); try { return [JSON.parse(c), false, c]; } catch {} }
   }
   try {
-    const r = await fetch(RAW + name + '?h=' + Math.floor(Date.now() / every));
+    const r = await getFile(name + '?h=' + Math.floor(Date.now() / every));
     if (!r.ok) throw new Error(String(r.status));
     const txt = await r.text();
     AsyncStorage.setItem(key, txt).catch(() => {});
@@ -160,7 +160,7 @@ const pending = {};
 let onFresh = null;                       // set by the provider: swap in newer prices when they arrive
 function refreshLater(name) {
   if (pending[name]) return;
-  pending[name] = fetch(RAW + name + '?h=' + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.text() : null))
+  pending[name] = getFile(name + '?h=' + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.text() : null))
     .then(async t => {
       if (!t) return [null, true];
       const old = await AsyncStorage.getItem('cache:' + name).catch(() => null);
@@ -304,6 +304,7 @@ export function DataProvider({ children }) {
     // own picture copies: not needed to show prices, so loaded after and never an error
     loadJSON('card_images.json', fresh).then(([im]) => setOwnImages(im)).catch(() => {});
   }, [applyCat]);
+  useEffect(() => { const t = setTimeout(() => checkOwn(), 4000); return () => clearTimeout(t); }, []);
   useEffect(() => {
     // a newer copy of a price file arrived behind the saved one. Only the price files are applied here: other files
     // read through loadJSON (game.json, meta.json…) wiped the eBay prices when they changed.

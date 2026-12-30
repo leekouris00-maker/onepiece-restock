@@ -4,6 +4,7 @@
 // language confirmed, nothing in the title saying fake/graded/damaged, and the card's price is holding up.
 // The listing is looked at again right before it's shown. Free accounts (while Pro is on) see how good it is, not what it is.
 import { decided as isDecided, remember } from './pickdone';
+import { askWith, withPrivate } from './privatedeals';
 import { usePref } from './prefs';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
@@ -48,7 +49,7 @@ function load(force, quick, now) {
   if (!force && cache && (cacheQuick || !quick) && Date.now() - cacheAt < (quick ? 60000 : 10 * 60000)) return Promise.resolve(cache);
   if (inflight) return inflightQuick || !quick ? inflight : inflight.then(() => load(force, quick));
   inflightQuick = !!quick;
-  inflight = loadJSON('ebay_value.json', true, now ? 15000 : quick ? 60000 : undefined).then(([j]) => {
+  inflight = loadJSON('ebay_value.json', true, now ? 15000 : quick ? 60000 : undefined).then(([f]) => withPrivate(f, askWith(supabase))).then(j => {
     if (j) { cache = j; cacheAt = Date.now(); cacheQuick = !!quick; subs.forEach(f => f(j)); }
     return cache;
   }).finally(() => { inflight = null; });
