@@ -66,7 +66,7 @@ function SetCover({ info, code, w }) {
   if (bad >= srcs.length) return <CardArt k={info?.top?.[0]?.k} num={code} width={w} />;
   return (
     <View style={{ width: w, height: Math.round(w * 88 / 63), borderRadius: w / 7, overflow: 'hidden', backgroundColor: '#fff', padding: w > 50 ? 4 : 3 }}>
-      <Image source={{ uri: srcs[bad] }} style={{ width: '100%', height: '100%' }} contentFit="contain" loading="eager" onError={() => setBad(b => b + 1)} />
+      <Image alt="" source={{ uri: srcs[bad] }} style={{ width: '100%', height: '100%' }} contentFit="contain" loading="eager" onError={() => setBad(b => b + 1)} />
     </View>
   );
 }

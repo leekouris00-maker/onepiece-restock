@@ -109,7 +109,7 @@ export function TodayStrip({ style }) {
       <Tile key="approve" icon="shield-checkmark-outline" kicker={waiting.length > 1 ? `${waiting.length} picks to review` : sug ? 'Suggested pick to review' : 'Top pick to review'}
         title={sug ? pending.name : pending.title} strong wide={wide}
         a11y={`${waiting.length} ${waiting.length === 1 ? 'pick' : 'picks'} waiting for you to post or skip: ${sug ? pending.name : pending.title}`}
-        art={img ? <Image source={{ uri: img }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
+        art={img ? <Image alt="" source={{ uri: img }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
         onPress={() => router.push('/pick')}>
         <T size={12.5} numberOfLines={1} style={{ color: c.accent }}>{`A$${Number(pending.total).toFixed(2)} · ${sug ? `sells for A$${Math.round(pending.worth)}` : `${Math.round(pending.pct)}% under`}${more ? ` · +${more} more` : ''} · Tap to post or skip`}</T>
       </Tile>
@@ -157,7 +157,7 @@ export function TodayStrip({ style }) {
     tiles.push(
       <Tile key="pick" icon={pick.kind === 'suggest' ? 'star-outline' : 'trophy-outline'} kicker={`${pick.kind === 'suggest' ? 'Our suggested pick' : pt.label} · checked ${sinceSec(pick.checked || pick.picked)}`} title={pt.title} strong wide={wide}
         a11y={`${pick.kind === 'suggest' ? 'Our suggested pick' : pt.label}: ${pt.title}, ${pt.sub}`}
-        art={pick.image ? <Image source={{ uri: pick.image }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
+        art={pick.image ? <Image alt="" source={{ uri: pick.image }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
         onPress={() => router.push('/pick')}>
         <T size={12.5} numberOfLines={1} style={{ color: c.up }}>{pt.sub}</T>
       </Tile>

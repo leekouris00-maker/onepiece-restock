@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const source = name => readFileSync(new URL('../market-app/src/'+name+'.js', import.meta.url),'utf8');
 const load = s => import('data:text/javascript;base64,'+Buffer.from(s).toString('base64'));
 const {watchOffers, baskets, shippingCents}=await load(source('watchOffers'));
-const {shopPlan}=await load(source('shopprices').replace("import { RAW_BASE } from './data';","const RAW_BASE='';"));
+const {shopPlan}=await load(source('shopprices').replace("import { getFile } from './files';",'const getFile=fetch;'));
 const now=1800000000, ms=now*1000;
 const card={k:'t:1',num:'OP01-016',n:'Nami'};
 const lead={id:'v1|123456789123|0',url:'https://www.ebay.com.au/itm/123456789123',lang:'en',lang_by:'title',num:card.num,card:card.k,

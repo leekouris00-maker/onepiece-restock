@@ -129,7 +129,7 @@ function LockedArt({ image, width = 84 }) {
   return (
     <View style={{ width, height: h, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise, borderWidth: 1, borderColor: GOLD_LINE,
       alignItems: 'center', justifyContent: 'center' }}>
-      {image ? <Image source={{ uri: image }} blurRadius={18} style={{ position: 'absolute', left: -10, top: -10, right: -10, bottom: -10 }} contentFit="cover" accessible={false} />
+      {image ? <Image source={{ uri: image }} blurRadius={18} style={{ position: 'absolute', left: -10, top: -10, right: -10, bottom: -10 }} contentFit="cover" alt="" accessible={false} />
         // no photo: the outline of a card (frame, art box, name bar)
         : <View style={{ position: 'absolute', left: 6, top: 6, right: 6, bottom: 6, borderRadius: 5, borderWidth: 1, borderColor: c.edge, padding: 6, justifyContent: 'space-between' }}>
           <View style={{ flex: 1, borderRadius: 3, backgroundColor: c.soft }} /><View style={{ height: 6, marginTop: 6, borderRadius: 3, width: '70%', backgroundColor: c.soft }} /></View>}
@@ -300,7 +300,7 @@ export function TopPickCard({ style, more, quiet }) {
       <View style={{ flexDirection: 'row', gap: 14 }}>
         <Pressable onPress={() => (p.card ? router.push({ pathname: '/card/[k]', params: { k: p.card } }) : null)} disabled={!p.card} accessibilityLabel="Card prices">
           <View style={{ width: 84, height: 117, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise }}>
-            {p.image ? <Image source={{ uri: p.image.replace('s-l225', 's-l500') }} style={{ width: 84, height: 117 }} contentFit="cover" /> : null}
+            {p.image ? <Image alt="" source={{ uri: p.image.replace('s-l225', 's-l500') }} style={{ width: 84, height: 117 }} contentFit="cover" /> : null}
           </View>
         </Pressable>
         <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
@@ -398,7 +398,7 @@ function SolidRow({ p, first, owner, onRemove, gone, rank }) {
         style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <Rank n={rank} />
         <View style={{ width: 54, height: 75, borderRadius: 6, overflow: 'hidden', backgroundColor: c.raise }}>
-          {p.image ? <Image source={{ uri: p.image.replace('s-l225', 's-l500') }} style={{ width: 54, height: 75 }} contentFit="cover" /> : null}
+          {p.image ? <Image alt="" source={{ uri: p.image.replace('s-l225', 's-l500') }} style={{ width: 54, height: 75 }} contentFit="cover" /> : null}
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -530,7 +530,7 @@ export function SuggestedPickCard({ s, locked, style, more }) {
       <View style={{ flexDirection: 'row', gap: 14 }}>
         <Pressable onPress={() => router.push({ pathname: '/card/[k]', params: { k: s.card } })} accessibilityLabel="Card prices">
           <View style={{ width: 96, height: 134, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise }}>
-            {s.image ? <Image source={{ uri: s.image }} style={{ width: 96, height: 134 }} contentFit="cover" /> : null}
+            {s.image ? <Image alt="" source={{ uri: s.image }} style={{ width: 96, height: 134 }} contentFit="cover" /> : null}
           </View>
         </Pressable>
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
@@ -577,7 +577,7 @@ function ReviewItem({ q, busy, onReview }) {
       <View style={{ flexDirection: 'row', gap: 14 }}>
         <Pressable onPress={() => openBuy(q.url, 'review:' + (q.card || q.num))} accessibilityLabel="Open the listing on eBay">
           <View style={{ width: 80, height: 112, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise }}>
-            {img ? <Image source={{ uri: img.replace('s-l225', 's-l500') }} style={{ width: 80, height: 112 }} contentFit="cover" /> : null}
+            {img ? <Image alt="" source={{ uri: img.replace('s-l225', 's-l500') }} style={{ width: 80, height: 112 }} contentFit="cover" /> : null}
           </View>
         </Pressable>
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>

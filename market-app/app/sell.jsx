@@ -110,7 +110,7 @@ export default function Sell() {
         {f.photos.map(p => (
           <View key={p} style={{ width: 96 }}>
             <View style={{ width: 96, aspectRatio: 63 / 88, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise }}>
-              <Image source={{ uri: storePhoto(p) }} style={{ width: '100%', height: '100%' }} contentFit="cover" loading="eager" />
+              <Image alt="Photo of the card" source={{ uri: storePhoto(p) }} style={{ width: '100%', height: '100%' }} contentFit="cover" loading="eager" />
             </View>
             <Pressable onPress={() => set('photos', f.photos.filter(x => x !== p))} hitSlop={6} accessibilityLabel="Remove photo"
               style={{ position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(10,13,11,0.85)', alignItems: 'center', justifyContent: 'center' }}>

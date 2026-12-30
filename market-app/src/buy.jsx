@@ -83,7 +83,7 @@ export function ListingTile({ x, width = 150 }) {
     <Pressable onPress={() => router.push({ pathname: '/listing/[id]', params: { id: x.id } })} accessibilityRole="button" accessibilityLabel={`${x.title}, ${aud(x.price)}`}
       style={({ pressed }) => ({ width, gap: 6, opacity: pressed ? 0.7 : 1 })}>
       {photo ? <View style={{ width, aspectRatio: 63 / 88, borderRadius: width / 20, overflow: 'hidden', backgroundColor: c.raise }}>
-          <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" loading="eager" />
+          <Image alt="Photo of the card" source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" loading="eager" />
         </View>
         : <CardArt k={x.k} num={x.title.slice(0, 18)} width={width} />}
       <T size={13} w="semi" numberOfLines={2}>{clean(x.title)}</T>

@@ -24,7 +24,7 @@ export function DealRow({ x, onDismiss }) {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
       <Pressable onPress={() => x.url && openBuy(x.url, x.card)} accessibilityRole="link" style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}>
         <View style={{ width: 44, height: 44, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise }}>
-          {x.image ? <Image source={{ uri: x.image }} style={{ width: 44, height: 44 }} contentFit="cover" /> : null}
+          {x.image ? <Image alt="" source={{ uri: x.image }} style={{ width: 44, height: 44 }} contentFit="cover" /> : null}
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T w="semi" size={13.5} numberOfLines={2}>{x.title}</T>

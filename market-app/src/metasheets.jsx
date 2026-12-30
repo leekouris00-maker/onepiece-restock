@@ -62,7 +62,7 @@ function Head({ show, depth, back, close }) {
       {/* 18 Dec 2026: tap the picture to see it full size. The sheet is its own layer, so it carries its own
           picture host (one owned by the page underneath can't show over it in the iPhone app). */}
       <Pressable onPress={() => { if (art) { haptic(); openZoom({ k: art.k, photo: d.photoOf(art.k), num }); } }} disabled={!art}
-        accessibilityRole="imagebutton" accessibilityLabel="See the picture full size" hitSlop={6}
+        accessibilityRole="button" accessibilityLabel="See the picture full size" hitSlop={6}
         style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1, cursor: art ? 'zoom-in' : 'auto' })}>
         <CardArt k={art?.k} photo={art ? d.photoOf(art.k) : null} num={num} width={52} />
       </Pressable>

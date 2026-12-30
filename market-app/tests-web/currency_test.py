@@ -13,7 +13,7 @@ def check(ok, what):
 
 async def run(p, case, rates, width=390, saved=None):
     print(case)
-    cat = {**CAT, 'meta': {**CAT['meta'], **({'rates': rates} if rates else {})}}
+    cat = {**CAT, 'meta': {**{k: v for k, v in CAT['meta'].items() if k != 'rates'}, **({'rates': rates} if rates else {})}}
     b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     ctx = await b.new_context(viewport={'width': width, 'height': 900})
     await ctx.add_init_script("localStorage.setItem('pref:toured', '1');" + (f"if (!localStorage.getItem('cur')) localStorage.setItem('cur', '{saved}');" if saved else ''))

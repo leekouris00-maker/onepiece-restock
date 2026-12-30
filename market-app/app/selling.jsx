@@ -83,7 +83,7 @@ export default function Selling() {
             <Pressable key={x.id} onPress={() => router.push({ pathname: '/sell', params: { id: x.id } })} accessibilityRole="button"
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 10, backgroundColor: pressed ? c.raise : c.panel })}>
               {x.photos?.[0] ? <View style={{ width: 40, aspectRatio: 63 / 88, borderRadius: 4, overflow: 'hidden', backgroundColor: c.raise }}>
-                  <Image source={{ uri: storePhoto(x.photos[0]) }} style={{ width: '100%', height: '100%' }} contentFit="cover" loading="eager" /></View>
+                  <Image alt="Photo of the card" source={{ uri: storePhoto(x.photos[0]) }} style={{ width: '100%', height: '100%' }} contentFit="cover" loading="eager" /></View>
                 : <CardArt k={x.k} width={40} />}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T w="semi" size={14} numberOfLines={1}>{clean(x.title)}</T>
