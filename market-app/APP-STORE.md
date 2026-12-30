@@ -119,6 +119,8 @@ In App Store Connect → your app → the version page:
 - **App Privacy** (the "nutrition label"). Data linked to the user, used for App Functionality, not for tracking:
   Contact Info → Email; Identifiers → User ID; Purchases → Purchase History; User Content → Photos, Other User
   Content (collection); Usage Data → Product Interaction (also Analytics, because of the owner stats counts).
+  Not linked to the user, for App Functionality: Diagnostics → Crash Data and Other Diagnostic Data (since 30 Dec 2026
+  the app counts its own errors: the error's words, the page and the version, no account).
   **No** data is used for tracking.
 - **Age rating:** answer the questionnaire (no gambling: the spin wheel was removed; points can't be bought) → 4+.
 - **App Review information:** make a demo account (for example review@onemate.au, a few cards in its collection,
@@ -128,6 +130,7 @@ In App Store Connect → your app → the version page:
   Purchases is on the Pro page. No physical card is needed to test: Search finds any card and adds it to the
   collection, and the scanner's Library button reads a card from a photo. A few tools still in testing (Ships, card photos, trading in person, the Deal
   Checker) are switched on only for accounts we invite, so the demo account doesn't show them. Sign-in is email and password only."
+  (Change that last sentence once Continue with Apple and Google are switched on in Supabase.)
 - Attach the two subscriptions to the version (Monetization section on the version page), then **Submit for Review**.
   The first review usually takes 1–3 days.
 
@@ -139,6 +142,23 @@ once the stay is decided.
 **Risk to know about:** Apple guideline 5.2.1 (intellectual property). Showing card pictures from TCGplayer is
 normal for price apps (Collectr, TCGplayer's own app), but if Apple asks for proof of permission, the fallback is
 to show your own photos / no pictures in the app. Keep One Piece art out of the app name, icon and screenshots.
+
+## 8b. Fixing the app after it's out (since 30 Dec 2026)
+
+Small fixes reach every iPhone without a new build or an Apple review. On your PC, on the newest `ios-app`:
+
+```
+cd market-app
+npm run update-app -- "Fixed the blank trade page"
+```
+
+It checks the branch, builds the app with eas.json's settings, checks them, and sends it. People get it the second time they
+open the app. It only reaches builds made **after** 30 Dec 2026, so build 1.0.0 again before you submit it.
+
+- **Fine to send:** bug fixes, wording, layout, prices.
+- **Needs a new build and review:** new features, a new package with its own phone code, or any change to `app.json`.
+  Raise `"version"` in `app.json` for those: an update only goes to builds with the same version number.
+- **Undo a bad one:** `npx eas-cli update:rollback`
 
 ## 9. Google Play (later, US$25 once)
 
