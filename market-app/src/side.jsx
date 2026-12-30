@@ -1,31 +1,34 @@
+// The computer's side menu: the logo, Find anything and the five sections down the left.
+// 30 Dec 2026: it lived inside the five tabs, so every page opened on top of them (a card, a set, Movers, Tools…)
+// lost it and left only a Back arrow; pages are already laid out with room for it (src/layout.js). Now it is drawn
+// once, beside whatever page is open, and stays. Not on the scanner (the camera fills the screen) or while signing up
+// or resetting a password, the same pages the phone's slide-up bar stays off (src/quicknav.jsx).
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from './theme';
 import { T } from './ui';
-import { SIDE, useWide } from './layout';
+import { SIDE } from './layout';
 import { emit } from './bus';
 import { keyParts } from './keys';
 import { Logo } from './logo';
-import { QUICK_TABS, openSection } from './quicknav';
+import { link } from './link';
+import { pathKey } from './pagetitle';
+import { QUICK_TABS, openTab } from './quicknav';
 
-// Computer: a sidebar down the left with the logo and the five sections.
-// 30 Dec 2026: it stays on every page. It used to belong to the five sections only, so opening a card, Settings or a set
-// took it away and the whole page jumped to the left. On a page opened from a section, that section stays lit.
-const NOT_ON = /^\/scan(\/|$)/;          // the camera takes the whole window
-let lastAt = '/';
+export const NO_SIDE = /^\/(scan|reset|signup)(\/|$)/;
+
 export function Side() {
-  const c = useTheme(), wide = useWide(), path = usePathname();
-  if (QUICK_TABS.some(([to]) => to === path)) lastAt = path;
-  if (!wide || NOT_ON.test(path)) return null;
+  const c = useTheme(), at = pathKey(usePathname());
   return (
-    <View style={{ width: SIDE, backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.line, paddingTop: 26, paddingHorizontal: 14, gap: 4 }}>
+    <View accessibilityRole="navigation" accessibilityLabel="OneMate" testID="side"
+      style={{ width: SIDE, backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.line, paddingTop: 26, paddingHorizontal: 14, gap: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, marginBottom: 22 }}>
         <Logo size={34} />
         <T w="semi" size={17} style={{ letterSpacing: -0.35 }}>OneMate</T>
       </View>
-      <Pressable onPress={() => emit('palette')} accessibilityRole="button" accessibilityLabel="Search all functions and cards"
+      <Pressable onPress={() => emit('palette')} accessibilityRole="button" accessibilityLabel="Find anything: search all functions and cards"
         style={({ hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 12, borderRadius: 8, marginBottom: 14,
           backgroundColor: hovered ? c.soft : 'transparent', borderWidth: 1, borderColor: c.edge })}>
         <Ionicons name="flash-outline" size={17} color={c.mute} />
@@ -33,32 +36,32 @@ export function Side() {
         <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, borderWidth: 1, borderColor: c.edge }}><T mute mono size={11}>{keyParts('mod+k')[0]}</T></View>
       </Pressable>
       <View accessibilityRole="tablist" style={{ gap: 4 }}>
-      {QUICK_TABS.map(([to, label, icon], i) => {
-        const on = lastAt === to;
-        return (
-          <Pressable key={to} onPress={() => { if (path !== to) openSection(to); }} accessibilityRole="tab" aria-selected={on} accessibilityLabel={label}
-            style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 8,
-              backgroundColor: on ? c.soft : pressed || hovered ? c.soft : 'transparent' })}>
-            <Ionicons name={icon + (on ? '' : '-outline')} size={20} color={on ? c.accent : c.mute} />
-            <T w="medium" size={15} style={{ color: on ? c.ink : c.mute, flex: 1 }}>{label}</T>
-            <T size={11} mono style={{ color: c.mute, opacity: 0.6 }}>{i + 1}</T>
-          </Pressable>
-        );
-      })}
+        {QUICK_TABS.map(([path, label, icon], i) => {
+          const on = at === path;
+          return (
+            <Pressable key={path} {...link(path, () => { if (!on) openTab(path); })} accessibilityRole="tab" aria-selected={on} accessibilityLabel={label}
+              style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 8,
+                backgroundColor: on ? c.soft : pressed || hovered ? c.soft : 'transparent' })}>
+              <Ionicons name={icon + (on ? '' : '-outline')} size={20} color={on ? c.accent : c.mute} />
+              <T w="medium" size={15} style={{ color: on ? c.ink : c.mute, flex: 1 }}>{label}</T>
+              <T size={11} mono style={{ color: c.mute, opacity: 0.6 }}>{i + 1}</T>
+            </Pressable>
+          );
+        })}
       </View>
       <View style={{ flex: 1 }} />
       <View style={{ gap: 2, paddingBottom: 18 }}>
-        <SideLink icon="apps-outline" label="All functions" onPress={() => router.push('/help')} />
+        <SideLink icon="apps-outline" label="All functions" href="/help" />
         <SideLink icon="keypad-outline" label="Keyboard shortcuts" hint="?" onPress={() => emit('cheatsheet')} />
       </View>
     </View>
   );
 }
 
-function SideLink({ icon, label, hint, onPress }) {
+function SideLink({ icon, label, hint, onPress, href }) {
   const c = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button"
+    <Pressable accessibilityRole="button" {...(href ? link(href, onPress) : { onPress })}
       style={({ hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: hovered ? c.soft : 'transparent' })}>
       <Ionicons name={icon} size={17} color={c.mute} />
       <T size={13.5} mute style={{ flex: 1 }}>{label}</T>

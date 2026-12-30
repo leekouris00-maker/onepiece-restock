@@ -16,11 +16,12 @@ import { useListings } from '../../src/store';
 import { VERSION } from '../../src/version';
 import { useDesk } from '../../src/desk';
 import { emit } from '../../src/bus';
+import { link } from '../../src/link';
 
-function Row({ icon, label, hint, onPress, last, plain }) {
+function Row({ icon, label, hint, onPress, last, plain, href }) {
   const c = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
+    <Pressable accessibilityRole="button" {...(href ? link(href, onPress) : { onPress })} accessibilityLabel={label}
       style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingHorizontal: 16,
         backgroundColor: pressed || hovered ? c.soft : 'transparent', borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line })}>
       <Ionicons name={icon} size={20} color={c.accent} />
@@ -91,18 +92,18 @@ function Account() {
           </Panel>}
 
       <Panel style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-        <Row icon="construct-outline" label="Tools" hint="Trade, deck, sets, sales" onPress={() => router.push('/tools')} />
-        <Row icon="gift-outline" label="Rewards" hint={ptsHint} onPress={() => router.push('/rewards')} />
-        {d.session ? <Row icon="qr-code-outline" label="My trade QR" hint="Let people scan your trade list" onPress={() => router.push('/tradeqr')} /> : null}
-        {desk.can ? <Row icon="shield-checkmark-outline" label="Verified trades" hint="We check both sides, then send the cards on" onPress={() => router.push('/verified')} /> : null}
-        {live.length || plan.owner ? <Row icon="storefront-outline" label="Our store" hint={live.length ? `${live.length} for sale` : 'Nothing listed yet'} onPress={() => router.push('/store')} /> : null}
-        {plan.live || plan.owner ? <Row icon="flash-outline" label="Pro" hint={plan.trial ? `Free trial · ${leftWords(plan.trialLeft)}` : plan.member ? 'You have Pro' : plan.live ? plan.price || 'See what’s in it' : 'Off for now'} onPress={() => router.push('/pro')} /> : null}
-        {plan.owner ? <Row icon="cash-outline" label="Earn settings" hint="Owner" onPress={() => router.push('/earn')} /> : null}
-        {plan.owner ? <Row icon="megaphone-outline" label="Featured shops" hint="Owner · ads" onPress={() => router.push('/sponsors')} /> : null}
-        {plan.owner ? <Row icon="create-outline" label="Store manager" hint="Owner" onPress={() => router.push('/selling')} /> : null}
-        <Row icon="settings-outline" label="Settings" hint="Currency, alerts" onPress={() => router.push('/settings')} />
+        <Row icon="construct-outline" label="Tools" hint="Trade, deck, sets, sales" href="/tools" />
+        <Row icon="gift-outline" label="Rewards" hint={ptsHint} href="/rewards" />
+        {d.session ? <Row icon="qr-code-outline" label="My trade QR" hint="Let people scan your trade list" href="/tradeqr" /> : null}
+        {desk.can ? <Row icon="shield-checkmark-outline" label="Verified trades" hint="We check both sides, then send the cards on" href="/verified" /> : null}
+        {live.length || plan.owner ? <Row icon="storefront-outline" label="Our store" hint={live.length ? `${live.length} for sale` : 'Nothing listed yet'} href="/store" /> : null}
+        {plan.live || plan.owner ? <Row icon="flash-outline" label="Pro" hint={plan.trial ? `Free trial · ${leftWords(plan.trialLeft)}` : plan.member ? 'You have Pro' : plan.live ? plan.price || 'See what’s in it' : 'Off for now'} href="/pro" /> : null}
+        {plan.owner ? <Row icon="cash-outline" label="Earn settings" hint="Owner" href="/earn" /> : null}
+        {plan.owner ? <Row icon="megaphone-outline" label="Featured shops" hint="Owner · ads" href="/sponsors" /> : null}
+        {plan.owner ? <Row icon="create-outline" label="Store manager" hint="Owner" href="/selling" /> : null}
+        <Row icon="settings-outline" label="Settings" hint="Currency, alerts" href="/settings" />
         <Row icon="chatbubble-ellipses-outline" label="Report a problem or idea" hint="Goes straight to us" onPress={() => emit('feedback')} />
-        <Row icon="help-circle-outline" label="Help and privacy" onPress={() => router.push('/about')} last />
+        <Row icon="help-circle-outline" label="Help and privacy" href="/about" last />
       </Panel>
       {/* 30 Dec 2026: these were three big buttons at the top of the page, above everything you come here for */}
       {d.configured && d.session ? <Panel style={{ padding: 0, gap: 0, overflow: 'hidden' }}>

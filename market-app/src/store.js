@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { supabase } from './data';
+import { needs } from './setup';
 
 const SB_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 export const storePhoto = path => (path && SB_URL ? `${SB_URL}/storage/v1/object/public/store/${path}` : null);
@@ -42,7 +43,7 @@ export function useListings() {
 const err = (r, fallback) => {
   if (!r.error) return r;
   const m = r.error.message || fallback;
-  throw new Error(/schema cache|does not exist|function public\./i.test(m) ? 'The store needs one database step first (supabase/2026-11-29-earn.sql).' : m);
+  throw new Error(/schema cache|does not exist|function public\./i.test(m) ? needs('2026-11-29-earn.sql', 'The store') : m);
 };
 
 export async function saveListing(l) {

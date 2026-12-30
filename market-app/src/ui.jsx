@@ -6,6 +6,8 @@ import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg, { Path, Circle, Line, Defs, LinearGradient, RadialGradient, Stop, Rect, Polygon } from 'react-native-svg';
 import { F, R, snap, useTheme } from './theme';
+import { router } from 'expo-router';
+import { link } from './link';
 import { artFallback, enImage, jpImage, ownImage, tcgImage } from './data';
 import { useModalPause } from './modal';
 import { useNear } from './near';
@@ -630,10 +632,17 @@ export function EmptyState({ icon, title, children, action, onAction, actionIcon
 }
 
 // One line in a menu sheet
-export function MenuItem({ icon, label, sub, onPress, danger, right }) {
+// A page that only works with an account, opened without one (30 Dec 2026): says what the page is for and gives the
+// one button that gets you in. Deal alerts used to be a blank page here, and two others said "sign in" with no button.
+export function SignInFirst({ icon = 'person-outline', title, children, style }) {
+  return <EmptyState icon={icon} title={title} action="Sign in or create an account" onAction={() => router.push('/account')} style={style}>{children}</EmptyState>;
+}
+
+// href: the page this row opens, when it has an address (a real link on the website, src/link.js)
+export function MenuItem({ icon, label, sub, onPress, danger, right, href }) {
   const c = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button"
+    <Pressable accessibilityRole="button" {...(href ? link(href, onPress) : { onPress })}
       style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingHorizontal: 6, paddingVertical: 8, borderRadius: 8, backgroundColor: pressed || hovered ? c.soft : 'transparent' })}>
       {icon ? <Ionicons name={icon} size={20} color={danger ? c.down : c.mute} /> : null}
       <View style={{ flex: 1 }}>

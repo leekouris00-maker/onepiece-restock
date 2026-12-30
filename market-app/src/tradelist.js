@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase, useData } from './data';
 import { siteBase } from './ocr';
+import { needs } from './setup';
 
 export const tradeUrl = id => siteBase() + 't/' + id;
 const missingTable = e => e && (e.code === '42P01' || e.code === 'PGRST205' || e.code === 'PGRST202' || /could not find|does not exist|schema cache/i.test(e.message || ''));
@@ -52,7 +53,7 @@ export function useTradeList() {
     const r = before
       ? await supabase.from('trade_lists').update(body).eq('user_id', uid).select('*').single()
       : await supabase.from('trade_lists').insert(body).select('*').single();
-    if (r.error) { publish({ row: before }); throw new Error(missingTable(r.error) || /listed|place|state/.test(r.error.message || '') && /column/i.test(r.error.message || '') ? ('listed' in patch ? 'Needs one database step first: run supabase/2026-12-02-traders.sql' : 'Needs one database step first: run supabase/2026-11-30-trade-list.sql') : r.error.message); }
+    if (r.error) { publish({ row: before }); throw new Error(missingTable(r.error) || /listed|place|state/.test(r.error.message || '') && /column/i.test(r.error.message || '') ? ('listed' in patch ? needs('2026-12-02-traders.sql', 'Trade lists') : needs('2026-11-30-trade-list.sql', 'Trade lists')) : r.error.message); }
     publish({ row: fromRow(r.data) });
     return fromRow(r.data);
   }, [uid]);

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useTheme } from '../src/theme';
-import { Button, Chip, Empty, Loading, Panel, T } from '../src/ui';
+import { Button, Chip, Empty, Loading, Panel, SignInFirst, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
 import { berries, usePoints } from '../src/points';
 import { toast } from '../src/toast';
@@ -23,7 +23,7 @@ export default function History() {
     } catch (e) { toast(e.message || String(e)); setRows(old => old || []); setMore(false); } finally { setBusy(false); }
   }, [pts.mode]);
   useEffect(() => { if (pts.mode === 'server') load(null); }, [pts.mode]);
-  if (pts.mode === 'signedout') return <Screen max={680}><Empty>Sign in to see your points history.</Empty></Screen>;
+  if (pts.mode === 'signedout') return <Screen max={680}><SignInFirst icon="sparkles-outline" title="Sign in to see your points">Every point you earn and spend is listed here, newest first.</SignInFirst></Screen>;
   const shown = (rows || []).filter(r => f === 'all' || r.unit === f);
   // rows under a heading for each day
   const days = [];

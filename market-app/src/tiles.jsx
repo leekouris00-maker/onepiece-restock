@@ -10,6 +10,7 @@ import { OwnedArt } from './slab';
 import { nameParts } from './insight';
 import { morph } from './morph';
 import { ownPrice } from './collectionInsights';
+import { cardLink } from './link';
 
 export function setNameOf(d, card, o) {
   if (card?.mine) return card.setName || 'My cards';
@@ -139,7 +140,7 @@ export function CardTile({ card, width = 120 }) {
   const [name, ver] = card.t === 'sealed' ? [clean(card.n), ''] : nameParts(clean(card.n));
   const mv = d.move(card), now = card.m, then = mv == null ? null : now / (1 + mv / 100);
   return (
-    <Pressable onPress={e => openCard(card.k, e)} accessibilityRole="button" accessibilityLabel={`${clean(card.n)}, ${card.num || ''}, ${d.money(card.m)}`} style={({ pressed }) => ({ width, gap: 3, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+    <Pressable accessibilityRole="button" {...cardLink(card.k, e => openCard(card.k, e))} accessibilityLabel={`${clean(card.n)}, ${card.num || ''}, ${d.money(card.m)}`} style={({ pressed }) => ({ width, gap: 3, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={width} big />
       <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 6 }}>{name}</T>
       <T size={12} mute numberOfLines={1}>{card.jp ? `${card.num} · JP${card.ms === 'en' ? ' · EN guide' : ''}` : ver || card.num}</T>

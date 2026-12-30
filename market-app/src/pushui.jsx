@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Switch, View } from 'react-native';
 import { supabase, useData } from './data';
-import { usePlan } from './earn';
+import { ownerNow, usePlan } from './earn';
 import { ProTag, lockedFor } from './buy';
 import { useTester } from './beta';
 import { Button, Note, Section, T } from './ui';
@@ -12,6 +12,7 @@ import { currentSub, pushState, turnOff, turnOn } from './push';
 import { toast } from './toast';
 import { haptic } from './haptic';
 import { useTheme } from './theme';
+import { setupWords } from './setup';
 
 export function PushSection() {
   const d = useData(), c = useTheme();
@@ -39,7 +40,7 @@ export function PushSection() {
     try {
       if (on) { await turnOff(d); setOn(false); toast('Notifications off'); }
       else { await turnOn(d); setOn(true); haptic('success'); toast('Notifications on'); }
-    } catch (e) { setErr(e.message === 'NOT_SET_UP' ? 'One database step first: run supabase/2026-11-24.sql in Supabase.' : e.message || String(e)); }
+    } catch (e) { setErr(e.message === 'NOT_SET_UP' ? (w => `${w.title}. ${w.text}`)(setupWords(ownerNow(), '2026-11-24.sql', 'Phone notifications')) : e.message || String(e)); }
     finally { setBusy(false); }
   };
   return (

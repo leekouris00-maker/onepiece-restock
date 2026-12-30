@@ -156,3 +156,13 @@ Card photos and trading in person (28 Dec 2026, testers only)
   over on scroll; the sidebar stays on every page on a computer; pages hold still as they load. `RAW` = the repo root.
 - `standin.py`: the stand-in signed-in account it uses (14 real cards and prices; real pictures from img.onemate.au when
   they can be reached). Good for screenshots too.
+
+## Site polish: page names, real links, signed-out pages, the computer's side menu (30 Dec 2026)
+
+- `unit/sitepolish.test.mjs`: what a page is called (a card, a set, Market's tabs), the addresses links use (the sitemap's),
+  every set link opening its own set in today's catalogue, which clicks are the browser's, and that no page outside the
+  owner's own tells anyone to "run supabase/….sql" (it must go through `src/setup.js`).
+- `site_polish_test.py`: the built site in Chrome, signed out, phone and computer (57 checks): tabs, tiles, sets and menu
+  rows are links that open inside the app; Ctrl-click opens a new tab; card, set and Market-tab names; Deal alerts, Points
+  history and Set progress say what they're for with a sign-in button; one side menu beside every page on a computer
+  (not the scanner, sign-up or reset), and it survives narrowing the window.

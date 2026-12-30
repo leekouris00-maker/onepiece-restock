@@ -18,6 +18,7 @@ import { basisText, cardsFor, deckWord, fieldBasis, useGame } from '../src/game'
 import { usePref } from '../src/prefs';
 import { PERIODS, SoldLine, hotMovers, soldOf, useInterest } from '../src/morepicks';
 import { HScroll } from '../src/hscroll';
+import { cardLink } from '../src/link';
 
 const TABS = [['mine', 'My cards'], ['price', 'Price movers'], ['meta', 'Meta movers']];
 const SELLING = 5;      // "Only cards that sell": 5+ eBay sales in the last 30 days
@@ -96,7 +97,7 @@ function PriceRow({ r, days }) {
   const x = r.card, up = r.mv >= 0, col = up ? c.up : c.down;
   const then = d.priceAt(x, days), diff = then != null ? x.m - then : null;
   return (
-    <Pressable onPress={() => router.push({ pathname: '/card/[k]', params: { k: x.k } })} accessibilityRole="button"
+    <Pressable accessibilityRole="button" {...cardLink(x.k)}
       accessibilityLabel={`${clean(x.n)}, ${up ? 'up' : 'down'} ${Math.abs(r.mv).toFixed(1)} percent in ${SPAN[days]}`}
       style={({ pressed, hovered }) => ({ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 18, backgroundColor: pressed || hovered ? c.raise : 'transparent' })}>
       <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={44} noZoom />
@@ -120,7 +121,7 @@ function MetaRow({ r }) {
   const x = r.card, up = (r.delta || 0) >= 0;
   const now = Math.round((r.rate || 0) * 100), was = Math.round((r.prev || 0) * 100);
   return (
-    <Pressable onPress={() => (x ? router.push({ pathname: '/card/[k]', params: { k: x.k } }) : null)} accessibilityRole="button"
+    <Pressable accessibilityRole="button" {...(x ? cardLink(x.k) : null)}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 10, backgroundColor: pressed ? c.raise : 'transparent' })}>
       <CardArt k={x ? x.k : null} num={r.num} width={44} noZoom />
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>

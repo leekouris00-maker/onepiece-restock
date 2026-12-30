@@ -10,6 +10,7 @@ import { Progress } from '../src/progress';
 import { deckRows } from '../src/game';
 import { useActiveDeck, useDecks } from '../src/decks';
 import { toast } from '../src/toast';
+import { forOwner } from '../src/setup';
 
 export default function MyDecks() {
   useTrack('decks');
@@ -25,7 +26,7 @@ export default function MyDecks() {
     <Screen max={900}>
       <Stack.Screen options={{ title: 'Decks' }} />
       <T mute size={14} style={{ marginBottom: 12 }}>The decks you play: every card, what the deck is worth, and what you still need.</T>
-      {ds.local && d.session ? <T mute size={12} style={{ marginBottom: 10 }}>Decks are on this device until the decks database update (supabase/2026-12-02-decks.sql) is run.</T> : null}
+      {ds.local && d.session ? <T mute size={12} style={{ marginBottom: 10 }}>{forOwner('Decks are on this device until the decks database update (supabase/2026-12-02-decks.sql) is run.', 'Decks are saved on this device for now.')}</T> : null}
       {!ds.ready ? <Loading rows={3} art /> : null}
       {ds.ready && !ds.decks.length ? <Empty>No decks yet. Make one and paste its list, or save a winning deck from Market → Decks.</Empty> : null}
       <View style={{ gap: 12 }}>

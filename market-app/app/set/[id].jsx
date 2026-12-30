@@ -14,6 +14,7 @@ import { Progress } from '../../src/progress';
 import { ChipRow, Screen } from '../../src/screen';
 import { useWide } from '../../src/layout';
 import { TcgCredit } from '../../src/credit';
+import { nameSet, usePageTitle } from '../../src/pagetitle';
 
 const SORTS = [['price', 'Highest price'], ['num', 'Card number'], ['move', 'Biggest move']];
 
@@ -28,6 +29,7 @@ export default function SetScreen() {
   const [master, setMaster] = usePref('masterSet', false);
   const mine = String(id).startsWith('mine:');
   const set = mine ? { name: String(id).slice(5), code: '' } : d.cat?.byId[id];
+  usePageTitle(asked ? '/set/' + asked : null, set && !mine ? nameSet(String(id).startsWith('jp') ? `${set.name} (Japanese)` : set.name) : null);
   const jp = String(id).startsWith('jp');
   const all = useMemo(() => (mine ? d.custom.filter(x => x.g === id) : d.cat ? d.cat.inSet(id) : []), [d.cat, d.custom, id]);
   const prog = useMemo(() => (mine || !d.cat ? null : setProgress(d, id, master)), [d.cat, d.owned, id, master]);

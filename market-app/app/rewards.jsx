@@ -21,6 +21,7 @@ import { CHECKIN, MILESTONES, MILESTONE_TOTAL, MONTH_BONUS, POINTS_PER_AUD, QUES
 import { BinderMilestones, Crate, DailyQuests, StreakLadder, binderMsReady, dailyReady, BountyCard, ChestLine, Comeback, Voyage, ProDelta, ProVault, RankRewards, ReleaseBounty, ReminderRow, SetBounties, WeeklyBounties, eventReady } from '../src/bounty';
 import { earnRates, timesMore, usePlan, useSettings } from '../src/earn';
 import { earnAt } from '../src/points';
+import { forOwner } from '../src/setup';
 
 const WEEKDAY = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const MAX_MONTH = 30 * CHECKIN + 4 * WEEK_BONUS + MONTH_BONUS + 4 * (3 * QUEST_PTS + QUEST_ALL);
@@ -133,13 +134,13 @@ export default function Rewards() {
       </Panel> : null}
       {pts.mode === 'loading' ? <View style={{ gap: 14 }}><Skel h={148} r={12} /><Loading rows={4} label="Loading your points…" /></View> : null}
       {pts.mode === 'error' ? <Panel><T w="semi">Couldn’t load your points</T><T mute size={13.5}>{pts.error}</T><Button ghost onPress={pts.reload}>Try again</Button></Panel> : null}
-      {pts.mode === 'device' ? <T size={12.5} style={{ color: c.mute }}>Points are on this device for now: the rewards database update (supabase/2026-11-25-rewards.sql) hasn’t been run yet.</T> : null}
+      {pts.mode === 'device' ? <T size={12.5} style={{ color: c.mute }}>{forOwner('Points are on this device for now: the rewards database update (supabase/2026-11-25-rewards.sql) hasn’t been run yet.', 'Points are saved on this device for now.')}</T> : null}
 
       {can ? <>
       {/* bounty + points */}
       <BountyCard pts={pts} />
       <RankUpHost pts={pts} />
-      {pts.mode === 'server' && pts.bounty == null ? <T size={12.5} style={{ color: c.mute }}>Bounties, weekly bounties and set rewards switch on once the database update (supabase/2026-11-27-bounty.sql) has been run.</T> : null}
+      {pts.mode === 'server' && pts.bounty == null ? <T size={12.5} style={{ color: c.mute }}>{forOwner('Bounties, weekly bounties and set rewards switch on once the database update (supabase/2026-11-27-bounty.sql) has been run.', 'Bounties, weekly bounties and set rewards aren’t switched on yet.')}</T> : null}
 
       <Tabs tab={tab} setTab={setTab} dots={{ today: !pts.checkedIn || comebackReady(pts) || dailyReady(pts) || (pts.crate && pts.crate.waiting > 0), bounties: binderMsReady(pts) || claimable.length > 0 || eventReady(pts) || ranksReady(pts).length > 0 || voyageReady(pts).length > 0 }} />
 

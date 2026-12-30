@@ -2,7 +2,7 @@
 // Files sit in the 'deskphotos' bucket as <person>/<trade>/<name>.jpg; supabase/2026-12-28-desk-gaps.sql has the rules.
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { newId, supabase } from './data';
-import { NEEDS, photoOf, vtPhotoSaved } from './desk';
+import { needsDesk, photoOf, vtPhotoSaved } from './desk';
 
 // item = the card's id in the collection, face = 'front' | 'back'. A new photo replaces the old one.
 export async function vtPhoto(v, item, face, uri, session) {
@@ -11,7 +11,7 @@ export async function vtPhoto(v, item, face, uri, session) {
   const body = await (await fetch(small.uri)).arrayBuffer();
   const path = `${session.user.id}/${v.id}/${newId()}.jpg`;
   const up = await supabase.storage.from('deskphotos').upload(path, body, { contentType: 'image/jpeg', upsert: false });
-  if (up.error) throw new Error(/bucket/i.test(up.error.message || '') ? NEEDS : 'The photo didn’t upload. Check your connection and try again.');
+  if (up.error) throw new Error(/bucket/i.test(up.error.message || '') ? needsDesk() : 'The photo didn’t upload. Check your connection and try again.');
   const old = photoOf(v, v.side, item, face);
   await vtPhotoSaved(v.id, item, face, path);
   if (old) supabase.storage.from('deskphotos').remove([old.path]).catch(() => {});

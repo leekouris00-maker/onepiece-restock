@@ -22,9 +22,10 @@ import { KeyHost } from '../src/palette';
 import { useToolUseCounter } from '../src/shortcuts';
 import { useReferralCapture } from '../src/referral';
 import { QuickNav } from '../src/quicknav';
-import { Side } from '../src/side';
 import { pageTitle } from '../src/pagetitle';
 import { Guard, watchErrors } from '../src/errors';
+import { NO_SIDE, Side } from '../src/side';
+import { useWide } from '../src/layout';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -57,7 +58,7 @@ function registerOffline() {
 }
 
 function Nav() {
-  const c = useTheme();
+  const c = useTheme(), wide = useWide();
   useTourStart();
   useToolUseCounter();
   useReferralCapture();
@@ -68,9 +69,10 @@ function Nav() {
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style="light" />
+      {/* computer: the side menu stays beside every page, not just the five tabs (30 Dec 2026) */}
       <View style={{ flex: 1, flexDirection: 'row' }}>
-      <Side />
-      <View style={{ flex: 1, minWidth: 0 }}>
+      {wide && !NO_SIDE.test(path) ? <Side /> : null}
+      <View role="main" style={{ flex: 1, minWidth: 0 }}>
       <Stack screenLayout={({ children }) => <Guard>{children}</Guard>} screenOptions={{
         headerStyle: { backgroundColor: c.bg }, headerTintColor: c.ink, headerShadowVisible: false,
         headerTitleStyle: { fontFamily: F.semi, fontSize: 17 }, headerBackTitle: 'Back', contentStyle: { backgroundColor: c.bg },

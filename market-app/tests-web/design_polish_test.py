@@ -47,7 +47,7 @@ async def sheets(pg):
 async def picture(pg):
     for path, name, to in (('/market', 'Lucy', '/card/'), ('/portfolio', 'Shanks', '/item/'), ('/portfolio', 'Nami', '/item/')):
         await h.go(pg, path)
-        el = pg.get_by_role('button', name=name, exact=False).first; await el.scroll_into_view_if_needed(); await pg.wait_for_timeout(200)
+        el = pg.locator('[role=button], a').and_(pg.get_by_label(name)).locator('visible=true').first; await el.scroll_into_view_if_needed(); await pg.wait_for_timeout(200)
         await pg.evaluate("window.__vt=0;const o=document.startViewTransition.bind(document);document.startViewTransition=f=>{window.__vt++;return o(f)};0")
         await el.tap(); await pg.wait_for_timeout(1200)
         left = await pg.evaluate("[...document.querySelectorAll('*')].filter(e=>e.style&&e.style.viewTransitionName).length")
@@ -63,7 +63,7 @@ async def still(pg):
         await h.go(pg, path, 4000); v = await pg.evaluate('window.__cls'); check(v < 0.05, f'{path} holds still while it loads ({v:.3f})')
 
 async def computer(pg):
-    side = pg.get_by_role('button', name='Search all functions and cards')
+    side = pg.get_by_role('button', name='Find anything: search all functions and cards')
     for path in ('/', '/market', '/card/' + h.OWN[1]['card'], '/settings', '/binders', '/set/' + str(h.cards[0][1])):
         await h.go(pg, path); check(await side.count() == 1 and await side.is_visible(), f'{path}: the sidebar is there, once')
     await h.go(pg, '/scan'); check(await side.count() == 0, 'the scanner has the whole window')

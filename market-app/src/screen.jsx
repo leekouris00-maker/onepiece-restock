@@ -12,6 +12,7 @@ import { keyParts } from './keys';
 import { HScroll } from './hscroll';
 import { Rise } from './fx';
 import { priceDay } from './pricedate';
+import { link } from './link';
 
 export const BAR_SPACE = 30;
 
@@ -108,12 +109,12 @@ export function Title({ children, right, sub }) {
   );
 }
 
-export function Heading({ children, right, style, onMore, more = 'See all' }) {
+export function Heading({ children, right, style, onMore, more = 'See all', href }) {
   const c = useTheme();
   return (
     <View style={[{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }, style]}>
       <T w="semi" size={17}>{children}</T>
-      {right || (onMore ? <Pressable onPress={onMore} hitSlop={10} accessibilityRole="link"><T size={13} mute>{more}</T></Pressable> : null)}
+      {right || (onMore || href ? <Pressable hitSlop={10} accessibilityRole="link" {...(href ? link(href, onMore) : { onPress: onMore })}><T size={13} mute>{more}</T></Pressable> : null)}
     </View>
   );
 }

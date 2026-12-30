@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Chip, Empty, Info, Loading, Panel, T } from '../src/ui';
+import { Chip, Empty, EmptyState, Info, Loading, Panel, SignInFirst, T } from '../src/ui';
 import { Lead, MoreRows } from '../src/lead';
 import { Screen } from '../src/screen';
 import { setProgress, startedSets } from '../src/sets';
@@ -31,7 +31,9 @@ export default function Sets() {
         <Chip on={!!master} onPress={() => setMaster(true)}>Every version</Chip>
         <Info title="How sets are counted">Each card once: a card number counts whichever version you have. Every version: each alt art, SP and manga counts separately.</Info>
       </View>
-      {!d.cat ? <Loading rows={6} style={{ marginTop: 14 }} /> : !list.length ? <Empty>Add some cards to your collection and your sets show up here.</Empty> : <Panel style={{ marginTop: 14, gap: 4 }}>
+      {!list.length ? (!d.cat ? <Loading rows={6} style={{ marginTop: 14 }} />
+        : d.configured && d.authReady && !d.session ? <SignInFirst icon="albums-outline" title="Sign in to track your sets">Add the cards you own and each set shows how many you have, what’s missing and what it would cost to finish.</SignInFirst>
+        : <EmptyState icon="albums-outline" title="No sets started yet" action="Scan a card" actionIcon="scan" onAction={() => router.push('/scan')}>Add some cards to your collection and your sets show up here.</EmptyState>) : <Panel style={{ marginTop: 14, gap: 4 }}>
         {list.slice(0, every ? list.length : 8).map(({ s, p }) => (
           <Pressable key={s.id} onPress={() => open(s)} accessibilityRole="button"
             style={({ pressed }) => ({ paddingVertical: 10, gap: 6, opacity: pressed ? 0.6 : 1 })}>

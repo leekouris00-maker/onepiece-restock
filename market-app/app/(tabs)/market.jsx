@@ -26,9 +26,13 @@ import { FeaturedShop } from '../../src/sponsors';
 import { hotMovers, useInterest } from '../../src/morepicks';
 import { TradesView } from '../../src/tradesview';
 import { priceDay } from '../../src/pricedate';
+import { fixedTitle, usePageTitle } from '../../src/pagetitle';
+import { link, setHref } from '../../src/link';
 
 // 18 Dec 2026: Trades joins Market (it was two tiles in Tools). Six tabs don't fit a phone, so the row scrolls sideways.
 const TABS = [['prices', 'Prices'], ['trades', 'Trades'], ['restocks', RESTOCKS_LIVE ? 'Restocks' : 'Deals'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
+// the address each tab has of its own (the sitemap lists /promos, /decks and /meta, which open here)
+const TAB_HREF = { prices: '/market', promos: '/promos', decks: '/decks', meta: '/meta' };
 
 // Prices | Trades | Restocks | Promos | Decks | Meta at the top of Market. On a phone the row scrolls sideways and
 // brings the tab you're on into view (a link can open Meta, the last one).
@@ -42,7 +46,7 @@ function Tabs({ tab, setTab }) {
     <View style={{ borderBottomWidth: 1, borderBottomColor: c.line, marginTop: 12, marginHorizontal: -pad }}>
       <HScroll ref={sv} arrows={false} contentContainerStyle={{ flexDirection: 'row', gap: 22, paddingHorizontal: pad }} accessibilityRole="tablist">
         {TABS.map(([v, l]) => (
-          <Pressable key={v} onPress={() => setTab(v)} accessibilityRole="tab" aria-selected={tab === v}
+          <Pressable key={v} {...link(TAB_HREF[v] || '/market?tab=' + v, () => setTab(v))} accessibilityRole="tab" aria-selected={tab === v}
             onLayout={e => { xs.current[v] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; if (v === tab) show(v); }}
             style={{ alignItems: 'center', justifyContent: 'center', minHeight: 44 }}>
             <T w="medium" size={15} style={{ color: tab === v ? c.ink : c.mute }}>{l}</T>
@@ -55,13 +59,13 @@ function Tabs({ tab, setTab }) {
   );
 }
 
-function Rail({ title, cards, onMore, right }) {
+function Rail({ title, cards, onMore, right, href }) {
   const t = useTiles();
   if (!cards.length) return null;
   // computer: one full row of tiles (See all for more); phone: the sideways carousel
   const shown = t.wide ? cards.slice(0, t.cols) : cards;
   return <>
-    <Heading style={{ marginTop: t.wide ? 30 : 24 }} onMore={onMore} right={right}>{title}</Heading>
+    <Heading style={{ marginTop: t.wide ? 30 : 24 }} onMore={onMore} href={href} right={right}>{title}</Heading>
     <TileRail>{shown.map(x => <CardTile key={x.k} card={x} width={t.width} />)}</TileRail>
   </>;
 }
@@ -88,6 +92,8 @@ function Market() {
   const [tab, setTabState] = useState(TABS.some(([v]) => v === tabParam) ? tabParam : 'prices');
   React.useEffect(() => { if (TABS.some(([v]) => v === tabParam)) setTabState(tabParam); }, [tabParam]);
   const setTab = v => { setTabState(v); router.setParams({ tab: v }); };
+  // /meta and /decks open here, so the browser tab says which one this is (30 Dec 2026)
+  usePageTitle('/market', { meta: fixedTitle('/meta'), decks: fixedTitle('/decks'), promos: fixedTitle('/promos') }[tab] || null);
   const [kind, setKind] = useState('booster');
   const [lang, setLang] = usePref('marketLang', 'en');           // which sets the Sets list shows: English or Japanese
   const jpOn = lang === 'jp' && !!d.cat?.jpSets?.length;
@@ -153,7 +159,7 @@ function Market() {
       <Rail title="Your watchlist" cards={favCards} onMore={() => router.push('/watchlist')} />
       <Rail title="Moved most this week" cards={dir === 'up' ? r.up : r.down} right={<Switch2 value={dir} onChange={setDir} options={[['up', 'Rising'], ['down', 'Falling']]} />} />
       <Pressable onPress={() => router.push({ pathname: '/movers', params: { tab: 'price', dir } })} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'flex-start' }}><T w="semi" size={13}>All price movers ›</T></Pressable>
-      {r.newest ? <Rail title={`Newest: ${r.newest.code || r.newest.name}`} cards={r.newestTop} onMore={() => router.push({ pathname: '/set/[id]', params: { id: r.newest.id } })} /> : null}
+      {r.newest ? <Rail title={`Newest: ${r.newest.code || r.newest.name}`} cards={r.newestTop} href={setHref(r.newest)} onMore={() => router.push({ pathname: '/set/[id]', params: { id: r.newest.id } })} /> : null}
       <TcgCredit style={{ marginTop: 18 }} extra={`updated ${priceDay(d.cat.meta.updated)} · ${d.rateLine}`} />
       <EbayShopView inline style={{ marginTop: 28 }} />
 

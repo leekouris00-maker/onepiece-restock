@@ -25,7 +25,7 @@ export default function About() {
   return (
     <Screen max={720}><View style={{ gap: 2, marginTop: -14 }}>
       <Section title="Help">
-        <MenuItem icon="apps-outline" label="All functions" sub="Everything the app does, where it is and its shortcut" onPress={() => router.push('/help')} />
+        <MenuItem icon="apps-outline" label="All functions" sub="Everything the app does, where it is and its shortcut" href="/help" />
         {wide ? <MenuItem icon="keypad-outline" label="Keyboard shortcuts" sub="Press ? on any page" onPress={() => emit('cheatsheet')} right={<Keys k="?" small />} /> : null}
         <MenuItem icon="chatbubble-ellipses-outline" label="Report a problem or idea" onPress={() => emit('feedback')} />
         <MenuItem icon="play-circle-outline" label="Show the intro again" onPress={() => emit('tour')} />
