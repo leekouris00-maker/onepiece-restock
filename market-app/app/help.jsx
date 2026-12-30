@@ -9,6 +9,7 @@ import { Screen } from '../src/screen';
 import { useTouchOnly, useWide } from '../src/layout';
 import { COMMANDS, GROUPS, PAGE_KEYS, allowed } from '../src/keys';
 import { Keys } from '../src/palette';
+import { link } from '../src/link';
 
 const GESTURES = [
   ['hand-left-outline', 'Swipe a collection row left', '−1, +1 or Sold without opening it'],
@@ -50,7 +51,7 @@ export default function Help() {
                 const locked = !allowed(x, d);
                 const can = x.run && !x.info && !locked;
                 return (
-                  <Pressable key={x.id} disabled={!can} onPress={() => x.run(d)} accessibilityRole={can ? 'button' : undefined}
+                  <Pressable key={x.id} disabled={!can} accessibilityRole={can ? 'button' : undefined} {...(can && x.run.to ? link(x.run.to, () => x.run(d)) : { onPress: () => x.run(d) })}
                     style={({ pressed, hovered }) => ({ flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 8, marginHorizontal: -8, borderRadius: 12,
                       backgroundColor: can && (pressed || hovered) ? c.soft : 'transparent' })}>
                     <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>

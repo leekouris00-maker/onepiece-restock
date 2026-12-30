@@ -3,13 +3,14 @@
 // cards, then each person types or scans the code on the OTHER phone. Only when both have is it a finished trade.
 // The screens are src/meetview.jsx; card photos are src/proofs.js and src/proofview.jsx.
 import { supabase } from './data';
+import { needs } from './setup';
 
 export const MEET_SQL = 'supabase/2026-12-28d-meet-in-person.sql';
 const missing = e => e && (e.code === 'PGRST202' || e.code === 'PGRST205' || e.code === '42883' || /could not find|does not exist|schema cache/i.test(e.message || ''));
 export const meetCall = async (fn, args) => {
   if (!supabase) throw new Error('Not available in this build.');
   const r = await supabase.rpc(fn, args);
-  if (r.error) throw new Error(missing(r.error) ? `Needs one database step first: run ${MEET_SQL}` : r.error.message);
+  if (r.error) throw new Error(missing(r.error) ? needs(MEET_SQL, 'Meeting in person') : r.error.message);
   return r.data;
 };
 export const meetPlan = (rid, place, at) => meetCall('meet_plan', { p_rid: rid, p_place: place, p_at: at });

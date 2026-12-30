@@ -158,7 +158,7 @@ function Collection() {
   ]);
 
   if (!d.configured || (d.authReady && !d.session)) return (
-    <Screen><Title>Collection</Title><View style={{ gap: 14, marginTop: 10 }}>
+    <Screen><Title>Collection</Title><View style={{ gap: 14, marginTop: 10, maxWidth: 520 }}>
       <T head size={22}>Track what you own</T>
       <T mute>{d.configured ? 'Sign in to save your cards. They follow you to your phone and computer. You can browse and scan prices without an account.' : 'Saving isn’t set up in this build yet.'}</T>
       {d.configured ? <Button onPress={() => router.push('/account')}>Sign in or create an account</Button> : null}

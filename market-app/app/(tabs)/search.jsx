@@ -18,6 +18,7 @@ import { router } from 'expo-router';
 import { useWide } from '../../src/layout';
 import { useKeys, web } from '../../src/keys';
 import { CheckDealRow } from '../../src/checkrow';
+import { cardLink } from '../../src/link';
 
 const WIDE_CELL = { flex: 1, maxWidth: '50%' };
 const ORDER = ['all', 'booster', 'extra', 'premium', 'starter', 'promo', 'event', 'pre-release', 'other', 'jp', 'mine'];
@@ -168,7 +169,7 @@ export default gated(Search);
 function MiniCard({ x, onOpen, up }) {
   const d = useData(), c = useTheme(), mv = d.move(x);
   return (
-    <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${x.n}, ${d.money(x.m)}`}
+    <Pressable accessibilityRole="button" {...cardLink(x.k, onOpen)} accessibilityLabel={`${x.n}, ${d.money(x.m)}`}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, paddingRight: 12, borderRadius: 12, backgroundColor: pressed ? c.raise : c.soft, maxWidth: 240 })}>
       <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={30} />
       <View style={{ flexShrink: 1 }}>

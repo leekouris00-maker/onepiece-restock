@@ -34,7 +34,7 @@ export function scrollSays(el, state) {
   return null;
 }
 
-function open(path) {
+export function openTab(path) {
   try { if (router.canDismiss && router.canDismiss()) router.dismissAll(); } catch { /* nothing on top of the tabs */ }
   router.navigate(path);
 }
@@ -70,7 +70,7 @@ export function QuickNav() {
         paddingBottom: Math.max(ins.bottom, 8), opacity: slide, transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [72, 0] }) }] }}>
       <View style={{ flexDirection: 'row', width: '100%', maxWidth: 640, alignSelf: 'center' }}>
         {QUICK_TABS.map(([to, label, icon]) => (
-          <Pressable key={to} onPress={() => open(to)} accessibilityRole="tab" accessibilityLabel={label} tabIndex={shown ? 0 : -1}
+          <Pressable key={to} onPress={() => openTab(to)} accessibilityRole="tab" accessibilityLabel={label} tabIndex={shown ? 0 : -1}
             style={{ flex: 1, alignItems: 'center', paddingTop: 10, paddingBottom: 4, gap: 3 }}>
             <Ionicons name={icon + '-outline'} size={22} color={c.mute} />
             <T size={11} style={{ color: c.mute, fontFamily: F.medium }}>{label}</T>

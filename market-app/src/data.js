@@ -18,6 +18,7 @@ const SB_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 export { checkedComps, heldMarkers, mergeComps } from './comps';
 import { checkedComps, heldMarkers, mergeComps } from './comps';
 import { coverage } from './pricestatus';
+import { forOwner } from './setup';
 // A Japanese card's version words for eBay, from its English printing's name (same as ebay_comps.py jp_words):
 // 'manga', 'sp gold' / 'sp silver' / 'sp', 'super', 'parallel', or '' for the plain card.
 export const jpWords = enName => {
@@ -610,7 +611,7 @@ export function DataProvider({ children }) {
       } catch {}
       const r = await supabase.rpc('delete_my_account');
       if (r.error) {
-        if (/delete_my_account|function|schema cache/i.test(r.error.message)) throw new Error('Account deletion isn\'t switched on in the database yet (run supabase/delete-account.sql once).');
+        if (/delete_my_account|function|schema cache/i.test(r.error.message)) throw new Error(forOwner('Account deletion isn\'t switched on in the database yet (run supabase/delete-account.sql once).', 'Deleting your account from the app isn’t switched on yet. Email hello@onemate.au and it will be done by hand.'));
         throw new Error(r.error.message);
       }
       await supabase.auth.signOut({ scope: 'local' }).catch(() => {});

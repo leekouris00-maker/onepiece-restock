@@ -5,6 +5,7 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { newId, supabase } from './data';
 import { MEET_SQL, meetCall, readMatch } from './meets';
 import { canMatch, matchCard } from './artmatchweb';
+import { needs } from './setup';
 
 export const PROOFS = [['front', 'Front', 'The whole card, out of its sleeve if that’s safe. No glare.'], ['back', 'Back', 'The whole back, same light.'],
   ['note', 'With a note', 'The card beside a piece of paper with your ship name and today’s date, handwritten.'], ['corners', 'Corners', 'Optional: close up on the corners and the card number.']];
@@ -16,7 +17,7 @@ export async function addProof(oid, face, uri, session, old) {
   const body = await (await fetch(small.uri)).arrayBuffer();
   const path = `${session.user.id}/${oid}/${newId()}.jpg`, store = supabase.storage.from('cardproofs');
   const up = await store.upload(path, body, { contentType: 'image/jpeg', upsert: false });
-  if (up.error) throw new Error(/bucket/i.test(up.error.message || '') ? `Needs one database step first: run ${MEET_SQL}` : 'The photo didn’t upload. Check your connection and try again.');
+  if (up.error) throw new Error(/bucket/i.test(up.error.message || '') ? needs(MEET_SQL, 'Meeting in person') : 'The photo didn’t upload. Check your connection and try again.');
   let saved;
   try { saved = await meetCall('card_proof_saved', { oid, p_face: face, p_path: path }); } catch (e) { store.remove([path]).catch(() => {}); throw e; }
   if (old) store.remove([old]).catch(() => {});
