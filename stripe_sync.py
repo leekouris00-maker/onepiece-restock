@@ -29,7 +29,8 @@ import push_alerts as P  # noqa: E402  (database helper, notification sender)
 API = "https://api.stripe.com/v1/"
 VERSION = "2024-06-20"          # pinned: subscriptions still carry current_period_end
 LOOKBACK_DAYS = 3               # finished checkouts looked at each run (runs are every 30 minutes)
-GRACE_DAYS = 3                  # a renewal that's a little late doesn't switch Pro off straight away
+GRACE_DAYS = 3                  # a renewal that's a little late doesn't switch Pro off straight away (the app takes
+                                # these days off again to show the renewal date: STRIPE_GRACE_DAYS in market-app/src/earn.js)
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 ACTIVE = {"active", "trialing", "past_due"}
 
@@ -62,11 +63,27 @@ def iso(ts):
     return datetime.datetime.fromtimestamp(int(ts), datetime.timezone.utc).isoformat()
 
 
+def ends_at(sub, end):
+    """When a subscription that's still running will stop because it was cancelled (unix time), or None if it renews.
+    30 Dec 2026: Stripe keeps a cancelled subscription "active" until the paid period runs out, so the Pro page told
+    people who had cancelled that it would renew. It says so in cancel_at_period_end, or in cancel_at (a date). A
+    cancel_at after the period on hand still renews before then, so that one isn't "cancelled" yet."""
+    at = sub.get("cancel_at")
+    if sub.get("cancel_at_period_end"):
+        return int(end or at) if (end or at) else None
+    if at and (not end or int(at) <= int(end)):
+        return int(at)
+    return None
+
+
 def member_row(uid, sub, now):
     """members row for one Stripe subscription."""
     status = sub.get("status")
     end = sub.get("current_period_end") or ((sub.get("items") or {}).get("data") or [{}])[0].get("current_period_end")
-    if status in ACTIVE and end:
+    stop = ends_at(sub, end)
+    if status in ACTIVE and stop:             # cancelled, and paid up until then: no renewal to wait for, so no grace
+        until, status = iso(stop), "canceled"
+    elif status in ACTIVE and end:
         until = iso(int(end) + GRACE_DAYS * 86400)
     elif status == "canceled" and (sub.get("ended_at") or end):
         until = iso(sub.get("ended_at") or end)
