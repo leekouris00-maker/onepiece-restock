@@ -112,10 +112,12 @@ def language(title, country, aspects=None):
 
 
 # also out (6 Dec 2026): "DIY" proxies, graded copies written "PSA10", "with damage", and multi-card sets
-MORE_JUNK = re.compile(r"\b(diy|(psa|bgs|cgc) ?\d+|damage|deck parts|\d ?piece set)\b")
+# 30 Dec 2026: "proxy" counts anywhere in a word. Two "ProxyFoil" listings were showing as deals, because it was only
+# matched as a word of its own. The Deal Checker reads this same rule (deal_check_data.rules).
+MORE_JUNK = re.compile(r"\b(diy|(psa|bgs|cgc) ?\d+|damage|deck parts|\d ?piece set)\b|prox(?:y|ies)")
 
 
-PROXY = re.compile(r"\b(orica|metal|gold plated|fan art|inspired|unofficial|diy|proxy|custom)\b")
+PROXY = re.compile(r"\b(orica|metal|gold plated|fan art|inspired|unofficial|diy|custom)\b|prox(?:y|ies)")
 
 
 def junk_parts(title):
@@ -1153,6 +1155,7 @@ def pick_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, re
         since = prev.get("picked") if prev and prev.get("id") == x["id"] else None
         if evidence is None:
             p = tp.make(tier, score, x, facts, now, since=since)
+            p["checked"] = cache[x["id"]]["at"]
         else:
             try:
                 p = evidence.evaluate(x, live, now)
@@ -1241,6 +1244,7 @@ def solid_now(cid, secret, out, cat, comps, prev, now, log=print, checks=None, r
             continue
         cards.add(ck)
         p = tp.make_solid(score, x, facts, now, since=(was.get(x["id"]) or {}).get("picked"))
+        p["checked"] = cache[x["id"]]["at"]      # 30 Dec 2026: when it was looked at, not when this run was
         p["why"] = p["why"] + notes
         p.update(seller_id=x.get("seller_id"), seller=x.get("seller"),
                  photo=(x.get("photo") or (cache.get(x["id"]) or {}).get("photo") or {}).get("verdict"))

@@ -9,7 +9,7 @@ grant usage on schema public to anon, authenticated, service_role;
 create extension if not exists pgcrypto;
 create schema storage;
 create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-create table storage.objects (id uuid default gen_random_uuid() primary key, bucket_id text, name text, owner uuid);
+create table storage.objects (id uuid default gen_random_uuid() primary key, bucket_id text, name text, owner uuid, metadata jsonb, created_at timestamptz default now());
 alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql as $$ select string_to_array(name, '/') $$;
 grant usage on schema storage to anon, authenticated, service_role;

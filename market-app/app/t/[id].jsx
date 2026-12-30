@@ -3,6 +3,7 @@
 // The owner sees the same page with an eye on each card to keep it off the list.
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { nameParts } from '../../src/insight';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, newId, supabase, useData, useTrack } from '../../src/data';
@@ -20,6 +21,8 @@ import { toast } from '../../src/toast';
 import { ListPoster } from '../../src/posterview';
 import { ChestLine } from '../../src/bounty';
 import { haptic } from '../../src/haptic';
+import { useTester } from '../../src/beta';
+import { setPick } from '../../src/ships';
 
 const SORTS = [['price', 'Price'], ['num', 'Number'], ['name', 'Name']];
 
@@ -33,7 +36,7 @@ export default function TradeList() {
   const [where, setWhere] = useState(null), [asking, setAsking] = useState(false);
   useEffect(() => { tradePlace(String(id)).then(setWhere); }, [id]);
   const [, setTrade] = usePref('trade', { give: [], get: [], pct: 100 });
-  const mine = !!list?.mine;
+  const mine = !!list?.mine, tester = useTester(d.session);
   const tl = useTradeList();
   const load = () => {
     if (!supabase) { setErr('Trade lists aren’t set up in this build.'); return; }
@@ -101,6 +104,7 @@ export default function TradeList() {
             {mine ? <Pressable onPress={() => router.push('/poster')} hitSlop={8} style={{ alignSelf: 'center', marginTop: 8 }} accessibilityRole="link">
               <T w="semi" size={13} style={{ color: c.accent }}>Change your poster’s looks ›</T></Pressable> : null}
           </View> : null}
+          {tester ? <Button ghost icon="boat-outline" style={{ alignSelf: 'flex-start', marginBottom: 12 }} onPress={() => { for (const k of picked) setPick(String(id), k, 1); router.push({ pathname: '/ship/[id]', params: { id: String(id) } }); }}>{mine ? 'See your ship' : 'Step aboard their ship'}</Button> : null}
           <T mute size={13}>{mine ? 'Your trade list, as others see it' : 'Trade list on OneMate'}</T>
           <T head size={28}>{list.name}</T>
           {placeText(where) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}><Ionicons name="location-outline" size={14} color={c.mute} /><T mute size={13.5}>{placeText(where)}</T></View> : null}
@@ -129,8 +133,8 @@ export default function TradeList() {
                           style={{ position: 'absolute', bottom: 6, right: 6, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(10,13,11,0.85)', alignItems: 'center', justifyContent: 'center' }}>
                           <Ionicons name="eye-off-outline" size={16} color={c.ink} /></Pressable> : null}
                       </View>
-                      <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 4 }}>{clean(x.r.name)}</T>
-                      <T mute size={11.5} numberOfLines={1}>{[x.num, x.card ? versionTag(d.cat, x.card) : null, x.r.cond && x.r.cond !== 'Raw' ? x.r.cond : null, x.r.lang && x.r.lang !== 'EN' ? x.r.lang : null].filter(Boolean).join(' · ')}</T>
+                      <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 4 }}>{nameParts(clean(x.r.name))[0]}</T>
+                      <T mute size={11.5} numberOfLines={2}>{[x.num, x.card ? versionTag(d.cat, x.card) : null, x.r.cond && x.r.cond !== 'Raw' ? x.r.cond : null, x.r.lang && x.r.lang !== 'EN' ? x.r.lang : null].filter(Boolean).join(' · ')}</T>
                       <T w="bold" size={14}>{x.each == null ? 'No price' : d.aud(x.each)}{x.r.qty > 1 ? <T mute size={12}>{` each`}</T> : null}</T>
                     </Pressable>
                   );

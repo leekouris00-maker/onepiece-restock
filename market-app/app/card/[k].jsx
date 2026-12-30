@@ -17,7 +17,7 @@ import { CardTile } from '../../src/tiles';
 import { versionTag } from '../../src/find';
 import { OfferPrices, SellCalc } from '../../src/money';
 import { GradeCalc } from '../../src/grade';
-import { PriceHistory, SignalLine } from '../../src/history';
+import { PriceHistory, PriceMeaning } from '../../src/history';
 import { BoxEV } from '../../src/ev';
 import { toast } from '../../src/toast';
 import { haptic } from '../../src/haptic';
@@ -36,6 +36,7 @@ import { alertsBonus, usePoints } from '../../src/points';
 import { CardSignals } from '../../src/signals';
 import { MarketIntel } from '../../src/marketintel';
 import { priceAge, priceDay } from '../../src/pricedate';
+import { nameParts } from '../../src/insight';
 
 // Let long names wrap after the dots in "Monkey.D.Luffy" (an invisible break point) instead of mid-word
 const breakable = s => s.replace(/\.(?=\S)/g, '.​');
@@ -92,7 +93,8 @@ export default function CardScreen() {
   const L = 340;
   const mv = d.move(card), artW = wide ? 300 : Math.min(170, width * 0.36);
   // Title size: long names get smaller, and the longest word ("Rocks.D.Xebec") must fit on one line
-  const title = clean(card.n), textW = wide ? Math.min(width - 228, 1180) - 40 - L - 32 : Math.min(width, 820) - 40 - artW - 18;
+  // the version has its own line under the name, so the title doesn't repeat it (30 Dec 2026)
+  const title = card.mine || card.jp || card.x || card.t === 'sealed' ? clean(card.n) : nameParts(clean(card.n))[0], textW = wide ? Math.min(width - 228, 1180) - 40 - L - 32 : Math.min(width, 820) - 40 - artW - 18;
   const longest = Math.max(...title.split(/[\s.]+/).map(w => w.length + 1));
   const tSize = Math.max(17, Math.min(title.length > 38 ? 20 : 24, Math.floor(textW / (longest * 0.62))));
   const search = encodeURIComponent(`one piece ${card.num} ${clean(card.n).replace(/\[.*?\]/g, '')} ${card.lang === 'JP' ? 'japanese' : ''}`.replace(/\s+/g, ' ').trim());
@@ -118,10 +120,10 @@ export default function CardScreen() {
       <Chip onPress={() => pickPhoto(uri => run(() => d.addPhoto({ card: card.k }, uri), 'Photo saved'))}>{d.photoOf(card.k) ? 'Change photo' : 'Add photo'}</Chip>
     </View>
   );
-  const chart = cw => (!card.mine && !card.jp && !card.x ? <>
-    <SignalLine card={card} />
-    <PriceHistory card={card} width={cw} />
-  </> : null);
+  const chart = cw => (!card.mine && !card.jp && !card.x ? <PriceHistory card={card} width={cw} /> : null);
+  // has play changed? only a move worth saying (3 points or more either way)
+  const pr = [...((meta && meta.rising) || []), ...((meta && meta.falling) || [])].find(r => String(r.num).toUpperCase() === numU);
+  const play = pr && Math.abs(pr.rate - pr.prev) >= 0.03 ? { up: pr.rate > pr.prev, now: Math.round(pr.rate * 100), was: Math.round(pr.prev * 100) } : null;
 
   return (<>
     <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, maxWidth: wide ? 1180 : 820, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
@@ -143,7 +145,7 @@ export default function CardScreen() {
             <T size={13}><T mute size={13}>From: </T>{card.src} <T size={13} style={{ color: c.accent }}>›</T></T>
             {card.srcJa ? <T mute size={11.5}>{card.srcJa}</T> : null}
           </Pressable> : null}
-          {banInfo(game, card.num) ? <Pressable onPress={() => router.push('/meta')} style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(255,91,91,0.12)' }}>
+          {banInfo(game, card.num) ? <Pressable onPress={() => router.push({ pathname: '/meta', params: { part: 'bans' } })} style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(255,91,91,0.12)' }}>
             <T size={12.5} w="semi" style={{ color: c.down }}>{banText(banInfo(game, card.num))} ›</T>
           </Pressable> : null}
           {(() => { const s = deckStats(meta), st = s.map.get(numU), f = foundIn(meta, numU);
@@ -169,6 +171,7 @@ export default function CardScreen() {
 
       {/* the price is the biggest thing on the page, with the eBay sold figures straight under it (15 Dec 2026) */}
       {!card.mine && !card.jp && !card.x ? <PriceHero card={card} mv={mv} cp={cp} updated={d.cat?.meta?.updated} /> : null}
+      {!card.mine && !card.jp && !card.x ? <PriceMeaning card={card} cp={cp} own={n} play={play} /> : null}
 
       {versions.length ? <View style={{ marginTop: 16, gap: 8 }}>
         <T mute size={12.5} w="semi">{`Other versions of ${card.num} (${versions.length})`}{wide ? '  ·  ← → to flip through' : ''}</T>
@@ -204,15 +207,9 @@ export default function CardScreen() {
       <MarketIntel card={card} />
       {!card.mine && !card.x ? <CardSignals card={card} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 12 }}>
-        {!card.mine && !card.jp && <T style={{ color: c.link }} onPress={() => openBuy(`https://www.tcgplayer.com/product/${card.k.slice(2)}`)}>Open on TCGplayer</T>}
         {enOf ? <T style={{ color: c.link }} onPress={() => router.push({ pathname: '/card/[k]', params: { k: enOf.k } })}>English version</T> : null}
         {jpSame ? <T style={{ color: c.link }} onPress={() => router.push({ pathname: '/card/[k]', params: { k: jpSame.k } })}>Japanese version</T> : null}
-        <T style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>eBay AU sold</T>
-        <T style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>eBay US sold</T>
       </View>
-
-      {/* the set's most valuable other cards, to keep browsing (launch polish, 7 Dec 2026) */}
-      {!card.mine && !card.jp && !card.x ? <MoreFromSet card={card} /> : null}
 
       <Tools card={card} ref_={ref} fav={fav} run={run} />
 
@@ -284,6 +281,8 @@ export default function CardScreen() {
           toast(`Deleted ${was.name}`, { action: { label: 'Undo', onPress: () => d.addCard(was).catch(e => toast(e.message)) } });
         })}>Delete this card</Button>
       </Section> : null}
+      {/* the set's most valuable other cards, to keep browsing: last, so this card's own tools come first */}
+      {!card.mine && !card.jp && !card.x ? <MoreFromSet card={card} /> : null}
       </View>
       </View>
       {metaSheet.node}
@@ -297,14 +296,14 @@ export default function CardScreen() {
 const ago = day => {
   if (!day) return '';
   const n = Math.round((Date.now() - new Date(day + 'T12:00:00').getTime()) / 864e5);
-  return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 31 ? `${n} days ago` : day;
+  return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 31 ? `${n} days ago` : new Date(day + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', ...(n > 300 ? { year: 'numeric' } : {}) });
 };
 
 // Most recent eBay sales for this card, right under the TCGplayer price. The button is always there:
 // get / refresh / queued / sign in. A refresh moves the card to the front of the next morning's lookups.
 function LastSold({ card, cp, w, search, onTrack }) {
   const d = useData(), c = useTheme();
-  const [asked, setAsked] = useState(false);
+  const [asked, setAsked] = useState(false), [allSales, setAllSales] = useState(false);
   const has = cp && !cp.none && cp.sales && cp.sales.length;
   const summary = saleSummary(cp);
   // queued = asked for since the last lookup (or a new search not looked up yet)
@@ -343,7 +342,7 @@ function LastSold({ card, cp, w, search, onTrack }) {
       {has && !card.jp && cp.median != null && card.m != null && card.m >= 3 && (cp.median < card.m / 4 || cp.median > card.m * 4)
         ? <T size={13} style={{ color: c.down }}>Very different from TCGplayer ({d.money(card.m)}): the eBay search may be catching another version of this card. Adjust it under "eBay sold prices: search settings" below.</T> : null}
       {has ? <>
-        {cp.sales.slice(0, 5).map((x, i) => (
+        {cp.sales.slice(0, allSales ? 5 : 3).map((x, i) => (
           <Pressable key={i} onPress={() => x.url && openBuy(x.url, card.k)} accessibilityRole="link"
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}>
             <T w="bold" size={16} style={{ width: 96 }}>{d.money(x.price)}</T>
@@ -353,9 +352,9 @@ function LastSold({ card, cp, w, search, onTrack }) {
             </View>
           </Pressable>
         ))}
-        <T mute size={12}>Checked {String(cp.at).slice(0, 10)}{w ? '' : ' · looked up automatically'}{cp.sales.some(x => x.url) ? ' · tap a sale to open it' : ''}</T>
+        {cp.sales.length > 3 ? <Pressable onPress={() => setAllSales(!allSales)} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' }}><T size={13} w="semi">{allSales ? 'Show fewer' : `Show ${Math.min(5, cp.sales.length)} sales`}</T></Pressable> : null}
       </> : null}
-      {!st || st.refresh || queued || !d.session ? <Button onPress={press} ghost={queued} disabled={queued && !!d.session} icon={queued ? 'time-outline' : has ? 'refresh' : 'pricetags-outline'} testID="sold-refresh">{label}</Button> : null}
+      {!st || st.refresh || queued || !d.session ? <Button onPress={press} ghost disabled={queued && !!d.session} icon={queued ? 'time-outline' : has ? 'refresh' : 'pricetags-outline'} testID="sold-refresh">{label}</Button> : null}
       {queued && d.session ? <T mute size={12}>Looked up each morning (about 9am); cards you asked for go first.</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
         <T size={13.5} w="semi" style={{ color: c.link }} onPress={() => openBuy(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k)}>See sold on eBay AU now</T>

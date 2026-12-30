@@ -109,3 +109,42 @@
 - `scan_language_test.py`: the built site in Chrome: the English / Japanese switch, Library, the picture check, switching
   in the results, a number only Japan has, adding, the live camera with Stack into a group, and a mixed stack.
   Build with `build-web.sh` (a plain `expo export` has no text reader) and make `/tmp/cam/cards.y4m` with `mk.py`.
+
+## Trade desk gaps (28 Dec 2026)
+
+- `desk_gaps_test.sql`: local Postgres 16 check of `supabase/2026-12-28-desk-gaps.sql` on the whole chain (an empty `cron.job`
+  first, as for looks_quests): each of the six gaps tried as an attack (accepting a list that changed, values from the
+  phone, going ahead with a fake, unsaved checks, blocked and banned pairs, one card in two trades, photos).
+- `verified_consign_test.sql` and `.py` and `unit/desk.test.mjs` follow the new rules.
+- `tests/test_desk_prices.py` (repo root): the card values the fee and cap are worked out from.
+
+## Closing an account with deals open (28 Dec 2026)
+
+- `account_delete_test.sql`: local Postgres 16 check of `supabase/2026-12-28b-account-delete.sql`: an account closed at
+  every stage of a verified trade and a consignment, both traders gone, a login deleted from the dashboard, and what is
+  forgotten 90 days on. `verified_consign_test.py` checks the warning on Help and privacy and the owner's desk.
+
+Ships and trunks (28 Dec 2026, testers only)
+- `ships_test.sql`: local Postgres 16 check of `supabase/2026-12-28c-ships.sql` on the whole chain: trunks (each card once, held
+  and hidden cards left off, nothing private), testers only, the harbour's order, offers, a changed offer, counter-offers.
+- `ships_test.py` (RAW=<repo root>/): the harbour, a ship, a trunk, an offer, a counter-offer, your own ship, a member who
+  isn't a tester, and before the SQL. `ONLY=visit` runs one case. `unit/ships.test.mjs`: names, sums, trunk order.
+- The pictures come from `art/ship`: `python3 ship.py -- navy F_s_navy.png 1200 900 64` (also canvas, black, crimson),
+  `python3 trunk.py -- closed|open|front F_t_open.png 1100 1100 96` (run in that folder; needs `pip install bpy`), then `pack.py`.
+
+Card photos and trading in person (28 Dec 2026, testers only)
+- `meet_test.sql`: local Postgres 16 check of `supabase/2026-12-28d-meet-in-person.sql` on the whole chain: who can add and see
+  photos, copies refused, plans, codes (wrong, own, expired, guessed), finishing, collection update, tidying. `shim.sql`'s
+  storage.objects gained `metadata` and `created_at`, as on Supabase.
+- `meet_test.py` (RAW=<repo root>/): every screen, with a QR code played through Chrome's fake camera. `unit/meets.test.mjs`,
+  `../tests/test_meet_alerts.py`.
+- `two_phones_test.py`: two signed-in browsers trade with each other on a real local database (`DB=two`, a fresh chain; then
+  `grant select, insert, delete on storage.objects to authenticated`): ship, offer, accept, photos, plan, codes, collections.
+
+## Page refinements (30 Dec 2026)
+
+- `unit/insight.test.mjs`: the sums behind each page's opening sentence (`src/insight.js`): names split from versions,
+  event countdowns, promos owned, the deck closest to finished, eBay against TCGplayer, deals on the watchlist, the
+  "Your cards, right now" counts on the Pro page.
+- `meta_test.py` and `meta_found_in_test.py` open Meta's parts with `&part=cards` or by tapping the chips; the value
+  tests open each row's Details, and check that warnings show without it.

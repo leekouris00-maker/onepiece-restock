@@ -2,6 +2,7 @@
 // (1 July – 30 June) or calendar year. Not tax advice: a summary to hand to whoever does your tax.
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { nameParts } from '../src/insight';
 import { router } from 'expo-router';
 import { clean, today, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
@@ -51,7 +52,7 @@ export default function Sales() {
       </ChipRow>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
         <Box label="Received" value={d.aud(t.got)} />
-        <Box label="Matched cost" value={d.aud(t.paid)} />
+        <Box label="You paid" value={d.aud(t.paid)} />
         <Box label="Profit" value={t.profit == null ? '–' : (t.profit >= 0 ? '+' : '-') + d.aud(Math.abs(t.profit))} tone={t.profit == null ? null : t.profit >= 0 ? c.up : c.down} />
       </View>
       {t.unknown ? <Note style={{ marginTop: 12 }} title={t.unknown + (t.unknown === 1 ? ' incomplete entry' : ' incomplete entries')}>Received includes all known proceeds. Cost and profit require both prices and a valid quantity. Blank amounts in the export are unknown.</Note> : null}
@@ -63,8 +64,8 @@ export default function Sales() {
             <View key={o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
               <CardArt k={o.card} photo={d.ownPhoto(o)} num={d.card(o.card)?.num || o.num} width={32} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <T w="semi" size={14} numberOfLines={1} onPress={() => router.push({ pathname: '/item/[id]', params: { id: o.id } })}>{clean(o.name)}{q > 1 ? ` ×${q}` : ''}</T>
-                <T mute size={12}>{soldDay(o) || 'Undated'}{paid != null ? ` · paid ${d.aud(paid)}` : ' · price paid unknown'}</T>
+                <T w="semi" size={14} numberOfLines={1} onPress={() => router.push({ pathname: '/item/[id]', params: { id: o.id } })}>{nameParts(clean(o.name))[0]}{q > 1 ? ` ×${q}` : ''}</T>
+                <T mute size={12}>{nameParts(clean(o.name))[1] ? nameParts(clean(o.name))[1] + ' · ' : ''}{soldDay(o) ? new Date(soldDay(o) + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Undated'}{paid != null ? ` · paid ${d.aud(paid)}` : ' · price paid unknown'}</T>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <T w="bold" size={14}>{d.aud(got)}</T>

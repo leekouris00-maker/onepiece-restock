@@ -218,7 +218,7 @@ def why(c, x):
     return lines
 
 
-def make(c, x, now, since=None):
+def make(c, x, now, since=None, looked=None):
     pid = c["key"][2:]
     return {"kind": "suggest", "id": "s:" + c["key"], "card": c["key"], "num": c["num"], "name": c["name"],
             "worth": c["worth"], "n30": c["n30"], "pos": c["pos"], "d7": c["d7"], "d30": c["d30"],
@@ -228,7 +228,7 @@ def make(c, x, now, since=None):
             "under": round(c["worth"] - x["total"], 2), "next": x.get("next"),
             "image": f"https://tcgplayer-cdn.tcgplayer.com/product/{pid}_400w.jpg", "photo": x.get("photo"),
             "listing_image": x.get("image"), "why": why(c, x),
-            "picked": since or int(now), "checked": int(now)}
+            "picked": since or int(now), "checked": int(looked or now)}
 
 
 def run(cid, secret, cat, signals, comps, reviews, old, now, log=print, look_fn=None):
@@ -267,7 +267,8 @@ def run(cid, secret, cat, signals, comps, reviews, old, now, log=print, look_fn=
             if c and now - when.get(sid, now) < KEEP_DAYS * 86400:
                 x = check(c, LIVE_HOURS)
                 if x:
-                    live = make(c, x, now, since=prev.get("picked") if prev.get("id") == sid else None)
+                    live = make(c, x, now, since=prev.get("picked") if prev.get("id") == sid else None,
+                                looked=checks[c["key"]]["at"])
     # new ones for Lee to look at
     for c in cands:
         if len(queue) >= QUEUE_MAX:
@@ -277,5 +278,5 @@ def run(cid, secret, cat, signals, comps, reviews, old, now, log=print, look_fn=
             continue
         x = check(c, CHECK_HOURS)
         if x:
-            queue.append(make(c, x, now))
+            queue.append(make(c, x, now, looked=checks[c["key"]]["at"]))
     return live, queue, checks, calls

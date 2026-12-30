@@ -144,6 +144,18 @@ def send_expo(token, payload):
     return f"error expo: {t.get('message') or res}"[:160]
 
 
+def with_japanese(rows, cards, ref_usd):
+    """30 Dec 2026: price alerts on Japanese cards ("j:<Bandai id>"). The app let people set them, but this job skipped
+    them, so they only ever showed inside the app. Priced as the card page prices them (collection_value.japanese). The
+    Japanese files are only read when someone has such an alert. (cards with the Japanese ones added, the price rule); `cards` itself is left alone."""
+    if not any(str(w["card"]).startswith("j:") and (w.get("below") is not None or w.get("above") is not None) for w in rows):
+        return cards, ref_usd
+    import collection_value
+    v = collection_value.load(HERE)
+    names = {**cards, **{k: {"num": r[2], "name": f"{r[3]} (Japanese)", "m": None} for k, r in v.jp.items()}}
+    return names, lambda k: v.japanese(k)[0] if k.startswith("j:") else ref_usd(k)
+
+
 def send(pem, sub, payload):
     if isinstance(sub, dict) and sub.get("expo"):
         return send_expo(sub["expo"], payload)
@@ -200,10 +212,11 @@ def main():
 
     cards, ref_usd, fx = prices()
     rows = sb("GET", "watchlist?select=user_id,card,below,above,notified") or []
+    names, ref_usd = with_japanese(rows, cards, ref_usd)
     sent = 0
     for w in rows:
         k = w["card"]
-        if not k.startswith("t:") or (w.get("below") is None and w.get("above") is None):
+        if not k.startswith(("t:", "j:")) or (w.get("below") is None and w.get("above") is None):
             continue
         usd = ref_usd(k)
         if usd is None:
@@ -212,7 +225,7 @@ def main():
         hit = "below" if w.get("below") is not None and aud <= float(w["below"]) else "above" if w.get("above") is not None and aud >= float(w["above"]) else None
         q = f"watchlist?user_id=eq.{w['user_id']}&card=eq.{urllib.parse.quote(k, safe='')}"
         if hit and w.get("notified") != hit:
-            c = cards.get(k, {"name": k, "num": ""})
+            c = names.get(k, {"name": k, "num": ""})
             at = float(w[hit])
             payload = {"title": f"{c['name']} {'dropped to' if hit == 'below' else 'rose to'} A${aud:,.2f}",
                        "body": f"{c['num']} · your alert was A${at:,.2f}", "url": SITE + "card/" + k, "tag": k}
@@ -271,12 +284,20 @@ def trial_reminders(deliver, by_user, now=None):
 # Two alerts about the cards you own, for Pro members (everyone while Pro is switched off), each switchable in
 # Profile → Phone notifications (notify_prefs.moves / .weekly, supabase/2026-12-08c-collection-alerts.sql; no row or
 # column = on):
-#   moves:  a card you own is up or down MOVE_PCT+ over 7 days, or reaches its highest price ever. Stateless: it only
-#           fires on the day a move first crosses the line (yesterday's 7-day move didn't), and a new high only when the
-#           previous high is HIGH_GAP+ days old, so a card that keeps climbing doesn't ping every morning.
+#   moves:  a card you own is up or down MOVE_PCT+ over 7 days, or reaches its highest price ever. It only fires when a
+#           move first crosses the line (at the last run it hadn't), and a new high only when the previous high is
+#           HIGH_GAP+ days old, so a card that keeps climbing doesn't ping every morning.
 #   weekly: Monday (Melbourne): collection value now vs 7 days ago, and the biggest mover, opening /report.
-# Prices: TCGplayer market from price_history/<set>.json (long_history.py), the same as the app's charts. Graded
-# items, items with your own value, Japanese (j:) and custom items are left out; items under MOVE_MIN_AUD each too.
+# Moves use TCGplayer market prices from price_history/<set>.json (long_history.py), the same as the app's charts.
+# Graded items, items with your own value, Japanese (j:) and custom items are left out of moves (there is no daily
+# price for them), and items under MOVE_MIN_AUD each. The Monday total counts them all (collection_value.py).
+#
+# 30 Dec 2026, two faults put right. The history files hold a point only when a price CHANGED, and both alerts took the
+# last point's date for "how old is this price":
+#   - the Monday total left out every card whose price had held for 3 days, about a third of a collection;
+#   - a card that jumped and then held was seen as "moved today" for up to three mornings, and pinged each time.
+# The age of the prices is now the price file's own day (price_day), a price holds until the next one, and the day the
+# last run had read up to is kept in moves_alerts_sent.json: only a price newer than that can start an alert.
 MOVE_PCT, MOVE_MIN_AUD, HIGH_GAP, FRESH_DAYS = 0.20, 10.0, 14, 3
 GRADED = re.compile(r"psa|bgs|cgc|beckett|graded", re.I)
 
@@ -299,26 +320,39 @@ def price_on(series, day):
     return v
 
 
-def card_move(series, today):
-    """What today's price file says about one card: {'pct', 'high', 'now', 'then'} or None.
-    pct = 7-day change when it first crossed ±MOVE_PCT today (else None); high = first new highest price in HIGH_GAP days."""
+def price_day(series, here=HERE):
+    """The day the price files are up to (ordinal): price_signals.json, written by the same job as the history. Without it,
+    the newest price among the cards at hand. None when there is nothing to go on."""
+    try:
+        d = json.load(open(os.path.join(here, "price_signals.json"))).get("day")
+        if d:
+            return int(d)
+    except (OSError, ValueError, AttributeError):
+        pass
+    return max((s[-1][0] for s in series.values() if s), default=None)
+
+
+def card_move(series, day, since=None):
+    """What the price file of `day` says about one card: {'pct', 'high', 'now', 'then'} or None when its price hasn't changed
+    since `since`, the day the last run had read up to (default: the day before).
+    pct = 7-day change when it has crossed ±MOVE_PCT since then (else None); high = first new highest price in HIGH_GAP days."""
     if not series or len(series) < 2:
         return None
+    since = day - 1 if since is None else max(since, day - FRESH_DAYS)
     last, now = series[-1]
-    if last < today - FRESH_DAYS:                     # stale price file: say nothing
+    if last <= since:                                 # no new price: whatever it did, the last run saw it
         return None
-    then = price_on(series, last - 7)
-    prev_day, prev = series[-2]
-    prev_then = price_on(series, prev_day - 7)
+    then = price_on(series, day - 7)
+    prev, prev_then = price_on(series, since), price_on(series, since - 7)
     pct = None
     if then and then > 0:
         p = now / then - 1
-        q = prev / prev_then - 1 if prev_then else 0
+        q = prev / prev_then - 1 if prev and prev_then else 0
         if abs(p) >= MOVE_PCT and not (abs(q) >= MOVE_PCT and (q > 0) == (p > 0)):
             pct = p
-    earlier = series[:-1]
-    top = max(earlier, key=lambda x: x[1])
-    high = now > top[1] * 1.001 and top[0] <= last - HIGH_GAP
+    earlier = [x for x in series if x[0] <= since]
+    top = max(earlier, key=lambda x: x[1], default=None)
+    high = bool(top) and now > top[1] * 1.001 and top[0] <= last - HIGH_GAP
     if pct is None and not high:
         return {"pct": None, "high": False, "now": now, "then": then}
     return {"pct": pct, "high": high, "now": now, "then": then}
@@ -387,30 +421,37 @@ def moves_message(hits, cards, fx):
             "url": SITE + "report", "tag": "moves"}
 
 
-def weekly_message(rows, series, cards, fx, today):
-    """Monday report notification for one person, or None when nothing they own has a price."""
-    now_t = then_t = 0.0
+def weekly_message(rows, series, cards, fx, day, worth=None):
+    """Monday report notification for one person, or None when nothing they own has a price. day: what the prices are up
+    to (price_day). worth(row) -> (A$ each, where from), collection_value.Values.item; without it, TCGplayer prices only.
+    A price holds until it changes, so a card that hasn't moved for a month counts at its price, not as missing."""
+    now_t = then_t = 0.0                              # A$
     best = None
     for o in rows:
-        s = series.get(o["card"])
-        if not s or s[-1][0] < today - FRESH_DAYS:
+        s = series.get(o.get("card"))
+        now, src = worth(o) if worth else (None, "tcgplayer")
+        if src in (None, "tcgplayer") and s:          # the only prices with a day-by-day history
+            now = s[-1][1] * fx
+            then = (price_on(s, day - 7) or s[-1][1]) * fx
+        else:
+            then = now
+        if now is None:
             continue
         q = max(1, int(float(o.get("qty") or 1)))
-        now, then = s[-1][1], price_on(s, s[-1][0] - 7) or s[-1][1]
         now_t += now * q
         then_t += then * q
         ch = (now - then) * q
         if then and abs(now / then - 1) >= 0.01 and (best is None or abs(ch) > abs(best[1])):
             best = (o["card"], ch, now / then - 1)
-    if now_t * fx < 1:
+    if now_t < 1:
         return None
     pct = now_t / then_t - 1 if then_t else 0
     if abs(pct) < 0.0005:
         title = "Your week: collection steady"
     else:
         title = f"Your week: collection {'up' if pct > 0 else 'down'} {abs(pct) * 100:.1f}%"
-    diff = (now_t - then_t) * fx
-    body = f"Now about A${now_t * fx:,.0f} ({'+' if diff >= 0 else '−'}A${abs(diff):,.0f})."
+    diff = now_t - then_t
+    body = f"Now about A${now_t:,.0f} ({'+' if diff >= 0 else '−'}A${abs(diff):,.0f})."
     if best:
         nm = (cards.get(best[0]) or {}).get("name") or best[0]
         body += f" Biggest mover: {nm} {'+' if best[2] > 0 else '−'}{abs(best[2]) * 100:.0f}%."
@@ -418,7 +459,10 @@ def weekly_message(rows, series, cards, fx, today):
     return {"title": title, "body": body, "url": SITE + "report", "tag": "weekly"}
 
 
-def collection_alerts(cards, fx, deliver, by_user, now_day=None):
+MOVES_SENT = "moves_alerts_sent.json"      # {"day": the price day the last run had read up to}
+
+
+def collection_alerts(cards, fx, deliver, by_user, now_day=None, here=HERE):
     if not by_user:
         return 0
     live, pro = pro_state()
@@ -427,39 +471,59 @@ def collection_alerts(cards, fx, deliver, by_user, now_day=None):
     except RuntimeError:                      # columns not added yet (2026-12-08c SQL): everyone keeps both on
         prefs = {}
     day = now_day or mel_today()
-    today = day.toordinal()
     want_moves = eligible(by_user, prefs, "moves", live, pro)
     want_week = eligible(by_user, prefs, "weekly", live, pro) if day.isoweekday() == 1 else set()
     if not want_moves and not want_week:
         return 0
-    owned = own_rows(sb("GET", "owned?select=user_id,card,qty,status,cond,value") or [])
+    all_rows = [o for o in sb("GET", "owned?select=user_id,card,qty,status,cond,value,lang") or [] if o.get("status") != "sold"]
     cat = json.load(open(os.path.join(HERE, "market_catalog.json")))
     groups = {"t:" + c[0]: c[1] for c in cat["cards"]}
-    mine = {}
-    for o in owned:
-        if o["user_id"] in want_moves or o["user_id"] in want_week:
+    mine, everything = {}, {}
+    for o in own_rows(all_rows):
+        if o["user_id"] in want_moves:
             mine.setdefault(o["user_id"], []).append(o)
-    series = load_series({o["card"] for rows in mine.values() for o in rows}, groups)
+    for o in all_rows:
+        if o["user_id"] in want_week:
+            everything.setdefault(o["user_id"], []).append(o)
+    series = load_series({o["card"] for people in (mine, everything) for rows in people.values() for o in rows if o.get("card")}, groups)
+    upto = price_day(series, here)
+    if series and (upto is None or upto < day.toordinal() - FRESH_DAYS):
+        print("::warning::collection alerts: the price files are out of date, nothing sent")
+        return 0
+    path = os.path.join(here, MOVES_SENT)
+    try:
+        since = json.load(open(path)).get("day")
+    except (OSError, ValueError, AttributeError):
+        since = None                          # first run: only prices that changed on the newest day
     moved = {}
     for k, s in series.items():
-        m = card_move(s, today)
+        m = card_move(s, upto, since)
         if m and (m["pct"] is not None or m["high"]) and m["now"] * fx >= MOVE_MIN_AUD:
             moved[k] = m
     sent = 0
     for uid, rows in mine.items():
-        if uid in want_moves:
-            qty = {}
-            for o in rows:
-                if o["card"] in moved:
-                    qty[o["card"]] = qty.get(o["card"], 0) + max(1, int(float(o.get("qty") or 1)))
-            if qty:
-                hits = sorted(((k, n, moved[k]) for k, n in qty.items()),
-                              key=lambda h: -abs((h[2]["now"] - (h[2]["then"] or h[2]["now"])) * h[1]) - (1e6 if h[2]["pct"] is not None else 0))
-                n = deliver(uid, moves_message(hits, cards, fx))
-                sent += n
-                print(f"moves → user with {len(hits)} moved cards: {n} phones")
-        if uid in want_week:
-            msg = weekly_message(rows, series, cards, fx, today)
+        qty = {}
+        for o in rows:
+            if o["card"] in moved:
+                qty[o["card"]] = qty.get(o["card"], 0) + max(1, int(float(o.get("qty") or 1)))
+        if qty:
+            hits = sorted(((k, n, moved[k]) for k, n in qty.items()),
+                          key=lambda h: -abs((h[2]["now"] - (h[2]["then"] or h[2]["now"])) * h[1]) - (1e6 if h[2]["pct"] is not None else 0))
+            n = deliver(uid, moves_message(hits, cards, fx))
+            sent += n
+            print(f"moves → user with {len(hits)} moved cards: {n} phones")
+    if upto and upto != since:
+        with open(path, "w") as f:
+            json.dump({"day": upto}, f)
+    if everything:
+        import collection_value
+        values = collection_value.load(HERE)
+        try:                                  # which language each person tracks a card in decides its sold price
+            tracked = {(r["user_id"], r["card"]): r.get("lang") or "en" for r in sb("GET", "watch?select=user_id,card,lang") or []}
+        except RuntimeError:
+            tracked = {}
+        for uid, rows in everything.items():
+            msg = weekly_message(rows, series, cards, fx, upto or day.toordinal(), lambda o: values.item(o, tracked.get((uid, o.get("card")))))
             if msg:
                 n = deliver(uid, msg)
                 sent += n

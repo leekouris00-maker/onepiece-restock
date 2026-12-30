@@ -60,11 +60,11 @@ function Home() {
     for (const o of live) if (o.paid != null && o.paid !== '') { paid += Number(o.paid) * (Number(o.qty) || 1); paidWorth += tot(o); }
     return { paid, profit: paidWorth - paid };
   }, [d.owned, d.cat, d.comps, d.sales, d.watch]);
-  const top = useMemo(() => [...live].sort((a, b) => tot(b) - tot(a)).slice(0, 5), [d.owned, d.cat, d.comps, d.sales, d.watch]);
+  const top = useMemo(() => [...live].sort((a, b) => tot(b) - tot(a)).slice(0, wide ? 5 : 4), [d.owned, d.cat, d.comps, d.sales, d.watch]);
   const movers = useMemo(() => live.map(o => ({ o, a: d.unitAt(o, 0), b: d.unitAt(o, 7) }))
     .filter(x => x.a && x.b && Math.abs(x.a - x.b) / x.b >= 0.005)
     .sort((x, y) => Math.abs(y.a - y.b) / y.b - Math.abs(x.a - x.b) / x.b).slice(0, 4).map(x => x.o), [d.owned, d.cat]);
-  const hot = useMemo(() => (d.cat ? d.cat.list.filter(x => x.t === 'card' && x.m >= 5 && d.move(x) != null && Math.abs(d.move(x)) <= 75).sort((a, b) => d.move(b) - d.move(a)).slice(0, 12) : []), [d.cat]);
+  const hot = useMemo(() => (d.cat ? d.cat.list.filter(x => x.t === 'card' && x.m * d.fx >= 10 && d.move(x) != null && Math.abs(d.move(x)) <= 75).sort((a, b) => d.move(b) - d.move(a)).slice(0, 12) : []), [d.cat]);
   const now = values[values.length - 1], then = values[0];
   const cover = useMemo(() => (d.cat && d.loaded ? coverageLines(d.coverage()) : []), [d.owned, d.cat, d.comps, d.held, d.sales, d.loaded]);
   const flat = values.length > 1 && Math.max(...values) - Math.min(...values) < Math.max(0.005 * Math.max(...values), 0.01);
@@ -160,6 +160,9 @@ function Home() {
           </View>
           {later ? <View style={wide ? { flex: 1, minWidth: 0, marginTop: 18 } : null}>
 
+          {/* phone (30 Dec 2026): what's worth acting on comes before the list of what you own */}
+          {wide ? null : <SignalsPanel max={3} style={{ marginTop: 24 }} />}
+
           {d.owned.length ? <View style={{ marginTop: wide ? 0 : 28, gap: 2 }}>
             <Heading onMore={() => router.push('/portfolio')} style={{ marginBottom: 4 }}>Most valuable</Heading>
             {top.length ? top.map((o, i) => <OwnedRow key={o.id} o={o} rank={i + 1} />) : <View style={{ gap: 10, paddingVertical: 8 }}>
@@ -173,15 +176,13 @@ function Home() {
 
           {d.favs.length ? <View style={{ marginTop: 26, gap: 2 }}>
             <Heading onMore={() => router.push('/watchlist')} style={{ marginBottom: 4 }}>Watchlist</Heading>
-            {d.favs.map(f => d.card(f.card)).filter(Boolean).slice(0, 4).map(x => <CardRowLite key={x.k} card={x} />)}
+            {d.favs.map(f => d.card(f.card)).filter(Boolean).slice(0, wide ? 4 : 3).map(x => <CardRowLite key={x.k} card={x} />)}
           </View> : null}
 
           {movers.length ? <View style={{ marginTop: 26, gap: 2 }}>
             <Heading onMore={() => router.push('/movers')} style={{ marginBottom: 4 }}>Moved this week</Heading>
             {movers.map(o => <OwnedRow key={o.id} o={o} />)}
           </View> : null}
-          {/* phone: below your own cards, so the first thing you see is what your collection is worth */}
-          {wide ? null : <SignalsPanel max={4} />}
           </View> : null}
           </View>
 
@@ -191,7 +192,8 @@ function Home() {
       {later ? <FeaturedShop place="home" style={{ marginTop: 22 }} /> : null}
       {later ? <StoreRail /> : null}
 
-      {later && hot.length ? <>
+      {/* the wider market is Market's job: Home shows it only until you have cards of your own (30 Dec 2026) */}
+      {later && hot.length && !d.owned.length ? <>
         <Heading style={{ marginTop: 26 }} onMore={() => router.push('/market')} more="Market">Rising this week</Heading>
         <TileRail>
           {(wide ? hot.slice(0, tiles.cols * Math.max(1, Math.floor(hot.length / tiles.cols))) : hot).map(x => <CardTile key={x.k} card={x} width={tiles.width} />)}

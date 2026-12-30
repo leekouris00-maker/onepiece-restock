@@ -4,13 +4,15 @@
 import { insights, periodStart, resale } from '../src/collectionInsights';
 import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { nameParts } from '../src/insight';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, today, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, CardArt, Chip, Empty, Field, Note, Panel, T } from '../src/ui';
+import { Button, CardArt, Chip, Empty, Field, Info, Note, Panel, T } from '../src/ui';
 import { ChipRow, Screen } from '../src/screen';
 
+const monthName = key => new Date(key + '-15T12:00:00').toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
 const PERIODS = [['30', 'Last 30 days'], ['fy', 'This financial year'], ['all', 'All time']];
 export default function PnL() {
   useTrack('pnl');
@@ -32,9 +34,9 @@ export default function PnL() {
       <ChipRow>{PERIODS.map(([v, l]) => <Chip key={v} on={period === v} onPress={() => setPeriod(v)}>{l}</Chip>)}</ChipRow>
 
       <View style={{ marginTop: 16, gap: 2 }}>
-        <T mute size={13}>{from ? 'Sales profit in period' : 'Combined profit on priced entries'}</T>
+        <T mute size={13}>{from ? 'Sales profit in period' : 'What you’re up overall'}</T>
         <T head size={34} style={{ color: (from ? r.nSales : r.nSales || r.held.length) ? tone(from ? r.made : r.total) : c.mute, letterSpacing: -1 }}>{from ? (r.nSales ? sign(r.made) : '–') : (r.nSales || r.held.length ? sign(r.total) : '–')}</T>
-        <T mute size={12.5}>{from ? 'Only dated sales with both prices are included.' : 'Sales profit plus gains and losses on current holdings with both prices.'}</T>
+        <T mute size={13}>{from ? 'Sales with a date and both prices.' : 'Money made on sales, plus what your cards have gained since you bought them.'}</T>
       </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
@@ -43,9 +45,13 @@ export default function PnL() {
       </View>
       {period !== 'all' ? <T mute size={11.5} style={{ marginTop: 6 }}>On paper always covers current holdings.</T> : null}
 
-      <Portfolio r={r} d={d} />
       {r.undated ? <Note style={{ marginTop: 12 }}>{`${r.undated} ${r.undated === 1 ? 'sale without a recorded date appears' : 'sales without a recorded date appear'} only in All time. See Sales report for the undated list.`}</Note> : null}
-      {r.dated ? <Panel title="Sales profit by month · up to 12 months" style={{ marginTop: 16 }}>
+      <List title="Best sales" rows={r.best} d={d} sign={sign} tone={tone} sub={x => `paid ${d.aud(x.paid)} · sold ${d.aud(x.got)}`} />
+      <List title="Sold at a loss" rows={r.worst} d={d} sign={sign} tone={tone} sub={x => `paid ${d.aud(x.paid)} · sold ${d.aud(x.got)}`} />
+      <List title="Biggest gains you still hold" rows={r.up} d={d} sign={sign} tone={tone} sub={x => `paid ${d.aud(x.paid)} · worth ${d.aud(x.now)}`} />
+      <List title="Down on what you paid" rows={r.down} d={d} sign={sign} tone={tone} sub={x => `paid ${d.aud(x.paid)} · worth ${d.aud(x.now)}`} />
+
+      {r.dated ? <Panel title="Sales profit by month" style={{ marginTop: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', height: 120, gap: 4 }}>
           {r.months.map(m => (
             <View key={m.key} style={{ flex: 1, height: 120, alignItems: 'center' }} accessibilityLabel={`${m.label}: ${sign(m.v)}`}>
@@ -56,15 +62,12 @@ export default function PnL() {
           ))}
         </View>
         <View style={{ flexDirection: 'row', gap: 4 }}>{r.months.map(m => <T key={m.key} mute size={10} style={{ flex: 1, textAlign: 'center' }}>{m.label}</T>)}</View>
-        <ChipRow>{r.months.filter(m => m.n).map(m => <Chip key={m.key} on={m === selected} onPress={() => setMonth(m.key)}>{m.key}</Chip>)}</ChipRow>
-        <T w="bold">{selected.key} · {selected.n} complete {selected.n === 1 ? 'entry' : 'entries'} · {sign(selected.v)}</T>
-        <T mute size={12}>Received {d.aud(selected.got)} · paid {d.aud(selected.paid)} · within selected dates</T>
+        <ChipRow>{r.months.filter(m => m.n).map(m => <Chip key={m.key} on={m === selected} onPress={() => setMonth(m.key)}>{monthName(m.key)}</Chip>)}</ChipRow>
+        <T w="semi">{monthName(selected.key)} · {selected.n} {selected.n === 1 ? 'sale' : 'sales'} · {sign(selected.v)}</T>
+        <T mute size={12.5}>Sold for {d.aud(selected.got)}, paid {d.aud(selected.paid)}</T>
       </Panel> : null}
 
-      <List title="Best sales" rows={r.best} d={d} sign={sign} tone={tone} sub={x => `paid ${d.aud(x.paid)} · sold ${d.aud(x.got)}`} />
-      <List title="Sold at a loss" rows={r.worst} d={d} sign={sign} tone={tone} sub={x => `paid ${d.aud(x.paid)} · sold ${d.aud(x.got)}`} />
-      <List title="Biggest gains you still hold" rows={r.up} d={d} sign={sign} tone={tone} sub={x => `paid ${d.aud(x.paid)} · worth ${d.aud(x.now)}`} />
-      <List title="Down on what you paid" rows={r.down} d={d} sign={sign} tone={tone} sub={x => `paid ${d.aud(x.paid)} · worth ${d.aud(x.now)}`} />
+      <Portfolio r={r} d={d} />
 
       <Button ghost icon="receipt-outline" onPress={() => router.push('/sales')} style={{ marginTop: 16 }}>Sales report and CSV export</Button>
       <T mute size={11.5} style={{ marginTop: 12 }}>Uses the prices you entered. Fees and postage aren’t taken off unless you included them in what you paid or sold for. Not tax or financial advice.</T>
@@ -93,8 +96,8 @@ function List({ title, rows, d, sign, tone, sub }) {
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 7, opacity: pressed ? 0.6 : 1 })}>
           <CardArt k={x.o.card} photo={d.ownPhoto(x.o)} num={d.card(x.o.card)?.num || x.o.num} width={30} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T w="semi" size={14} numberOfLines={1}>{clean(x.o.name)}{(Number(x.o.qty) || 1) > 1 ? ` ×${x.o.qty}` : ''}</T>
-            <T mute size={12} numberOfLines={1}>{sub(x)}</T>
+            <T w="semi" size={14} numberOfLines={1}>{nameParts(clean(x.o.name))[0]}{(Number(x.o.qty) || 1) > 1 ? ` ×${x.o.qty}` : ''}</T>
+            <T mute size={12} numberOfLines={2}>{[sub(x), nameParts(clean(x.o.name))[1]].filter(Boolean).join(' · ')}</T>
           </View>
           <T w="bold" size={14} style={{ color: tone(x.d) }}>{sign(x.d)}</T>
           <Ionicons name="chevron-forward" size={14} color={c.mute} />
@@ -105,6 +108,7 @@ function List({ title, rows, d, sign, tone, sub }) {
 }
 
 function Portfolio({ r, d }) {
+  const c = useTheme();
   const [fee, setFee] = useState('');
   const [post, setPost] = useState('');
   const [tab, setTab] = useState('Prices');
@@ -115,13 +119,19 @@ function Portfolio({ r, d }) {
   return (
     <Panel title="Collection today" style={{ marginTop: 16 }}>
       <T head size={24}>{d.aud(r.value)}</T>
-      <T mute size={13}>{r.priced} of {r.copies} copies priced · {r.manual} manually valued. Excludes raw fallback prices for graded cards and English guide prices for Japanese cards.</T>
-      <ChipRow>{['Prices', 'Resale', 'Duplicates', 'Review'].map(t =>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><T mute size={13}>{r.priced} of {r.copies} copies priced</T>
+        <Info title="What’s counted">{`${r.manual} of them use a value you typed. Left out, because the number would mislead: graded cards with only an ungraded price, and Japanese cards with only an English price.`}</Info></View>
+      <ChipRow>{['Prices', 'Resale', 'Duplicates', ...(r.review.length ? ['Review'] : [])].map(t =>
         <Chip key={t} on={tab === t} onPress={() => { setTab(t); setLimit(5); }}>{t === 'Review' ? t + ' (' + r.review.length + ')' : t}</Chip>
       )}</ChipRow>
       {tab === 'Prices' ? <>
-        {r.sets.length ? <T w="bold">Top sets by priced value</T> : null}
-        {r.sets.slice(0, 5).map(g => <T key={String(g.key)} size={13}>{g.name} · {d.aud(g.value)}{r.value ? ' · ' + Math.round(100 * g.value / r.value) + '%' : ''}</T>)}
+        {r.sets.length ? <T w="semi">Where your money is</T> : null}
+        {r.sets.slice(0, 5).map(g => (
+          <View key={String(g.key)} style={{ gap: 5 }}>
+            <View style={{ flexDirection: 'row', gap: 10 }}><T size={13.5} numberOfLines={1} style={{ flex: 1 }}>{g.name}</T><T size={13.5} w="medium">{d.aud(g.value)}</T>
+              <T mute size={13.5} style={{ width: 38, textAlign: 'right' }}>{r.value ? Math.round(100 * g.value / r.value) + '%' : ''}</T></View>
+            <View style={{ height: 4, borderRadius: 2, backgroundColor: c.soft }}><View style={{ height: 4, borderRadius: 2, backgroundColor: c.ink, width: `${r.value ? Math.round(100 * g.value / r.value) : 0}%` }} /></View>
+          </View>))}
         {/* 30-day price movement (r.history, r.tracked) is worked out but not shown yet: only cards with a TCGplayer quote 30 to 37 days back count, about a third of the list, so the % would mislead. */}
       </> : tab === 'Resale' ? <>
         <T mute size={13}>If every priced copy sold at its estimated value, what would you keep? Enter 0 for any cost that does not apply.</T>
@@ -131,7 +141,7 @@ function Portfolio({ r, d }) {
         </View>
         <T w="bold">{r.value == null ? 'No priced holdings' : net == null ? 'Enter a fee from 0 to 100 and costs of at least zero.' : 'Estimated proceeds before purchase costs · A$' + net.toFixed(2)}</T>
       </> : <>
-        <T mute size={13}>{tab === 'Review' ? 'Entries excluded from profit for the selected sales period or current holdings. Tap to inspect.' : 'Extra copies with the same card key, language, condition and item type. Tap to inspect one entry.'}</T>
+        <T mute size={13}>{tab === 'Review' ? 'Left out of the profit figures. Tap one to fill in what’s missing.' : 'Spare copies you could trade or sell. Tap to inspect one entry.'}</T>
         {!rows.length ? <T>Nothing to show</T> : null}
         {rows.slice(0, limit).map(({o, why, count}) => (
           <Pressable key={o.id} accessibilityRole="button" onPress={() => open(o)} style={{ paddingVertical: 6 }}>

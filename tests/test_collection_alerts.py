@@ -89,6 +89,8 @@ class Whole(unittest.TestCase):
                 return prefs
             if path.startswith("owned"):
                 return owned
+            if path.startswith("watch?"):
+                return []
             raise AssertionError(path)
         def fake_open(path, *a, **k):
             import io, json

@@ -12,6 +12,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { usePlan } from './earn';
 import { goPro, lockedFor } from './buy';
 import { TcgCredit } from './credit';
+import { soldGap } from './insight';
 
 // day numbers are Python date.toordinal(): 1970-01-01 = 719163
 export const ordOf = t => Math.floor(t / 864e5) + 719163;
@@ -112,15 +113,27 @@ function Line({ pts, from, to, width, height = 160, fmt }) {
   );
 }
 
-// One line under the chart: "At its 90-day high · It ranged …"
-export function SignalLine({ card }) {
+// Straight under the price (30 Dec 2026; the 90-day line used to sit under the chart, two screens down): what the price
+// means. What eBay buyers really paid against it, where it sits in its range, and whether more decks are playing it.
+export function PriceMeaning({ card, cp, own, play }) {
   const d = useData(), c = useTheme(), s = useSignals();
   const sg = s && !card.mine ? signalOf(s.items[card.k.slice(2)], card.m, d.money) : null;
-  if (!sg) return null;
+  const gap = soldGap(card.m, cp);
+  const rows = [
+    gap ? { icon: 'pricetag-outline', title: `eBay buyers paid about ${gap.pct}% ${gap.under ? 'less' : 'more'}`,
+      sub: `${d.money(gap.at)} is the middle of ${gap.n} recent sales.${own ? ' Worth checking before you sell yours.' : gap.under ? ' Worth checking before you pay this price.' : ` So ${d.money(card.m)} is on the low side.`}` } : null,
+    sg ? { icon: sg.tone === 'up' ? 'trending-up-outline' : 'trending-down-outline', title: sg.text, sub: `${sg.sub}.` } : null,
+    play ? { icon: 'layers-outline', title: `In ${play.up ? 'more' : 'fewer'} decks than two weeks ago`, sub: `${play.now}% of decks run it, ${play.up ? 'up' : 'down'} from ${play.was}%.` } : null,
+  ].filter(Boolean);
+  if (!rows.length) return null;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: sg.tone === 'up' ? c.accentDim : 'rgba(255,91,91,0.12)', marginTop: 8 }}>
-      <T w="bold" size={13.5} style={{ color: sg.tone === 'up' ? c.up : c.down }}>{sg.tone === 'up' ? '▲' : '▼'} {sg.text}</T>
-      <T mute size={12} style={{ flex: 1 }} numberOfLines={2}>{sg.sub}</T>
+    <View testID="price-meaning" style={{ marginTop: 16, gap: 14 }}>
+      {rows.map(r => (
+        <View key={r.title} style={{ flexDirection: 'row', gap: 12 }}>
+          <Ionicons name={r.icon} size={18} color={c.ink} style={{ marginTop: 2 }} />
+          <View style={{ flex: 1, gap: 1 }}><T w="semi" size={15}>{r.title}</T><T mute size={13}>{r.sub}</T></View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -135,21 +148,22 @@ export function SignalsPanel({ style, max = 6 }) {
       if (o.status === 'sold' || !o.card || !o.card.startsWith('t:') || seen.has(o.card)) continue;
       const card = d.card(o.card); if (!card || card.m == null || card.m * d.fx < 10) continue;
       const sg = signalOf(s.items[o.card.slice(2)], card.m, d.money);
-      if (sg && sg.tone === 'up') { out.push({ card, sg, why: '' }); seen.add(o.card); }   // the row already says "You own N"
+      if (sg && sg.tone === 'up') { out.push({ card, sg, why: /high/.test(sg.text) ? 'the top of its range' : '' }); seen.add(o.card); }
     }
     for (const f of d.favs) {
       const card = d.card(f.card); if (!card || card.mine || card.m == null || seen.has(card.k)) continue;
       const sg = signalOf(s.items[card.k.slice(2)], card.m, d.money);
-      if (sg && sg.tone === 'down') { out.push({ card, sg, why: 'On your watchlist' }); seen.add(card.k); }
+      if (sg && sg.tone === 'down') { out.push({ card, sg, why: 'on your watchlist' }); seen.add(card.k); }
     }
-    return out.slice(0, max);
+    // your dearest cards first: a high on a A$2,000 card matters more than one on a A$12 card
+    return out.sort((a, b) => (b.card.m || 0) - (a.card.m || 0)).slice(0, max);
   }, [s, d.cat, d.owned, d.favs, max]);
   if (!rows.length) return null;
   return (
     <View style={[{ borderRadius: 12, padding: 16, gap: 4, borderWidth: 1, borderColor: c.hair, backgroundColor: c.panel, marginTop: 14 }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <T w="bold" size={16}>Price signals</T>
-        <Info title="Price signals">Cards you own at a high may be worth selling; watched cards at a low may be worth buying. Highs and lows are over the last 90 days of TCGplayer prices.</Info>
+        <T w="semi" size={17}>Worth a look today</T>
+        <Info title="Worth a look today">Cards you own at a high, and watched cards at a low. A prompt to look, not advice to buy or sell. Highs and lows are over the last 90 days of TCGplayer prices.</Info>
       </View>
       {rows.map(({ card, sg, why }) => (
         <View key={card.k} style={{ marginHorizontal: -16 }}>

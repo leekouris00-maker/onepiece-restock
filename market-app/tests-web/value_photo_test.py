@@ -53,12 +53,20 @@ async def main(width):
         await pg.goto('http://localhost:8765/market?tab=restocks&part=deals'); await pg.wait_for_timeout(9000)
         t = await pg.evaluate('document.body.innerText')
         if 'Skip' in t: await pg.get_by_text('Skip', exact=True).first.click(); await pg.wait_for_timeout(800)
+        # 30 Dec 2026: warnings show on the row; the rest of the evidence is behind each row's Details
+        t0 = await pg.evaluate('document.body.innerText')
+        for _ in range(12):
+            left = pg.get_by_label('Details of this listing')
+            if not await left.count(): break
+            await left.first.click(); await pg.wait_for_timeout(150)
+        check(case, 'localhost' in pg.url, 'opening details stays on the page')
         t = await pg.evaluate('document.body.innerText')
         await pg.screenshot(path=f'{OUT}/{case}-deals.png', full_page=True)
         check(case, 'English 3' in t, 'the not-yet-checked listing is held back (count 3)')
         check(case, 'NOT CHECKED YET' not in t, 'unchecked listing not shown')
         check(case, '✓ Photo matches the official Monkey.D.Luffy (061) (Alternate Art)' in t, 'match line')
         check(case, 'Boa Hancock - OP14-112 (SP) (valued as that, not as the title says)' in t, 'revalued line')
+        check(case, '⚠ Photo not matched to the official Edward.Newgate (SP)' in t0, 'the warning shows before Details is opened')
         check(case, '⚠ Photo not matched to the official Edward.Newgate (SP)' in t, 'unsure warning')
         check(case, not errs, 'no page errors ' + (str(errs[:2]) if errs else ''))
         await b.close()

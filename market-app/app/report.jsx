@@ -4,6 +4,7 @@
 // with Pro on, free accounts see the total and the top riser, the rest is locked.
 import React, { useMemo } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
+import { nameParts } from '../src/insight';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from '../src/data';
@@ -45,7 +46,7 @@ export function weekOf(d, sig) {
     if (athDay >= today - 7 && m >= ath * 0.999) highs.push(x);
     else if (m >= ath * NEAR_HIGH) near.push({ ...x, off: 1 - m / ath });
   }
-  return { rows, total, before, change: total - before, pct: before ? (total - before) / before : 0, up, down, highs, near: near.sort((a, b) => a.off - b.off).slice(0, 5), pctOf: pct };
+  return { rows, total, before, change: total - before, pct: before ? (total - before) / before : 0, up, down, highs, near: near.sort((a, b) => a.off - b.off).slice(0, 5), nearAll: near, pctOf: pct };
 }
 
 export default function Report() {
@@ -76,7 +77,8 @@ export default function Report() {
         sub={x => `${pctTxt(w.pctOf(x))} · worth ${d.aud(x.now)}`} />
 
       {locked ? <View style={{ marginTop: 14, gap: 10 }}>
-        <ProNote>{`The full report is part of Pro: every riser and faller, new highs and the cards near their highest price.`}</ProNote>
+        {/* what's in this week's report for them, counted, not a list of features (30 Dec 2026) */}
+        <ProNote>{(() => { const n = w.highs.length + w.nearAll.length, bits = [n ? `${n} of your cards at or near ${n === 1 ? 'its' : 'their'} highest price ever` : null, w.down.length ? `your ${w.down.length} biggest fall${w.down.length === 1 ? '' : 's'}` : null].filter(Boolean); return bits.length ? `Also in this week’s report: ${bits.join(', and ')}.` : 'The full report is part of Pro: every riser and faller, new highs and the cards near their highest price.'; })()}</ProNote>
         <Button icon="sparkles-outline" onPress={() => goPro('report')}>See Pro</Button>
       </View> : <>
         <List title="Biggest fallers" rows={w.down} d={d} right={x => <T w="bold" size={14} style={{ color: c.down }}>{sign(x.d)}</T>}
@@ -89,7 +91,7 @@ export default function Report() {
         {!w.up.length && !w.down.length ? <Note style={{ marginTop: 14 }} title="A quiet week">Nothing in your collection changed price this week.</Note> : null}
       </>}
       <Button ghost icon="share-outline" onPress={() => router.push('/poster')} style={{ marginTop: 16 }}>Share your wanted poster</Button>
-      <T mute size={11.5} style={{ marginTop: 14 }}>Values use the same prices as your collection (TCGplayer market, or your own value where you set one). A new report arrives every Monday morning if phone notifications are on.</T>
+      <T mute size={12} style={{ marginTop: 14 }}>A new report arrives every Monday morning if phone notifications are on.</T>
     </Screen>
   );
 }
@@ -104,8 +106,8 @@ function List({ title, rows, d, sub, right, icon }) {
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 7, opacity: pressed ? 0.6 : 1 })}>
           <CardArt k={x.o.card} photo={d.ownPhoto(x.o)} num={d.card(x.o.card)?.num || x.o.num} width={30} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T w="semi" size={14} numberOfLines={1}>{clean(x.o.name || d.card(x.o.card)?.name || '')}{q(x.o) > 1 ? ` ×${x.o.qty}` : ''}</T>
-            <T mute size={12} numberOfLines={1}>{sub(x)}</T>
+            <T w="semi" size={14} numberOfLines={1}>{nameParts(clean(x.o.name || d.card(x.o.card)?.n || ''))[0]}{q(x.o) > 1 ? ` ×${x.o.qty}` : ''}</T>
+            <T mute size={12} numberOfLines={2}>{[sub(x), nameParts(clean(x.o.name || ''))[1]].filter(Boolean).join(' · ')}</T>
           </View>
           {right ? right(x) : icon ? <Ionicons name={icon} size={16} color={c.gold} /> : null}
           <Ionicons name="chevron-forward" size={14} color={c.mute} />

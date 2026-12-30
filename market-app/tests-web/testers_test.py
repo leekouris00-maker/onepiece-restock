@@ -111,7 +111,7 @@ async def run(case, member=False, tester=False, owner=False, sql=True):
             check('The deals board is being tested' in t and 'WORTH A LOOK' in t.upper(), 'pick: tester sees the board with its row')
             check('with Pro' not in t, 'pick: no Pro lock on the board for a free tester')
         else:
-            check('Deal picks aren’t open yet' in t and 'WORTH A LOOK' not in t.upper(), 'pick: not open, no board')
+            check('How deals are checked' in t and 'WORTH A LOOK' not in t.upper(), 'pick: the open listings, no board')
 
         # ---- Home and the eBay deals list
         t = await go('/', 5500, 'home')
@@ -124,7 +124,7 @@ async def run(case, member=False, tester=False, owner=False, sql=True):
         # ---- Pro page: only what every member gets
         t = await go('/pro', 4000, 'pro')
         check('Deal Checker' not in t and 'Market signals' not in t and 'deals board' not in t.lower(), 'pro: tested tools are not on the perks list')
-        check('eBay deal alerts' in t and 'Unlimited scanning' in t and 'Unlimited binders' in t, 'pro: deal alerts and the proven perks still listed')
+        check('eBay deal alerts' in t and 'Unlimited scanning' in t and 'Binders' in t, 'pro: deal alerts and the proven perks still listed')
 
         # ---- owner: the Testers section
         if owner:

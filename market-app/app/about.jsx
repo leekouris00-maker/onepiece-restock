@@ -4,7 +4,8 @@ import { Linking, View } from 'react-native';
 import { router } from 'expo-router';
 import { useData } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, MenuItem, Section, T } from '../src/ui';
+import { leavingWords, myConsignments, myVts } from '../src/desk';
+import { Button, MenuItem, Note, Section, T } from '../src/ui';
 import { Screen } from '../src/screen';
 import { useWide } from '../src/layout';
 import { siteBase } from '../src/ocr';
@@ -17,6 +18,11 @@ import { priceDay } from '../src/pricedate';
 export default function About() {
   const d = useData(), c = useTheme(), wide = useWide();
   const [del, setDel] = useState(0); const [delMsg, setDelMsg] = useState('');
+  const [deals, setDeals] = useState([]);       // trades and consignments still open: what happens to them
+  const askDelete = () => {
+    setDel(1); setDelMsg(''); setDeals([]);
+    Promise.all([myVts().catch(() => []), myConsignments().catch(() => [])]).then(([v, x]) => setDeals(leavingWords(v, x)));
+  };
   return (
     <Screen max={720}><View style={{ gap: 12 }}>
       <Section title="Help">
@@ -32,13 +38,14 @@ export default function About() {
         <Button ghost icon="document-text-outline" onPress={() => Linking.openURL(siteBase() + 'terms.html')}>Terms of use</Button>
         <T mute size={12.5}>Questions or problems: hello@onemate.au</T>
         {d.session ? <>
-          {del === 0 ? <Button ghost danger onPress={() => { setDel(1); setDelMsg(''); }}>Delete my account</Button> : <>
+          {del === 0 ? <Button ghost danger onPress={askDelete}>Delete my account</Button> : <>
             <T size={14}>This permanently deletes your login, your whole collection, logged sales, your own cards, tracked eBay searches, photos and Rewards points. It can't be undone.</T>
+            {deals.length ? <Note tone="warn" title="You have deals open">{deals.join(' ')}</Note> : null}
             {iapApp ? <T mute size={13}>{`If you pay for Pro through ${storeName}, cancel it in your ${storeName} subscriptions as well: deleting your account doesn’t stop the store’s billing.`}</T> : null}
             <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
               <Button danger disabled={del === 2} onPress={async () => {
                 setDel(2); setDelMsg('');
-                try { await d.deleteAccount(); setDel(0); setDelMsg('Your account and everything in it has been deleted.'); }
+                try { await d.deleteAccount(); setDel(0); setDelMsg(deals.length ? 'Your account has been deleted. We’ll email you about the deals that were still open.' : 'Your account and everything in it has been deleted.'); }
                 catch (e) { setDel(1); setDelMsg(e.message || String(e)); }
               }}>{del === 2 ? 'Deleting…' : 'Delete everything'}</Button>
               <Button ghost disabled={del === 2} onPress={() => { setDel(0); setDelMsg(''); }}>Keep my account</Button>

@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, newId, today, useData, useTrack } from '../src/data';
 import { F, useTheme } from '../src/theme';
-import { Button, CardArt, Chip, Panel, SearchBar, Sheet, T } from '../src/ui';
+import { Button, CardArt, Chip, Panel, SearchBar, Sheet, T, Info } from '../src/ui';
 import { binderPockets, colorOf, useBinders } from '../src/binders';
 import { revert, undoTrade, useTrades } from '../src/trades';
 import { Screen } from '../src/screen';
@@ -114,7 +114,7 @@ export default function Trade() {
           <T mute size={12.5}>Value their cards at</T>
           {[100, 90, 80, 70].map(p => <Chip key={p} on={(tr.pct || 100) === p} onPress={() => setT({ ...tr, pct: p })} style={{ minHeight: 32 }}>{`${p}%`}</Chip>)}
         </View>
-        <T mute size={11.5}>Prices: eBay sold median where there are enough sales, else TCGplayer market; your own value for cards from your collection. Tap a price to change it.</T>
+        <Info label="Where these prices come from">Recent eBay sales where there are enough, otherwise the TCGplayer price. Cards from your collection use your own value if you set one. Tap a price to change it.</Info>
       </Panel>
 
       <Side title="You give" side="give" lines={tr.give} upd={upd} each={each} mineFirst />
@@ -123,7 +123,7 @@ export default function Trade() {
       <View style={{ gap: 10, marginTop: 16 }}>
         {d.session ? <Button disabled={busy || (!tr.give.length && !tr.get.length)} onPress={apply} icon="swap-horizontal">{busy ? 'Saving…' : 'Do this trade in my collection'}</Button> : null}
         <Button ghost onPress={() => setT(EMPTY)}>Clear</Button>
-        {d.session ? <T mute size={12}>Doing the trade takes your cards out of your collection and adds theirs to a “Trades” group, with today’s value as the price paid. It’s kept in Trade history below, where you can undo it any time.</T> : null}
+        {d.session ? <Info label="What “Do this trade” changes">It takes your cards out of your collection and adds theirs to a “Trades” group, with today’s value as the price paid. It’s kept in Trade history below, where you can undo it any time.</Info> : null}
       </View>
 
       {d.session && th.trades.length ? <History trades={th.trades} onUndo={rec => undoOne(rec).catch(e => toast(e.message || String(e)))} /> : null}

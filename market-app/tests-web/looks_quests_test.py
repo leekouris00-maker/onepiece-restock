@@ -84,20 +84,22 @@ async def run(case, v, vw):
         # ---- the shop ----
         t = await go('/shop', 7000); await pg.screenshot(path=f'{OUT}/{case}-shop.png', full_page=True)
         if v:
-            ok('shop: featured, binder looks, bundles', all(s in t for s in ['Featured this week', 'Binder looks', 'Cover: Navy Canvas', 'Sleeves: Holo Edge', 'Bundles', 'Grand Line Navy set', '680', '850', 'COMMON', 'SUPER RARE']), t[:300])
+            ok('shop: featured looks open first', 'Featured this week' in t and 'Use them now' in t and 'Poster looks' not in t, t[:300])
+            t = await go('/shop?shelf=binder', 6000)
+            ok('shop: binder looks, bundles', all(s in t for s in ['Binder looks', 'Cover: Navy Canvas', 'Sleeves: Holo Edge', 'Bundles', 'Grand Line Navy set', '680', '850', 'COMMON', 'SUPER RARE']), t[:300])
             ok('shop: an owned look says Yours', 'Stitching: Contrast Gold' in t and 'Yours' in t)
             ok('shop: gilded set charges only what is left', '1,200' in t and '3 of 4 left' in t, t[t.find('Gilded'):t.find('Gilded') + 200])
             await tap('Cover: Navy Canvas'); t2 = await text(); await pg.screenshot(path=f'{OUT}/{case}-tryon.png')
             ok('shop: try it on a binder', 'Try it on: “Chase cards” with Navy Canvas' in t2 and 'Unlock for 300 points' in t2, t2[-400:])
             await tap('Unlock for 300 points')
             ok('shop: unlock sends redeem', last().startswith('redeem ') and 'bm_canvas' in last(), last())
-            t = await go('/shop', 6000); await tap('Grand Line Navy set'); t2 = await text()
+            t = await go('/shop?shelf=binder', 6000); await tap('Grand Line Navy set'); t2 = await text()
             ok('shop: bundle sheet', 'Unlock the set for 680 points' in t2 and 'you save 170' in t2, t2[-400:])
             await tap('Unlock the set for 680 points')
             ok('shop: bundle sends redeem_bundle', last().startswith('redeem_bundle') and 'bundle_navy' in last(), last())
         else:
             ok('shop: hidden before the database update', all(s not in t for s in ['Featured this week', 'Binder looks', 'Bundles', 'COMMON']), t[:300])
-            ok('shop: the rest is still there', 'Poster looks' in t and 'Use them now' in t)
+            ok('shop: the rest is still there', 'Use them now' in t); t = await go('/shop?shelf=poster', 5000); ok('shop: poster shelf', 'Poster looks' in t)
 
         # ---- Rewards ----
         t = await go('/rewards', 7000); await pg.screenshot(path=f'{OUT}/{case}-today.png', full_page=True)

@@ -7,26 +7,32 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from './data';
 import { useTheme } from './theme';
-import { Chip, Panel, SearchBar, T } from './ui';
+import { CardArt, Info, Panel, SearchBar, Select, T } from './ui';
 import { ChipRow } from './screen';
 import { CardRow } from './rows';
-import { cardsFor, eventsNow, eventsSoon, myNums, niceDate, useGame } from './game';
+import { cardsFor, eventsSoon, myNums, niceDate, useGame } from './game';
+import { Lead } from './lead';
+import { daysTo, endsText, eventsLeft, forEveryone, nameParts, promosOwned } from './insight';
 
 const prizeCard = (d, e) => (e.prizes || []).flatMap(p => p.cards || []).map(num => cardsFor(d, num)[0]).filter(Boolean)[0];
 
 function EventRow({ e, d, c, own, soon, last }) {
   const [open, setOpen] = useState(false);
-  const top = prizeCard(d, e);
+  const top = prizeCard(d, e), gets = forEveryone(e);
+  // 30 Dec 2026: how long is left and what you get for turning up, before anything has to be opened
+  const when = soon ? `Starts ${niceDate(e.start)}` : endsText(e.end) || `Until ${niceDate(e.end)}`;
+  const hot = !soon && daysTo(e.end) <= 3;
   const go = num => { const x = cardsFor(d, num)[0]; if (x) router.push({ pathname: '/card/[k]', params: { k: x.k } }); };
   return (
     <View style={{ borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
       <Pressable onPress={() => setOpen(o => !o)} accessibilityRole="button" accessibilityLabel={e.name}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingVertical: 8 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
+        {top ? <CardArt k={top.k} num={top.num} width={34} noZoom /> : null}
+        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
           <T w="semi" size={14.5} numberOfLines={1}>{e.name}</T>
-          <T mute size={12.5} numberOfLines={1}>{`${soon ? `From ${niceDate(e.start)}` : `Until ${niceDate(e.end)}`}${top ? ` · ${top.num}` : ''}`}</T>
+          <T size={12.5} mute numberOfLines={2}><T size={12.5} w="medium" style={{ color: hot ? c.gold : c.ink }}>{when}</T>{gets && !/^participation prize$/i.test(gets) ? ` · Everyone gets ${gets}` : ''}</T>
         </View>
-        {top && top.m ? <T w="bold" size={14}>{d.money(top.m)}</T> : null}
+        {top && top.m ? <View style={{ alignItems: 'flex-end' }}><T w="semi" size={14}>{d.money(top.m)}</T><T mute size={11.5}>top prize</T></View> : null}
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={17} color={c.mute} />
       </Pressable>
       {open ? <View style={{ gap: 8, paddingBottom: 12 }}>
@@ -62,9 +68,10 @@ export function PromosView({ q0 }) {
   const [q, setQ] = useState(typeof q0 === 'string' ? q0 : '');
   const [sort, setSort] = useState('price');
   const [lang, setLang] = useState('all');
+  const [mine, setMine] = useState(false);
   const [more, setMore] = useState(false);
   const { own } = useMemo(() => myNums(d, ''), [d.owned, d.cat]);
-  const now = eventsNow(game), soon = eventsSoon(game);
+  const now = eventsLeft(game), soon = eventsSoon(game);
   const all = useMemo(() => {
     if (!d.cat) return [];
     const en = d.cat.list.filter(x => x.t !== 'sealed' && (d.cat.byId[x.g]?.kind === 'promo' || /^P-\d{3}$/i.test(String(x.num || ''))))
@@ -73,27 +80,41 @@ export function PromosView({ q0 }) {
       .map(x => [x, `${x.n} ${x.num} ${x.jn || ''} ${x.src || ''} ${x.srcJa || ''} japanese jp`.toLowerCase()]);
     return [...en, ...jp];
   }, [d.cat]);
+  const have = useMemo(() => promosOwned(d, all.map(p => p[0])), [all, d.owned]);
   const promos = useMemo(() => {
     const toks = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const l = all.filter(([x, hay]) => (lang === 'all' || (lang === 'jp') === !!x.jp) && toks.every(t => hay.includes(t))).map(p => p[0]);
+    const l = all.filter(([x, hay]) => (!mine || have.keys.has(x.k)) && (lang === 'all' || (lang === 'jp') === !!x.jp) && toks.every(t => hay.includes(t))).map(p => p[0]);
     return l.sort((a, b) => (sort === 'price' ? (b.m || 0) - (a.m || 0) : (d.move(b) ?? -999) - (d.move(a) ?? -999)));
-  }, [all, q, sort, lang]);
-  const shown = promos.slice(0, more ? 300 : 30);
+  }, [all, q, sort, lang, mine, have]);
+  const shown = promos.slice(0, more ? 300 : 20);
+  const from = FROM.find(f => f.toLowerCase() === q.trim().toLowerCase()) || '';
+  const set = f => v => { f(v); setMore(false); };
   const events = [...now.map(e => [e, false]), ...soon.map(e => [e, true])];
 
   return (
     <View style={{ gap: 14, marginTop: 14 }}>
+      {/* what this page is for, in terms of your own cards (src/insight.js) */}
+      {have.n ? <Lead card={have.top} title={`Your ${have.n === 1 ? 'promo is' : `${have.n} promos are`} worth ${d.whole(have.usd)}`}
+          sub={have.n > 1 && have.top ? `${nameParts(have.top.n)[0]} leads at ${d.whole(have.top.m)}. Promos come from events, magazines and shops, so check before you trade one.` : 'Promos come from events, magazines and shops, so check before you trade one.'}
+          action={mine ? 'Show every promo' : 'Show only mine'} onPress={() => { setMine(!mine); setQ(''); setLang('all'); setMore(false); }} />
+        : <Lead icon="gift-outline" title="Got a promo? Check it before you trade it" sub="Promos come from events, magazines and shops, not booster packs. Two that look alike can be hundreds of dollars apart, so match yours by where it came from." />}
       {!ready ? <T mute>Loading…</T> : null}
       {events.length ? <Panel title="Prize events" style={{ gap: 0 }}>
         {events.map(([e, isSoon], i) => <EventRow key={e.id} e={e} d={d} c={c} own={own} soon={isSoon} last={i === events.length - 1} />)}
       </Panel> : null}
       <View style={{ gap: 10 }}>
-        <T w="bold" size={18}>All promo cards</T>
-        <SearchBar value={q} onChangeText={t => { setQ(t); setMore(false); }} placeholder="Search promos: P-101, Luffy, BASE SHOP, V Jump…" />
-        <ChipRow>{[['all', 'English + Japanese'], ['en', 'English'], ['jp', 'Japanese']].map(([v, l]) => <Chip key={v} on={lang === v} onPress={() => { setLang(v); setMore(false); }}>{l}</Chip>)}</ChipRow>
-        <ChipRow>{FROM.map(f => <Chip key={f} on={q.toLowerCase() === f.toLowerCase()} onPress={() => { setQ(q.toLowerCase() === f.toLowerCase() ? '' : f); setMore(false); }}>{f}</Chip>)}</ChipRow>
-        <ChipRow>{[['price', 'Highest price'], ['move', 'Moved this week']].map(([v, l]) => <Chip key={v} on={sort === v} onPress={() => setSort(v)}>{l}</Chip>)}</ChipRow>
-        <T mute size={12.5}>{`${promos.length.toLocaleString()} card${promos.length === 1 ? '' : 's'}${q.trim() ? ` matching “${q.trim()}”` : ''} · Japanese promos say where they came from (Bandai’s card list)`}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <T w="bold" size={18}>{mine ? 'Your promo cards' : 'All promo cards'}</T>
+          <Info title="Where a promo came from">English promos are named by TCGplayer. Japanese promos say which event, magazine or product they came from, from Bandai’s own card list. Use “Any source” to see one source at a time.</Info>
+        </View>
+        <SearchBar value={q} onChangeText={t => { setQ(t); setMore(false); }} placeholder="Search promos by name or number" />
+        {/* one row of three menus (was three rows of 17 chips) */}
+        <ChipRow>
+          <Select label="Language" value={lang} onChange={set(setLang)} options={[['all', 'EN + JP'], ['en', 'English'], ['jp', 'Japanese']]} />
+          <Select label="Where it came from" value={from} onChange={v => { setQ(v); setMore(false); }} options={[['', 'Any source'], ...FROM.map(f => [f, f])]} />
+          <Select label="Sort by" value={sort} onChange={set(setSort)} options={[['price', 'Highest price'], ['move', 'Rose most this week']]} />
+        </ChipRow>
+        <T mute size={12.5}>{`${promos.length.toLocaleString()} card${promos.length === 1 ? '' : 's'}${q.trim() ? ` matching “${q.trim()}”` : ''}`}</T>
       </View>
       <View style={{ marginHorizontal: -18 }}>{shown.map(x => <CardRow key={x.k} card={x} showSet />)}</View>
       {promos.length > shown.length ? <Pressable onPress={() => setMore(true)} style={{ alignItems: 'center', paddingVertical: 10 }}><T w="semi" style={{ color: c.accent }}>{more ? `Showing ${shown.length} of ${promos.length}: search to narrow` : `Show more (${Math.min(300, promos.length)})`}</T></Pressable> : null}

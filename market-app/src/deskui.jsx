@@ -1,7 +1,7 @@
 // Shared pieces of the trade desk screens (18 Dec 2026): the step tracker, the fee table, the rules with their
 // tick box, a strip of cards, the "pick from your collection" sheet and the packing slip. See src/desk.js.
 import React, { useMemo, useState } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData } from './data';
@@ -10,7 +10,8 @@ import { Button, CardArt, Chip, SearchBar, Sheet, T } from './ui';
 import { HScroll } from './hscroll';
 import { ProTag } from './buy';
 import { emit } from './bus';
-import { CAP, CONSIGN_MIN, CUT, CUT_MIN, CUT_PRO, FEE_TIERS, POST_DAYS, UNSOLD_DAYS, dollars, tierWords } from './desk';
+import { CAP, CONSIGN_MIN, CUT, CUT_MIN, CUT_PRO, FACES, FEE_TIERS, POST_DAYS, UNSOLD_DAYS, dollars, photoOf, tierWords } from './desk';
+import { deskPhotoUrl } from './deskphotos';
 
 // Where it's up to: dots joined by a line, the current step named underneath. steps = [[id, label]], at = index (-1 = stopped)
 export function Steps({ steps, at, stopped }) {
@@ -93,7 +94,8 @@ export function TradeRules() {
       <Rule icon="swap-horizontal">Cards for cards only. No money passes between the two of you.</Rule>
       <Rule icon="cube-outline">{`Both of you post tracked to OneMate within ${POST_DAYS} days of paying. Cards are yours, and your risk, until we sign for them.`}</Rule>
       <Rule icon="shield-checkmark-outline">We check every card against its listing: genuine, the right version and language, condition as described. We film every parcel being opened. It’s a careful check by a person, not a grading service.</Rule>
-      <Rule icon="alert-circle-outline">If a card doesn’t pass, the other trader chooses: go ahead anyway, or cancel and everything goes back. The trader whose card failed pays the return postage and keeps no refund.</Rule>
+      <Rule icon="alert-circle-outline">If a card’s condition isn’t as described, the other trader chooses: go ahead, or cancel and everything goes back. If a card isn’t genuine, isn’t the one listed, or we can’t be sure, the trade stops. The trader whose card failed pays the return postage and keeps no refund.</Rule>
+      <Rule icon="camera-outline">Cards worth A$50 or more need a photo of the front and back. The other trader and OneMate see them, and we compare them with the card that arrives.</Rule>
       <Rule icon="time-outline">If one of you doesn’t post in time, the trade is cancelled, the other’s cards go back free and their fee is refunded.</Rule>
       <Rule icon="lock-closed-outline">{`Up to ${dollars(CAP)} a side for now. Once we’ve sent the cards on, the swap is final.`}</Rule>
     </View>
@@ -130,21 +132,21 @@ export function CardStrip({ items, width = 58, max = 12 }) {
 }
 
 // Pick cards from your own collection (several, or one with `single`). picked = owned ids already chosen.
-export function PickCards({ open, onClose, onDone, picked, single, title = 'Pick from your collection', minValue }) {
+export function PickCards({ open, onClose, onDone, picked, single, title = 'Pick from your collection', minValue, from, one, verb = 'send' }) {   // from = someone else's cards; one = one copy of each (28 Dec 2026, offers)
   const d = useData(), c = useTheme();
   const { width } = useWindowDimensions();
   const [q, setQ] = useState(''), [group, setGroup] = useState(null);
   const [sel, setSel] = useState(() => new Set(picked || []));
   React.useEffect(() => { if (open) setSel(new Set(picked || [])); }, [open]);
-  const live = useMemo(() => (d.owned || []).filter(o => o.status !== 'sold' && o.card && o.kind !== 'Sealed').sort((a, b) => (d.unitAt(b, 0) || 0) - (d.unitAt(a, 0) || 0)), [d.owned]);
-  const groups = useMemo(() => [...new Set(live.map(o => o.group || 'Other'))], [live]);
+  const live = useMemo(() => (from || d.owned || []).filter(o => o.status !== 'sold' && o.card && o.kind !== 'Sealed').sort((a, b) => (d.unitAt(b, 0) || 0) - (d.unitAt(a, 0) || 0)), [from, d.owned]);
+  const groups = useMemo(() => (from ? [] : [...new Set(live.map(o => o.group || 'Other'))]), [live]);
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return live.filter(o => (!group || (o.group || 'Other') === group) && (!s || `${clean(o.name)} ${o.num || d.card(o.card)?.num || ''}`.toLowerCase().includes(s))).slice(0, 150);
   }, [live, q, group]);
   const [gridW, setGridW] = useState(0);
   const inner = gridW || Math.min(width, 560) - 36, gap = 10, cw = Math.floor((inner - gap * 2) / 3);
-  const total = live.filter(o => sel.has(o.id)).reduce((n, o) => n + (d.unitAt(o, 0) || 0) * (Number(o.qty) || 1), 0);
+  const total = live.filter(o => sel.has(o.id)).reduce((n, o) => n + (d.unitAt(o, 0) || 0) * (one ? 1 : Number(o.qty) || 1), 0);
   const tap = o => {
     if (single) { onDone([o.id]); return; }
     setSel(s => { const n = new Set(s); if (n.has(o.id)) n.delete(o.id); else n.add(o.id); return n; });
@@ -158,8 +160,8 @@ export function PickCards({ open, onClose, onDone, picked, single, title = 'Pick
           {groups.map(g => <Chip key={g} on={group === g} onPress={() => setGroup(group === g ? null : g)}>{g}</Chip>)}
         </HScroll> : null}
       </>}
-      footer={single ? null : <Button disabled={!sel.size} onPress={() => onDone([...sel])}>{sel.size ? `Use ${sel.size} ${sel.size === 1 ? 'card' : 'cards'} · about ${d.aud(total)}` : 'Tap the cards you’ll send'}</Button>}>
-      {!live.length ? <T mute size={13.5}>No cards in your collection yet. Add the cards you want to send first.</T>
+      footer={single ? null : <Button disabled={!sel.size && !one} onPress={() => onDone([...sel])}>{sel.size ? `Use ${sel.size} ${sel.size === 1 ? 'card' : 'cards'} · about ${d.aud(total)}` : one ? 'Use no cards' : `Tap the cards you’ll ${verb}`}</Button>}>
+      {!live.length ? <T mute size={13.5}>{from ? 'Nothing else to pick from.' : 'No cards in your collection yet. Add the cards you want to send first.'}</T>
         : !list.length ? <T mute size={13.5}>Nothing matches.</T> : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }} onLayout={e => setGridW(Math.round(e.nativeEvent.layout.width))}>
           {list.map(o => {
@@ -167,7 +169,7 @@ export function PickCards({ open, onClose, onDone, picked, single, title = 'Pick
             return (
               <Pressable key={o.id} onPress={() => !low && tap(o)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: low }} accessibilityLabel={clean(o.name)} style={{ width: cw, gap: 4, opacity: low ? 0.4 : 1 }}>
                 <View style={{ borderRadius: 8, borderWidth: 2, borderColor: on ? c.brand : 'transparent', padding: 2 }}>
-                  <CardArt k={o.card} photo={d.ownPhoto(o)} num={o.num || x?.num} width={cw - 8} qty={Number(o.qty) || 1} noZoom />
+                  <CardArt k={o.card} photo={from ? null : d.ownPhoto(o)} num={o.num || x?.num} width={cw - 8} qty={Number(o.qty) || 1} noZoom />
                   {on ? <View style={{ position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="checkmark" size={15} color={c.onBrand} /></View> : null}
                 </View>
                 <T size={12} w="semi" numberOfLines={1}>{clean(o.name)}</T>
@@ -178,6 +180,34 @@ export function PickCards({ open, onClose, onDone, picked, single, title = 'Pick
         </View>
       )}
     </Sheet>
+  );
+}
+
+// Front and back photos of one card. onAdd(face) = you can add or change them; without it they're only shown.
+export function CardPhotos({ v, side, item, onAdd, busy }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      {FACES.map(([face, label]) => <DeskPhoto key={face} name={`${clean(item.name)}, ${label.toLowerCase()}`} label={label} path={photoOf(v, side, item.id, face)?.path} onAdd={onAdd && !busy ? () => onAdd(face) : null} adds={!!onAdd} />)}
+    </View>
+  );
+}
+function DeskPhoto({ path, label, name, onAdd, adds }) {
+  const c = useTheme();
+  const { height } = useWindowDimensions();
+  const [url, setUrl] = useState(null), [open, setOpen] = useState(false);
+  React.useEffect(() => { let on = true; setUrl(null); if (path) deskPhotoUrl(path).then(u => { if (on) setUrl(u); }); return () => { on = false; }; }, [path]);
+  if (!path && !adds) return null;
+  const wait = !path && !onAdd;          // another photo is still being saved: say so, rather than ignore the tap
+  return (
+    <>
+      <Pressable onPress={() => (path ? setOpen(true) : onAdd && onAdd())} accessibilityRole="button" disabled={wait} accessibilityState={{ disabled: wait }} accessibilityLabel={path ? `Photo of ${name}` : `Add photo of ${name}`}
+        style={{ opacity: wait ? 0.5 : 1, width: 58, height: 78, borderRadius: 6, borderWidth: 1, borderStyle: path ? 'solid' : 'dashed', borderColor: path ? c.line : c.mute, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: c.soft }}>
+        {url ? <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : <><Ionicons name={path ? 'image-outline' : 'camera-outline'} size={18} color={c.mute} /><T mute size={11}>{wait ? 'Saving…' : label}</T></>}
+      </Pressable>
+      <Sheet open={open} onClose={() => setOpen(false)} title={name} footer={onAdd ? <Button ghost icon="camera-outline" onPress={() => { setOpen(false); onAdd(); }}>Change this photo</Button> : null}>
+        {url ? <Image source={{ uri: url }} style={{ width: '100%', height: Math.min(560, height * 0.62) }} resizeMode="contain" accessibilityLabel={name} /> : <T mute>Couldn’t load the photo.</T>}
+      </Sheet>
+    </>
   );
 }
 

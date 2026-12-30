@@ -17,6 +17,7 @@ import { supabase, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { useWide } from '../src/layout';
 import { Button, CardArt, Chip, Panel, Sheet, T } from '../src/ui';
+import { ChipRow } from '../src/screen';
 import { BINDER_SLOT_NAME, BUNDLES, BUNDLE_PCT, bundlePrice, dayKey, featured, mondayOf, rarityOf, SHOP, PRICES_SET, isPass, passDays, repairable, SWAP_WAIT_DAYS, TIERS, audOf, nextBonus, niceDay, shopRulesLive, shopShows, shopTerms, swapOpens, tierOf, tierThings, usePoints, withPro } from '../src/points';
 import { slotLooks } from '../src/posterart';
 import { PosterCanvas, Swatch, ownsLook, usePoster } from '../src/posterview';
@@ -38,7 +39,7 @@ export default function Shop() {
   useTrack('shop');
   useFocusEffect(useCallback(() => { pts.reload(); }, [pts.reload]));
   const [pick, setPick] = useState(null), [opt, setOpt] = useState('order');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), [showHow, setShowHow] = useState(false);
   const can = pts.mode === 'server' || pts.mode === 'device';
   const items = SHOP.filter(x => shopShows(x, pts)).map(x => ({ ...x, card: x.k && d.card ? d.card(x.k) : null }));
   const params = useLocalSearchParams();
@@ -306,6 +307,11 @@ export default function Shop() {
   const feat = pts.bindV >= 1 ? featured(mondayOf(dayKey()), items, pts.unlocks) : [];
   const bundles = pts.bindV >= 1 ? BUNDLES : [];
   const digital = items.filter(x => x.kind === 'digital' && !x.tier && !x.again && !x.group), proItems = items.filter(x => x.kind !== 'digital');
+  // 30 Dec 2026: one shelf at a time. The page was over 40 tiles in a single scroll.
+  const SHELVES = [['now', 'For you'], ['poster', 'Poster'], ...(binderLooks.length || bundles.length ? [['binder', 'Binder']] : []), ['store', 'Store rewards']];
+  const [shelfAt, setShelf] = useState(params.shelf || 'now');       // checked below: the Binder shelf only exists once your points have loaded
+  const shelf = SHELVES.some(x => x[0] === shelfAt) ? shelfAt : 'now';
+  const within = items.filter(x => x.cost <= pts.pts && (x.kind === 'digital' || !opens) && !(x.once && have(x.id)) && !(x.pro && (x.kind === 'digital' ? !member : proLocked)) && !(x.again && againBlock(x))).length;
   const p = pick, pLock = p && p.pro && (p.kind === 'digital' ? !member : proLocked), pGot = p && p.once && have(p.id), pWait = p && p.kind !== 'digital' && opens;
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 60, gap: 16, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
@@ -325,7 +331,7 @@ export default function Shop() {
           </View>
           <View style={{ flex: 1 }}>
             <T w="bold" size={28}>{pts.pts.toLocaleString()}</T>
-            <T mute size={12.5}>{`points · about A$${audOf(pts.pts, pts.ppa).toFixed(2)} in the shop`}</T>
+            <T mute size={12.5}>{`points · about A$${audOf(pts.pts, pts.ppa).toFixed(2)} in the shop${can && within ? ` · enough for ${within} thing${within === 1 ? '' : 's'} here` : ''}`}</T>
           </View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -340,6 +346,12 @@ export default function Shop() {
         <Button icon="gift-outline" onPress={() => router.navigate('/rewards')}>{pts.mode === 'signedout' ? 'Sign in to earn points' : 'Earn points'}</Button>
       </Panel>
 
+      {/* the 30 days' notice stays on every shelf; its full terms are on the shelf it's about */}
+      {!rules && shelf !== 'store' ? <Pressable onPress={() => setShelf('store')} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
+        <Ionicons name="megaphone-outline" size={17} color={c.gold} /><T size={13} style={{ flex: 1 }}>Store rewards change on 11 Jan 2027, and become Pro only. <T w="semi" size={13}>See what changes ›</T></T>
+      </Pressable> : null}
+      <ChipRow>{SHELVES.map(([v, l]) => <Chip key={v} on={shelf === v} onPress={() => setShelf(v)}>{l}</Chip>)}</ChipRow>
+      {shelf === 'store' ? <>
       {/* the 30 days' notice for the new shop rules */}
       {!rules ? <View style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: c.gold + '66', backgroundColor: c.panel }}>
         <Ionicons name="megaphone-outline" size={18} color={c.gold} />
@@ -349,8 +361,10 @@ export default function Shop() {
         </View>
       </View> : null}
 
+      </> : null}
+
       {/* 15 Dec 2026: four looks you don't own yet, changing every Monday (a highlight: the prices are the usual ones) */}
-      {feat.length ? <>
+      {shelf === 'now' && feat.length ? <>
         <View style={{ gap: 2, marginTop: 4 }}>
           <T w="bold" size={20}>Featured this week</T>
           <T mute size={12.5}>Four looks to try on. New ones every Monday.</T>
@@ -359,7 +373,7 @@ export default function Shop() {
       </> : null}
 
       {/* 15 Dec 2026: small things to spend on any week */}
-      {again.length ? <>
+      {shelf === 'now' && again.length ? <>
         <View style={{ gap: 2, marginTop: 4 }}>
           <T w="bold" size={20}>Use them now</T>
           <T mute size={12.5}>Small swaps you can make again and again. They work straight away.</T>
@@ -368,14 +382,16 @@ export default function Shop() {
       </> : null}
 
       {/* poster looks, in tiers */}
+      {shelf === 'poster' ? <>
       <View style={{ gap: 2, marginTop: 4 }}>
         <T w="bold" size={20}>Poster looks</T>
         <T mute size={12.5}>{pts.looks ? `Dress up your wanted poster, from East Blue to the New World${pts.lookLv >= 2 ? ', then give it Haki and a Devil Fruit' : ''}. Each look is yours for good, and every tier has a bonus look you can only get by finishing it. Tap any look to try it on.` : 'Frames and borders for your wanted poster. Each one once, and it’s yours for good.'}</T>
       </View>
       {TIERS.map(t => <TierBlock key={t.id} t={t} />)}
+      </> : null}
 
       {/* binder looks: every part of a binder, tried on your own binder before you unlock it */}
-      {binderLooks.length ? <>
+      {shelf === 'binder' && binderLooks.length ? <>
         <View style={{ gap: 2, marginTop: 4 }}>
           <T w="bold" size={20}>Binder looks</T>
           <T mute size={12.5}>Cover materials, hardware, stitching, page backing, sleeves and crests. For everyone, and yours for good. Tap one to try it on your binder.</T>
@@ -389,7 +405,7 @@ export default function Shop() {
         })}
       </> : null}
 
-      {bundles.length ? <>
+      {shelf === 'binder' && bundles.length ? <>
         <View style={{ gap: 2, marginTop: 4 }}>
           <T w="bold" size={20}>Bundles</T>
           <T mute size={12.5}>{`A matching poster and binder set, ${BUNDLE_PCT}% off the looks you don’t own yet.`}</T>
@@ -398,19 +414,23 @@ export default function Shop() {
       </> : null}
 
       {/* handy unlocks */}
+      {shelf === 'now' ? <>
       <View style={{ gap: 2, marginTop: 4 }}>
         <T w="bold" size={18}>Handy unlocks</T>
         <T mute size={12.5}>For everyone, straight away. Each one once.</T>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{digital.map(x => <Tile key={x.id} x={x} />)}</View>
+      </> : null}
 
       {/* pro rewards */}
+      {shelf === 'store' ? <>
       <View style={{ gap: 2, marginTop: 4 }}>
-        <T w="bold" size={18}>Pro rewards</T>
+        <T w="bold" size={18}>Store rewards</T>
         <T mute size={12.5}>{proLocked ? 'Store discounts, packs and singles are for Pro members. Have a look: Pro opens them.' : rules ? 'Store discounts, packs and singles.' : 'Store discounts, packs and singles. Pro members only from 11 Jan 2027.'}</T>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{proItems.map(x => <Tile key={x.id} x={x} />)}</View>
       <T mute size={12}>{`Fixed prices: ${(pts.ppa || 750).toLocaleString()} points = A$1 of value (set ${PRICES_SET}). Price changes get 30 days’ notice.`}</T>
+      </> : null}
 
       {pts.swaps && pts.swaps.length ? <Panel title="Your swaps">
         {pts.swaps.map(x => (
@@ -437,10 +457,13 @@ export default function Shop() {
         ))}
       </Panel> : null}
 
-      <Panel title="How points work">
+      <Pressable onPress={() => setShowHow(!showHow)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
+        <Ionicons name={showHow ? 'chevron-down' : 'chevron-forward'} size={16} color={c.mute} /><T w="semi" size={14} mute>How points work</T>
+      </Pressable>
+      {showHow ? <Panel>
         <T size={13.5} mute>Earn points with the daily check-in, streak bonuses, milestones and weekly bounties in Rewards. Every reward is fixed: nothing is left to chance. Points can’t be bought, sold or moved to another account, and have no cash value. Pro members earn more points than free accounts (see Rewards).</T>
         <T size={13.5} mute>{pts.lookLv >= 2 ? 'Poster looks come in tiers. East Blue, Grand Line and Haki are for everyone; New World looks and Devil Fruits are for Pro members, and once unlocked they stay yours even if Pro ends. A poster wears one Devil Fruit (round its edge) and one Haki (round its card) at a time.' : 'Poster looks come in three tiers. East Blue and Grand Line are for everyone; New World looks are for Pro members, and once unlocked they stay yours even if Pro ends.'} {`Own every look in a tier and its bonus look unlocks free. Unlocks are for everyone, straight away, once each.${pts.bindV >= 1 ? ' Binder looks are for everyone too; a look’s tag (Common, Rare, Super Rare, Secret) only says how much it costs. A bundle takes 20% off the looks in it that you don’t own yet.' : ''}${pts.econV >= 1 ? ' Swaps under “Use them now” (extra scans, a price alert, 24 hours of Pro, a streak repair) can be made again and again.' : ''} Store discounts, packs and singles are for Pro members and open once your account is 30 days old. A store discount comes off one store order of at least the amount shown (before postage), one points discount per order. Packs and singles come with a paid store order (a single pack: an order over A$50), or are posted on their own for A$8.50 tracked postage within Australia; packs posted alone come as a 3-pack. The booster box posts free. On 12 Dec 2026 the shop moved to 750 points = A$1 and every balance held then was multiplied by 7.5. Full rules are in the Terms of use.`}</T>
-      </Panel>
+      </Panel> : null}
 
       <Sheet open={!!p} onClose={() => setPick(null)} title={p ? p.label : ''}>
         {p ? <View style={{ gap: 12 }}>

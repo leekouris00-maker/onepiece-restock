@@ -40,12 +40,18 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: python push_alerts.py ${{ inputs.test && '--test' || '' }}
 
+      - name: Card values for the trade desk (desk_prices.py)
+        if: ${{ !cancelled() && !inputs.test }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python desk_prices.py
+
       - name: Save the public key for the app
         run: |
-          [ -f push_public_key.txt ] || [ -f game_alerts_sent.json ] || exit 0
           git config user.name "market-data"
           git config user.email "restock-bot@users.noreply.github.com"
-          git add push_public_key.txt game_alerts_sent.json meta_alerts_sent.json 2>/dev/null || git add push_public_key.txt game_alerts_sent.json 2>/dev/null || git add push_public_key.txt
+          for f in push_public_key.txt game_alerts_sent.json meta_alerts_sent.json moves_alerts_sent.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git commit -m "Notification key / ban alerts sent"
           for i in 1 2 3 4 5; do

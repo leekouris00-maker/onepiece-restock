@@ -58,9 +58,9 @@ const A = (v, dp) => (v == null ? '–' : (v < 0 ? '−' : '') + 'A$' + Math.abs
 const pct = v => `${v > 0 ? '+' : ''}${Math.round(v)}%`;
 const LIQ = { high: ['High liquidity', 'up'], moderate: ['Moderate liquidity', null], low: ['Low / thin', 'warn'], illiquid: ['Illiquid', 'down'] };
 const DRIVER = {
-  meta: ['Meta-driven', 'Price is fuelled by tournament play: higher drop risk on bans, reprints or meta shifts.'],
-  collector: ['Collector-driven', 'Value is anchored by rarity and collector demand, largely insulated from tournament shifts.'],
-  hybrid: ['Playable chase', 'Carries both collector appeal and competitive demand: tends to dip when its deck rotates out.'],
+  meta: ['Meta-driven', 'Tournament play sets this price. A ban, a reprint or a better deck can drop it quickly.'],
+  collector: ['Collector-driven', 'Rarity sets this price, not tournament play, so a ban or a new deck rarely moves it.'],
+  hybrid: ['Playable chase', 'Collectors and players both want it. It tends to dip when its deck stops winning.'],
 };
 // What a free account would actually get on this card by joining: the modules with real numbers behind the lock.
 export function lockedParts(e, card, fx) {
@@ -91,7 +91,7 @@ export function CardSignals({ card }) {
       <Grading e={e} card={card} fx={fx} locked={locked} go={go} />
       <Meta e={e} locked={locked} go={go} head={head} />
       {!locked && d.session && !card.jp && !e.supply ? <AskListings card={card} /> : null}
-      <T mute size={11.5}>Signals are a guide built from eBay sold and listed prices, TCGplayer and online tournament results. Not financial advice.</T>
+      <T mute size={11.5}>From eBay, TCGplayer and online tournaments. A guide, not financial advice.</T>
       {tester ? <BetaNote what="Market signals" /> : null}
     </Panel>
   );
@@ -169,7 +169,7 @@ function Liquidity({ e, fx, locked, go }) {
   const r = e.range, l = e.liq, sp = e.supply;
   if (!r && !l && !sp) return null;
   return (
-    <Mod icon="pulse-outline" title="Liquidity & supply">
+    <Mod icon="pulse-outline" title="How easily it sells">
       {r ? <View style={{ gap: 4 }}>
         <View style={{ height: 8, borderRadius: 4, backgroundColor: c.soft }}>
           <View style={{ position: 'absolute', left: `${Math.max(0, Math.min(100, r.pos * 100))}%`, top: -3, marginLeft: -2, width: 4, height: 14, borderRadius: 2, backgroundColor: c.accent }} />
@@ -279,7 +279,7 @@ function Meta({ e, locked, go, head }) {
   if (!m && !drv && !life) return null;
   if (locked && !m && !drv) return null;
   return (
-    <Mod icon="trophy-outline" title="Meta & price driver">
+    <Mod icon="trophy-outline" title="What moves its price">
       {drv ? <View style={{ gap: 3 }}><Pill text={drv[0]} tone={e.drv === 'collector' ? null : 'warn'} /><T mute size={12.5}>{drv[1]}</T></View> : null}
       {locked ? (m ? <Locked label="Top-cut use, leaders and ban risk" go={go} why="signals" /> : null) : <>
         {m ? <>

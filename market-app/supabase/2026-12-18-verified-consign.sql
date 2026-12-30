@@ -1,5 +1,7 @@
 -- OneMate: verified trades and consignment (18 Dec 2026).
--- Paste into Supabase > SQL Editor > New query, then Run. Safe to run again.
+-- Paste into Supabase > SQL Editor > New query, then Run. Safe to run again, but then run 2026-12-28-desk-gaps.sql
+-- after it: that file replaces several functions here with safer ones.
+-- Then 2026-12-28b-account-delete.sql.
 -- Needs 2026-12-02-traders.sql (trade requests), 2026-11-29-earn.sql (members, owner) and 2026-12-17-testers.sql.
 --
 -- Verified trade: two members swap cards through OneMate. Both post their cards to us, we check every card, then

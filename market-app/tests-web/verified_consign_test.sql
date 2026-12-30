@@ -1,9 +1,10 @@
 -- Local Postgres 16 check of supabase/2026-12-18-verified-consign.sql (18 Dec 2026).
 -- Load tests-web/shim.sql, then schema.sql, watchlist.sql and every dated file in order (see README), then run this
--- from the repo root. It loads the file twice (safe to run again) and walks a verified trade and a consignment.
+-- from the repo root. It loads the file and 2026-12-28-desk-gaps.sql (safe to run again) and walks a verified trade and a consignment.
 \set ON_ERROR_STOP 1
 \i market-app/supabase/2026-12-18-verified-consign.sql
-\i market-app/supabase/2026-12-18-verified-consign.sql
+\i market-app/supabase/2026-12-28-desk-gaps.sql
+\i market-app/supabase/2026-12-28-desk-gaps.sql
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000a','owner@x'),('00000000-0000-0000-0000-00000000000b','ann@x'),
   ('00000000-0000-0000-0000-00000000000c','ben@x'),('00000000-0000-0000-0000-00000000000d','dan@x');
 insert into public.owners values ('00000000-0000-0000-0000-00000000000a');
@@ -15,6 +16,7 @@ insert into public.owned (id, user_id, card, name, qty, cond, grp) values
   ('a2', '00000000-0000-0000-0000-00000000000b', 't:2', 'Ann card two', 1, 'PSA 10', 'Trade'),
   ('b1', '00000000-0000-0000-0000-00000000000c', 't:3', 'Ben card one', 1, 'Raw', 'Trade'),
   ('d1', '00000000-0000-0000-0000-00000000000d', 't:4', 'Dan card', 1, 'Raw', 'Trade');
+insert into public.desk_prices (card, name, aud) values ('t:1', 'Ann card one', 15), ('t:3', 'Ben card one', 49);   -- t:2 is graded: the owner values Ann's side
 insert into public.trade_lists (user_id, id, name, live, groups) values
   ('00000000-0000-0000-0000-00000000000c', 'benlist00001', 'Ben', true, '{Trade}'),
   ('00000000-0000-0000-0000-00000000000d', 'danlist00001', 'Dan', true, '{Trade}');
@@ -88,24 +90,23 @@ select pg_temp.as_user(:'ann');
 select pg_temp.is(public.vt_start(:'rid2'), '{"ok": false, "why": "them"}'::jsonb, 'Ann can’t start one with Dan');
 
 -- agreeing the cards
-select pg_temp.fails(format('select public.vt_accept(%L, 80, 120, true)', :'vid'), 'Both sides need%', 'both sides need cards');
+select pg_temp.fails(format('select public.vt_accept(%L, 1, true)', :'vid'), 'Both sides need%', 'both sides need cards');
 select pg_temp.fails(format('select public.vt_set_cards(%L, %L)', :'vid', '[{"id":"b1"}]'), 'Pick at least one card%', 'only your own cards');
-select public.vt_set_cards(:'vid', '[{"id":"a1","qty":5},{"id":"a2"}]');
+select public.vt_set_cards(:'vid', '[{"id":"a1","qty":5}]');
 select pg_temp.is((public.my_vts()->0->'a_items'->0->>'qty')::int, 2, 'no more than you own');
 select pg_temp.is(public.my_vts()->0->>'side', 'a', 'Ann is side a');
-select pg_temp.fails(format('select public.vt_accept(%L, 80, 120, false)', :'vid'), 'Tick the box%', 'the rules have to be agreed');
-select pg_temp.fails(format('select public.vt_accept(%L, 80, 1200, true)', :'vid'), '%capped at A$1,000%', 'capped at A$1,000 a side');
-select pg_temp.is(public.vt_accept(:'vid', 80, 120, true), 'lines', 'one accept: still agreeing');
+select pg_temp.fails(format('select public.vt_accept(%L, 2, false)', :'vid'), 'Tick the box%', 'the rules have to be agreed');
+select pg_temp.is(public.vt_accept(:'vid', 2, true), 'lines', 'one accept: still agreeing');
 select pg_temp.as_user(:'ben');
 select pg_temp.is((public.my_vts()->0->>'a_ok')::boolean, true, 'Ben sees Ann accepted');
 select public.vt_set_cards(:'vid', '[{"id":"b1"}]');
 select pg_temp.is((public.my_vts()->0->>'a_ok')::boolean, false, 'changing the cards clears both accepts');
-select pg_temp.is(public.vt_accept(:'vid', 80, 120, true), 'lines', 'Ben accepts');
+select pg_temp.is(public.vt_accept(:'vid', 3, true), 'lines', 'Ben accepts');
 select pg_temp.is(public.my_vts()->0->>'pay_link', null, 'no payment link before both accept');
 select pg_temp.as_user(:'ann');
-select pg_temp.is(public.vt_accept(:'vid', 80, 120, true), 'pay', 'both accepted: pay');
-select pg_temp.is((public.my_vts()->0->>'a_fee')::numeric, 8::numeric, 'Ann (free, A$80): A$8');
-select pg_temp.is((public.my_vts()->0->>'b_fee')::numeric, 7::numeric, 'Ben (member, A$120): A$7');
+select pg_temp.is(public.vt_accept(:'vid', 3, true), 'pay', 'both accepted: pay');
+select pg_temp.is((public.my_vts()->0->>'a_fee')::numeric, 8::numeric, 'Ann (free, A$30): A$8');
+select pg_temp.is((public.my_vts()->0->>'b_fee')::numeric, 5::numeric, 'Ben (member, A$49): A$5');
 select pg_temp.is((public.my_vts()->0->>'post_fee')::numeric, 9.5::numeric, 'postage from the setup');
 select pg_temp.is(public.my_vts()->0->>'pay_link', 'https://buy.stripe.com/x', 'payment link now');
 select pg_temp.is(public.my_vts()->0->>'address', null, 'no address before both have paid');
@@ -128,15 +129,18 @@ select pg_temp.as_user(:'ben');
 select pg_temp.is(public.my_vts()->0->>'my_track', null, 'Ben doesn’t see Ann’s tracking');
 select public.vt_posted(:'vid', 'CD123456789AU');
 select pg_temp.as_user(:'own');
-select pg_temp.fails(format('select public.owner_vt(%L, %L)', :'vid', 'pass'), 'Both parcels%', 'no pass before both are here');
+select pg_temp.fails(format('select public.owner_vt(%L, %L)', :'vid', 'result'), 'Both parcels%', 'no result before both are here');
 select pg_temp.is(public.owner_vt(:'vid', 'here', 'a'), 'post', 'one here');
 select pg_temp.is(public.owner_vt(:'vid', 'here', 'b'), 'check', 'both here: check');
-select pg_temp.fails(format('select public.owner_vt(%L, %L, %L)', :'vid', 'problem', 'b'), 'Say what%', 'a problem needs words');
-select pg_temp.is(public.owner_vt(:'vid', 'problem', 'b', 'Corner crease on Ben card one'), 'problem', 'problem on side b');
+select pg_temp.fails(format('select public.owner_check(%L, %L, %L, %L)', :'vid', 'b', 'b1', 'condition'), 'Say what%', 'a problem needs words');
+select public.owner_check(:'vid', 'b', 'b1', 'condition', 'Corner crease');
+select pg_temp.fails(format('select public.owner_vt(%L, %L)', :'vid', 'result'), 'Check every card first', 'every card has to be checked');
+select public.owner_check(:'vid', 'a', 'a1', 'pass');
+select pg_temp.is(public.owner_vt(:'vid', 'result'), 'problem', 'condition differs on side b');
 select pg_temp.as_user(:'ben');
 select pg_temp.fails(format('select public.vt_choose(%L, %L)', :'vid', 'go'), 'Nothing to choose here', 'the side with the problem doesn’t choose');
 select pg_temp.as_user(:'ann');
-select pg_temp.is(public.my_vts()->0->>'problem', 'Corner crease on Ben card one', 'Ann reads the problem');
+select pg_temp.is(public.my_vts()->0->>'problem', 'Ben card one: the condition isn’t as listed. Corner crease', 'Ann reads the problem');
 select public.vt_choose(:'vid', 'go');
 select pg_temp.is(public.my_vts()->0->>'status', 'ship', 'go ahead: ship');
 select pg_temp.fails(format('select public.vt_got(%L)', :'vid'), 'Your cards haven’t been sent yet', 'not received before sent');

@@ -153,7 +153,8 @@ export default function Rewards() {
             <T w="semi" size={14}>{pts.streak ? `${pts.streak}-day streak` : 'No streak yet'}</T>
           </View>
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        {/* the ladder below shows the same seven days once it's on, so this row steps aside (30 Dec 2026) */}
+        {pts.bindV >= 1 ? null : <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           {week.map((t, i) => {
             const k = dayKey(t), on = pts.days.includes(k), isToday = i === 6;
             return (
@@ -166,7 +167,7 @@ export default function Rewards() {
               </View>
             );
           })}
-        </View>
+        </View>}
         {/* 15 Dec 2026: the seven days up to the next streak bonus, and the crate that comes with it */}
         <StreakLadder pts={pts} />
         {/* free accounts see what the same check-in pays with Pro, right where they earn it (12 Dec 2026: inline) */}
@@ -195,7 +196,7 @@ export default function Rewards() {
           {!d.session ? <T mute size={13.5}>Sign in and add cards to see your own movers here.</T>
             : mine.list.length ? <>
                 <T mute size={12}>{`Biggest moves ${mine.span}`}</T>
-                {mine.list.slice(0, 3).map(o => <OwnedRow key={o.id} o={o} />)}
+                {mine.list.slice(0, 3).map(o => <OwnedRow key={o.id} o={o} bg={c.panel} line />)}
               </>
             : watchMoves.length ? watchMoves.map(({ f, x }) => (
                 <Pressable key={f.card} onPress={() => router.push({ pathname: '/card/[k]', params: { k: x.k } })} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
@@ -205,7 +206,8 @@ export default function Rewards() {
             : <T mute size={13.5}>Nothing you own or watch moved this week.</T>}
         </Panel>
         {/* 12 Dec 2026: "Affects you" only when something does (same check as Market › Meta); otherwise it's just the latest news */}
-        <Panel title={hits.length ? 'Affects you' : 'Latest ban list updates'} right={<Pressable onPress={() => router.navigate({ pathname: '/market', params: { tab: 'meta' } })} hitSlop={8}><T w="semi" size={13.5} style={{ color: c.accent }}>Meta ›</T></Pressable>}>
+        {/* 30 Dec 2026: and nothing at all when there's no news (it lives in Market › Meta) */}
+        {hits.length || news.length ? <Panel title={hits.length ? 'Affects you' : 'Latest ban list updates'} right={<Pressable onPress={() => router.navigate({ pathname: '/market', params: { tab: 'meta' } })} hitSlop={8}><T w="semi" size={13.5} style={{ color: c.accent }}>Meta ›</T></Pressable>}>
           {hits.some(h => h.clash) ? <T size={13.5} style={{ color: c.down }}>{`Your saved deck breaks the ban list (${hits.filter(h => h.clash).map(h => h.num).join(', ')}).`}</T> : null}
           {hits.length && !hits.some(h => h.clash) ? <T size={13.5}>{`On the ban list and in your ${hits.some(h => h.inDeck) ? 'deck or ' : ''}collection: ${hits.map(h => h.num).join(', ')}.`}</T> : null}
           {d.session && !hits.length ? <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Ionicons name="checkmark-circle" size={18} color={c.up} /><T size={13.5}>None of your cards or your saved deck are on the ban list.</T></View> : null}
@@ -215,16 +217,7 @@ export default function Rewards() {
               <T mute size={12}>{`${n.effective > dayKey() ? 'From' : 'Since'} ${niceDate(n.effective)}${hits.some(h => (n.cards || []).includes(h.num)) ? ' · you have these cards' : ''}`}</T>
             </Pressable>
           ))}
-          {!news.length ? <T mute size={13.5}>No ban list changes in the last two weeks.</T> : null}
-        </Panel>
-        {onNow.length || (meta && meta.rising.length) ? <Panel title="On this week" right={<Pressable onPress={() => router.navigate({ pathname: '/market', params: { tab: 'promos' } })} hitSlop={8}><T w="semi" size={13.5} style={{ color: c.accent }}>Promos ›</T></Pressable>}>
-          {onNow.slice(0, 1).map(e => {
-            const top = (e.prizes || []).flatMap(p => p.cards || []).map(num => cardsFor(d, num)[0]).filter(Boolean)[0];
-            return <T key={e.id} size={13.5} numberOfLines={2}>{`${e.name}, until ${niceDate(e.end)}${top && top.m ? ` · ${top.num} ${d.money(top.m)}` : ''}`}</T>;
-          })}
-          {meta && meta.rising.length ? <T size={13.5} numberOfLines={2}>{`Showing up more in ${meta.card_basis === 'field' ? 'tournament decks' : 'winning decks'}: ${meta.rising.slice(0, 3).map(r => r.num).join(', ')}`}</T> : null}
         </Panel> : null}
-        <ShareAndRefer e={e} />
       </> : null}
       </> : null}
 
@@ -269,6 +262,7 @@ export default function Rewards() {
 
       {tab === 'points' ? <>
       <PlanNote pts={pts} />
+      <ShareAndRefer e={e} />
       {pts.econV >= 1 ? <Panel><ChestLine pts={pts} /></Panel> : null}
       {/* history */}
       {pts.log.length ? <Panel title="Your points">
