@@ -84,8 +84,10 @@ TIERS = {
             drop_30=-25.0, drop_7=-12.0, tcg_under=1.0),
 }
 # Anything in the title that means it isn't one clean, raw, real card in good condition
+# 30 Dec 2026: "proxy" counts anywhere in a word ("ProxyFoil"), as in ebay_value.PROXY. Sold prices read titles with this
+# rule too (ebay_comps.sale_why), so a proxy's sale could have counted towards a real card's price.
 RED_FLAGS = re.compile(
-    r"\b(diy|custom|proxy|replica|reprint|fan ?made|fan art|orica|unofficial|not real|"
+    r"prox(?:y|ies)|\b(diy|custom|replica|reprint|fan ?made|fan art|orica|unofficial|not real|"
     r"psa|bgs|cgc|beckett|graded|slab|slabbed|gem mint|"
     r"damage|damaged|dmg|crease|creased|bent|scratch|scratched|scratches|dent|dented|whitening|played|heavily played|lp|mp|hp|poor|"
     r"used|wear|worn|scuff|scuffed|scuffs|stain|stained|dirty|"
