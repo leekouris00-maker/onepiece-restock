@@ -18,6 +18,7 @@ import { pickPhoto } from './photo';
 import { currentSub, pushState, turnOn } from './push';
 import { berries, rankOf } from './points';
 import { ProNote } from './buy';
+import { pressed } from './a11y';
 
 export const STATES = ['VIC', 'NSW', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
 export const KINDS = [['box', 'Booster boxes'], ['pack', 'Packs'], ['case', 'Cases'], ['deck', 'Starter decks'], ['promo', 'Promos'], ['other', 'Other']];
@@ -173,12 +174,12 @@ function RestockCard({ p, onVote, onMenu }) {
           <T w="semi" size={13}>Shop ›</T>
         </Pressable> : null}
         {!p.mine && p.source !== 'bot' ? <>
-          <Pressable onPress={() => onVote(p, true)} accessibilityRole="button" accessibilityLabel="Still there" accessibilityState={{ selected: voted === true }}
+          <Pressable onPress={() => onVote(p, true)} accessibilityRole="button" accessibilityLabel="Still there" {...pressed(voted === true)}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 11, minHeight: 34, borderRadius: 17, backgroundColor: voted === true ? c.accent : pressed ? c.raise : c.soft })}>
             <Ionicons name="checkmark" size={15} color={voted === true ? c.onAccent : c.ink} />
             <T w="semi" size={13} style={{ color: voted === true ? c.onAccent : c.ink }}>Still there</T>
           </Pressable>
-          <Pressable onPress={() => onVote(p, false)} accessibilityRole="button" accessibilityLabel="Gone" accessibilityState={{ selected: voted === false }}
+          <Pressable onPress={() => onVote(p, false)} accessibilityRole="button" accessibilityLabel="Gone" {...pressed(voted === false)}
             style={({ pressed }) => ({ paddingHorizontal: 11, minHeight: 34, borderRadius: 17, justifyContent: 'center', backgroundColor: voted === false ? c.down : pressed ? c.raise : c.soft })}>
             <T w="semi" size={13} style={{ color: voted === false ? '#fff' : c.ink }}>Gone</T>
           </Pressable>

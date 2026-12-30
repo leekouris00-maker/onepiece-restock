@@ -1,7 +1,7 @@
 // Phone notifications for price alerts (web push). Works in Chrome/Android and, on iPhone (iOS 16.4+),
 // only in the home-screen app. The sender runs each morning on GitHub (push_alerts.py) after prices update.
 import { Platform } from 'react-native';
-import { RAW_BASE } from './data';
+import { getFile } from './files';
 
 export function pushState() {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return 'unsupported';
@@ -22,7 +22,7 @@ export async function currentSub() {
 const b64 = s => { const p = '='.repeat((4 - (s.length % 4)) % 4), raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, ch => ch.charCodeAt(0)); };
 
 export async function turnOn(d) {
-  const r = await fetch(RAW_BASE + 'push_public_key.txt?h=' + Date.now()).catch(() => null);
+  const r = await getFile('push_public_key.txt?h=' + Date.now()).catch(() => null);
   const key = r && r.ok ? (await r.text()).trim() : '';
   if (!key) throw new Error('Notifications are still being set up on the server. Try again tomorrow.');
   const perm = await Notification.requestPermission();

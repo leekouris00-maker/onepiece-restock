@@ -7,8 +7,10 @@ import Svg, { Path, Circle, Line, Defs, LinearGradient, RadialGradient, Stop, Re
 import { F, R, snap, useTheme } from './theme';
 import { artFallback, enImage, jpImage, ownImage, tcgImage } from './data';
 import { useModalPause } from './modal';
+import { useNear } from './near';
 import { useHoldToZoom } from './zoom';
 import { EdgeSheen, KF, Pulse, Reveal, installFxStyle, reduceMotion, useCountUp, useEnter, useTilt } from './fx';
+import { pressed } from './a11y';
 
 // Text. head = extra-bold for titles and big figures.
 // Sizes snap to the type scale in theme.js (raw = exact size, for text that is fitted to its space).
@@ -26,7 +28,7 @@ export function T({ style, serif, head, caps, w, mute, mono, raw, size, children
 export function Chip({ on, onPress, children, style }) {
   const c = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!on }}
+    <Pressable onPress={onPress} accessibilityRole="button" {...pressed(on)}
       hitSlop={4} style={({ pressed }) => [{ minHeight: 36, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', borderWidth: 1,
         borderColor: on ? c.strong : c.edge, backgroundColor: on ? c.raise : pressed ? c.soft : 'transparent' }, style]}>
       <Text style={{ color: on ? c.ink : c.mute, fontFamily: F.medium, fontSize: 13 }}>{children}</Text>
@@ -43,7 +45,7 @@ export function Button({ onPress, children, ghost, danger, style, disabled, icon
   const main = !ghost && !danger && !disabled;
   const fg = disabled ? c.faint : danger ? c.down : main ? c.onBrand : c.ink;
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }}
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" aria-disabled={!!disabled}
       style={({ pressed, hovered }) => [{ minHeight: small ? 36 : 48, paddingHorizontal: small ? 14 : 20, borderRadius: R.md, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, borderWidth: 1,
         backgroundColor: disabled ? c.soft : main ? (pressed ? c.brandLo : hovered ? c.brandHi : c.brand) : pressed ? c.raise : hovered ? c.raise : c.soft,
         borderColor: disabled ? c.soft : main ? 'transparent' : danger ? 'rgba(255,106,92,0.45)' : c.edge }, style]}>
@@ -163,6 +165,7 @@ export function Choice({ label, value, options, onChange, style }) {
 // TCGplayer has none yet, else the card number. Each one that won't load moves on to the next;
 // a Japanese picture is tried once more through the resizer's second address.
 // tilt (15 Dec 2026): on a computer the picture leans towards the mouse with a foil glare (the card page's big picture)
+const TILE_W = 140;       // card tiles this wide or less use the middle picture size
 export function CardArt({ k, photo, num, label, width, qty, big, noZoom, tilt }) {
   const c = useTheme();
   // hold the picture to see it big (src/zoom.jsx)
@@ -173,7 +176,8 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom, tilt })
   const [failed, setFailed] = useState(0);
   const jp = !!k && k.startsWith('j:');
   // English cards with no TCGplayer picture yet: the regular printing's picture, then Bandai's
-  const own = ownImage(k, big);   // known only once card_images.json has loaded, so it's a dependency below
+  // a tile is a third of the big picture's size: the middle size is plenty there (30 Dec 2026)
+  const own = ownImage(k, big && width <= TILE_W ? 'm' : big);   // known only once card_images.json has loaded, so it's a dependency below
   const [chain, fbAt] = useMemo(() => {
     if (photo) return [[photo], 99];
     const sz = big ? 400 : 200;
@@ -197,8 +201,9 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom, tilt })
   }, [photo, k, num, big, jp]);
   const [underFailed, setUnderFailed] = useState(0);
   useEffect(() => { setUnderFailed(0); }, [k]);
-  const src = chain[failed] || null;
-  const usrc = under ? under[underFailed] || null : null;
+  const near = useNear(box);
+  const src = near ? chain[failed] || null : null;
+  const usrc = near && under ? under[underFailed] || null : null;
   return (
     <View ref={box} style={[{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.soft,
       alignItems: 'center', justifyContent: 'center', padding: 6 },
@@ -207,7 +212,7 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom, tilt })
           loading="eager" priority="high" accessible={false} /> : null}
       {src ? <Image key={src} source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" transition={big ? 120 : 160} onError={() => setFailed(f => f + 1)}
           loading="eager" priority={big ? 'high' : 'normal'} />
-        : usrc ? null : width >= 80 ? <>
+        : usrc || !near ? null : width >= 80 ? <>
             <T head size={big ? Math.min(20, width / 7) : Math.min(15, width / 7)} style={{ textAlign: 'center', color: c.mute }} numberOfLines={2}>{num || '★'}</T>
             {label ? <T size={11} mute style={{ textAlign: 'center', marginTop: 4 }}>{label}</T> : null}
           </> : <Ionicons name="image-outline" size={16} color={c.mute} />}
@@ -593,7 +598,7 @@ export function RoundAction({ icon, label, onPress, onLongPress, featured, on, l
   const r = size / 2;
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={400} accessibilityRole="button"
-      accessibilityLabel={a11y || (locked ? `${label}, a Pro feature` : label)} accessibilityHint={hint} accessibilityState={on != null ? { selected: !!on } : undefined}
+      accessibilityLabel={a11y || (locked ? `${label}, a Pro feature` : label)} accessibilityHint={hint} {...pressed(on)}
       style={({ pressed }) => ({ width, alignItems: 'center', gap: 7, paddingVertical: 2, opacity: dim ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
       {({ pressed }) => <>
         <View style={{ width: size, height: size }}>

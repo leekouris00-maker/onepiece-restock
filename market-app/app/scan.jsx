@@ -12,7 +12,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clean, logScanned, newId, today, track, useData } from '../src/data';
 import { F, useTheme } from '../src/theme';
 import { CardArt, Choice, Field, T, RoundAction } from '../src/ui';
-import { decide, findCodes, getReader, grab, mixups, nameIndex } from '../src/ocr';
+import { decide, findCodes, mixups, nameIndex } from '../src/ocr';
+import { getOld, getScanReader } from '../src/scanreader';
 import { canMatch, checkCard } from '../src/artmatchweb';
 import { versionTag } from '../src/find';
 import { haptic } from '../src/haptic';
@@ -75,7 +76,7 @@ export default function Scan() {
   const camBusy = useRef(false), sharing = useRef(false), thumbRef = useRef(null);
   // Each photo is also read (15 Dec 2026): the card found in it shows bottom-left; tap it for versions and prices
   const [shotCard, setShotCard] = useState(null);          // null | { reading } | { none } | { label, codes, also, x, n }
-  const shotSeq = useRef(0), wl = useRef(true);            // wl: is the website reader set to capitals/digits only
+  const shotSeq = useRef(0);
   paused.current = !!found || typing || busyPhoto || review || !!limit || out || pickDest || finish || photoMode;
   const spending = useRef(false), lastSpent = useRef({ code: '', t: 0 });
   const uid = d.session?.user?.id || null;
@@ -218,21 +219,6 @@ export default function Scan() {
     if (await gate(title || [].concat(codes)[0])) show(codes, also, title, auto, more);
   }, [gate, show]);
 
-  // the website reader: numbers use capitals/digits only, names anything (shared by the read loop and photo mode)
-  const setWl = async (r, on) => {
-    if (on === wl.current) return;
-    await r.setParameters({ tessedit_char_whitelist: on ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-' : '' });
-    wl.current = on;
-  };
-  // One read at a time (15 Dec 2026): the setting and the read go together, so a photo being read never gets the
-  // live camera's setting (or the other way round) when the two overlap for a moment.
-  const lane = useRef(Promise.resolve());
-  const readText = useCallback((r, numbersOnly, canvas) => {
-    const job = lane.current.then(async () => { await setWl(r, numbersOnly); return (await r.recognize(canvas)).data.text; });
-    lane.current = job.catch(() => {});
-    return job;
-  }, []);
-
   // camera on, camera off when leaving. Phones stop a website's camera when you leave the page (another app, the
   // share sheet, a locked screen) and don't always start it again: on coming back the picture is played again, or
   // the camera is asked for again if the phone ended it (15 Dec 2026).
@@ -289,7 +275,7 @@ export default function Scan() {
   useEffect(() => {
     if (appCamera) { if (canRead) setReader({ app: true }); else setReadErr('This phone can’t read text from the camera. Type the number below.'); return; }
     if (Platform.OS !== 'web') return;
-    getReader(setLoad).then(setReader).catch(e => setReadErr(e.message || String(e)));
+    getScanReader(setLoad).then(setReader).catch(e => setReadErr(e.message || String(e)));
   }, []);
 
   // read loop: alternate the card's number corner and the whole outline (for close-ups)
@@ -306,15 +292,29 @@ export default function Scan() {
         const s = Math.max(cw / v.videoWidth, ch / v.videoHeight);    // video is shown "cover"
         const ox = (cw - v.videoWidth * s) / 2, oy = (ch - v.videoHeight * s) / 2;
         const vx = (x - ox) / s, vy = (y - oy) / s, vw = w / s, vh = h / s;
-        // a cycle of 4: the tight number strip, the name line (plain text), the whole outline (close-ups /
-        // a card held off-centre), and the lower half (name + number when the card sits small or high)
-        // a Japanese card's name can't be read here, so all four looks go for the number (capitals and digits only)
-        const jp = !readsNames(lang), mode = n++ % 4, plain = !jp && (mode === 1 || mode === 3);
-        const canvas = mode === 0 ? grab(v, vx + vw * 0.45, vy + vh * 0.87, vw * 0.57, vh * 0.13, 300)
-          : mode === 1 ? grab(v, vx + vw * 0.05, vy + vh * 0.82, vw * 0.9, vh * 0.18, 240)
-          : mode === 2 ? grab(v, vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06, 1500)
-          : grab(v, vx - vw * 0.04, vy + vh * 0.5, vw * 1.08, vh * 0.53, 700);
-        const text = await readText(reader, !plain, canvas);
+        let text, plain;
+        if (reader.kind === 'new') {
+          // a cycle of 4: the number corner alone (quickest, and best on a tilted card), the name and number together,
+          // a taller corner for a card that sits small or high in the outline, and the whole lower half
+          const names = readsNames(lang), look = ['corner', names ? 'both' : 'tall', names ? 'tall' : 'corner', 'low'][n++ % 4];
+          plain = names && (look === 'both' || look === 'low');
+          const [part, most] = look === 'corner' ? [[vx + vw * 0.55, vy + vh * 0.84, vw * 0.49, vh * 0.18], 4]
+            : look === 'tall' ? [[vx + vw * 0.5, vy + vh * 0.72, vw * 0.54, vh * 0.31], 5]
+            : look === 'both' ? [[vx - vw * 0.02, vy + vh * 0.8, vw * 1.06, vh * 0.23], 5] : [[vx - vw * 0.04, vy + vh * 0.5, vw * 1.08, vh * 0.55], 9];
+          text = await reader.read(v, part, { card: vh, most });
+          if (reader.slow) getOld().then(r => { if (alive) setReader(r); }).catch(() => {});
+        } else {
+          // a cycle of 4: the tight number strip, the name line (plain text), the whole outline (close-ups /
+          // a card held off-centre), and the lower half (name + number when the card sits small or high)
+          // a Japanese card's name can't be read here, so all four looks go for the number (capitals and digits only)
+          const mode = n++ % 4;
+          plain = readsNames(lang) && (mode === 1 || mode === 3);
+          const [part, outH] = mode === 0 ? [[vx + vw * 0.45, vy + vh * 0.87, vw * 0.57, vh * 0.13], 300]
+            : mode === 1 ? [[vx + vw * 0.05, vy + vh * 0.82, vw * 0.9, vh * 0.18], 240]
+            : mode === 2 ? [[vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06], 1500]
+            : [[vx - vw * 0.04, vy + vh * 0.5, vw * 1.08, vh * 0.53], 700];
+          text = await reader.read(v, part, { numbers: !plain, outH, card: vh });
+        }
         const codes = findCodes(text, byNumRef.current);
         if (plain) { texts.push(text); while (texts.length > 2) texts.shift(); }
         if (codes.length) lastRead = Date.now();
@@ -405,12 +405,12 @@ export default function Scan() {
     setBusyPhoto(true);
     const url = URL.createObjectURL(file), jp = !readsNames(langRef.current);
     try {
-      const r = reader || await getReader(setLoad);
+      const r = reader || await getScanReader(setLoad);
       const img = await new Promise((res, rej) => { const i = new window.Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That picture couldn’t be opened. Try another one.')); i.src = url; });
       const iw = img.naturalWidth, ih = img.naturalHeight;
-      const part = { num: [iw * 0.45, ih * 0.86, iw * 0.57, ih * 0.14, 300], name: [iw * 0.03, ih * 0.8, iw * 0.94, ih * 0.2, 300],
+      const part = { corner: [iw * 0.5, ih * 0.8, iw * 0.5, ih * 0.2, 0], both: [0, ih * 0.78, iw, ih * 0.22, 0], num: [iw * 0.45, ih * 0.86, iw * 0.57, ih * 0.14, 300], name: [iw * 0.03, ih * 0.8, iw * 0.94, ih * 0.2, 300],
         card: [iw * 0.3, ih * 0.75, iw * 0.7, ih * 0.25, 500], low: [0, ih * 0.5, iw, ih * 0.5, 800], all: [0, 0, iw, ih, 2000] };
-      const got = await readShot(img, mode => readText(r, jp || mode === 'num' || mode === 'card' || mode === 'all', grab(img, ...part[mode])));
+      const got = await readPart(r, img, part, ih, jp);
       // 17 Dec 2026: the picture itself goes to the picture check (a photo of one card, so all of it)
       if (got) await scanned(got.hits, got.also, got.title, false, { snap: snapOf(img, null, true) });
       else setFound({ code: null, list: [] });
@@ -452,7 +452,7 @@ export default function Scan() {
   // The card in a photo that was just taken. One still picture, so it is read a few ways (the outline first, then
   // the whole picture) and settled by the same decide() as live scanning; failing that, the number read most often.
   // src: { width, height } of the picture; read(mode) → text, mode = 'num' | 'name' | 'card' | 'low' | 'all'
-  const readShot = async (src, read) => {
+  const readShot = async (src, read, kind = 'old') => {
     const known = byNumRef.current, recent = [], texts = [];
     const settle = () => {
       const got = decide(recent, texts, known, namesRef.current);
@@ -462,17 +462,25 @@ export default function Scan() {
       const top = uniq.map(k => [k, read1.filter(r => r === k).length]).sort((a, b) => b[1] - a[1])[0][0];
       return { hits: [top], also: uniq.filter(k => k !== top) };
     };
-    const steps = appCamera ? [['card'], ['all']] : [['num', 'name'], ['card', 'low'], ['all']];
+    const steps = appCamera ? [['card'], ['all']] : kind === 'new' ? [['corner', 'both'], ['low'], ['all']] : [['num', 'name'], ['card', 'low'], ['all']];
     for (const step of steps) {
       for (const mode of step) {
         const text = await read(mode);
         const codes = findCodes(text, known);
         recent.push(...(codes.length ? codes : ['']));
-        if (mode !== 'num' && readsNames(langRef.current)) texts.push(text);
+        if (mode !== 'num' && mode !== 'corner' && readsNames(langRef.current)) texts.push(text);
       }
       if (recent.some(Boolean) && decide(recent, texts, known, namesRef.current)) break;
     }
     return settle();
+  };
+  // the website: the new reader first; when it finds no number at all, the older one has a go before giving up
+  const readPart = async (r, src, part, card, numbersOnly) => {
+    const by = rd => readShot(src, mode => { const [x, y, w, h, outH] = part[mode];
+      return rd.read(src, [x, y, w, h], { numbers: numbersOnly || mode === 'num' || mode === 'card' || mode === 'all', outH, card, most: mode === 'corner' ? 4 : mode === 'both' ? 5 : 14 }); }, rd.kind);
+    const got = await by(r);
+    if (got || r.kind === 'old') return got;
+    try { return await by(await getOld()); } catch { return null; }
   };
   // the outline's place in a picture of this size (the camera is shown "cover")
   const outlineIn = (pw, ph) => {
@@ -481,12 +489,12 @@ export default function Scan() {
     return [(x - ox) / s, (y - oy) / s, w / s, h / s];
   };
   // read a photo-mode picture and show its card bottom-left. done() tidies up the picture afterwards.
-  const scanShot = async (src, read, done, snap = null) => {
+  const scanShot = async (src, read, done, snap = null, how = null) => {
     const seq = ++shotSeq.current, mine = () => seq === shotSeq.current;
     try {
       if (out || !byNumRef.current.size) { if (mine()) setShotCard(null); return; }   // no free scans left: photos still save
       setShotCard({ reading: true });
-      const got = await readShot(src, read);
+      const got = how ? await how() : await readShot(src, read);
       if (!mine()) return;
       if (!got) { setShotCard({ none: true }); return; }
       let list = got.hits.flatMap(k => byNumRef.current.get(k) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1));
@@ -523,12 +531,9 @@ export default function Scan() {
         offerShot(shot);
         // read the same picture (after the save was offered, so the share sheet still comes from the tap)
         const cv = shot.canvas, [vx, vy, vw, vh] = outlineIn(cv.width, cv.height);
-        const part = { num: [vx + vw * 0.45, vy + vh * 0.87, vw * 0.57, vh * 0.13, 300], name: [vx + vw * 0.05, vy + vh * 0.82, vw * 0.9, vh * 0.18, 240],
+        const part = { corner: [vx + vw * 0.55, vy + vh * 0.84, vw * 0.49, vh * 0.18, 0], both: [vx - vw * 0.02, vy + vh * 0.8, vw * 1.06, vh * 0.23, 0], num: [vx + vw * 0.45, vy + vh * 0.87, vw * 0.57, vh * 0.13, 300], name: [vx + vw * 0.05, vy + vh * 0.82, vw * 0.9, vh * 0.18, 240],
           card: [vx - vw * 0.05, vy - vh * 0.03, vw * 1.1, vh * 1.06, 1500], low: [vx - vw * 0.04, vy + vh * 0.5, vw * 1.08, vh * 0.53, 700], all: [0, 0, cv.width, cv.height, 2000] };
-        scanShot(cv, async mode => {
-          const r = reader || await getReader(setLoad);
-          return readText(r, !readsNames(langRef.current) || mode === 'num' || mode === 'card' || mode === 'all', grab(cv, ...part[mode]));
-        }, null, snapOf(cv, [vx, vy, vw, vh]));
+        scanShot(cv, null, null, snapOf(cv, [vx, vy, vw, vh]), async () => readPart(reader || await getScanReader(setLoad), cv, part, vh, !readsNames(langRef.current)));
       } catch (e) { toast(e.message || String(e)); }
       return;
     }
@@ -767,7 +772,7 @@ export default function Scan() {
 // Photo mode's round white button
 function Shutter({ onPress, busy }) {
   return (
-    <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel="Take a photo" accessibilityState={{ disabled: !!busy }}
+    <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel="Take a photo" aria-disabled={!!busy}
       style={{ width: 78, height: 78, borderRadius: 39, borderWidth: 4, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.5 : 1 }}>
       {({ pressed }) => <View style={{ width: pressed ? 56 : 62, height: pressed ? 56 : 62, borderRadius: 31, backgroundColor: pressed ? 'rgba(255,255,255,0.8)' : '#fff' }} />}
     </Pressable>
@@ -905,7 +910,7 @@ function LangSwitch({ lang, onLang, over }) {
   const c = useTheme();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel="Language of the cards" style={{ flexDirection: 'row', padding: 3, borderRadius: 14, backgroundColor: over ? 'rgba(26,32,28,0.92)' : c.soft }}>
-      {LANGS.map(([k, name]) => <Pressable key={k} onPress={() => { if (k !== lang) { haptic(); onLang(k); } }} accessibilityRole="radio" accessibilityState={{ checked: k === lang }} accessibilityLabel={`${name} cards`} hitSlop={{ top: 8, bottom: 8 }}
+      {LANGS.map(([k, name]) => <Pressable key={k} onPress={() => { if (k !== lang) { haptic(); onLang(k); } }} accessibilityRole="radio" aria-checked={k === lang} accessibilityLabel={`${name} cards`} hitSlop={{ top: 8, bottom: 8 }}
         style={{ height: 30, paddingHorizontal: 14, borderRadius: 11, justifyContent: 'center', backgroundColor: k === lang ? c.accent : 'transparent' }}>
         <T w="semi" size={12.5} style={{ color: k === lang ? c.onAccent : c.ink }}>{name}</T></Pressable>)}
     </View>

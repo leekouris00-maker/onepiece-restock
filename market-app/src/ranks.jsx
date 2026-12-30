@@ -17,6 +17,7 @@ import { haptic } from './haptic';
 import { getPref, setPref } from './prefs';
 import { FRAMES, RANK_FRAME } from './posterart';
 import { RANKS, berries, rankOf } from './points';
+import { pressed } from './a11y';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 export const rankNo = i => `Rank ${ROMAN[i]} of ${ROMAN[RANKS.length - 1]}`;
@@ -106,7 +107,7 @@ export function RankSheet({ pts, id, onPick, onClose }) {
         {RANKS.map(y => {
           const on = y.id === x.id;
           return (
-            <Pressable key={y.id} onPress={() => onPick(y.id)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={y.label}
+            <Pressable key={y.id} onPress={() => onPick(y.id)} accessibilityRole="button" {...pressed(on)} accessibilityLabel={y.label}
               style={{ width: 52, height: 52, borderRadius: 8, borderWidth: 1, borderColor: on ? c.faint : 'transparent', backgroundColor: on ? c.raise : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
               <Medal id={y.id} size={44} locked={b < y.at} />
             </Pressable>

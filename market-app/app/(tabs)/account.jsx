@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { supabase, useData, gated } from '../../src/data';
 import { useTheme } from '../../src/theme';
+import { Social } from '../../src/social';
 import { Button, Field, Panel, T } from '../../src/ui';
 import { Screen, Title } from '../../src/screen';
 import { toast } from '../../src/toast';
@@ -80,9 +81,10 @@ function Account() {
           </Panel> : <Panel>
             <T w="bold" size={20}>Sign in</T>
             <T mute>Your collection, sales and photos are saved to your account, so they follow you to any device.</T>
+            <Social onDone={() => { if (back && router.canGoBack()) router.back(); }} />
             {msg ? <T style={{ color: c.down }}>{msg}</T> : null}
             <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" style={{ flexBasis: 'auto' }} />
-            <Field label="Password" value={pw} onChangeText={setPw} secureTextEntry autoComplete="password" textContentType="password" style={{ flexBasis: 'auto' }}
+            <Field label="Password" value={pw} onChangeText={setPw} secureTextEntry autoComplete="current-password" textContentType="password" style={{ flexBasis: 'auto' }}
               onSubmitEditing={go} returnKeyType="go" />
             <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
               <Button disabled={wait} onPress={go}>Sign in</Button>

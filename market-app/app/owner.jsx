@@ -239,7 +239,7 @@ function Funnel({ m, st }) {
         <T mute size={12.5}>{`${N(r.fresh)} listings no earlier run had returned. Each is counted once, at the first check that stopped it; ${N(r.fresh - rows.reduce((a, x) => a + x.r.n, 0))} got past every check in the search step.`}</T>
         {rows.map(x => (
           <View key={x.code} testID={`owner-funnel-${x.code}`} style={{ gap: 4, paddingVertical: 4 }}>
-            <Pressable onPress={() => setOpen(open === x.code ? null : x.code)} accessibilityRole="button" accessibilityState={{ expanded: open === x.code }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
+            <Pressable onPress={() => setOpen(open === x.code ? null : x.code)} accessibilityRole="button" aria-expanded={open === x.code} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
               <View style={{ flex: 1 }}><T size={14}>{x.label}</T><T mute size={11.5}>{`${of(x.r)} new listings`}</T></View>
               <T w="bold" size={15}>{share(x.r)}</T><Ionicons name={open === x.code ? 'chevron-up' : 'chevron-down'} size={15} color={c.mute} />
             </Pressable>
@@ -284,7 +284,7 @@ function Conflicts({ m, st, more, reload }) {
       const big = impactOf(x), on = open === x.conflict_key;
       return (
         <Panel key={x.conflict_key} style={{ gap: 8 }}>
-          <Pressable testID={`conflict-${x.conflict_key}`} onPress={() => setOpen(on ? null : x.conflict_key)} accessibilityRole="button" accessibilityState={{ expanded: on }} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+          <Pressable testID={`conflict-${x.conflict_key}`} onPress={() => setOpen(on ? null : x.conflict_key)} accessibilityRole="button" aria-expanded={on} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
             <View style={{ flex: 1, gap: 2 }}>
               <T w="semi" size={14}>{CONFLICT_KINDS[x.kind] || x.kind}</T>
               <T size={13}>{(x.cards || []).map(k => [k.num, k.name].filter(Boolean).join(' ') || k.key).join('  ·  ')}</T>

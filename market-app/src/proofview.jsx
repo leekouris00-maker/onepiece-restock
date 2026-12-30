@@ -99,7 +99,7 @@ export function TheirPhotos({ item, proof, onClose }) {
         {url ? <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="contain" accessibilityLabel={`${faces[at][1]} of ${clean(item.name)}`} /> : url === false ? <T mute>Couldn’t load the photo.</T> : <ActivityIndicator color={c.ink} />}
       </View>
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>{faces.map(([f, label], i) => (
-        <Pressable key={f} onPress={() => setAt(i)} accessibilityRole="tab" accessibilityState={{ selected: at === i }} style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center', borderWidth: 1, borderColor: at === i ? c.ink : c.edge, backgroundColor: at === i ? c.raise : 'transparent' }}><T w="medium" size={13}>{label}</T></Pressable>))}</View>
+        <Pressable key={f} onPress={() => setAt(i)} accessibilityRole="tab" aria-selected={at === i} style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center', borderWidth: 1, borderColor: at === i ? c.ink : c.edge, backgroundColor: at === i ? c.raise : 'transparent' }}><T w="medium" size={13}>{label}</T></Pressable>))}</View>
       <T mute size={12.5}>Check the name and date on the note, and that the same marks show in every photo. Photos show the card exists; they don’t prove it’s genuine.</T>
       <Pressable onPress={() => { onClose(); router.push('/fakes'); }} accessibilityRole="link" hitSlop={8} style={{ minHeight: 40, justifyContent: 'center' }}><T w="semi" size={13.5}>How to spot a fake ›</T></Pressable>
     </Sheet>

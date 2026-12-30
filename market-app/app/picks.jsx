@@ -222,7 +222,7 @@ function Funnel({ days, range, reviews, reload }) {
         <View style={{ height: 1, backgroundColor: c.line }} />
         {list.map(r => (
           <View key={r.code} testID={`funnel-${r.code}`} style={{ gap: 4, paddingVertical: 6 }}>
-            <Pressable onPress={() => setOpen(open === r.code ? null : r.code)} accessibilityRole="button" accessibilityState={{ expanded: open === r.code }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
+            <Pressable onPress={() => setOpen(open === r.code ? null : r.code)} accessibilityRole="button" aria-expanded={open === r.code} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
               <View style={{ flex: 1 }}>
                 <T size={14}>{r.label}</T>
                 <T mute size={11.5}>{`first reason for ${of(r.first)} · applies to ${r.all.n}`}{r.reviewed ? ` · you reviewed ${r.reviewed}, ${r.tooStrict} too strict` : ''}</T>

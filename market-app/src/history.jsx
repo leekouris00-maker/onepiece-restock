@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
-import { RAW_BASE, useData } from './data';
+import { useData } from './data';
 import { useTheme } from './theme';
 import { Chip, Info, T } from './ui';
 import { ChipRow } from './screen';
@@ -13,6 +13,7 @@ import { usePlan } from './earn';
 import { goPro, lockedFor } from './buy';
 import { TcgCredit } from './credit';
 import { soldGap } from './insight';
+import { getFile } from './files';
 
 // day numbers are Python date.toordinal(): 1970-01-01 = 719163
 export const ordOf = t => Math.floor(t / 864e5) + 719163;
@@ -22,7 +23,7 @@ const short = o => dateOf(o).toLocaleDateString('en-AU', { day: 'numeric', month
 
 const groups = {};
 export function loadGroup(g) {
-  if (!groups[g]) groups[g] = fetch(RAW_BASE + `price_history/${g}.json?h=` + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  if (!groups[g]) groups[g] = getFile(`price_history/${g}.json?h=` + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   return groups[g];
 }
 
@@ -30,7 +31,7 @@ let sigP = null;
 export function useSignals() {
   const [s, setS] = useState(null);
   useEffect(() => {
-    if (!sigP) sigP = fetch(RAW_BASE + 'price_signals.json?h=' + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    if (!sigP) sigP = getFile('price_signals.json?h=' + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.json() : null)).catch(() => null);
     let alive = true; sigP.then(v => alive && setS(v)); return () => { alive = false; };
   }, []);
   return s;

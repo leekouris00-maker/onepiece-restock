@@ -52,7 +52,7 @@ function Tabs({ tab, setTab, dots }) {
   return (
     <View style={{ flexDirection: 'row', gap: 22, borderBottomWidth: 1, borderBottomColor: c.line }} accessibilityRole="tablist">
       {TABS.map(([v, l]) => (
-        <Pressable key={v} onPress={() => setTab(v)} accessibilityRole="tab" accessibilityState={{ selected: tab === v }} accessibilityLabel={dots[v] ? `${l}, something to claim` : l}
+        <Pressable key={v} onPress={() => setTab(v)} accessibilityRole="tab" aria-selected={tab === v} accessibilityLabel={dots[v] ? `${l}, something to claim` : l}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, marginBottom: -1, borderBottomWidth: 2, borderBottomColor: tab === v ? c.ink : 'transparent' }}>
           <T w="medium" size={15} style={{ color: tab === v ? c.ink : c.mute }}>{l}</T>
           {dots[v] ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.accent }} /> : null}

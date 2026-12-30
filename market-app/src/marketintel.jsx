@@ -11,7 +11,7 @@
 import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { RAW_BASE, useData } from './data';
+import { useData } from './data';
 import { useTheme } from './theme';
 import { Choice, Field, Panel, Skel, T } from './ui';
 import { ProNote, ProTag, lockedFor } from './buy';
@@ -20,12 +20,13 @@ import { usePref } from './prefs';
 import { BetaNote, BetaTag, useTester } from './beta';
 import { INTEL_LIVE, evidence, view } from './intelview';
 import { defaults, problems, scenarioPlans } from './buycalc';
+import { getFile } from './files';
 
 const hour = () => Math.floor(Date.now() / 36e5);
 const files = {};
 const bucketOf = card => (card && card.g != null && !card.mine ? (card.jp ? 'jp-' : '') + String(card.g).replace(/[^A-Za-z0-9_-]/g, '_') : null);
 function loadBucket(b) {
-  if (!files[b]) files[b] = fetch(RAW_BASE + `market_intel/${b}.json?h=` + hour()).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  if (!files[b]) files[b] = getFile(`market_intel/${b}.json?h=` + hour()).then(r => (r.ok ? r.json() : null)).catch(() => null);
   return files[b];
 }
 // { state: 'loading' | 'ready', e: the card's entry or null, head: the set file }
@@ -47,7 +48,7 @@ export function useMarketConfig() {
   const [cfg, setCfg] = useState(undefined);
   useEffect(() => {
     let alive = true;
-    if (!cfgP) cfgP = fetch(RAW_BASE + 'market_config.json?h=' + hour()).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    if (!cfgP) cfgP = getFile('market_config.json?h=' + hour()).then(r => (r.ok ? r.json() : null)).catch(() => null);
     cfgP.then(j => { if (alive) setCfg(j && j.selling ? j : null); });
     return () => { alive = false; };
   }, []);
@@ -82,7 +83,7 @@ function Warn({ text, strong }) {
 function More({ open, onPress, children }) {
   const c = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={8}
+    <Pressable onPress={onPress} accessibilityRole="button" aria-expanded={open} hitSlop={8}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 32, opacity: pressed ? 0.6 : 1 })}>
       <T w="semi" size={13} style={{ color: c.accent }}>{children}</T>
       <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={c.accent} />

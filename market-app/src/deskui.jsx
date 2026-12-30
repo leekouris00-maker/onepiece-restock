@@ -12,6 +12,7 @@ import { ProTag } from './buy';
 import { emit } from './bus';
 import { CAP, CONSIGN_MIN, CUT, CUT_MIN, CUT_PRO, FACES, FEE_TIERS, POST_DAYS, UNSOLD_DAYS, dollars, photoOf, tierWords } from './desk';
 import { deskPhotoUrl } from './deskphotos';
+import { pressed } from './a11y';
 
 // Where it's up to: dots joined by a line, the current step named underneath. steps = [[id, label]], at = index (-1 = stopped)
 export function Steps({ steps, at, stopped }) {
@@ -50,7 +51,7 @@ export function DeskBeta({ what, style }) {
 export function Tick({ on, onChange, children }) {
   const c = useTheme();
   return (
-    <Pressable onPress={() => onChange(!on)} accessibilityRole="checkbox" accessibilityState={{ checked: !!on }} hitSlop={6}
+    <Pressable onPress={() => onChange(!on)} accessibilityRole="checkbox" aria-checked={!!on} hitSlop={6}
       style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, minHeight: 44, paddingVertical: 4 }}>
       <View style={{ width: 22, height: 22, borderRadius: 5, borderWidth: 1.5, borderColor: on ? c.brand : c.mute, backgroundColor: on ? c.brand : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
         {on ? <Ionicons name="checkmark" size={16} color={c.onBrand} /> : null}
@@ -167,7 +168,7 @@ export function PickCards({ open, onClose, onDone, picked, single, title = 'Pick
           {list.map(o => {
             const x = d.card(o.card), on = sel.has(o.id), val = d.unitAt(o, 0) || 0, low = minValue != null && val < minValue;
             return (
-              <Pressable key={o.id} onPress={() => !low && tap(o)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: low }} accessibilityLabel={clean(o.name)} style={{ width: cw, gap: 4, opacity: low ? 0.4 : 1 }}>
+              <Pressable key={o.id} onPress={() => !low && tap(o)} accessibilityRole="button" {...pressed(on)} aria-disabled={low} accessibilityLabel={clean(o.name)} style={{ width: cw, gap: 4, opacity: low ? 0.4 : 1 }}>
                 <View style={{ borderRadius: 8, borderWidth: 2, borderColor: on ? c.brand : 'transparent', padding: 2 }}>
                   <CardArt k={o.card} photo={from ? null : d.ownPhoto(o)} num={o.num || x?.num} width={cw - 8} qty={Number(o.qty) || 1} noZoom />
                   {on ? <View style={{ position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="checkmark" size={15} color={c.onBrand} /></View> : null}
@@ -200,7 +201,7 @@ function DeskPhoto({ path, label, name, onAdd, adds }) {
   const wait = !path && !onAdd;          // another photo is still being saved: say so, rather than ignore the tap
   return (
     <>
-      <Pressable onPress={() => (path ? setOpen(true) : onAdd && onAdd())} accessibilityRole="button" disabled={wait} accessibilityState={{ disabled: wait }} accessibilityLabel={path ? `Photo of ${name}` : `Add photo of ${name}`}
+      <Pressable onPress={() => (path ? setOpen(true) : onAdd && onAdd())} accessibilityRole="button" disabled={wait} aria-disabled={wait} accessibilityLabel={path ? `Photo of ${name}` : `Add photo of ${name}`}
         style={{ opacity: wait ? 0.5 : 1, width: 58, height: 78, borderRadius: 6, borderWidth: 1, borderStyle: path ? 'solid' : 'dashed', borderColor: path ? c.line : c.mute, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: c.soft }}>
         {url ? <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : <><Ionicons name={path ? 'image-outline' : 'camera-outline'} size={18} color={c.mute} /><T mute size={11}>{wait ? 'Saving…' : label}</T></>}
       </Pressable>

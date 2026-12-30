@@ -1,0 +1,15 @@
+{
+  // OneMate's website on Cloudflare Workers. See README.md in this folder. Not in use until onemate.au points here.
+  "name": "onemate",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "../market-app/web-dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "html_handling": "auto-trailing-slash",
+    // only these go through worker.js; every other file is served straight from Cloudflare, free and uncounted
+    "run_worker_first": ["/card/*", "/set/*", "/sitemap.xml", "/privacy.html", "/terms.html"]
+  }
+}

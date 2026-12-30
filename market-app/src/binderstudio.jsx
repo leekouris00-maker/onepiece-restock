@@ -18,6 +18,7 @@ import { GRIDS, binderPockets, pageTitles, useBinders } from './binders';
 import { useData } from './data';
 import { SHOP, rarityOf, usePoints } from './points';
 import { ProNote, goPro } from './buy';
+import { pressed } from './a11y';
 
 const TABS = [['basics', 'Basics'], ['cover', 'Cover'], ['pages', 'Pages & sleeves']];
 const costOf = shop => (SHOP.find(x => x.id === shop) || {}).cost || 0;
@@ -117,7 +118,7 @@ function Swatch({ part, ch, on, locked, cost, onPress, b }) {
   const c = useTheme();
   const rar = locked ? rarityOf({ cost }) : null;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }}
+    <Pressable onPress={onPress} accessibilityRole="button" {...pressed(on)}
       accessibilityLabel={`${ch.label}${locked ? `, locked, ${cost} points, tap to try it on` : ''}`} style={{ width: 74, alignItems: 'center', gap: 4 }}>
       <View>
         <PartArt part={part} ch={ch} on={on} b={b} />
@@ -219,7 +220,7 @@ export function BinderStudio({ open, onClose, b, update, pockets, pageCount, d, 
             {have.slice(0, 40).map(p => {
               const on = cp.picked && cp.pocket && cp.pocket.key === p.key;
               return (
-                <Pressable key={p.key} onPress={() => setCover(p.copyOf || p.key)} accessibilityRole="button" accessibilityState={{ selected: !!on }} accessibilityLabel={`Show ${p.num} on the cover`}
+                <Pressable key={p.key} onPress={() => setCover(p.copyOf || p.key)} accessibilityRole="button" {...pressed(on)} accessibilityLabel={`Show ${p.num} on the cover`}
                   style={{ padding: 2, borderRadius: 6, borderWidth: 2, borderColor: on ? c.ink : 'transparent' }}>
                   <CardArt k={p.card?.k || p.own?.card} photo={p.own && d.ownPhoto ? d.ownPhoto(p.own) : null} num={p.num} width={44} noZoom qty={0} />
                 </Pressable>

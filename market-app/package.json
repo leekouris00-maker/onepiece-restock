@@ -39,6 +39,7 @@
   },
   "devDependencies": {
     "@tesseract.js-data/eng": "^1.0.0",
+    "onnxruntime-web": "^1.31.1",
     "tesseract.js": "^7.0.0"
   }
 }

@@ -49,10 +49,10 @@ class Download(unittest.TestCase):
     def test_sizes_and_order(self):
         put = []
         ci.copy_one("jp/X", lambda k, b: put.append((k, b)), fetch=lambda u, referer=None: b"r", convert=fake_convert)
-        self.assertEqual(put, [("jp/X-l.webp", b"r@600"), ("jp/X-s.webp", b"r@200")])
+        self.assertEqual(put, [("jp/X-m.webp", b"r@280"), ("jp/X-l.webp", b"r@600"), ("jp/X-s.webp", b"r@200")])
         put.clear()
         ci.copy_one("en/9", lambda k, b: put.append((k, b)), fetch=lambda u, referer=None: b"r", convert=fake_convert)
-        self.assertEqual(put[0], ("en/9-l.webp", b"r@400"))
+        self.assertEqual(put[1], ("en/9-l.webp", b"r@400"))
 
 
 class Run(unittest.TestCase):
@@ -64,7 +64,7 @@ class Run(unittest.TestCase):
         have, miss = ci.run(self.keys(), {"en/2"}, {}, lambda k, b: put.__setitem__(k, b), 2, "2026-11-30",
                             fetch=lambda u, referer=None: b"r", convert=fake_convert, log=lambda *a: None)
         self.assertEqual(have, {"en/2", "jp/OP18-001", "en/3"})
-        self.assertEqual(len(put), 4)
+        self.assertEqual(len(put), 6)
         self.assertEqual(miss, {})
 
     def test_failures_recorded_and_retried_after_a_week(self):
@@ -166,6 +166,28 @@ class Extra(unittest.TestCase):
         root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
         src = ci.extra_sources(json.load(open(os.path.join(root, "extra_cards.json"), encoding="utf-8")))
         self.assertEqual(len([k for k in src if k.startswith("en/x-nike-")]), 6)
+
+
+class Middle(unittest.TestCase):
+    NAMES = ["en/1-s.webp", "en/1-l.webp", "en/1-m.webp", "en/2-s.webp", "en/2-l.webp", "jp/A-s.webp", "jp/A-l.webp", "en/3-l.webp"]
+
+    def test_made_from_the_large_copy_only_where_missing(self):
+        put, asked = {}, []
+        done = ci.add_middle(self.NAMES, "https://img.x", put.__setitem__, fetch=lambda u: asked.append(u) or b"L", convert=lambda raw, w: raw + b"@%d" % w, log=lambda m: None)
+        self.assertTrue(done)
+        self.assertEqual(put, {"en/2-m.webp": b"L@280", "jp/A-m.webp": b"L@280"})
+        self.assertEqual(sorted(asked), ["https://img.x/en/2-l.webp", "https://img.x/jp/A-l.webp"])
+
+    def test_not_ready_until_every_picture_has_one(self):
+        self.assertFalse(ci.add_middle(self.NAMES, "b", lambda k, b: None, limit=1, fetch=lambda u: b"L", convert=lambda r, w: r, log=lambda m: None))
+
+        def broken(url):
+            raise OSError("404")
+        self.assertFalse(ci.add_middle(self.NAMES, "b", lambda k, b: None, fetch=broken, convert=lambda r, w: r, log=lambda m: None))
+
+    def test_the_app_is_told(self):
+        self.assertTrue(ci.summary("b", ["en/1"], {"en/1"}, {}, "2026-12-30", True)["mid"])
+        self.assertNotIn("mid", ci.summary("b", ["en/1"], {"en/1"}, {}, "2026-12-30"))
 
 
 if __name__ == "__main__":

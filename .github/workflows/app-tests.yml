@@ -1,0 +1,42 @@
+# The app's own checks, on every change to it (30 Dec 2026; until then they only ran when someone remembered).
+# Unit tests, the backend's Node tests, and a full website build, which fails on a missing file or a typo in an import.
+name: App tests
+
+on:
+  push:
+    branches: [master, ios-app]
+    paths: ["market-app/**", "tests/*.mjs", "cloudflare/**", ".github/workflows/app-tests.yml"]
+  pull_request:
+    paths: ["market-app/**", "tests/*.mjs", "cloudflare/**", ".github/workflows/app-tests.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: market-app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: market-app/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: node --no-warnings --import ./tests-web/unit/register.mjs --test tests-web/unit/*.test.mjs
+      - run: node --no-warnings --import ./tests-web/unit/register.mjs --test ../tests/*.mjs
+      - run: node --test ../cloudflare/worker.test.mjs
+      - name: Website build
+        run: sh build-web.sh
+      - name: iPhone bundle
+        if: github.ref == 'refs/heads/ios-app'
+        run: npx expo export --platform ios --output-dir /tmp/ios

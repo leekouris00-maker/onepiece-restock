@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /t/
+Disallow: /share/
+Disallow: /ship/
+Sitemap: https://onemate.au/sitemap.xml

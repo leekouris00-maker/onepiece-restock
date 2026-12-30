@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { hasRecovery } from '../src/recovery';   // first: keeps a password-reset link's keys before the router tidies the address
+import '../src/oauth';                           // likewise the keys from "Continue with Apple / Google"
 import { Platform, View } from 'react-native';
 import { Stack, router, usePathname } from 'expo-router';
 import { useFonts } from 'expo-font';
@@ -22,6 +23,7 @@ import { useToolUseCounter } from '../src/shortcuts';
 import { useReferralCapture } from '../src/referral';
 import { QuickNav } from '../src/quicknav';
 import { pageTitle } from '../src/pagetitle';
+import { Guard, watchErrors } from '../src/errors';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -33,12 +35,13 @@ export default function Root() {
   const [loaded] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, GeistMono_500Medium });
   useEffect(() => { if (loaded) SplashScreen.hideAsync().catch(() => {}); }, [loaded]);
   useEffect(() => watchForUpdates(), []);
+  useEffect(() => watchErrors(), []);
   useEffect(() => preloadScreens(), []);
   useEffect(() => registerOffline(), []);
   useEffect(() => installPictureStyle(), []);
   useEffect(() => installFxStyle(), []);
   if (!loaded) return null;
-  return <DataProvider><Nav /></DataProvider>;
+  return <Guard><DataProvider><Nav /></DataProvider></Guard>;
 }
 
 // Keeps the app's own files on the phone so it opens without signal (prices and your collection are saved separately)
@@ -64,7 +67,7 @@ function Nav() {
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style="light" />
-      <Stack screenOptions={{
+      <Stack screenLayout={({ children }) => <Guard>{children}</Guard>} screenOptions={{
         headerStyle: { backgroundColor: c.bg }, headerTintColor: c.ink, headerShadowVisible: false,
         headerTitleStyle: { fontFamily: F.semi, fontSize: 17 }, headerBackTitle: 'Back', contentStyle: { backgroundColor: c.bg },
       }}>
