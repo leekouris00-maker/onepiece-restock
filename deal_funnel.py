@@ -49,7 +49,7 @@ ACCEPTED = {"top": "Accepted as Top Pick", "solid": "Accepted as Solid Value", "
 
 # top_pick.assess / verify wording -> reason code (first match wins)
 ASSESS = (
-    (r"photo shows another version|artwork", "artwork"),
+    (r"photo shows another version|photo can't tell it from|artwork", "artwork"),
     (r"^title says '(used|wear|worn|scuff|stain|dirty|played|damage)", "condition"),
     (r"^title says '(pre-?order|presale)", "stale"),
     (r"^title says", "condition"),

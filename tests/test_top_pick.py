@@ -317,6 +317,23 @@ class CheckedBeforeShown(unittest.TestCase):
         self.pp.check = lambda *a, **k: {"verdict": "other", "best_name": "Shanks"}
         self.assertIsNone(self.run_pick([en("a")])[0])
 
+    def test_photo_that_fits_a_far_cheaper_printing_as_well(self):
+        # 30 Dec 2026: Luffy ST37-001, the regular sold as the alt art; the two share one drawing
+        cat = {"meta": {"fx": 1.5}, "cards": [["1", "s", "ST37-001", "Monkey.D.Luffy (001)", "L", "card", 0.84, 0, []],
+                                              ["2", "s", "ST37-001", "Monkey.D.Luffy (001) (Alternate Art)", "L", "card", 26.72, 0, []]]}
+        look = ev.art_look
+        self.addCleanup(setattr, ev, "art_look", look)
+        ev.art_look = lambda x, c, j, k, f, ph, **kw: ph
+        def close(scores, near=None):
+            self.items = [en("a", total=32.54, num="ST37-001", card="t:2", ref=40.08)]
+            self.pp.check = lambda *a, **k: dict({"verdict": "match", "best": "t:2", "scores": scores}, **({} if near is None else {"near": near}))
+            return ev.verify("id", "s", self.items[0], cat, {}, SOLD, None, None, NOW, None, log=lambda *_: None)[0]
+        self.assertEqual(close({"t:1": 335, "t:2": 318}), "photo can't tell it from Monkey.D.Luffy (001), worth far less")
+        self.assertEqual(close({"t:1": 60, "t:2": 318}), "ok")
+        self.assertEqual(close({"t:1": 335, "t:2": 318}, near=[]), "ok")             # the scanner's matcher told them apart
+        import deal_funnel
+        self.assertEqual(deal_funnel.reason_of("photo can't tell it from X, worth far less"), "artwork")
+
     def test_seller_behind_the_cheap_sales(self):
         x = en("a", total=95.0)
         cheap = [[DAY, 50.0, "shop1"], [DAY, 52.0, "shop1"]] + [[DAY, 100.0, "x"]] * 5

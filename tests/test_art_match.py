@@ -96,6 +96,10 @@ class CloseLook(unittest.TestCase):
         got = self.look(seen("t:1", ["t:1", "t:3"], ["t:1", "t:2", "t:3"]), old)
         self.assertEqual((got["verdict"], got["why"]), ("unsure", "the two picture checks disagree"))
 
+    def test_it_says_which_printings_it_could_not_tell_apart(self):
+        self.assertEqual(self.look(seen("t:1", ["t:1", "t:2"], ["t:1", "t:2", "t:3"]))["near"], ["t:2", "t:3"])
+        self.assertEqual(self.look(seen("t:1", ["t:1"], ["t:1", "t:2", "t:3"], by="part", sure=2.0))["near"], [])   # a clear part
+
     def test_it_can_be_turned_off(self):
         os.environ["PHOTO_MATCH"] = "old"
         self.assertEqual(self.look(seen("t:4")), OLD)

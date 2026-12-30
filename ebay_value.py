@@ -778,6 +778,13 @@ def verify(cid, secret, x, cat, jpc, comps, checks, reviews, now, names, log=pri
     # 19 Dec 2026: the scanner's matcher (art_match.py) has the say; pick_photo's answer above is kept for when it
     # can't tell, and both are logged so they can be compared run by run
     ph = art_look(x, cat, jpc, comps, full, ph, log=log)
+    if ph["verdict"] == "match":
+        near = ph["near"] if "near" in ph else near_keys(ph.get("scores"), ph.get("best"))
+        how, name = undecided(x, ph.get("best"), near, catalog_index(cat))
+        if how == "far":
+            return f"photo can't tell it from {name}, worth far less", [], calls
+        if how:
+            ph = dict(ph, verdict="unsure", why=f"the photo fits {name or 'the plain card'} as well")
     x["photo"] = {k: ph.get(k) for k in ("verdict", "best_name", "why")}
     log(f"  {x['num']} A${x['total']:.2f}: photo {ph['verdict']} {ph.get('scores') or ph.get('why') or ''} · next cheapest {nxt} ({n} copies)")
     if ph["verdict"] == "other":
@@ -841,7 +848,9 @@ def art_look(x, cat, jpc, comps, full, ph, log=print, check=None):
             return ph
         log(f"  {x['num']} the two picture checks disagree (old: {ph.get('best_name')}, new: {(r.get('names') or {}).get(best)})")
         return dict(ph, verdict="unsure", best=None, best_name=None, why="the two picture checks disagree")
-    return dict(ph, verdict=v, best=best, best_name=(r.get("names") or {}).get(best), why=None, art=True)
+    # "near": the printings the matcher couldn't tell from this one
+    return dict(ph, verdict=v, best=best, best_name=(r.get("names") or {}).get(best), why=None, art=True,
+                near=[k for k in art_match.shown(r) if k != best])
 
 
 # ---------------------------------------------------------------- how far each listing can be trusted (15 Dec 2026)
@@ -918,6 +927,67 @@ PHOTO_SECONDS = 240          # and at most this long per run
 UNSURE_CHEAP = 50.0          # 50% or more under and the photo matched no official version: left out (Lee, 13 Dec)
 
 
+# 30 Dec 2026, Lee (Luffy ST37-001 "Alt Art Foil Leader", A$32.54): "This card is showing up as alt art foil, but it's
+# just the regular". Both printings use one drawing, only the background and frame differ: the regular scored 335 and
+# the alt art 318, and "another version" has to score twice as much, so the title was believed. A photo that fits two
+# printings about equally says nothing about which one it is, so it's no longer called a match when the other printing
+# is worth less:
+#   worth FAR_APART times less -> left out. Worth clearly less (under CHEAPER of it) -> "check it's that version".
+#   worth about the same, or more -> as before: nobody overpays by it (a reprint with the same picture).
+# English only, as only those have a price for each printing. A Japanese "parallel" whose photo fits the plain card
+# just as well gets the warning. Stamped promos share their picture with another printing by nature: left alone.
+FAR_APART = 3.0
+CHEAPER = 0.8
+
+
+def near_keys(scores, best):
+    """The other printings whose picture fits the photo about as well as `best` (within sold_photo.STRICT of it)."""
+    import sold_photo
+    mine = (scores or {}).get(best) or 0
+    return sorted(k for k, v in (scores or {}).items() if k != best and v * sold_photo.STRICT > mine) if mine else []
+
+
+def undecided(x, best, near, idx):
+    """(None | "near" | "far", the cheaper printing's name) for a photo that fits printing `best` and those in `near`."""
+    if not best or x.get("lang") == "ja":
+        # the title says parallel and nothing more; the photo fits a plain card (or a reprint) at least as well
+        plain = [k for k in [best, *(near or [])] if k and "_p" not in k]
+        return ("near", None) if plain and df.tags_of(x.get("title")) == {"aa"} else (None, None)
+    rows = {k: (m, name) for _t, m, k, name in idx.get(x.get("num"), []) if m}
+    mine = (rows.get(best) or (0, None))[0]
+    low = min((rows[k] for k in near or [] if k in rows), default=None)
+    if not mine or not low or low[0] >= CHEAPER * mine:
+        return None, None
+    return ("far" if mine >= FAR_APART * low[0] else "near"), low[1]
+
+
+def tie_break(x, v, best, near, cat, jpc, comps, refs, log=print, fetch=None, check=None):
+    """(verdict, best, near) after the scanner's matcher (art_match.py) has looked at a photo that fits several printings.
+    It asks only about the parts where they differ, so a genuine alt art isn't left out for sharing its drawing. Asked
+    only when it matters (undecided). Where it can't tell either, the answer stays as it was."""
+    if (os.environ.get("PHOTO_MATCH") or "").strip().lower() == "old" or not undecided(x, best, near, catalog_index(cat))[0]:
+        return v, best, near
+    import art_match
+    r = (check or art_match.check)(x, cat, jpc, None, tp.ja_key(x, comps) if x.get("lang") == "ja" else None, fetch=fetch, log=log, refs=refs)
+    keys = art_match.shown(r)
+    log(f"  photo {x.get('lang')} {x.get('num')} fits several printings, second look: {art_match.line(r)}")
+    if not keys:
+        return v, best, near
+    if best in keys:
+        return v, best, [k for k in near if k in keys]
+    if x.get("lang") == "ja":
+        return ("match" if any("_p" in k for k in keys) else "other"), r.get("k") or keys[0], [k for k in keys if k != (r.get("k") or keys[0])]
+    return "other", r.get("k") or keys[0], [k for k in keys if k != (r.get("k") or keys[0])]
+
+
+def needs_photo(x, pc):
+    """Whether a listing's photo has to be looked at (again): never done, a new picture, or a match that didn't settle
+    the printing saved before the near printings were written down."""
+    if not pc or pc.get("img") != x.get("image"):
+        return True
+    return "near" not in pc and "x" in pc and not pc["x"] and pc.get("v") in ("match", "other")
+
+
 def ja_verdict(x, scores, target):
     """Japanese listing: (verdict, best key). With a known version (tp.ja_key) it's the usual judge; otherwise the photo
     must show the kind of card the title says: the plain card (and reprints) vs a parallel (_p: alt art, SP, manga...)."""
@@ -958,7 +1028,11 @@ def photo_one(x, cat, jpc, comps, refs, log=print, fetch=None):
     import sold_photo
     top = sorted(scores.items(), key=lambda kv: -kv[1])[:2]
     exact = top[0][0] if top and top[0][1] >= pick_photo.MATCH and top[0][1] >= sold_photo.STRICT * (top[1][1] if len(top) > 1 else 0) else None
-    return {"img": x.get("image"), "v": v, "best": best, "x": exact, "name": (versions.get(best) or (None, None))[1],
+    # "near": the other printings that fit about as well (undecided() says what that means for the listing)
+    near = near_keys(scores, best) if v == "match" or (v == "other" and x.get("lang") != "ja") else []
+    if near:
+        v, best, near = tie_break(x, v, best, near, cat, jpc, comps, refs, log=log, fetch=fetch)
+    return {"img": x.get("image"), "v": v, "best": best, "x": exact, "near": near, "name": (versions.get(best) or (None, None))[1],
             "target": (versions.get(target) or (None, None))[1], "s": scores.get(best) if best else None,
             "why": r.get("why")}
 
@@ -980,12 +1054,21 @@ def apply_photo(x, pc, idx):
             return None
         x.update(card=k, ref=m, ref_name=name, pct=round(pct, 1), profit=round(m * (1 - EN["sell_fee"] / 100) - x["total"], 2),
                  warn=pct >= 100 - EN["warn_pct"], vtags=sorted(tags))
-        x["pcheck"] = {"v": "match", "name": name, "relabel": True}
+        how, _ = undecided(x, k, pc.get("near"), idx)
+        if how == "far":
+            return None
+        x["pcheck"] = {"v": "unsure" if how else "match", "name": name, "relabel": True}
         return x
-    if pc["v"] != "match" and (x.get("pct") or 0) >= UNSURE_CHEAP:
+    v = pc["v"]
+    if v == "match":
+        how, _ = undecided(x, pc.get("best"), pc.get("near"), idx)
+        if how == "far":
+            return None          # the photo fits a printing worth a fraction of this one just as well
+        v = "unsure" if how else v
+    if v != "match" and (x.get("pct") or 0) >= UNSURE_CHEAP:
         return None          # photo matches no official version AND far under its worth: a custom, fake or wrong card
     # "k": the one printing the photo shows; "x": this result was made with that test ("k" absent = not settled)
-    x["pcheck"] = {"v": pc["v"], "name": pc.get("target") or pc.get("name"),
+    x["pcheck"] = {"v": v, "name": pc.get("target") or pc.get("name"),
                    **({"k": pc["x"]} if pc.get("x") else {}), **({"x": 1} if "x" in pc else {})}
     return x
 
@@ -997,7 +1080,7 @@ def photo_pass(out, cat, jpc, comps, old_checks, now, log=print, fetch=None, bud
     ids = {x["id"] for x in out["items"]}
     saved = {k: v for k, v in (old_checks or {}).items() if k in ids}
     # a result saved before the exact-printing answer ("x") existed is made again, after the listings never checked
-    todo = [x for x in out["items"] if x.get("image") and ((saved.get(x["id"]) or {}).get("img") != x.get("image") or "x" not in saved[x["id"]])]
+    todo = [x for x in out["items"] if x.get("image") and (needs_photo(x, saved.get(x["id"])) or "x" not in saved[x["id"]])]
     todo.sort(key=lambda x: (x["id"] in saved, x.get("lang") != "en", -(x.get("found") or 0)))
     refs, done, t0 = {}, 0, time.time()
     for x in todo:
@@ -1017,6 +1100,11 @@ def photo_pass(out, cat, jpc, comps, old_checks, now, log=print, fetch=None, bud
         y = apply_photo(x, saved.get(x["id"]), idx)
         if y is None:
             dropped += 1
+            pc = saved.get(x["id"]) or {}
+            if pc.get("v") == "match" and pc.get("near"):
+                how, name = undecided(x, pc.get("best"), pc["near"], idx)
+                if how == "far":
+                    log(f"  photo {x['lang']} {x['num']} A${x['total']:.2f}: left out, it fits {name} as well as {pc.get('target')}")
         else:
             items.append(y)
     out["items"] = items

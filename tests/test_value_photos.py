@@ -9,6 +9,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import art_match  # noqa: E402
 import ebay_value as ev  # noqa: E402
 
 try:
@@ -26,6 +27,8 @@ CAT = {"meta": {"fx": 1.5}, "cards": [
     ["201", "s", "OP14-112", "Boa Hancock - OP14-112", "SR", "card", 4.07, 0, []],
     ["202", "s", "OP14-112", "Boa Hancock - OP14-112 (Alternate Art)", "SR", "card", 69.62, 0, []],
     ["203", "s", "OP14-112", "Boa Hancock - OP14-112 (SP)", "SR", "card", 486.3, 0, []],
+    ["301", "s", "ST37-001", "Monkey.D.Luffy (001)", "L", "card", 0.84, 0, []],
+    ["302", "s", "ST37-001", "Monkey.D.Luffy (001) (Alternate Art)", "L", "card", 26.72, 0, []],
 ]}
 # Japanese: OP05-098 plain, a parallel, and a promo printing
 JPC = {"j:OP05-098": ("OP05-098", "Enel", "", None), "j:OP05-098_p1": ("OP05-098", "Enel", "Parallel", None),
@@ -49,6 +52,13 @@ def art(seed):
     return img
 
 
+def same_drawing(img, seed):
+    """Another printing of img: the same drawing, with a new background along the top."""
+    out = img.copy()
+    out[:150] = art(seed)[:150]
+    return out
+
+
 def photo_of(img):
     """The card photographed: tilted, on a darker table, slightly smaller."""
     h, w = img.shape[:2]
@@ -69,6 +79,7 @@ class ValuePhotos(unittest.TestCase):
         self.pics = {  # official pictures (reprint = same art as the regular card)
             "101": regular, "102": art(2), "103": art(3), "104": regular,
             "201": art(11), "202": art(12), "203": art(13),
+            "301": art(31), "302": same_drawing(art(31), 32),
             "OP05-098": art(21), "OP05-098_p1": art(22), "OP05-098_p4": art(23),
         }
         self.photos = {}
@@ -84,7 +95,7 @@ class ValuePhotos(unittest.TestCase):
                 if k + ".png" in url.replace("%2F", "/"):
                     return jpg(self.pics[k])
             raise OSError("404")
-        return jpg(self.photos[url])
+        return jpg(self.photos[url.replace("s-l1600", "s-l800")])       # the scanner's matcher asks for the largest size
 
     def listing(self, iid, title, num, total, card=None, ref=None, lang="en", shows=None):
         url = f"https://i.ebayimg.com/images/g/{iid}/s-l500.jpg"
@@ -167,6 +178,78 @@ class ValuePhotos(unittest.TestCase):
         x = self.listing("i", "Enel OP05-098 L Japanese", "OP05-098", 5.0, ref=9.0, lang="ja", shows="OP05-098")
         out, *_ = self.pass_([x])
         self.assertEqual(out["items"][0]["pcheck"]["v"], "match")
+
+    # 30 Dec 2026: Luffy ST37-001. The regular and the alt art share one drawing, only the background differs: the photo
+    # scored 335 and 318, and the title ("Alt Art Foil Leader") was believed
+    LUFFY = "Bandai One Piece CCG Monkey D. Luffy ST37-001 Alt Art Foil Leader ENG 5000"
+
+    def test_regular_sold_as_an_alt_art_with_the_same_drawing_is_left_out(self):
+        x = self.listing("l", self.LUFFY, "ST37-001", 32.54, "t:302", 40.08, shows="301")
+        out, saved, done, dropped = self.pass_([x])
+        self.assertIsNone(saved["l"]["x"])
+        self.assertEqual((dropped, out["items"]), (1, []))
+
+    @unittest.skipUnless(art_match.available(), "node isn't installed")
+    def test_the_genuine_alt_art_with_the_same_drawing_is_kept(self):
+        x = self.listing("m", self.LUFFY, "ST37-001", 32.54, "t:302", 40.08, shows="302")
+        out, saved, *_ = self.pass_([x])
+        self.assertEqual((saved["m"]["v"], saved["m"]["best"], saved["m"]["near"]), ("match", "t:302", []))
+        self.assertEqual(out["items"][0]["pcheck"]["v"], "match")
+
+    def test_the_second_look(self):
+        x, _ = self.luffy([])
+        def ask(k, status="match", group=None, sure=4.0):
+            r = {"status": status, "k": k, "group": group or [k], "drawing": ["t:301", "t:302"], "by": "part", "sure": sure}
+            return ev.tie_break(x, "match", "t:302", ["t:301"], CAT, {}, {}, {}, log=lambda *_: None, check=lambda *a, **kw: r)
+        self.assertEqual(ask("t:302"), ("match", "t:302", []))                          # it is the alt art
+        self.assertEqual(ask("t:301"), ("other", "t:301", []))                          # it is the regular
+        self.assertEqual(ask("t:302", sure=1.0), ("match", "t:302", ["t:301"]))         # not clear enough: still undecided
+        self.assertEqual(ask(None, status="unsure"), ("match", "t:302", ["t:301"]))
+
+    def luffy(self, near, best="t:302", v="match", total=32.54):
+        x = {"id": "l", "title": self.LUFFY, "num": "ST37-001", "total": total, "lang": "en", "image": "u", "card": "t:302",
+             "ref": 40.08, "pct": round((40.08 - total) / 40.08 * 100, 1)}
+        pc = {"img": "u", "v": v, "best": best, "x": None, "near": near, "name": "Alt", "target": "Alt", "s": 318, "why": None}
+        return x, pc
+
+    def test_hidden_when_the_prices_are_far_apart_and_warned_when_they_are_close(self):
+        x, pc = self.luffy(["t:301"])
+        self.assertIsNone(ev.apply_photo(dict(x), pc, ev.catalog_index(CAT)))
+        close = {"meta": {"fx": 1.5}, "cards": [list(r) for r in CAT["cards"] if r[2] == "ST37-001"]}
+        close["cards"][0][6] = 15.0                                                   # A$22.50 against A$40.08
+        self.assertEqual(ev.apply_photo(dict(x), pc, ev.catalog_index(close))["pcheck"]["v"], "unsure")
+        close["cards"][0][6] = 25.0                                                   # worth about the same: no harm either way
+        self.assertEqual(ev.apply_photo(dict(x), pc, ev.catalog_index(close))["pcheck"]["v"], "match")
+        close["cards"][0][6] = None                                                   # no price for the other one: as before
+        self.assertEqual(ev.apply_photo(dict(x), pc, ev.catalog_index(close))["pcheck"]["v"], "match")
+
+    def test_a_plain_card_is_never_hidden_for_looking_like_a_dearer_one(self):
+        x, pc = self.luffy(["t:302"], best="t:301", total=1.0)
+        self.assertEqual(ev.undecided(x, "t:301", ["t:302"], ev.catalog_index(CAT)), (None, None))
+
+    def test_a_photo_that_settles_it_is_kept(self):
+        x, pc = self.luffy([])
+        self.assertEqual(ev.apply_photo(x, dict(pc, x="t:302"), ev.catalog_index(CAT))["pcheck"]["v"], "match")
+
+    def test_near_keys(self):
+        self.assertEqual(ev.near_keys({"t:301": 335, "t:302": 318}, "t:302"), ["t:301"])
+        self.assertEqual(ev.near_keys({"a": 458, "b": 60, "c": 437}, "a"), ["c"])           # Ace OP02-013 manga: its reprint only
+        self.assertEqual(ev.near_keys({}, None), [])
+
+    def test_japanese_parallel_title_that_fits_the_plain_card_too_is_warned(self):
+        x = {"id": "j", "title": "Enel OP05-098 Parallel Japanese", "num": "OP05-098", "lang": "ja", "total": 50.0, "pct": 20.0, "image": "u"}
+        pc = {"img": "u", "v": "match", "best": "j:OP05-098_p1", "x": None, "near": ["j:OP05-098"], "name": "Enel", "target": None}
+        self.assertEqual(ev.apply_photo(dict(x), pc, {})["pcheck"]["v"], "unsure")
+        promo = dict(x, title="Enel OP05-098 Flagship Battle Promo Japanese")                # shares its picture by nature
+        self.assertEqual(ev.apply_photo(promo, pc, {})["pcheck"]["v"], "match")
+
+    def test_unsettled_results_saved_before_this_are_looked_at_once_more(self):
+        x, pc = self.luffy([])
+        old = {k: v for k, v in pc.items() if k != "near"}
+        self.assertTrue(ev.needs_photo(x, old))
+        self.assertFalse(ev.needs_photo(x, dict(old, x="t:302")))                       # settled: nothing to redo
+        self.assertFalse(ev.needs_photo(x, pc))
+        self.assertTrue(ev.needs_photo(dict(x, image="new"), pc))
 
     def test_budget(self):
         xs = [self.listing(f"z{i}", "Monkey D. Luffy EB02-061 Alt Art", "EB02-061", 49.6, "t:102", 111.84, shows="102") for i in range(4)]
