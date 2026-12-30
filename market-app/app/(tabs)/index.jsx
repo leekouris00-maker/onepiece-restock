@@ -13,6 +13,7 @@ import { useTiles } from '../../src/layout';
 import { CardTile, OwnedRow } from '../../src/tiles';
 import { CardRow } from '../../src/rows';
 import { emit } from '../../src/bus';
+import { onPaper } from '../../src/collectionInsights';
 import { TodayStrip } from '../../src/today';
 import { GetStarted } from '../../src/getstarted';
 import { PriceMethodNote } from '../../src/pricenote';
@@ -57,9 +58,8 @@ function Home() {
   const values = useMemo(() => (d.cat ? d.series(days) : []), [d.owned, d.cat, d.comps, d.sales, d.watch, days]);
   const tot = o => (d.unitAt(o, 0) || 0) * (Number(o.qty) || 1);
   const stats = useMemo(() => {
-    let paid = 0, paidWorth = 0;
-    for (const o of live) if (o.paid != null && o.paid !== '') { paid += Number(o.paid) * (Number(o.qty) || 1); paidWorth += tot(o); }
-    return { paid, profit: paidWorth - paid };
+    const r = onPaper(d, live);              // the same sum as Profit & loss
+    return { paid: r.paid, profit: r.d, left: r.left };
   }, [d.owned, d.cat, d.comps, d.sales, d.watch]);
   const top = useMemo(() => [...live].sort((a, b) => tot(b) - tot(a)).slice(0, wide ? 5 : 4), [d.owned, d.cat, d.comps, d.sales, d.watch]);
   const movers = useMemo(() => live.map(o => ({ o, a: d.unitAt(o, 0), b: d.unitAt(o, 7) }))
@@ -154,6 +154,7 @@ function Home() {
                 <T w="medium" size={15} style={{ marginTop: 3, color: stats.profit >= 0 ? c.up : c.down }}>{(stats.profit >= 0 ? '+' : '−') + d.aud(Math.abs(stats.profit))}</T>
               </View>
             </View> : null}
+            {stats.paid && stats.left ? <T size={12} mute style={{ marginTop: 8 }}>{`${stats.left} ${stats.left === 1 ? 'card is' : 'cards are'} left out: no price for that exact copy yet.`}</T> : null}
 
             <Button icon="add" onPress={() => router.push('/item/new')} style={{ marginTop: 20 }}>Add to collection</Button>
           </>}

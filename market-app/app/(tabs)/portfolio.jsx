@@ -7,6 +7,7 @@ import { F, useTheme } from '../../src/theme';
 import { OwnedArt } from '../../src/slab';
 import { Button, CardArt, ChangePill, Change, Choice, Empty, Field, MenuItem, RoundAction, RoundRow, Note, Panel, SearchBar, Select, Sheet, SkelRows, Skel, T, Info } from '../../src/ui';
 import { IconBtn, Screen, Title } from '../../src/screen';
+import { onPaper } from '../../src/collectionInsights';
 import { OwnedRow, OwnedTile, PL, plOf } from '../../src/tiles';
 import { useLayout } from '../../src/layout';
 import { ItemMenu, MoveTo, SetPaid, useOwnedActions } from '../../src/ownact';
@@ -67,11 +68,7 @@ function Collection() {
   const sumAt = a => live.reduce((n, o) => n + (d.unitAt(o, a) || 0) * (Number(o.qty) || 1), 0);
   const worth = useMemo(() => [sumAt(0), sumAt(7)], [d.owned, d.cat, d.comps, d.sales, d.watch]);
   const units = live.reduce((n, o) => n + (Number(o.qty) || 1), 0);
-  const paidSum = useMemo(() => {
-    let paid = 0, now = 0;
-    for (const o of live) if (o.paid != null && o.paid !== '') { paid += Number(o.paid) * (Number(o.qty) || 1); now += tot(o); }
-    return { paid, d: now - paid, p: paid ? ((now - paid) / paid) * 100 : null };
-  }, [d.owned, d.cat, d.comps]);
+  const paidSum = useMemo(() => onPaper(d, live), [d.owned, d.cat, d.comps, d.sales, d.watch]);      // the same sum as Profit & loss
 
   // the list follows the search box as a low-priority update, so letters appear the moment you type them
   const dq = useDeferredValue(q);

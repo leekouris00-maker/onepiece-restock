@@ -9,6 +9,7 @@ import { CardArt, Change, Delta, T } from './ui';
 import { OwnedArt } from './slab';
 import { nameParts } from './insight';
 import { morph } from './morph';
+import { ownPrice } from './collectionInsights';
 
 export function setNameOf(d, card, o) {
   if (card?.mine) return card.setName || 'My cards';
@@ -21,11 +22,14 @@ const openCard = (k, e) => morph(e, () => router.push({ pathname: '/card/[k]', p
 
 let closeOpen = null;   // only one row's swipe actions open at a time
 
-// Profit or loss on what you paid for this entry (A$), or null when the price paid isn't known
+// Profit or loss on what you paid for this entry (A$), or null when the price paid isn't known or there's no price for
+// this exact copy (ownPrice: a graded card at the raw price would be a made-up profit)
 export function plOf(d, o) {
   if (o.paid == null || o.paid === '') return null;
   const q = Number(o.qty) || 1, paid = Number(o.paid) * q;
-  const now = o.status === 'sold' ? (Number(o.soldFor) || 0) * q : (d.unitAt(o, 0) || 0) * q;
+  const own = o.status === 'sold' ? null : ownPrice(d.ownVal(o));
+  if (o.status !== 'sold' && own == null) return null;
+  const now = (o.status === 'sold' ? Number(o.soldFor) || 0 : own) * q;
   return { d: now - paid, p: paid ? ((now - paid) / paid) * 100 : null };
 }
 
@@ -67,7 +71,7 @@ export const OwnedRow = React.memo(function OwnedRow({ o, rank, swipe, actions, 
   }), [swipe, selecting]);
   const act = f => () => { close(); f(o); };
   const rv = !sold ? d.ownVal(o) : null;
-  const right = sold ? <T size={12} mute>Sold</T> : rv && rv.rawFor && !showPL ? <T size={11.5} style={{ color: c.gold }}>{rv.pending ? `raw · ${rv.rawFor} price coming` : `raw · no ${rv.rawFor} sales yet`}</T> : showPL ? (plOf(d, o) ? <PL v={plOf(d, o)} /> : <T size={12} mute>no price paid</T>) : <Change now={now} then={then} aud={d.aud} size={12} pctOnly />;
+  const right = sold ? <T size={12} mute>Sold</T> : rv && rv.rawFor && !showPL ? <T size={11.5} style={{ color: c.gold }}>{rv.pending ? `raw · ${rv.rawFor} price coming` : `raw · no ${rv.rawFor} sales yet`}</T> : showPL ? (plOf(d, o) ? <PL v={plOf(d, o)} /> : <T size={12} mute>{o.paid == null || o.paid === '' ? 'no price paid' : rv && rv.rawFor ? `no ${rv.rawFor} price yet` : 'no exact price yet'}</T>) : <Change now={now} then={then} aud={d.aud} size={12} pctOnly />;
   return (
     <View nativeID={'own-' + o.id} style={[{ overflow: 'hidden' }, line ? { borderTopWidth: 1, borderTopColor: c.line } : { borderRadius: 8 }]}>
       {swipe && !selecting && shown ? <View style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: W, flexDirection: 'row' }}>

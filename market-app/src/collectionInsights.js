@@ -7,6 +7,24 @@ const cents = x => Math.round((x + Number.EPSILON) * 100);
 const total = (v, q) => v == null || q == null ? null : cents(v) * q / 100;
 const diff = (a,b) => a == null || b == null ? null : (cents(a)-cents(b))/100;
 const sum = (rows,k) => rows.reduce((n,x) => n + cents(x[k]),0)/100;
+// The price of this exact copy, or null when all there is is a stand-in: a graded card with no sales at its grade yet
+// (shown at the raw price), or a Japanese card shown at the English price. A stand-in is fine as a guide to what a card
+// might be worth, but profit worked out from it would be made up. 30 Dec 2026 (Lee): one rule for every profit figure in
+// the app. Home and Collection used to count stand-ins and Profit & loss didn't, so their totals disagreed.
+export const ownPrice = v => (!v || v.rawFor || /English price/i.test(v.src) ? null : amount(v.a));
+// what you paid against what it's worth now, over the cards still owned. left = has a price paid, but no price of its own
+export function onPaper(d, rows) {
+  let paid = 0, worth = 0, n = 0, left = 0;
+  for (const o of rows) {
+    if (o.status === 'sold') continue;
+    const x = sale(o);
+    if (x.paid == null) continue;
+    const now = total(ownPrice(d.ownVal(o)), x.q);
+    if (now == null) { left++; continue; }
+    paid += cents(x.paid); worth += cents(now); n++;
+  }
+  return { paid: paid / 100, worth: worth / 100, n, left, d: (worth - paid) / 100, p: paid ? ((worth - paid) / paid) * 100 : null };
+}
 export function sale(o) {
   const qty = amount(o.qty ?? 1);
   const q = Number.isSafeInteger(qty) && qty > 0 ? qty : null;
@@ -59,8 +77,8 @@ export function insights(data,day,from) {
       g.count+=q;
       groups.set(key,g);
     }
-    const guide=v.rawFor || /English price/i.test(v.src);
-    const now=guide ? null : total(amount(v.a),q);
+    const own=ownPrice(v), guide=own==null && amount(v.a)!=null;
+    const now=total(own,q);
     if (now==null || paid==null) review.push({o,why:guide?'Guide price only':now==null?'No current price':'Enter purchase cost'});
     if (now==null) continue;
     priced+=q;

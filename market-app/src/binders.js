@@ -8,6 +8,7 @@ import { supabase, useData, newId } from './data';
 // Matte cover colours, like real binder covers (same names as before, so saved binders keep their colour)
 // Covers are themes now (8 Dec 2026, src/leather.js); `color` keeps the theme id (old colour names still work).
 import { THEMES, themeOf, lookOf, styleOf, coverPocket, coverSub } from './binderstyle';
+import { ownPrice } from './collectionInsights';
 export { THEMES, themeOf, lookOf, styleOf, coverPocket, coverSub };
 export const COLORS = THEMES.map(t => [t.id, t.base]);
 export const colorOf = name => themeOf(name).base;
@@ -251,7 +252,10 @@ export function binderStats(pockets, d) {
     for (const r of rows) {
       if (r.paid != null && r.paid !== '' && !isNaN(Number(r.paid))) {
         const q = Number(r.qty) || 1;
-        paid += Number(r.paid) * q; paidValue += (p.price || 0) * q; paidCount += 1;
+        // the one rule for profit (collectionInsights.js): a copy with only a stand-in price is left out
+        const now = d && d.ownVal ? ownPrice(d.ownVal(r)) : p.est ? null : p.price || 0;
+        if (now == null) continue;
+        paid += Number(r.paid) * q; paidValue += now * q; paidCount += 1;
       }
     }
     if (d && d.unitAt) {
