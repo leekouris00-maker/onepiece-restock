@@ -53,7 +53,7 @@ async def run(p, case, signed=False, member=False, live=True, slow=('app_setting
         check('Sign in to start Pro' in await pg.inner_text('body'), 'Try again brings the button')
     elif not live: check('every feature free' in text and 'Start Pro' not in text, 'Pro really off: still says so')
     elif member: check('You have Pro' in text and 'Start Pro ·' not in seen, 'member: has Pro, never shown Start')
-    else: check(('Start Pro ·' if signed else 'Sign in to start Pro') in text, 'the button shows'); check('4× the points' in text, 'the real points rate')
+    else: check(('Start Pro ·' if signed else 'Sign in to start Pro') in text, 'the button shows'); check('Points you earn' in text and '25%' in text and '100%' in text, 'the real points rate')
     check('Loading plans' not in text, 'loading line gone'); check(not errs, f'no page errors {errs[:1]}')
     await b.close()
 

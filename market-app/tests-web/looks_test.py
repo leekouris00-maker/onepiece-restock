@@ -71,6 +71,6 @@ async def main():
     async def open_embers(pg): await pg.get_by_label('Drifting Embers', exact=False).first.click(); await pg.wait_for_timeout(2500)
     async def slot_paper(pg): await pg.get_by_text('Customise', exact=True).first.click(); await pg.wait_for_timeout(600); await pg.get_by_text('Paper', exact=True).first.click(); await pg.wait_for_timeout(1200)
     async def slot_fx(pg): await pg.get_by_text('Customise', exact=True).first.click(); await pg.wait_for_timeout(600); await pg.get_by_text('Effect', exact=True).first.click(); await pg.wait_for_timeout(1200)
-    await run('free', False, [('shop', '/shop', 5000, None), ('tryon', '/shop', 4000, open_map), ('prolock', '/shop', 4000, open_embers), ('poster-paper', '/poster', 5000, slot_paper)])
+    await run('free', False, [('shop', '/shop', 5000, None), ('tryon', '/shop?shelf=poster', 4000, open_map), ('prolock', '/shop?shelf=poster', 4000, open_embers), ('poster-paper', '/poster', 5000, slot_paper)])
     await run('pro', True, [('shop', '/shop', 5000, None), ('tryon', '/shop?item=fx_embers', 5000, None), ('poster', '/poster', 6000, None), ('poster-fx', '/poster', 5000, slot_fx)])
 asyncio.run(main())

@@ -118,7 +118,7 @@ async def goto(pg, path, wait=6000):
 async def member(pg):
     await goto(pg, '/market')
     t = await txt(pg)
-    check(all(x in t for x in ('Prices', 'Trades', 'Restocks', 'Promos', 'Decks', 'Meta')), 'six tabs in Market')
+    check(all(x in t for x in ('Prices', 'Trades', 'Deals', 'Promos', 'Decks', 'Meta')), 'six tabs in Market')
     await pg.get_by_role('tab', name='Meta').click(); await pg.wait_for_timeout(1500)
     check('/market?tab=meta' in pg.url, 'the last tab can be reached on a phone')
     await pg.get_by_role('tab', name='Trades').click(); await pg.wait_for_timeout(3000)

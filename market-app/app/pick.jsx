@@ -3,12 +3,13 @@ import React from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTrack } from '../src/data';
-import { Button, Note, Panel, T } from '../src/ui';
+import { Button, Panel, T } from '../src/ui';
 import { useData } from '../src/data';
 import { BetaNote, useTester } from '../src/beta';
 import { Screen } from '../src/screen';
 import { DealsBoard, ReviewPicks, TopPickCard, usePick } from '../src/toppick';
 import { MorePicks } from '../src/morepicks';
+import { ValueView } from '../src/value';
 import { TcgCredit } from '../src/credit';
 
 const RULES = [
@@ -55,9 +56,8 @@ export default function Pick() {
   // 17 Dec 2026: picks and the deals board are for testers only while they're being tested (src/beta.jsx)
   if (!tester) return (
     <Screen max={720} onRefresh={reload}>
-      <Note title="Deal picks aren’t open yet">We’re still testing that every pick is a real deal on the right card. They’ll open once they are.</Note>
-      <MorePicks style={{ marginTop: 16 }} />
-      <Button ghost icon="pricetag-outline" style={{ marginTop: 14 }} onPress={() => router.navigate({ pathname: '/market', params: { tab: 'restocks', part: 'deals' } })}>All eBay good-value listings</Button>
+      {/* 30 Dec 2026: was a note about deal picks not being open yet. This is the page's real content for everyone. */}
+      <ValueView />
     </Screen>
   );
   return (

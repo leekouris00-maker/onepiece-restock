@@ -9,6 +9,7 @@
 import { dollars } from './desk';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { nameParts } from './insight';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData } from './data';
@@ -164,7 +165,7 @@ function WantSheet({ open, onClose, wants, onAdd }) {
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, opacity: on ? 0.45 : pressed ? 0.6 : 1 })}>
               <CardArt k={x.k} num={x.num} width={34} noZoom />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <T size={14} numberOfLines={1}>{clean(x.n)}</T>
+                <T size={14} numberOfLines={1}>{nameParts(clean(x.n))[0]}</T>
                 <T mute size={12} numberOfLines={1}>{[x.num, versionTag(d.cat, x)].filter(Boolean).join(' · ')}</T>
               </View>
               <Ionicons name={on ? 'checkmark' : 'add'} size={18} color={on ? c.mute : c.ink} />

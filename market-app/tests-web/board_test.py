@@ -72,6 +72,10 @@ async def run(case, member, feed='ebay_value.json', owner=False, width=390, path
             has('short board on top', 'DEALS BOARD · 10 WORTH A LOOK'); has('link to the rest', 'See all 10 on the board')
             if not member and LOCK_LIVE: await pg.get_by_text('Join Pro to see the card').first.wait_for(timeout=30000)      # the plan has loaded
             await pg.get_by_text(re.compile(r'^Japanese \d+$')).first.click(); await pg.wait_for_timeout(2500)
+            for _ in range(60):          # 30 Dec 2026: the list opens on 10 rows, then 20 more a tap
+                m_ = pg.get_by_role('button', name='Show more (')
+                if not await m_.count(): break
+                await m_.first.click(); await pg.wait_for_timeout(120)
             t = await pg.evaluate('document.body.innerText')
             lst = t.split('See all 10 on the board', 1)[-1]
             for i, q in enumerate(board):

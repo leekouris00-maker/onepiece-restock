@@ -127,7 +127,7 @@ async def main():
         ('see all', lambda pg: goto(pg, '/ebay/bin_graded', 4000)),
         ('on row page', url_has_row), ('all 8', has('Kaido Prb01 Alternate Art 040', 'Kaido Prb01 Alternate Art 047')),
         ('shot row', shot('row')),
-        ('restocks tab', lambda pg: goto(pg, '/market?tab=restocks')), ('good value', has('Restocks', 'eBay deals', 'English', 'Japanese')), ('no rows', lacks('Auctions ending soon', 'Live on eBay')),
+        ('restocks tab', lambda pg: goto(pg, '/market?tab=restocks')), ('good value', has('Deals', 'eBay listings under what the card sells for', 'English', 'Japanese')), ('no rows', lacks('Auctions ending soon', 'Live on eBay')),
         ('restocks part', lambda pg: goto(pg, '/market?tab=restocks&part=live')), ('restock board', lacks('Auctions ending soon')),
     ]))
     ok.append(await run('no campaign', ROWS, [

@@ -10,19 +10,20 @@ async def tap_chip(pg, t):
 async def main():
     ok = []
     ok.append(await run('member', True, True, [
-        ('meta tab', lambda pg: goto(pg, '/market?tab=meta', 6000)),
-        ('spikes panel', has('Before it spikes', 'top lists', 'Online events only')),
-        ('matchups panel', has('Matchups', 'overall', 'vs Buggy', 'ties count as half')),
+        # 30 Dec 2026: Meta is five parts; "For you" opens first and holds none of the tables
+        ('meta tab', lambda pg: goto(pg, '/market?tab=meta', 6000)), ('for you first', has('For you', 'Leaders', 'Ban list', 'Latest rule change')), ('no tables yet', lacks('Before it spikes', 'Most played cards', 'What’s winning')),
+        ('to cards', lambda pg: tap_chip(pg, 'Cards')), ('spikes panel', has('Before it spikes', 'the price hasn’t moved yet', 'Most played cards')),
+        ('to matchups', lambda pg: tap_chip(pg, 'Matchups')), ('matchups panel', has('Matchups', 'overall', 'vs Buggy')),
         ('no pro note', lacks('more cards before they spike')),
         ('shot', shot('meta-member')),
         ('pick Buggy', lambda pg: tap_chip(pg, 'Buggy')), ('Buggy view', has('Buggy: ', 'vs Luffy' if False else 'vs Monkey.D.Luffy')),
         ('shot', shot('meta-buggy')),
     ]))
     ok.append(await run('free', True, False, [
-        ('meta tab', lambda pg: goto(pg, '/market?tab=meta', 6000)), ('locked note', has('Before it spikes', 'with Pro')),
+        ('meta tab', lambda pg: goto(pg, '/market?tab=meta&part=cards', 6000)), ('locked note', has('Before it spikes', 'with Pro')),
         ('shot', shot('meta-free')),
     ]))
-    ok.append(await run('wide', True, True, [('meta tab', lambda pg: goto(pg, '/market?tab=meta', 6000)), ('panels', has('Before it spikes', 'Matchups')), ('shot', shot('meta-wide'))], width=1440))
+    ok.append(await run('wide', True, True, [('meta tab', lambda pg: goto(pg, '/market?tab=meta&part=cards', 6000)), ('panels', has('Before it spikes', 'Matchups', 'Most played cards')), ('shot', shot('meta-wide'))], width=1440))
     sys.exit(0 if all(ok) else 1)
 
 asyncio.run(main())

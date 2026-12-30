@@ -51,7 +51,7 @@ async def main():
         ('back to asking', has('Which deck are you playing?')), ('cleared', lambda pg: active_is(pg, '')),
         ('decks list', open_('/mydecks', two, 'd1', 5000)), ('badge on one', has('ACTIVE', 'Rocks test', 'Other deck')), ('shot', shot('ad-list')),
         ('active deck page', open_('/mydeck/d1', two, 'd1', 5000)), ('line on its page', has('ACTIVE', '2 possible upgrades from the meta')), ('shot', shot('ad-deckpage')),
-        ('to meta', lambda pg: tap(pg, 'Your active deck: see possible upgrades', 3000)), ('lands on meta', has('Your deck', '2 possible upgrades', 'What’s winning')),
+        ('to meta', lambda pg: tap(pg, 'Your active deck: see possible upgrades', 3000)), ('lands on meta', has('Your deck', '2 possible upgrades', 'For you')),
         ('other deck page', open_('/mydeck/d2', two, 'd1', 5000)), ('offers to set', has('Set as active deck')), ('not marked', lacks('possible upgrades from the meta')),
         ('set it', lambda pg: tap(pg, 'Set as active deck')), ('now active', has('ACTIVE', '3 possible upgrades from the meta')), ('saved 3', lambda pg: active_is(pg, 'd2')),
         ('more', lambda pg: tap(pg, 'More')), ('stop', lambda pg: tap(pg, 'Stop using as active deck')), ('offers again', has('Set as active deck')), ('cleared 2', lambda pg: active_is(pg, '')),

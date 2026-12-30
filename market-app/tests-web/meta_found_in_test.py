@@ -23,8 +23,8 @@ async def tap_text(pg, t, wait=1400):
 async def main():
     ok = []
     ok.append(await run('member', True, True, [
-        ('meta tab', lambda pg: goto(pg, '/market?tab=meta', 6000)),
-        ('new panel', has('Most played cards', 'Tap one to see which decks it’s found in', 'of all players', 'found in ')),
+        ('meta tab', lambda pg: goto(pg, '/market?tab=meta&part=cards', 6000)),
+        ('new panel', has('Most played cards', 'Tap one to see which decks it’s found in', 'found in ')),
         ('shot', shot('fi-meta')),
         ('tap top card', lambda pg: tap(pg, ': which decks play it')),
         ('card sheet', has('FOUND IN', f'{N_FOUND} deck', ' decks', ' lists', 'usually ', 'Prices and versions', 'published decklists in online events')),
@@ -38,17 +38,17 @@ async def main():
         ('shot', shot('fi-leader')),
         ('back', lambda pg: tap(pg, 'Back')), ('card again', has('FOUND IN', 'Prices and versions')),
         ('close', lambda pg: tap(pg, 'Close')),
-        ('leader from table', lambda pg: tap(pg, ': what its decks run')), ('leader sheet 2', has('LEADER', 'Of all players')),
+        ('leaders part', lambda pg: tap(pg, 'Leaders')), ('table', has('of all players')), ('leader from table', lambda pg: tap(pg, ': what its decks run')), ('leader sheet 2', has('LEADER', 'Of all players')),
         ('shot', shot('fi-leader2')),
         ('to decklists', lambda pg: tap(pg, ' decklist', 2500)),
-        ('decks tab filtered', has('Every public decklist', 'Placed well', 'All ' + str(len(M['decks'])))),
+        ('decks tab filtered', has('Placed well', 'All ' + str(len(M['decks'])))),
         ('shot', shot('fi-decks')),
         ('card page', lambda pg: goto(pg, '/card/' + KEY, 6000)), ('found in line', has('Found in ', ' decks')),
         ('open from card', lambda pg: tap_text(pg, 'Found in ')), ('sheet on card page', has('FOUND IN', PROF['name'] + ' decks')),
         ('shot', shot('fi-cardpage')),
     ]))
     ok.append(await run('wide', True, True, [
-        ('meta tab', lambda pg: goto(pg, '/market?tab=meta', 6000)), ('panels', has('Most played cards', 'Before it spikes', 'Matchups')),
+        ('meta tab', lambda pg: goto(pg, '/market?tab=meta&part=cards', 6000)), ('panels', has('Most played cards', 'Before it spikes', 'In more decks lately')),
         ('tap top card', lambda pg: tap(pg, ': which decks play it')), ('card sheet', has('FOUND IN', 'Prices and versions')), ('shot', shot('fi-wide')),
     ], width=1440))
     sys.exit(0 if all(ok) else 1)

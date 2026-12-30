@@ -1,5 +1,6 @@
 import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
+import { nameParts } from '../../src/insight';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { searchCards } from '../../src/find';
 import { usePref } from '../../src/prefs';
@@ -171,8 +172,8 @@ function MiniCard({ x, onOpen, up }) {
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, paddingRight: 12, borderRadius: 12, backgroundColor: pressed ? c.raise : c.soft, maxWidth: 240 })}>
       <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={30} />
       <View style={{ flexShrink: 1 }}>
-        <T size={12.5} w="semi" numberOfLines={1}>{clean(x.n)}</T>
-        <T size={12} mute numberOfLines={1}>{d.money(x.m)}{up && mv != null ? <T size={12} style={{ color: c.up }}>{`  ▲${mv.toFixed(0)}%`}</T> : null}</T>
+        <T size={12.5} w="semi" numberOfLines={1}>{nameParts(clean(x.n))[0]}</T>
+        <T size={12} mute numberOfLines={1}>{nameParts(clean(x.n))[1] ? nameParts(clean(x.n))[1] + ' · ' : ''}{d.money(x.m)}{up && mv != null ? <T size={12} style={{ color: c.up }}>{`  ▲${mv.toFixed(0)}%`}</T> : null}</T>
       </View>
     </Pressable>
   );

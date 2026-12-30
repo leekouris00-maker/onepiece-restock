@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, Chip, Field, Note, Panel, T } from '../src/ui';
+import { Button, Chip, Field, Info, Note, Panel, T } from '../src/ui';
 import { STATES } from '../src/traders';
 import { Screen, Title } from '../src/screen';
 import { useBinders, colorOf } from '../src/binders';
@@ -57,7 +57,7 @@ export default function TradeQR() {
   const shown = name ?? row?.name ?? '';
   return (
     <Screen max={720}>
-      <Title sub="People scan this with their phone camera to see the cards you’ll trade, at today’s prices, and send what they want to their trade calculator.">My trade QR</Title>
+      <T w="semi" size={17} style={{ lineHeight: 23, marginBottom: 14 }}>Show this at a trade night. They scan it, see what you’ll trade at today’s prices, and pick what they want.</T>
 
       <Panel style={{ alignItems: 'center', gap: 12 }}>
         {row?.live && url ? <>
@@ -69,8 +69,8 @@ export default function TradeQR() {
               <Button ghost icon="eye-outline" style={{ flexGrow: 1 }} onPress={() => router.push({ pathname: '/t/[id]', params: { id: row.id } })}>See it as they do</Button>
             </View>
           </> : <>
-            <View style={{ width: size, height: size, borderRadius: 12, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="qr-code-outline" size={size / 3} color={c.mute} />
+            <View style={{ width: 88, height: 88, borderRadius: 12, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="qr-code-outline" size={36} color={c.mute} />
             </View>
             <T w="semi" size={15}>{tl.status === 'loading' ? 'Loading…' : 'Your trade list is off'}</T>
             <T mute size={13} style={{ textAlign: 'center' }}>Pick what goes on it below, then switch it on.</T>
@@ -85,11 +85,24 @@ export default function TradeQR() {
 
       {tester && row?.id ? <Button ghost icon="boat-outline" style={{ marginTop: 14 }} onPress={() => { forgetShips(); router.push({ pathname: '/ship/[id]', params: { id: row.id } }); }}>Your ship: name, sails and trunks</Button> : null}
 
-      <Panel title="Your name on it" style={{ marginTop: 14 }}>
-        <Field label="Shown at the top of your list" value={shown} onChangeText={setName} placeholder={poster || 'e.g. Lee’s trade binder'} maxLength={40}
-          onBlur={() => { if (name != null && name !== (row?.name || '')) run({ name: name.trim() }, 'Name saved'); }} />
-        <T mute size={12}>Leave it empty to show “A OneMate collector”.</T>
+      <Panel title="What’s on it" style={{ marginTop: 14 }}>
+        <T mute size={12.5}>Switch on the groups and binders you’re happy to trade from. Cards you add to them later show up by themselves.</T>
+        <T w="semi" size={13} mute style={{ marginTop: 6 }}>COLLECTION GROUPS</T>
+        {groups.length ? groups.map(([g, n]) => (
+          <Toggle key={'g' + g} label={g} sub={`${n} ${n === 1 ? 'card' : 'cards'}`} on={!!row?.groups.includes(g)} disabled={tl.status !== 'ok'} onChange={v => flip('groups', g, v)} />
+        )) : <T mute size={13.5}>Add cards to your collection first.</T>}
+        {binders.length ? <>
+          <T w="semi" size={13} mute style={{ marginTop: 10 }}>BINDERS</T>
+          {binders.map(b => <Toggle key={'b' + b.id} label={b.name} dot={colorOf(b.color)} sub={b.source.kind === 'group' ? `Fills from ${b.source.group}` : 'Cards you picked'}
+            on={!!row?.binders.includes(b.id)} disabled={tl.status !== 'ok'} onChange={v => flip('binders', b.id, v)} />)}
+          {(bs.binders || []).some(b => b.source?.kind === 'set') ? <T mute size={12}>Whole-set binders can’t go on the list (they include cards you don’t own). Switch on their collection group instead.</T> : null}
+        </> : null}
       </Panel>
+
+      <Panel title="Your name on it" style={{ marginTop: 14 }}>
+        <Field style={{ flexGrow: 0, flexBasis: 'auto' }} label="Shown at the top of your list" value={shown} onChangeText={setName} placeholder={poster || 'A OneMate collector'} maxLength={40}
+          onBlur={() => { if (name != null && name !== (row?.name || '')) run({ name: name.trim() }, 'Name saved'); }} />
+              </Panel>
 
       <Panel title="Show in search" style={{ marginTop: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
@@ -117,20 +130,6 @@ export default function TradeQR() {
 
       <Sighted session={d.session} live={!!row?.live} name={shown || poster || ''} />
 
-      <Panel title="What’s on it" style={{ marginTop: 14 }}>
-        <T mute size={12.5}>Switch on the groups and binders you’re happy to trade from. Cards you add to them later show up by themselves.</T>
-        <T w="semi" size={13} mute style={{ marginTop: 6 }}>COLLECTION GROUPS</T>
-        {groups.length ? groups.map(([g, n]) => (
-          <Toggle key={'g' + g} label={g} sub={`${n} ${n === 1 ? 'card' : 'cards'}`} on={!!row?.groups.includes(g)} disabled={tl.status !== 'ok'} onChange={v => flip('groups', g, v)} />
-        )) : <T mute size={13.5}>Add cards to your collection first.</T>}
-        {binders.length ? <>
-          <T w="semi" size={13} mute style={{ marginTop: 10 }}>BINDERS</T>
-          {binders.map(b => <Toggle key={'b' + b.id} label={b.name} dot={colorOf(b.color)} sub={b.source.kind === 'group' ? `Fills from ${b.source.group}` : 'Cards you picked'}
-            on={!!row?.binders.includes(b.id)} disabled={tl.status !== 'ok'} onChange={v => flip('binders', b.id, v)} />)}
-          {(bs.binders || []).some(b => b.source?.kind === 'set') ? <T mute size={12}>Whole-set binders can’t go on the list (they include cards you don’t own). Switch on their collection group instead.</T> : null}
-        </> : null}
-      </Panel>
-
       {hiddenItems.length ? <Panel title={`Hidden from your list (${hiddenItems.length})`} style={{ marginTop: 14 }}>
         {hiddenItems.map(o => (
           <View key={o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 }}>
@@ -141,10 +140,10 @@ export default function TradeQR() {
           </View>))}
       </Panel> : row?.live ? <T mute size={12.5} style={{ marginTop: 10 }}>To keep a card off the list, open “See it as they do” and tap the eye on it.</T> : null}
 
-      <Panel title="What people can see" style={{ marginTop: 14 }}>
-        <T mute size={13}>Anyone with the QR code or link sees your display name and the cards on the list: picture, version, condition, language, quantity and today’s price. With “Let people find my trade list” on, they can also find it by card and see the place you entered. Never your email, what you paid, your notes, your photos or anything else in your collection. Switch it off and the QR shows nothing.</T>
+      <View style={{ marginTop: 14, gap: 12 }}>
+        <Info label="What people can see">Anyone with the QR code or link sees your display name and the cards on the list: picture, version, condition, language, quantity and today’s price. With “Let people find my trade list” on, they can also find it by card and see the place you entered. Never your email, what you paid, your notes, your photos or anything else in your collection. Switch it off and the QR shows nothing.</Info>
         {row?.id ? <Button ghost danger onPress={newLink}>Make a new link (old QR codes stop working)</Button> : null}
-      </Panel>
+      </View>
     </Screen>
   );
 }
@@ -168,7 +167,7 @@ function Sighted({ session, live, name }) {
     <Panel title="Binder sighted" style={{ marginTop: 14 }} right={p?.sighted_at ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       <Ionicons name="shield-checkmark" size={14} color={c.brand} /><T w="medium" size={12.5}>{day(p.sighted_at)}</T></View> : null}>
       {p?.sighted_at ? <T size={13.5}>{`People see “Binder sighted · ${day(p.sighted_at)}” beside your name, and your list comes ahead of lists without it.`}</T>
-        : <T mute size={13}>Your list is already live. This adds a badge beside your name so people know the binder is real, and puts your list ahead of lists without it.</T>}
+        : <T mute size={13}>Show people your binder is real. You get a badge beside your name, and your list comes first.</T>}
       {st === 'new' ? <T size={13.5} testID="proof-waiting">{`Photo sent ${day(p.sent_at)}. We’ll take a look soon${p.sighted_at ? '; your badge stays in the meantime' : ''}.`}</T> : null}
       {st === 'no' ? <T size={13.5} style={{ color: c.down }}>{`That photo didn’t pass${p.note ? `: ${p.note}` : '.'} Send another when you’re ready.`}</T> : null}
       {st !== 'new' ? <View style={{ gap: 3 }}>

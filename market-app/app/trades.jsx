@@ -2,6 +2,7 @@
 // Phone notifications for both come from restock_alerts.py. Database: supabase/2026-12-02-traders.sql.
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { nameParts } from '../src/insight';
 import { Stack, router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from '../src/data';
@@ -166,7 +167,7 @@ function OfferCards({ items, proofs = {}, need = [], on, mine, onPhoto }) {
         <Pressable key={x.id} onPress={() => x.card && router.push({ pathname: '/card/[k]', params: { k: x.card } })} style={{ width: 64, gap: 2 }}>
           <CardArt k={x.card} num={x.num} width={64} qty={x.qty > 1 ? x.qty : undefined} />
           {on ? <ProofTag proof={proofs[x.id]} need={need.includes(x.id)} mine={mine.has(x.id)} name={clean(x.name)} onPress={() => onPhoto(x)} style={{ position: 'absolute', top: 60, left: 3 }} /> : null}
-          <T size={11} numberOfLines={1}>{clean(x.name)}</T>
+          <T size={11} numberOfLines={1}>{nameParts(clean(x.name))[0]}</T>
           {on && need.includes(x.id) && !fullProof(proofs[x.id]) ? <T size={10.5} style={{ color: c.gold }}>{mine.has(x.id) ? 'Add photos' : 'No photos'}</T> : null}
         </Pressable>
       ))}

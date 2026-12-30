@@ -77,6 +77,6 @@ async def main():
     if LOOKS < 2:
         await run('old', True, [('shop', '/shop', 5000, None), ('poster', '/poster', 5000, None)])
         return
-    await run('free', False, [('shop', '/shop', 5000, to_haki), ('shop-fruits', '/shop', 5000, to_fruits), ('prolock', '/shop', 4000, open_flame), ('tryon', '/shop', 4000, open_armament), ('poster-haki', '/poster', 5000, slot_haki)])
+    await run('free', False, [('shop', '/shop?shelf=poster', 5000, to_haki), ('shop-fruits', '/shop?shelf=poster', 5000, to_fruits), ('prolock', '/shop?shelf=poster', 4000, open_flame), ('tryon', '/shop?shelf=poster', 4000, open_armament), ('poster-haki', '/poster', 5000, slot_haki)])
     await run('pro', True, [('tryon', '/shop?item=fx_thunder', 5000, None), ('poster', '/poster', 6000, None), ('poster-fx', '/poster', 5000, slot_fx)])
 asyncio.run(main())

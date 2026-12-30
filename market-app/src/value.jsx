@@ -9,7 +9,7 @@ import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { loadJSON, useData } from './data';
 import { useTheme } from './theme';
-import { Chip, Empty, Panel, SkelRows, T, ago } from './ui';
+import { Button, Chip, Empty, Info, Panel, Select, SkelRows, T, ago } from './ui';
 import { ChipRow } from './screen';
 import { usePref } from './prefs';
 import { openBuy, usePlan } from './earn';
@@ -18,6 +18,8 @@ import { TcgCredit } from './credit';
 import { MorePicks } from './morepicks';
 import { TopPickCard, boardProIds } from './toppick';
 import { CheckDealRow } from './checkrow';
+import { Lead } from './lead';
+import { dealEvidence, watchedDeals } from './insight';
 
 const aud = n => 'A$' + Number(n).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const since = t => { const m = Math.max(1, Math.round((Date.now() / 1000 - t) / 60)); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : ago(new Date(t * 1000).toISOString().slice(0, 10)); };
@@ -43,21 +45,37 @@ function Trust({ x }) {
     : tr.u > 0.5 ? `Sells for ${whole(tr.s)} (${tr.n} sales): this is ${Math.round(tr.u)}% under`
     : tr.u < -0.5 ? `Sells for ${whole(tr.s)} (${tr.n} sales): this is ${Math.round(-tr.u)}% over` : `Sells for about this: ${whole(tr.s)} (${tr.n} sales)`)
     : 'No recent sales of this exact card to compare';
+  const quiet = tr.s != null && tr.n >= 3 && !w.includes('cheap') && tr.u > 0.5;      // the row's headline already says it
   const seller = x.seller && x.seller[0] != null ? `Seller ${Number(x.seller[0]).toFixed(Number(x.seller[0]) % 1 ? 1 : 0)}% (${Number(x.seller[1] || 0).toLocaleString('en-AU')})${w.includes('seller') ? ': not yet established' : ''}` : null;
   const other = tr.o ? `${tr.o[0]} other established seller${tr.o[0] === 1 ? '' : 's'} from ${whole(tr.o[1])}` : null;
   return (
     <View style={{ gap: 2, marginTop: 2 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, borderWidth: 1, borderColor: col + '66' }}>
-        <Ionicons name={GRADE[tr.g][1]} size={12} color={col} />
-        <T size={11.5} w="semi" style={{ color: col }}>{GRADE[tr.g][0]}</T>
-      </View>
-      <T size={11.5} style={{ color: tr.s != null && tr.u < -0.5 ? '#f2c94c' : tr.s != null ? c.ink : c.mute }}>{sold}</T>
+      {quiet ? null : <T size={11.5} style={{ color: tr.s != null && tr.u < -0.5 ? '#f2c94c' : tr.s != null ? c.ink : c.mute }}>{sold}</T>}
       {seller || other ? <T mute size={11.5}>{[seller, other].filter(Boolean).join(' · ')}</T> : null}
     </View>
   );
 }
 
-function ValueRow({ x }) {
+// the trust grade on its own, for the row's first look
+function Grade({ tr }) {
+  const c = useTheme();
+  if (!tr) return null;
+  const col = tr.g === 'A' ? c.up : tr.g === 'C' ? '#f2c94c' : c.mute;
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, borderWidth: 1, borderColor: col + '66' }}>
+        <Ionicons name={GRADE[tr.g][1]} size={12} color={col} />
+        <T size={11.5} w="semi" style={{ color: col }}>{GRADE[tr.g][0]}</T>
+      </View>
+    </>
+  );
+}
+
+// 30 Dec 2026: a row was up to nine lines. Now: what it is, what it costs, how far under and on what evidence, how far
+// to trust it, and any warning. Warnings are never folded away; everything else is behind Details.
+function ValueRow({ x, last }) {
+  const [open, setOpen] = useState(false);
+  const ev = dealEvidence(x), r = Math.round(ev.pct);
   const c = useTheme();
   const ja = x.lang === 'ja';
   // 15 Dec 2026: the language is read off the card in the photo too (ebay_value.py lang_pass). 'photo' = it was read;
@@ -68,8 +86,8 @@ function ValueRow({ x }) {
     : guess ? (x.lread ? '⚠ Language not stated and the photo couldn’t be read: check the photos' : '⚠ Language not stated: check the photos')
     : `${ja ? 'Japanese' : 'English'} (${x.lang_by === 'seller' ? 'seller in Japan' : 'from the title'})`;
   return (
-    <Pressable onPress={() => openBuy(x.url, x.card || x.num)} accessibilityRole="link" accessibilityLabel={`${x.title}, ${aud(x.total)}, ${Math.round(x.pct)} percent under`}
-      style={({ pressed }) => ({ flexDirection: 'row', gap: 12, paddingVertical: 10, opacity: pressed ? 0.6 : 1 })}>
+    <Pressable onPress={() => openBuy(x.url, x.card || x.num)} accessibilityRole="link" accessibilityLabel={`${x.title}, ${aud(x.total)}, ${r > 0 ? `${r} percent under` : `${-r} percent over`}`}
+      style={({ pressed }) => ({ flexDirection: 'row', gap: 12, paddingVertical: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line, opacity: pressed ? 0.6 : 1 })}>
       <View style={{ width: 54, height: 72, borderRadius: 6, overflow: 'hidden', backgroundColor: c.raise }}>
         {x.image ? <Image source={{ uri: x.image }} style={{ width: 54, height: 72 }} contentFit="cover" /> : null}
       </View>
@@ -82,16 +100,29 @@ function ValueRow({ x }) {
         <T w="semi" size={13.5} numberOfLines={2}>{x.title}</T>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <T w="bold" size={16}>{aud(x.total)}</T>
-          <T w="semi" size={13} style={{ color: c.up }}>{Math.round(x.pct)}% under</T>
+          <T w="semi" size={13} style={{ color: r <= 0 ? '#f2c94c' : x.tr && x.tr.g === 'C' ? c.mute : c.up }}>{r > 0 ? `${r}% under` : r < 0 ? `${-r}% over` : 'About the going price'}</T>
         </View>
-        <T mute size={12}>{x.ref_kind === 'tcgplayer' ? `TCGplayer ${aud(x.ref)}${x.profit > 0 ? ` · resale ~${aud(x.profit)} after fees` : ''}` : x.ref_kind === 'sold' ? `Recent eBay sales: median ${aud(x.ref)}${x.sold_n ? ` (${x.sold_n})` : ''}` : `Other Japanese listings: median ${aud(x.ref)} (${x.ref_n})`}</T>
-        <T mute size={11.5}>{[x.post_guess ? 'postage not shown (A$8 added)' : x.gst ? 'incl. GST' : 'delivered', `from ${x.where}`, x.offers ? 'offers' : null].filter(Boolean).join(' · ')}</T>
-        <T size={11.5} style={{ color: guess ? '#f2c94c' : c.mute }}>{langLine}</T>
-        {x.pcheck ? <T size={11.5} style={{ color: x.pcheck.v === 'match' ? c.mute : '#f2c94c' }}>{x.pcheck.v === 'match'
-          ? `✓ Photo matches the official ${x.pcheck.name || 'picture'}${x.pcheck.relabel ? ' (valued as that, not as the title says)' : ''}`
-          : `⚠ Photo not matched to the official ${x.pcheck.name || 'picture'}: check it's that version`}</T> : null}
-        {x.warn ? <T size={11.5} style={{ color: '#f2c94c' }}>Very cheap for this card: check it's the right version and real</T> : null}
-        <Trust x={x} />
+        <T size={12.5}>{ev.by === 'sold' ? `Sells for ${whole(ev.at)} on eBay${ev.n ? ` (${ev.n} sales)` : ''}` : ev.by === 'tcgplayer' ? `TCGplayer price ${whole(ev.at)}` : `Other Japanese listings: ${whole(ev.at)} median${ev.n ? ` (${ev.n})` : ''}`}</T>
+        {/* anything to be careful about always shows */}
+        {guess ? <T size={12} style={{ color: '#f2c94c' }}>{langLine}</T> : null}
+        {x.pcheck && x.pcheck.v !== 'match' ? <T size={12} style={{ color: '#f2c94c' }}>{`⚠ Photo not matched to the official ${x.pcheck.name || 'picture'}: check it's that version`}</T> : null}
+        {x.warn ? <T size={12} style={{ color: '#f2c94c' }}>Very cheap for this card: check it's the right version and real</T> : null}
+        {x.post_guess ? <T size={12} style={{ color: '#f2c94c' }}>Postage not shown on the listing: A$8 added</T> : null}
+        {x.tr && x.tr.s != null && (x.tr.w || []).includes('cheap') ? <T size={12} style={{ color: '#f2c94c' }}>{`Recent sales (${whole(x.tr.s)}) look like another version of this card: check the photos`}</T> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 32 }}>
+          <Grade tr={x.tr} />
+          <Pressable onPress={e => { e.stopPropagation && e.stopPropagation(); e.preventDefault && e.preventDefault(); setOpen(!open); }} accessibilityRole="button" accessibilityLabel={open ? 'Hide details' : 'Details of this listing'} hitSlop={10}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 }}>
+            <T mute size={12.5} w="medium">Details</T><Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={13} color={c.mute} />
+          </Pressable>
+        </View>
+        {open ? <View style={{ gap: 2 }}>
+          <T mute size={12}>{x.ref_kind === 'tcgplayer' ? `TCGplayer ${aud(x.ref)}${x.profit > 0 ? ` · resale ~${aud(x.profit)} after fees` : ''}` : x.ref_kind === 'sold' ? `Recent eBay sales: median ${aud(x.ref)}${x.sold_n ? ` (${x.sold_n})` : ''}` : `Other Japanese listings: median ${aud(x.ref)} (${x.ref_n})`}</T>
+          <T mute size={11.5}>{[x.post_guess ? 'A$8 postage added' : x.gst ? 'incl. GST' : 'delivered', `from ${x.where}`, x.offers ? 'offers' : null].filter(Boolean).join(' · ')}</T>
+          {guess ? null : <T mute size={11.5}>{langLine}</T>}
+          {x.pcheck && x.pcheck.v === 'match' ? <T mute size={11.5}>{`✓ Photo matches the official ${x.pcheck.name || 'picture'}${x.pcheck.relabel ? ' (valued as that, not as the title says)' : ''}`}</T> : null}
+          <Trust x={x} />
+        </View> : null}
       </View>
     </Pressable>
   );
@@ -116,21 +147,28 @@ export function ValueView() {
   (items || []).forEach(x => { n[x.lang] = (n[x.lang] || 0) + 1; });
   const nChecked = (items || []).filter(x => x.lang === lang && x.tr && x.tr.g === 'A').length;
   const shown = useMemo(() => (items || []).filter(x => x.lang === lang && (!only || (x.tr && x.tr.g === 'A')))
-    .sort((a, b) => (sort === 'pct' ? b.pct - a.pct : sort === 'trust' ? (rank[a.tr?.g] ?? 1) - (rank[b.tr?.g] ?? 1) || (b.tr?.u ?? -99) - (a.tr?.u ?? -99) : b.found - a.found)), [items, lang, sort, only]);
+    .sort((a, b) => (sort === 'pct' ? dealEvidence(b).pct - dealEvidence(a).pct : sort === 'trust' ? (rank[a.tr?.g] ?? 1) - (rank[b.tr?.g] ?? 1) || (b.tr?.u ?? -99) - (a.tr?.u ?? -99) : b.found - a.found)), [items, lang, sort, only]);
+  const [more, setMore] = useState(10);
+  const best = useMemo(() => {
+    const mine = watchedDeals(d, items).map(x => ({ x, ev: dealEvidence(x) })).filter(r => r.ev.pct >= 5 && !(r.x.tr && r.x.tr.g === 'C')).sort((a, b) => b.ev.pct - a.ev.pct);
+    return mine;
+  }, [items, d.favs]);
   return (
     <View style={{ gap: 12 }}>
+      {/* what this page is for: a card you already want, under what it sells for. No match yet -> how to get one */}
+      {items && best.length ? <Lead card={d.card(best[0].x.card || best[0].x.pcheck?.k)} title={`${best.length} card${best.length === 1 ? '' : 's'} on your watchlist ${best.length === 1 ? 'is' : 'are'} under value on eBay`}
+          sub={`${whole(best[0].x.total)} delivered, ${Math.round(best[0].ev.pct)}% under ${best[0].ev.by === 'sold' ? 'what it sells for' : 'its price'}.`} action="Open the listing" onPress={() => openBuy(best[0].x.url, best[0].x.card || best[0].x.num)} />
+        : items ? <Lead icon="pricetag-outline" title="eBay listings under what the card sells for"
+          sub={d.favs.length ? 'None match your watchlist right now. New listings are checked every 30 minutes.' : 'Delivered to Australia, GST counted. Star the cards you want and matches show up here first.'}
+          action={d.favs.length ? null : 'Find cards to watch'} onPress={d.favs.length ? null : () => router.push('/search')} /> : null}
       <TopPickCard more />
       {/* 16 Dec 2026: a listing found anywhere else goes through the Deal Checker */}
       <CheckDealRow />
-      <MorePicks />
       <ChipRow>
         <Chip on={lang === 'en'} onPress={() => setLang('en')}>{`English ${n.en}`}</Chip>
         <Chip on={lang === 'ja'} onPress={() => setLang('ja')}>{`Japanese ${n.ja}`}</Chip>
         {data && data.items && data.items.some(x => x.tr) ? <Chip on={!!only} onPress={() => setOnly(!only)}>{`Checked ${nChecked}`}</Chip> : null}
-        <Pressable onPress={() => setSort(sort === 'new' ? 'trust' : sort === 'trust' ? 'pct' : 'new')} accessibilityRole="button" hitSlop={6}
-          style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36 }}>
-          <Ionicons name="swap-vertical" size={14} color={c.mute} /><T size={13} mute w="medium">{sort === 'pct' ? 'Most under' : sort === 'trust' ? 'Most reliable' : 'Newest'}</T>
-        </Pressable>
+        <Select label="Sort by" value={sort} onChange={setSort} options={[['new', 'Newest'], ['trust', 'Most reliable'], ['pct', 'Most under']]} />
       </ChipRow>
       {!items ? <SkelRows n={4} art={54} /> : null}
       {failed ? <Empty>Couldn’t load eBay deals. Pull down to try again.</Empty> : null}
@@ -138,14 +176,19 @@ export function ValueView() {
         <T w="semi" size={15}>{only ? `No fully checked ${lang === 'ja' ? 'Japanese' : 'English'} deals right now` : `No ${lang === 'ja' ? 'Japanese' : 'English'} deals right now`}</T>
         <T mute size={13.5}>New eBay listings are checked every 30 minutes. Good ones show up here.</T>
       </Panel> : null}
-      {shown.length ? <Panel style={{ gap: 0, paddingVertical: 4 }}>{shown.map(x => <ValueRow key={x.id} x={x} />)}</Panel> : null}
-      <T mute size={11.5}>{lang === 'ja'
+      {shown.length ? <Panel style={{ gap: 0, paddingVertical: 4 }}>{shown.slice(0, more).map((x, i, l) => <ValueRow key={x.id} x={x} last={i === l.length - 1} />)}</Panel> : null}
+      {shown.length > more ? <Button ghost onPress={() => setMore(more + 20)}>{`Show more (${shown.length - more} left)`}</Button> : null}
+      <MorePicks />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <Info label="How deals are checked">{lang === 'ja'
         ? 'Japanese cards are compared with other Japanese copies listed on eBay (median of 4 or more), never with English prices. '
         : 'English cards are compared with TCGplayer’s market price for the same version. '}
         Each listing’s photo is compared with the official picture of every version of the card, so a plain card titled “alt art” is left out. The words on the card are read from the photo as well, so a Japanese card with no language on its listing isn’t priced as the English one. 
         “Checked” means it’s under recent eBay sales of the exact card, the photo matched, the language is on the listing and the seller has 99%+ from 100 or more ratings; listings that established sellers match or beat are left out.
-        Prices include postage (and GST from overseas). Buy It Now listings that post to Australia, sellers with 97%+ feedback. Always check the photos.
-        {data && data.updated ? ` Checked ${since(data.updated)}.` : ''}</T>
+        Prices include postage (and GST from overseas). Buy It Now listings that post to Australia, sellers with 97%+ feedback. Always check the photos.</Info>
+        {data && data.updated ? <T mute size={12}>{`Checked ${since(data.updated)}`}</T> : null}
+      </View>
+      <T mute size={12}>Prices include postage. Always check the photos before you buy.</T>
       {lang !== 'ja' ? <TcgCredit style={{ marginTop: 0 }} size={11.5} /> : null}
     </View>
   );

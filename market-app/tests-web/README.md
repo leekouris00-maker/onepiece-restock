@@ -140,3 +140,11 @@ Card photos and trading in person (28 Dec 2026, testers only)
   `../tests/test_meet_alerts.py`.
 - `two_phones_test.py`: two signed-in browsers trade with each other on a real local database (`DB=two`, a fresh chain; then
   `grant select, insert, delete on storage.objects to authenticated`): ship, offer, accept, photos, plan, codes, collections.
+
+## Page refinements (30 Dec 2026)
+
+- `unit/insight.test.mjs`: the sums behind each page's opening sentence (`src/insight.js`): names split from versions,
+  event countdowns, promos owned, the deck closest to finished, eBay against TCGplayer, deals on the watchlist, the
+  "Your cards, right now" counts on the Pro page.
+- `meta_test.py` and `meta_found_in_test.py` open Meta's parts with `&part=cards` or by tapping the chips; the value
+  tests open each row's Details, and check that warnings show without it.

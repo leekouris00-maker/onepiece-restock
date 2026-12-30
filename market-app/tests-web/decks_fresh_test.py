@@ -29,7 +29,7 @@ def tap(t):
     async def f(pg): await pg.get_by_role('button', name=t).first.click(); await pg.wait_for_timeout(1500); return True
     return f
 D = lambda w=5000: (lambda pg: goto(pg, '/market?tab=decks', w))
-FULL = has('Every public decklist', ALL)
+FULL = has('By leader', 'of top 8s', ALL)
 
 async def main():
     ok = []
@@ -40,7 +40,7 @@ async def main():
         ('back online', net('ok')), ('try again', tap('Try again')), ('decks', FULL)]))
     ok.append(await run('nothing saved, download fails', True, True, [('saved', saved(None)), ('net', net('fail')), ('open', D()), ('says so', has('Decklists didn’t load')),
         ('meta tab', lambda pg: goto(pg, '/market?tab=meta', 5000)), ('meta says so', has('Tournament results didn’t load', 'Try again')), ('shot', shot('df-metafail')),
-        ('back online', net('ok')), ('try again', tap('Try again')), ('meta fills', has('Most played cards'))]))
+        ('back online', net('ok')), ('try again', tap('Try again')), ('meta fills', has('Latest rule change', 'to beat'))]))
     ok.append(await run('first visit', True, True, [('saved', saved(None)), ('net', net('ok')), ('open', D()), ('decks', FULL)]))
     ok.append(await run('good saved copy, offline', True, True, [('saved', saved(json.dumps(M))), ('net', net('fail')), ('open', D()), ('saved decks show', FULL), ('no error', lacks('didn’t load'))]))
     ok.append(await run('really no decks', True, True, [('saved', saved(None)), ('net', net('empty')), ('open', D()), ('honest', has('No decklists right now')), ('not an error', lacks('Try again', OLD))]))

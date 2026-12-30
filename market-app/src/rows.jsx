@@ -6,22 +6,25 @@ import { useData, clean } from './data';
 import { useTheme } from './theme';
 import { CardArt, Delta, T } from './ui';
 import { srcShort } from './find';
+import { nameParts } from './insight';
 
 // memo: long result lists don't redraw every row on each letter typed (each row still follows data changes)
 export const CardRow = React.memo(function CardRow({ card, showSet, onOpen, active }) {
   const d = useData(), c = useTheme();
   const sl = d.salesOf(card.k), last = sl[0], cp = d.compOf(card.k), mv = d.move(card), own = d.ownCount(card.k);
+  const [name, ver] = card.t === 'sealed' ? [clean(card.n), ''] : nameParts(clean(card.n));
   const ebay = last ? d.money(d.toUsd(last.price, last.cur)) : cp ? d.money(cp.median) : null;
   return (
-    <Pressable onPress={() => { onOpen && onOpen(); router.push({ pathname: '/card/[k]', params: { k: card.k } }); }} accessibilityRole="button"
+    <Pressable onPress={() => { onOpen && onOpen(); router.push({ pathname: '/card/[k]', params: { k: card.k } }); }} accessibilityRole="button" accessibilityLabel={`${clean(card.n)}, ${card.num || ''}${own ? `, you own ${own}` : ''}, ${d.money(card.m)}`}
       style={({ pressed, hovered }) => ({ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 9, paddingHorizontal: 18, opacity: pressed ? 0.6 : 1,
         borderRadius: 8, backgroundColor: active ? c.soft : hovered ? 'rgba(255,255,255,0.03)' : 'transparent' })}>
       <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={40} />
       <View style={{ flex: 1, gap: 2 }}>
-        <T size={15} w="medium" numberOfLines={1}>{clean(card.n)}</T>
-        <T size={12.5} mute numberOfLines={1}>
-          {[card.num, card.r, card.jp ? (card.src ? 'JP ' + srcShort(card.src) : card.ver ? 'JP ' + card.ver : 'JP') : null, showSet ? (card.mine ? card.setName : d.cat?.byId[card.g]?.code) : null].filter(Boolean).join(' · ')}
-          {own ? <T size={12.5} w="medium" style={{ color: c.ink }}>{'  ·  You own ' + own}</T> : null}
+        <T size={15} w="medium" numberOfLines={1}>{name}</T>
+        {/* 30 Dec 2026: the version has its own place (two lines if it needs them) instead of being cut off the name */}
+        <T size={12.5} mute numberOfLines={ver || card.src ? 2 : 1}>
+          {own ? <T size={12.5} w="medium" style={{ color: c.ink }}>{'You own ' + own + '  ·  '}</T> : null}
+          {[card.num, ver || card.r, card.jp ? (card.src ? 'JP ' + srcShort(card.src) : card.ver ? 'JP ' + card.ver : 'JP') : null, showSet && !ver ? (card.mine ? card.setName : d.cat?.byId[card.g]?.code) : null].filter(Boolean).join(' · ')}
         </T>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 2 }}>

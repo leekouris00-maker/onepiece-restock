@@ -21,11 +21,12 @@ import { TcgCredit } from '../../src/credit';
 import { RESTOCKS_LIVE } from '../../src/soon';
 import { usePlan } from '../../src/earn';
 import { FeaturedShop } from '../../src/sponsors';
+import { hotMovers, useInterest } from '../../src/morepicks';
 import { TradesView } from '../../src/tradesview';
 import { priceDay } from '../../src/pricedate';
 
 // 18 Dec 2026: Trades joins Market (it was two tiles in Tools). Six tabs don't fit a phone, so the row scrolls sideways.
-const TABS = [['prices', 'Prices'], ['trades', 'Trades'], ['restocks', 'Restocks'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
+const TABS = [['prices', 'Prices'], ['trades', 'Trades'], ['restocks', RESTOCKS_LIVE ? 'Restocks' : 'Deals'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
 
 // Prices | Trades | Restocks | Promos | Decks | Meta at the top of Market. On a phone the row scrolls sideways and
 // brings the tab you're on into view (a link can open Meta, the last one).
@@ -49,25 +50,25 @@ function Tabs({ tab, setTab }) {
   );
 }
 
-function Rail({ title, cards, onMore }) {
+function Rail({ title, cards, onMore, right }) {
   const t = useTiles();
   if (!cards.length) return null;
   // computer: one full row of tiles (See all for more); phone: the sideways carousel
   const shown = t.wide ? cards.slice(0, t.cols) : cards;
   return <>
-    <Heading style={{ marginTop: t.wide ? 30 : 24 }} onMore={onMore}>{title}</Heading>
+    <Heading style={{ marginTop: t.wide ? 30 : 24 }} onMore={onMore} right={right}>{title}</Heading>
     <TileRail>{shown.map(x => <CardTile key={x.k} card={x} width={t.width} />)}</TileRail>
   </>;
 }
 
 const SHORT = { booster: 'Boosters', extra: 'Extra boosters', premium: 'Premium', starter: 'Starter decks', promo: 'Promos', event: 'Release events', 'pre-release': 'Pre-release', other: 'Deck sets', mine: 'My cards' };
-// English | Japanese, small and to the right of the Sets heading
-function LangSwitch({ value, onChange }) {
+// Two or three choices, small and to the right of a heading (EN | JP, Rising | Falling)
+function Switch2({ value, onChange, options, label }) {
   const c = useTheme();
   return (
-    <View style={{ flexDirection: 'row', padding: 3, borderRadius: 10, backgroundColor: c.soft }} accessibilityRole="tablist">
-      {[['en', 'EN'], ['jp', 'JP']].map(([v, l]) => (
-        <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" accessibilityState={{ selected: value === v }} accessibilityLabel={v === 'en' ? 'English sets' : 'Japanese sets'}
+    <View style={{ flexDirection: 'row', padding: 3, borderRadius: 10, backgroundColor: c.soft }} accessibilityRole="tablist" accessibilityLabel={label}>
+      {options.map(([v, l, a11y]) => (
+        <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" accessibilityState={{ selected: value === v }} accessibilityLabel={a11y || l}
           hitSlop={4} style={{ minWidth: 44, minHeight: 30, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: value === v ? c.raise : 'transparent' }}>
           <T w="semi" size={12.5} style={{ color: value === v ? c.ink : c.mute }}>{l}</T>
         </Pressable>
@@ -86,20 +87,20 @@ function Market() {
   const [lang, setLang] = usePref('marketLang', 'en');           // which sets the Sets list shows: English or Japanese
   const jpOn = lang === 'jp' && !!d.cat?.jpSets?.length;
   const langSets = d.cat ? (jpOn ? d.cat.jpSets : d.cat.sets) : [];
+  const { dead } = useInterest();
+  const [dir, setDir] = useState('up');               // This week's movers: rising | falling
   const r = useMemo(() => {
     if (!d.cat) return null;
     const cards = d.cat.list.filter(x => x.t === 'card' && x.m != null);
-    const promoSets = new Set(d.cat.sets.filter(s => s.kind === 'promo' || s.kind === 'event').map(s => s.id));
-    // skip moves over 75%: those are nearly always a bad TCGplayer data point, not a real swing
-    const moving = cards.filter(x => x.m >= 5 && d.move(x) != null && Math.abs(d.move(x)) <= 75);
-    const newest = d.cat.sets.filter(s => s.kind === 'booster' && s.date).sort((a, b) => b.date.localeCompare(a.date))[0];
+    // moves over 75% are skipped: those are nearly always a bad TCGplayer data point, not a real swing
+    const newest = d.cat.sets.filter(s => s.kind === 'booster' && s.date).sort((a, b) => b.date.localeCompare(a.date)).find(s => cards.some(x => x.g === s.id));     // the newest with prices: an unreleased set left this row empty
     return {
-      promos: cards.filter(x => promoSets.has(x.g)).sort((a, b) => b.m - a.m).slice(0, 15),
-      up: moving.filter(x => d.move(x) > 0).sort((a, b) => d.move(b) - d.move(a)).slice(0, 15),
-      down: moving.filter(x => d.move(x) < 0).sort((a, b) => d.move(a) - d.move(b)).slice(0, 15),
+      // 30 Dec 2026: worth A$10+ and not "listed a lot, never sells" (was US$5+): a A$9 card up 66% helps nobody
+      up: hotMovers(d, 7, dead, 1).filter(r => r.mv <= 75).slice(0, 15).map(r => r.x),
+      down: hotMovers(d, 7, dead, -1).filter(r => r.mv >= -75).slice(0, 15).map(r => r.x),
       newest, newestTop: newest ? cards.filter(x => x.g === newest.id).sort((a, b) => b.m - a.m).slice(0, 15) : [],
     };
-  }, [d.cat]);
+  }, [d.cat, dead]);
   const kinds = useMemo(() => {
     const order = ['booster', 'extra', 'premium', 'starter', 'promo', 'event', 'pre-release', 'other'];
     const k = d.cat ? KINDS.filter(([v]) => langSets.some(s => s.kind === v)).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])) : [];
@@ -135,7 +136,7 @@ function Market() {
     <Screen onRefresh={() => (tab === 'trades' ? Promise.resolve(setTick(t => t + 1)) : tab === 'prices' ? Promise.all([d.loadCatalog(true), loadEbayShop(true)]) : d.loadCatalog(true))}>
       <Title sub={tab === 'prices' ? `TCGplayer prices · ${priceDay(d.cat.meta.updated)}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' ? (RESTOCKS_LIVE ? 'Live retail restocks across Australia' : 'Live retail restocks across Australia: coming soon') : 'eBay listings under what the card is worth') : tab === 'trades' ? 'Trade cards with other collectors' : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
       <Tabs tab={tab} setTab={setTab} />
-      {tab === 'trades' ? <TradesView tick={tick} /> : tab === 'promos' ? <PromosView q0={promoQ} key={promoQ || 'promos'} /> : tab === 'decks' ? <DecksView cardFilter={cardParam} leadFilter={leadParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
+      {tab === 'trades' ? <TradesView tick={tick} /> : tab === 'promos' ? <PromosView q0={promoQ} key={promoQ || 'promos'} /> : tab === 'decks' ? <DecksView key="decks" cardFilter={cardParam} leadFilter={leadParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView part={partParam} /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 10, backgroundColor: c.soft, paddingHorizontal: 14, marginTop: 10 }}>
         <Ionicons name="search" size={19} color={c.mute} />
@@ -144,14 +145,13 @@ function Market() {
 
       <FeaturedShop place="market" style={{ marginTop: 14 }} />
       <Rail title="Your watchlist" cards={favCards} onMore={() => router.push('/watchlist')} />
-      <Rail title="Top promos" cards={r.promos} onMore={() => setTab('promos')} />
-      <Rail title="Rising this week" cards={r.up} onMore={() => router.push('/movers')} />
-      <Rail title="Falling this week" cards={r.down} onMore={() => router.push('/movers')} />
+      <Rail title="Moved most this week" cards={dir === 'up' ? r.up : r.down} right={<Switch2 value={dir} onChange={setDir} options={[['up', 'Rising'], ['down', 'Falling']]} />} />
+      <Pressable onPress={() => router.push({ pathname: '/movers', params: { tab: 'price', dir } })} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'flex-start' }}><T w="semi" size={13}>All price movers ›</T></Pressable>
       {r.newest ? <Rail title={`Newest: ${r.newest.code || r.newest.name}`} cards={r.newestTop} onMore={() => router.push({ pathname: '/set/[id]', params: { id: r.newest.id } })} /> : null}
       <TcgCredit style={{ marginTop: 18 }} extra={`updated ${priceDay(d.cat.meta.updated)} · ${d.rateLine}`} />
       <EbayShopView inline style={{ marginTop: 28 }} />
 
-      <Heading style={{ marginTop: 28 }} right={d.cat.jpSets.length ? <LangSwitch value={jpOn ? 'jp' : 'en'} onChange={v => { setLang(v); if (kind !== 'mine' && !(v === 'jp' ? d.cat.jpSets : d.cat.sets).some(st => st.kind === kind)) setKind('booster'); }} /> : null}>Sets</Heading>
+      <Heading style={{ marginTop: 28 }} right={d.cat.jpSets.length ? <Switch2 options={[['en', 'EN', 'English sets'], ['jp', 'JP', 'Japanese sets']]} value={jpOn ? 'jp' : 'en'} onChange={v => { setLang(v); if (kind !== 'mine' && !(v === 'jp' ? d.cat.jpSets : d.cat.sets).some(st => st.kind === kind)) setKind('booster'); }} /> : null}>Sets</Heading>
       <ChipRow pad={wide ? 0 : 18} style={wide ? { marginVertical: 12 } : { marginHorizontal: -18, paddingVertical: 12 }}>
         {kinds.map(([v]) => <Chip key={v} on={kind === v} onPress={() => setKind(v)}>{SHORT[v] || v}</Chip>)}
       </ChipRow>
@@ -168,12 +168,12 @@ function RestockTab({ part, setPart }) {
   const [test, setTest] = useState(false);
   return (
     <View style={{ gap: 12, marginTop: 10 }}>
-      <ChipRow>
+      {/* while store restocks are off, the tab is just the deals; a link can still open the "coming soon" note */}
+      {RESTOCKS_LIVE || part === 'live' ? <ChipRow>
         <Chip on={part !== 'live'} onPress={() => setPart('deals')}>eBay deals</Chip>
         <Chip on={part === 'live'} onPress={() => setPart('live')}>{RESTOCKS_LIVE ? 'Store restocks' : 'Store restocks · Soon'}</Chip>
-      </ChipRow>
-      {part !== 'live' ? <FeaturedShop place="deals" /> : null}
-      {part !== 'live' ? <ValueView /> : RESTOCKS_LIVE || test ? <RestocksView /> : <RestocksSoon onDeals={() => setPart('deals')} onTest={plan.owner ? () => setTest(true) : null} />}
+      </ChipRow> : null}
+      {part !== 'live' ? <><ValueView /><FeaturedShop place="deals" /></> : RESTOCKS_LIVE || test ? <RestocksView /> : <RestocksSoon onDeals={() => setPart('deals')} onTest={plan.owner ? () => setTest(true) : null} />}
     </View>
   );
 }

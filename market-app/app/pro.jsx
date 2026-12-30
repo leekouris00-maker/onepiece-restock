@@ -1,18 +1,24 @@
 // Pro membership (29 Nov 2026): what it adds, the price, and Start / Manage. Paid through a Stripe payment link;
 // stripe_sync.py on GitHub matches the payment to your account (it runs every 10 minutes; GitHub can start it a few minutes late).
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { track, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, Note, Panel, T } from '../src/ui';
+import { Button, CardArt, Note, Panel, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
 import { RESTOCKS_LIVE } from '../src/soon';
 import { PRO_PERKS, earnRates, leftWords, loadPlan, loadSettings, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
 import { ProTag } from '../src/buy';
 import { scanFree } from '../src/scans';
 import { siteBase } from '../src/ocr';
+import { trialDays, FREE_ALERTS } from '../src/earn';
+import { useSignals } from '../src/history';
+import { myNums, useGame } from '../src/game';
+import { proNow } from '../src/insight';
+import { MoreRows } from '../src/lead';
+import { weekOf } from './report';
 
 // why someone was sent here (a locked feature)
 const WHY = {
@@ -69,6 +75,65 @@ function Perk({ p: [icon, title, sub], c, dim }) {
   );
 }
 
+// 30 Dec 2026 (Lee: "why would people pay for Pro when they have other sources"). The page listed 23 features and never
+// said what they were for. It now answers in order: what Pro would tell you about your own cards today, the three jobs
+// it does, why that isn't the same as looking prices up, and what changes from free. The full list is one tap away.
+const JOBS = [
+  ['trending-up-outline', 'Know when to sell', [
+    ['pulse-outline', 'We watch every card you own and tell your phone when one jumps or drops 20% in a week, or hits its highest price ever.'],
+    ['trending-up-outline', 'See whether today’s price is a high or just normal, back to the start instead of 3 months.']]],
+  ['pricetag-outline', 'Pay less for the cards you want', [
+    ['pricetag-outline', 'Name your price. When an Australian eBay seller lists the card under it, postage included, your phone tells you.'],
+    ['flame-outline', 'See every card more decks are playing while its price is still flat. Free accounts see 2.']]],
+  ['time-outline', 'Get hours back', [
+    ['scan-outline', null], ['layers-outline', null], ['document-text-outline', 'What your collection did, every Monday, without checking a thing.']]],
+];
+const WHY_NOT = [
+  ['A price site', 'It shows one market’s price. It can’t tell you that yours just hit its high, or what sellers here are asking.'],
+  ['Searching eBay yourself', 'You’d have to search every card, every day, and tell the printings apart by eye. We check while you’re doing something else.'],
+  ['An app for every card game', 'We only do One Piece, so prices sit beside the ban list, the winning decks, Japanese prints and where each promo came from.'],
+];
+
+// Real counts from this person's own collection (src/insight.js proNow). Nothing to say = not shown.
+function RightNow({ d, member }) {
+  const c = useTheme(), sig = useSignals(), { game, meta } = useGame();
+  const own = useMemo(() => myNums(d, '').own, [d.owned, d.cat]);
+  const rows = useMemo(() => (d.cat && d.loaded && sig && d.owned.length ? proNow(d, weekOf(d, sig), meta, game, own) : []), [d.cat, d.loaded, d.owned, d.comps, sig, meta, game, own]);
+  if (!rows.some(r => r.id !== 'spike')) return null;
+  const words = r => (r.id === 'high' ? [`${r.n} of your cards ${r.n === 1 ? 'is' : 'are'} at or within 5% of ${r.n === 1 ? 'its' : 'their'} highest price ever`, `Worth ${d.whole(r.aud / d.fx)} together`]
+    : r.id === 'jump' ? [`${r.n} of your cards moved 20% or more this week`, 'Pro sends an alert when that happens']
+    : [`${r.n} card${r.n === 1 ? '' : 's'} in more decks, price still flat`, r.mine ? `You own ${r.mine} of them` : 'You don’t own any of them yet']);
+  return (
+    <Panel title="Your cards, right now" style={{ marginTop: 18, gap: 14 }}>
+      {rows.map(r => { const [a, b] = words(r); return (
+        <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <T head size={28} style={{ minWidth: 40, textAlign: 'center' }}>{r.n}</T>
+          <View style={{ flex: 1 }}><T w="medium" size={14.5}>{a}</T><T mute size={12.5}>{b}</T></View>
+          {/* the cards themselves are what Pro shows */}
+          {r.items[0] ? (member ? <CardArt k={r.items[0].card} width={32} noZoom /> : <Ionicons name="lock-closed" size={15} color={c.mute} />) : null}
+        </View>); })}
+      {member ? <Pressable onPress={() => router.push('/report')} accessibilityRole="button" hitSlop={8}><T w="semi" size={13}>See which ones ›</T></Pressable>
+        : <T mute size={12.5}>Pro shows you which ones, and tells you the next time it happens.</T>}
+    </Panel>
+  );
+}
+
+function Compare({ rows }) {
+  const c = useTheme();
+  const cell = (t, on) => <T size={13} w={on ? 'semi' : 'text'} mute={!on} style={{ width: 96, textAlign: 'right' }}>{t}</T>;
+  return (
+    <Panel title="Free and Pro" style={{ marginTop: 16, gap: 0 }}>
+      <View style={{ flexDirection: 'row', paddingBottom: 6 }}><View style={{ flex: 1 }} />{cell('Free')}<T size={13} w="semi" style={{ width: 96, textAlign: 'right', color: c.brand }}>Pro</T></View>
+      {rows.map(([name, free, pro]) => (
+        <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, borderTopWidth: 1, borderTopColor: c.line }}>
+          <T size={14} style={{ flex: 1 }}>{name}</T>{cell(free)}{cell(pro, true)}
+        </View>
+      ))}
+      <T mute size={12.5} style={{ marginTop: 10 }}>Prices, your collection, watchlist and trading stay free.</T>
+    </Panel>
+  );
+}
+
 export default function Pro() {
   const d = useData(), c = useTheme(), plan = usePlan(d.session), s = useSettings(), rates = earnRates(s);
   const { why } = useLocalSearchParams();
@@ -85,6 +150,9 @@ export default function Pro() {
   const settled = !failed && !waiting;
   const perks = PRO_PERKS.map(p => (p[0] === 'sparkles-outline' ? [p[0], known ? `${timesMore(rates)} the points` : 'More points', !known ? 'You earn more on check-ins, streaks, milestones and weekly bounties than free accounts.' : `You earn ${rates.pro}% on check-ins, streaks, milestones and weekly bounties. Free accounts earn ${rates.free}%.`, p[3]]
     : p[0] === 'scan-outline' ? [p[0], p[1], `Free accounts get ${scanFree(s)} scans a month. Typing a card number is always free.`, p[3]] : p));
+  const [every, setEvery] = useState(false);
+  const perkOf = icon => perks.find(p => p[0] === icon);
+  const trial = trialDays(s);
   const now = perks.filter(ready), later = perks.filter(p => !ready(p));
   const year = s.pro_link_year ? { link: s.pro_link_year, price: s.pro_price_year || null } : null;
   const off = year ? saving(plan.price, year.price) : null;
@@ -110,11 +178,12 @@ export default function Pro() {
       </>)
       : <Button onPress={() => start()}>{d.session ? `Start Pro${plan.price ? ' · ' + plan.price : ''}` : 'Sign in to start Pro'}</Button>}
     <T mute size={12.5} style={{ textAlign: 'center' }}>Paid securely with Stripe. Cancel any time.</T>
+    {!d.session && trial ? <T w="medium" size={13} style={{ textAlign: 'center' }}>{`New accounts get ${trial} days of Pro free. No card needed.`}</T> : null}
   </View> : null;
   return (
     <Screen max={720}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Title>OneMate</Title><ProTag /></View>
-      <T mute size={14.5} style={{ marginBottom: 14 }}>For collectors and sellers: scan without limits, see every price, and catch eBay deals first. Prices, your collection, binders and trading stay free.</T>
+      <T w="semi" size={20} style={{ lineHeight: 27, marginBottom: 14, maxWidth: 520 }}>A price tells you what a card is worth. Pro tells you when to do something about it.</T>
       {why && WHY[why] && plan.live && (!plan.member || plan.trial) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.accentDim, marginBottom: 4 }}>
         <Ionicons name="lock-open-outline" size={18} color={c.accent} /><T w="semi" size={14} style={{ flex: 1 }}>{WHY[why]}</T></View> : null}
       {waiting ? <View style={{ minHeight: 78, alignItems: 'center', justifyContent: 'center' }}><T mute size={13.5}>Loading plans…</T></View> : null}
@@ -130,16 +199,40 @@ export default function Pro() {
           {plan.until && plan.source ? <T mute size={13.5}>{plan.source === 'gift' ? `Gift, until ${day(plan.until)}` : plan.status === 'canceled' ? `Cancelled: Pro until ${day(plan.until)}` : `Renews ${day(plan.until)}`}</T> : null}
           {plan.portal && plan.source === 'stripe' ? <Button ghost onPress={() => Linking.openURL(plan.portal)}>Manage or cancel</Button> : null}
         </Panel> : null}
-      {/* the plans first, so the price isn't hidden under the list (and again at the end) */}
+      {/* the plans near the top, so the price isn't hidden under the list (and again at the end) */}
       {buy}
-      {/* what Pro gives today, in three groups, so a phone reader can skim to what they care about */}
-      <T w="bold" size={13} mute style={{ marginTop: 18, letterSpacing: 0.6 }}>{plan.member ? 'WHAT YOUR PRO INCLUDES' : 'WHAT YOU GET WITH PRO TODAY'}</T>
-      {GROUPS.map(([name, icons]) => {
+      {d.session ? <RightNow d={d} member={plan.member} /> : null}
+      <View style={{ marginTop: 28, gap: 28 }}>
+        {JOBS.map(([icon, title, items]) => (
+          <View key={title} style={{ gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Ionicons name={icon} size={20} color={c.brand} /><T w="semi" size={20}>{title}</T></View>
+            {items.map(([ic, text]) => { const p = perkOf(ic); return p ? (
+              <View key={ic} style={{ gap: 2, paddingLeft: 30 }}><T w="medium" size={15}>{p[1]}</T><T mute size={13.5} style={{ lineHeight: 19 }}>{text || p[2]}</T></View>
+            ) : null; })}
+          </View>
+        ))}
+      </View>
+      <Panel title="Why not just look it up?" style={{ marginTop: 28, gap: 14 }}>
+        {WHY_NOT.map(([a, b]) => <View key={a} style={{ gap: 2 }}><T w="medium" size={14.5}>{a}</T><T mute size={13.5} style={{ lineHeight: 19 }}>{b}</T></View>)}
+      </Panel>
+      <Compare rows={[
+        ['Scans a month', String(scanFree(s)), 'Unlimited'],
+        ['Price history', '3 months', 'All of it'],
+        ['Price alerts', String(FREE_ALERTS), 'Unlimited'],
+        ['Alerts on cards you own', '–', 'Yes'],
+        ['eBay deal alerts', '–', 'Yes'],
+        ['Before it spikes', '2 cards', 'Every card'],
+        ['Weekly report', 'Summary', 'Full'],
+        ['Binders', '1', 'Unlimited'],
+        ...(known ? [['Points you earn', `${rates.free}%`, `${rates.pro}%`]] : []),
+      ]} />
+      <MoreRows open={every} onPress={() => setEvery(!every)}>{`See all ${now.length} things in Pro ›`}</MoreRows>
+      {every ? GROUPS.map(([name, icons]) => {
         const list = now.filter(p => icons.includes(p[0]));
         return list.length ? <Panel key={name} title={name} style={{ marginTop: 10, gap: 16 }}>{list.map(p => <Perk key={p[1]} p={p} c={c} />)}</Panel> : null;
-      })}
+      }) : null}
       {/* built but switched off (src/soon.js): kept apart so nobody pays for them; they join the list above when switched on */}
-      {later.length ? <Panel title="Coming to Pro" style={{ marginTop: 16, gap: 16 }}>
+      {every && later.length ? <Panel title="Coming to Pro" style={{ marginTop: 16, gap: 16 }}>
         <T mute size={12.5}>Not part of Pro yet, and not in the price. Members get them at no extra cost when they’re ready.</T>
         {later.map(p => <Perk key={p[1]} p={p} c={c} dim />)}
       </Panel> : null}

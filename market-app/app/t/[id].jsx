@@ -3,6 +3,7 @@
 // The owner sees the same page with an eye on each card to keep it off the list.
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { nameParts } from '../../src/insight';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, newId, supabase, useData, useTrack } from '../../src/data';
@@ -132,8 +133,8 @@ export default function TradeList() {
                           style={{ position: 'absolute', bottom: 6, right: 6, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(10,13,11,0.85)', alignItems: 'center', justifyContent: 'center' }}>
                           <Ionicons name="eye-off-outline" size={16} color={c.ink} /></Pressable> : null}
                       </View>
-                      <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 4 }}>{clean(x.r.name)}</T>
-                      <T mute size={11.5} numberOfLines={1}>{[x.num, x.card ? versionTag(d.cat, x.card) : null, x.r.cond && x.r.cond !== 'Raw' ? x.r.cond : null, x.r.lang && x.r.lang !== 'EN' ? x.r.lang : null].filter(Boolean).join(' · ')}</T>
+                      <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 4 }}>{nameParts(clean(x.r.name))[0]}</T>
+                      <T mute size={11.5} numberOfLines={2}>{[x.num, x.card ? versionTag(d.cat, x.card) : null, x.r.cond && x.r.cond !== 'Raw' ? x.r.cond : null, x.r.lang && x.r.lang !== 'EN' ? x.r.lang : null].filter(Boolean).join(' · ')}</T>
                       <T w="bold" size={14}>{x.each == null ? 'No price' : d.aud(x.each)}{x.r.qty > 1 ? <T mute size={12}>{` each`}</T> : null}</T>
                     </Pressable>
                   );

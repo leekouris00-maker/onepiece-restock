@@ -4,7 +4,8 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useData, clean } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { CardRow } from '../../src/rows';
-import { Button, Chip, Empty, T } from '../../src/ui';
+import { Button, Chip, Empty, Info, Select, T } from '../../src/ui';
+import { nameParts } from '../../src/insight';
 import { setProgress } from '../../src/sets';
 import { setDate, setIdOf } from '../../src/setlink';
 import { usePref } from '../../src/prefs';
@@ -51,7 +52,7 @@ export default function SetScreen() {
         style={{ width: '100%', maxWidth: wide ? 1100 : undefined, alignSelf: 'center' }}
         ListHeaderComponent={<View style={{ padding: wide ? 32 : 18, paddingBottom: 18, gap: 10 }}>
           <T serif size={32} style={{ lineHeight: 36 }}>{set.name}</T>
-          <T mute size={13.5}>{[setDate(set.date), `${list.length} ${type === 'sealed' ? 'products' : 'cards'}`, top && `top ${clean(top.n)} ${d.money(top.m)}`].filter(Boolean).join(' · ')}</T>
+          <T mute size={13.5}>{[setDate(set.date), `${list.length} ${type === 'sealed' ? 'products' : 'cards'}`, top && `top card ${nameParts(clean(top.n))[0]} ${d.money(top.m)}`].filter(Boolean).join(' · ')}</T>
           {prog && prog.total && d.session ? <View style={{ gap: 8, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
               <T w="bold" size={15}>{master ? 'Master set' : 'Set'}: {prog.have} of {prog.total}</T>
@@ -65,14 +66,13 @@ export default function SetScreen() {
               <Chip on={!!master} onPress={() => setMaster(!master)}>Count every version</Chip>
             </View>
           </View> : null}
-          {jp ? <T mute size={12.5}>{set.jname ? set.jname + ' · ' : ''}Bandai’s Japanese card list. Prices are Cardmarket’s 30-day averages for Japanese copies of each version, else Japanese eBay sold medians of that exact version. Without either, plain cards show the English price as a guide (EN guide); parallels, manga and SP cards show no price, because the English price is far off for them.</T> : null}
+          {jp && set.jname ? <T mute size={12.5}>{set.jname}</T> : null}
+          {jp ? <Info label="Where Japanese prices come from">The cards are from Bandai’s Japanese card list. Prices are Cardmarket’s 30-day averages for Japanese copies of each version, else Japanese eBay sold medians of that exact version. Without either, plain cards show the English price as a guide (EN guide); parallels, manga and SP cards show no price, because the English price is far off for them.</Info> : null}
           {!mine && !jp && d.cat ? <BoxEV setId={id} compact /> : null}
           <ChipRow style={{ paddingVertical: 4 }}>
+            <Select label="Sort by" value={sort} onChange={setSort} options={SORTS} />
             {!mine && !jp && [['card', 'Cards'], ['don', 'DON!!'], ['sealed', 'Sealed']].map(([v, l]) => <Chip key={v} on={!ebay && !missingOnly && type === v} onPress={() => { setEbay(false); setMissingOnly(false); setType(v); }}>{l}</Chip>)}
             <Chip on={ebay} onPress={() => { setEbay(!ebay); setMissingOnly(false); }}>Has eBay prices</Chip>
-          </ChipRow>
-          <ChipRow>
-            {SORTS.map(([v, l]) => <Chip key={v} on={sort === v} onPress={() => setSort(v)} style={{ minHeight: 32 }}>{l}</Chip>)}
           </ChipRow>
         </View>}
         ListEmptyComponent={<Empty>{missingOnly ? 'Nothing missing. Set complete!' : ebay ? 'No eBay prices in this set yet. Open a card to track it or log a sale.' : 'Nothing of this type here.'}</Empty>}

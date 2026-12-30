@@ -6,6 +6,7 @@
 // every player since 12 Dec: see meta_radar.py).
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
+import { nameParts } from '../src/insight';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from '../src/data';
@@ -100,8 +101,8 @@ function PriceRow({ r, days }) {
       style={({ pressed, hovered }) => ({ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 18, backgroundColor: pressed || hovered ? c.raise : 'transparent' })}>
       <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={44} noZoom />
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <T size={15} w="medium" numberOfLines={1}>{clean(x.n)}</T>
-        <T size={12.5} mute numberOfLines={1}>{[x.num, x.r, d.cat?.byId[x.g]?.code].filter(Boolean).join(' · ')}</T>
+        <T size={15} w="medium" numberOfLines={1}>{nameParts(clean(x.n))[0]}</T>
+        <T size={12.5} mute numberOfLines={1}>{[x.num, nameParts(clean(x.n))[1] || x.r, d.cat?.byId[x.g]?.code].filter(Boolean).join(' · ')}</T>
         {then != null ? <T size={13} numberOfLines={1}><T size={13} mute>{d.money(then)}</T>{'  →  '}<T size={13} w="semi">{d.money(x.m)}</T><T size={13} mute>{`  in ${SPAN[days]}`}</T></T> : null}
         <SoldLine s={r.s} />
       </View>

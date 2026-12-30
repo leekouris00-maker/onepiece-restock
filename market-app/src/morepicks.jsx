@@ -104,10 +104,10 @@ export function MorePicks({ style }) {
     </Pressable>
   );
   return (
-    <Panel title="More picks" right={locked ? <ProTag /> : null} style={style}>
+    <Panel title="What collectors are chasing" right={locked ? <ProTag /> : null} style={style}>
       <View style={{ gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <T w="semi" size={13} mute style={{ flex: 1 }}>Hottest mover</T>
+          <T w="medium" size={13} mute style={{ flex: 1 }}>Rose the most</T>
           {PERIODS.map(([v, l]) => <Chip key={v} on={days === v} onPress={() => setDays(v)} style={{ minHeight: 30, paddingHorizontal: 10 }}>{l}</Chip>)}
         </View>
         {hot ? <Row icon="flame-outline" kicker={`Hottest mover · ${PERIODS.find(p => p[0] === days)[1]}`} x={hot.x}
@@ -117,11 +117,11 @@ export function MorePicks({ style }) {
       </View>
       {watched ? <Row icon="star-outline" kicker="Most watched" x={watched.x} stat={`On ${watched.r.n} collectors’ watchlists · ${d.money(watched.x.m)}`} sub={sales(watched.x.k)}
           onPress={() => router.push({ pathname: '/card/[k]', params: { k: watched.x.k } })} />
-        : <T mute size={13}>{it && it.missing ? 'Most watched and most wanted switch on with the 12 Dec database update.' : 'Most watched: not enough people watching the same card yet.'}</T>}
+        : null}
       {wanted ? <Row icon="cart-outline" kicker="Most wanted" x={wanted.x}
           stat={`${wanted.r.n} people want it${wanted.r.at ? ` at about A$${Math.round(wanted.r.at)}` : ''} · now ${d.money(wanted.x.m)}`} sub={sales(wanted.x.k)}
           onPress={() => router.push({ pathname: '/card/[k]', params: { k: wanted.x.k } })} />
-        : it && !it.missing ? <T mute size={13}>Most wanted: not enough buy alerts on the same card yet.</T> : null}
+        : null}
       <Pressable onPress={() => router.push('/movers')} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
         <T size={13} w="medium" style={{ color: c.accent }}>All price and meta movers</T><Ionicons name="chevron-forward" size={14} color={c.accent} />
       </Pressable>

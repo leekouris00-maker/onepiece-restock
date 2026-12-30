@@ -7,6 +7,7 @@ import { useData, clean } from './data';
 import { useTheme } from './theme';
 import { CardArt, Change, T } from './ui';
 import { OwnedArt } from './slab';
+import { nameParts } from './insight';
 
 export function setNameOf(d, card, o) {
   if (card?.mine) return card.setName || 'My cards';
@@ -43,7 +44,8 @@ export const OwnedRow = React.memo(function OwnedRow({ o, rank, swipe, actions, 
   const d = useData(), c = useTheme();
   const card = d.card(o.card), q = Number(o.qty) || 1, sold = o.status === 'sold';
   const now = d.unitAt(o, 0), then = d.unitAt(o, 7);
-  const sub = [card?.num || o.num, o.cond && o.cond !== 'Raw' ? o.cond : null, o.lang && o.lang !== 'EN' ? o.lang : null, q > 1 ? `×${q}` : null].filter(Boolean).join(' · ');
+  const [name, ver] = o.kind === 'Sealed' ? [clean(o.name), ''] : nameParts(clean(o.name));
+  const sub = [q > 1 ? `×${q}` : null, card?.num || o.num, o.cond && o.cond !== 'Raw' ? o.cond : null, o.lang && o.lang !== 'EN' ? o.lang : null, ver || null].filter(Boolean).join(' · ');
   const tx = useRef(new Animated.Value(0)).current, open = useRef(false);
   const [shown, setShown] = useState(false);          // actions drawn only while swiping / open
   const W = 204;
@@ -82,8 +84,8 @@ export const OwnedRow = React.memo(function OwnedRow({ o, rank, swipe, actions, 
             : null}
           <OwnedArt o={o} d={d} card={card} k={o.card} photo={d.ownPhoto(o)} num={card?.num || o.num} width={38} />
           <View style={{ flex: 1, gap: 2 }}>
-            <T w="medium" size={15} numberOfLines={1}>{clean(o.name)}</T>
-            <T size={12.5} mute numberOfLines={1}>{sub || setNameOf(d, card, o)}</T>
+            <T w="medium" size={15} numberOfLines={1}>{name}</T>
+            <T size={12.5} mute numberOfLines={ver ? 2 : 1}>{sub || setNameOf(d, card, o)}</T>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 2 }}>
             <T w="medium" size={15}>{sold ? d.aud((Number(o.soldFor) || 0) * q) : d.aud(now == null ? null : now * q)}</T>
@@ -129,12 +131,13 @@ export const OwnedTile = React.memo(function OwnedTile({ o, width, selecting, se
 // Carousel tile for any card in the market
 export function CardTile({ card, width = 120 }) {
   const d = useData();
+  const [name, ver] = card.t === 'sealed' ? [clean(card.n), ''] : nameParts(clean(card.n));
   const mv = d.move(card), now = card.m, then = mv == null ? null : now / (1 + mv / 100);
   return (
-    <Pressable onPress={() => openCard(card.k)} accessibilityRole="button" style={({ pressed }) => ({ width, gap: 3, opacity: pressed ? 0.7 : 1 })}>
+    <Pressable onPress={() => openCard(card.k)} accessibilityRole="button" accessibilityLabel={`${clean(card.n)}, ${card.num || ''}, ${d.money(card.m)}`} style={({ pressed }) => ({ width, gap: 3, opacity: pressed ? 0.7 : 1 })}>
       <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={width} big />
-      <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 6 }}>{clean(card.n)}</T>
-      <T size={12} mute numberOfLines={1}>{card.jp ? `${card.num} · JP${card.ms === 'en' ? ' · EN guide' : ''}` : card.num}</T>
+      <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 6 }}>{name}</T>
+      <T size={12} mute numberOfLines={1}>{card.jp ? `${card.num} · JP${card.ms === 'en' ? ' · EN guide' : ''}` : ver || card.num}</T>
       <T w="bold" size={14}>{d.money(card.m)}</T>
       <Change now={now} then={then} aud={d.aud} size={11.5} pctOnly />
     </Pressable>

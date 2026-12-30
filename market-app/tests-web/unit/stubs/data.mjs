@@ -5,3 +5,6 @@ let n = 0;
 export const newId = () => 'id' + (++n);
 export const RAW_BASE = 'https://raw.example/';
 export const track = () => {};
+export const clean = n => String(n || '').replace(/\s*\((?:\d{3})\)/, '');
+export const freshCopy = () => null;
+export const loadJSON = async () => [null, true];
