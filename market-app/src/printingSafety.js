@@ -36,9 +36,14 @@ export function collectionEvidence(e) {
   if (!e || e.none || e.held || !(e.count >= 3) || !Number.isFinite(e.median) || e.median <= 0) return false;
   // Compact Japanese feeds carry only the provider count. Detailed rows get additional checks.
   if (!Array.isArray(e.sales)) return true;
+  // 30 Dec 2026: an accepted offer is left out, it doesn't throw the card out. Nearly every card has one among its
+  // sales, so 24 of the 27 owned English cards with 3+ sales were still valued at the US price. Three different ordinary
+  // sales are still needed (Top Pick has worked this way since 25 Dec); "firm" counts those over all 90 days.
+  if (e.sales.some(row => !row || !(row.price > 0))) return false;
+  if (e.firm && e.firm.n >= 3) return true;
   const ids = new Set();
   for (const row of e.sales) {
-    if (!row || row.offer || row.best_offer || !(row.price > 0)) return false;
+    if (row.offer || row.best_offer) continue;
     const id = row.id || row.url?.match(/\/itm\/(?:[^/?]+\/)?(\d{9,})/)?.[1];
     if (id) ids.add(String(id));
   }

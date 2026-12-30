@@ -62,7 +62,7 @@ test('decks: the one you’re closest to finishing leads, with what’s left to 
 });
 test('what Pro would show: only counts that exist', () => {
   const w = { highs: [], nearAll: [{ now: 50, o: { card: 't:A' } }], rows: [{ unit: 12, now: 12, then: 9, o: { card: 't:A' } }, { unit: 3, now: 3, then: 1, o: {} }] };
-  const r = I.proNow({ cat: null }, w, null, null, new Set());
+  const r = I.proNow(w);
   assert.deepEqual(r.map(x => [x.id, x.n]), [['high', 1], ['jump', 1]]);
-  assert.deepEqual(I.proNow({ cat: null }, { rows: [] }, null, null, new Set()), []);
+  assert.deepEqual(I.proNow({ rows: [] }), []);
 });
