@@ -121,7 +121,7 @@ export function PriceMeaning({ card, cp, own, play }) {
   const gap = soldGap(card.m, cp);
   const rows = [
     gap ? { icon: 'pricetag-outline', title: `eBay buyers paid about ${gap.pct}% ${gap.under ? 'less' : 'more'}`,
-      sub: `${d.money(gap.at)} is the middle of ${gap.n} recent sales.${own ? ' Worth checking before you sell yours.' : ' Worth checking before you pay this price.'}` } : null,
+      sub: `${d.money(gap.at)} is the middle of ${gap.n} recent sales.${own ? ' Worth checking before you sell yours.' : gap.under ? ' Worth checking before you pay this price.' : ` So ${d.money(card.m)} is on the low side.`}` } : null,
     sg ? { icon: sg.tone === 'up' ? 'trending-up-outline' : 'trending-down-outline', title: sg.text, sub: `${sg.sub}.` } : null,
     play ? { icon: 'layers-outline', title: `In ${play.up ? 'more' : 'fewer'} decks than two weeks ago`, sub: `${play.now}% of decks run it, ${play.up ? 'up' : 'down'} from ${play.was}%.` } : null,
   ].filter(Boolean);
