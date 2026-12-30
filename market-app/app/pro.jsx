@@ -166,7 +166,7 @@ export default function Pro() {
   const canBuy = settled && plan.live && (!plan.member || plan.trial);
   // 30 Dec 2026: signed out, the button said "Sign in to start Pro" and the price was nowhere on the page
   const cost = !d.session && plan.price ? <View testID="pro-price" style={{ alignItems: 'center', gap: 2 }}>
-    <T head size={26}>{plan.price}</T>
+    <T head size={26}>{/month|mo\b/i.test(plan.price) ? plan.price : `${plan.price} a month`}</T>
     {year?.price ? <T mute size={13.5}>{`or ${year.price}${off ? `, which saves ${off}%` : ''}`}</T> : null}
   </View> : null;
   const buy = canBuy ? <View style={{ gap: 10 }}>
