@@ -1,0 +1,9 @@
+.git
+.github
+node_modules
+.wrangler
+.assetsignore
+.nojekyll
+CNAME
+cf-worker.js
+wrangler.jsonc

@@ -1,0 +1,9 @@
+// Cloudflare's settings for the website. build-web.sh copies this into the built site (the gh-pages branch), so
+// publishing works as before: push gh-pages, and Cloudflare puts it live. Steps: README, "Hosting on Cloudflare".
+{
+  "name": "onemate",
+  "main": "cf-worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": ".", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none" }
+}

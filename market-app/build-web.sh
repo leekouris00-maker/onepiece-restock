@@ -79,3 +79,15 @@ cp node_modules/tesseract.js/dist/tesseract.min.js node_modules/tesseract.js/dis
 CORE=$(node -p "require('path').dirname(require.resolve('tesseract.js-core/package.json', { paths: [require('path').dirname(require.resolve('tesseract.js/package.json'))] }))")
 cp "$CORE"/tesseract-core-lstm.wasm.js "$CORE"/tesseract-core-simd-lstm.wasm.js "$CORE"/tesseract-core-relaxedsimd-lstm.wasm.js web-dist/ocr/
 cp node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz web-dist/ocr/
+
+# Search engines: which pages there are (the ones with a description in src/pagetitles.json; private pages have none)
+python3 - <<'PY'
+import json
+pages=['/']+[p for p,i in json.load(open('src/pagetitles.json')).items() if len(i)>1]+['/privacy.html','/terms.html']
+open('web-dist/robots.txt','w').write('User-agent: *\nAllow: /\nSitemap: https://onemate.au/sitemap.xml\n')
+open('web-dist/sitemap.xml','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+  +''.join(f'<url><loc>https://onemate.au{p}</loc></url>\n' for p in pages)+'</urlset>\n')
+PY
+# Cloudflare hosting (hosting/): harmless on GitHub Pages, which ignores them
+cp hosting/cf-worker.js hosting/wrangler.jsonc web-dist/
+cp hosting/assetsignore web-dist/.assetsignore

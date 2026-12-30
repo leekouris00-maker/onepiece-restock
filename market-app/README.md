@@ -116,3 +116,18 @@ TestFlight is enough for you (and up to 100 people you invite). A public App Sto
 - `supabase/schema.sql` database tables, security rules and photo storage
 - `supabase/delete-account.sql` lets people delete their own account in the app (Profile → Delete my account). Already inside schema.sql; if you set up the database before 22 Nov 2026, run this file once in the SQL Editor.
 - `public/privacy.html` the privacy policy (linked from Profile; served at …/onepiece-restock/privacy.html)
+
+## Hosting on Cloudflare
+
+GitHub Pages doesn't allow sites that sell a service, so the website should live on Cloudflare (the domain's DNS is
+already there). `build-web.sh` puts everything Cloudflare needs into the built site; nothing about publishing changes.
+
+1. Publish a build to `gh-pages` as usual, so the branch holds `wrangler.jsonc`.
+2. Cloudflare › Workers & Pages › Create › connect GitHub › `onepiece-restock`. Branch `gh-pages`, no build command,
+   deploy command `npx wrangler deploy`. Turn off builds for other branches: the price jobs push to `master` all day.
+3. Check the site at the `workers.dev` address it gives you: Home, a card link, Privacy, Pro, signing in, the scanner.
+4. Cloudflare › DNS: note down, then delete, the four A records for `onemate.au` and the `www` CNAME. Leave every
+   other record (img, send, rsend, resend, _dmarc, the email ones) alone.
+5. The `onemate` Worker › Settings › Domains: add `onemate.au` and `www.onemate.au`.
+6. If anything is wrong: remove those two domains and put the records from step 4 back.
+7. A few days later: GitHub › Settings › Pages, unpublish the site. The branch stays.
