@@ -2,6 +2,7 @@
 // saying why the information is useful. Each busy page now opens on one sentence about the reader's own cards; the
 // sums behind those sentences live here, with no React in them, so they can be tested (tests-web/unit/insight.test.mjs).
 // Every sentence is something we can count. No advice, no guesses.
+import { farOff, soldNow } from './recent';
 import { deckDecks, deckRows, deckWon, eventsNow } from './game';
 
 // "Rebecca (October Championship 2024 Online Regional)" -> ["Rebecca", "October Championship 2024 Online Regional"].
@@ -88,9 +89,9 @@ export function dealEvidence(x) {
 // apart or more is nearly always another version caught in the search, which the page warns about separately.
 export function soldGap(m, cp) {
   if (m == null || m < 3 || !cp || cp.none || cp.median == null || (cp.count || 0) < 3) return null;
-  const r = cp.median / m;
-  if (r < 0.25 || r > 4 || Math.abs(r - 1) < 0.1) return null;
-  return { pct: Math.round(Math.abs(r - 1) * 100), under: r < 1, at: cp.median, n: cp.count };
+  const at = soldNow(cp), r = at / m;
+  if (at == null || farOff(at, m) || Math.abs(r - 1) < 0.1) return null;
+  return { pct: Math.round(Math.abs(r - 1) * 100), under: r < 1, at, n: cp.count };
 }
 
 // What Pro would be showing this person about the cards they own today. week = weekOf() from the weekly report.

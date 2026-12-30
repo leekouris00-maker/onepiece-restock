@@ -1,0 +1,227 @@
+[
+ {
+  "why": "the last five days with a sale, not all of them",
+  "e": {
+   "median": 25,
+   "count": 20,
+   "days": {
+    "from": "2026-12-01",
+    "p": [
+     [
+      0,
+      40
+     ],
+     [
+      2,
+      38
+     ],
+     [
+      4,
+      35
+     ],
+     [
+      6,
+      30
+     ],
+     [
+      8,
+      25
+     ],
+     [
+      10,
+      24
+     ],
+     [
+      12,
+      22
+     ],
+     [
+      14,
+      20
+     ],
+     [
+      16,
+      20
+     ],
+     [
+      18,
+      19
+     ]
+    ]
+   }
+  },
+  "now": 20
+ },
+ {
+  "why": "four days: the middle of the four",
+  "e": {
+   "median": 11,
+   "count": 4,
+   "days": {
+    "from": "2026-12-01",
+    "p": [
+     [
+      0,
+      10
+     ],
+     [
+      2,
+      11
+     ],
+     [
+      4,
+      12
+     ],
+     [
+      6,
+      20
+     ]
+    ]
+   }
+  },
+  "now": 11.5
+ },
+ {
+  "why": "two days isn't enough: the 90-day middle",
+  "e": {
+   "median": 9.5,
+   "count": 6,
+   "days": {
+    "from": "2026-12-01",
+    "p": [
+     [
+      0,
+      12
+     ],
+     [
+      2,
+      8
+     ]
+    ]
+   }
+  },
+  "now": 9.5
+ },
+ {
+  "why": "one wild day doesn't move it",
+  "e": {
+   "median": 50,
+   "count": 9,
+   "days": {
+    "from": "2026-12-01",
+    "p": [
+     [
+      0,
+      50
+     ],
+     [
+      2,
+      51
+     ],
+     [
+      4,
+      50
+     ],
+     [
+      6,
+      149
+     ],
+     [
+      8,
+      50
+     ],
+     [
+      10,
+      49
+     ]
+    ]
+   }
+  },
+  "now": 50
+ },
+ {
+  "why": "a slab has no saved days: its newest sales, one price a day",
+  "e": {
+   "median": 100,
+   "count": 5,
+   "sales": [
+    {
+     "price": 80,
+     "sold": "2026-12-20"
+    },
+    {
+     "price": 90,
+     "sold": "2026-12-20"
+    },
+    {
+     "price": 100,
+     "sold": "2026-12-10"
+    },
+    {
+     "price": 120,
+     "sold": "2026-12-01"
+    }
+   ]
+  },
+  "now": 100
+ },
+ {
+  "why": "compact Japanese entries carry only the middle",
+  "e": {
+   "median": 14.36,
+   "count": 8
+  },
+  "now": 14.36
+ },
+ {
+  "why": "nothing sold",
+  "e": {
+   "none": true,
+   "median": null,
+   "count": 0
+  },
+  "now": null
+ },
+ {
+  "why": "on hold",
+  "e": {
+   "held": "twins",
+   "median": 30,
+   "count": 9
+  },
+  "now": null
+ },
+ {
+  "why": "bad rows are skipped",
+  "e": {
+   "median": 10,
+   "count": 5,
+   "days": {
+    "from": "2026-12-01",
+    "p": [
+     [
+      0,
+      null
+     ],
+     [
+      1,
+      10
+     ],
+     [
+      2,
+      12
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      4,
+      14
+     ]
+    ]
+   }
+  },
+  "now": 12
+ }
+]

@@ -115,14 +115,14 @@ function Line({ pts, from, to, width, height = 160, fmt }) {
 
 // Straight under the price (30 Dec 2026; the 90-day line used to sit under the chart, two screens down): what the price
 // means. What eBay buyers really paid against it, where it sits in its range, and whether more decks are playing it.
-export function PriceMeaning({ card, cp, own, play }) {
+export function PriceMeaning({ card, cp, own, play, us }) {
   const d = useData(), c = useTheme(), s = useSignals();
   const sg = s && !card.mine ? signalOf(s.items[card.k.slice(2)], card.m, d.money) : null;
   const gap = soldGap(card.m, cp);
   const rows = [
-    gap ? { icon: 'pricetag-outline', title: `eBay buyers paid about ${gap.pct}% ${gap.under ? 'less' : 'more'}`,
-      sub: `${d.money(gap.at)} is the middle of ${gap.n} recent sales.${own ? ' Worth checking before you sell yours.' : gap.under ? ' Worth checking before you pay this price.' : ` So ${d.money(card.m)} is on the low side.`}` } : null,
-    sg ? { icon: sg.tone === 'up' ? 'trending-up-outline' : 'trending-down-outline', title: sg.text, sub: `${sg.sub}.` } : null,
+    gap ? { icon: 'pricetag-outline', title: `Selling for ${gap.pct}% ${gap.under ? 'less' : 'more'} than the US price`,
+      sub: `${d.money(gap.at)} on eBay lately, against ${d.money(card.m)} on TCGplayer.${own ? ' Worth knowing before you sell yours.' : ''}` } : null,
+    sg ? { icon: sg.tone === 'up' ? 'trending-up-outline' : 'trending-down-outline', title: us ? `US price: ${sg.text.charAt(0).toLowerCase()}${sg.text.slice(1)}` : sg.text, sub: `${sg.sub}.` } : null,
     play ? { icon: 'layers-outline', title: `In ${play.up ? 'more' : 'fewer'} decks than two weeks ago`, sub: `${play.now}% of decks run it, ${play.up ? 'up' : 'down'} from ${play.was}%.` } : null,
   ].filter(Boolean);
   if (!rows.length) return null;
@@ -147,6 +147,8 @@ export function SignalsPanel({ style, max = 6 }) {
     for (const o of d.owned) {
       if (o.status === 'sold' || !o.card || !o.card.startsWith('t:') || seen.has(o.card)) continue;
       const card = d.card(o.card); if (!card || card.m == null || card.m * d.fx < 10) continue;
+      // 30 Dec 2026: a US price at its high means nothing here when eBay buyers are paying a good deal less for the card
+      const v = d.ownVal(o); if (v.was && card.m * d.fx > v.a * 1.25) continue;
       const sg = signalOf(s.items[o.card.slice(2)], card.m, d.money);
       if (sg && sg.tone === 'up') { out.push({ card, sg, why: /high/.test(sg.text) ? 'the top of its range' : '' }); seen.add(o.card); }
     }

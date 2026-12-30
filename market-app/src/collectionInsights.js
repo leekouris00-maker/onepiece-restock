@@ -72,6 +72,15 @@ export function insights(data,day,from) {
     sets.set(key,group);
     if (paid!=null) held.push({o,now,paid,d:diff(now,paid)});
     // Only use an observed starting price, never extrapolate a newly listed card.
+    if (v.was && data.fx>0) {      // valued on its eBay sales: what they said on each day (src/recent.js soldBefore)
+      const was=[];
+      for(let a=30;a>0;a--) was.push(v.was(a));
+      if (was.some(p=>p==null || cents(p*data.fx)<1)) continue;
+      was.forEach((p,i)=>{ history[i]=(history[i]||0)+cents(p*data.fx)*q; });
+      history[30]=(history[30]||0)+cents(now);
+      tracked+=q;
+      continue;
+    }
     if (v.src==='TCGplayer' && data.fx>0 && card?.h?.length) {
       const points=card.h.filter(([a,p])=>Number.isInteger(a)&&a>0&&amount(p)>0).sort((a,b)=>b[0]-a[0]);
       const start=points.filter(([a])=>a>=30).pop();

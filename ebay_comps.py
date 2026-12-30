@@ -1101,7 +1101,10 @@ def main():
                              str(w["id"]).split("|")[0], proof=catl.needs_proof(w["id"]))
                if t else {**slim(resp), "v": VERSION_CHECK})
         items[w["id"]] = {"q": w["q"], "at": now.isoformat(timespec="minutes"), **({"auto": True} if w.get("auto") else {}),
-                          **({"always": True} if w.get("always") else {}), **got}
+                          **({"always": True} if w.get("always") else {}),
+                          # 30 Dec 2026: which copies were looked up, so the app can value an English card on this without
+                          # its owner having to track it (a Japanese-only search on an English card is somebody's own)
+                          "want": w.get("lang") or "en", **got}
         if w.get("grade") and not t:
             items[w["id"]] = only_grade(items[w["id"]], w["grade"])
         r = items[w["id"]]

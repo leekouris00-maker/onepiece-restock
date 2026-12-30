@@ -15,6 +15,7 @@ import { CardRow } from '../../src/rows';
 import { emit } from '../../src/bus';
 import { TodayStrip } from '../../src/today';
 import { GetStarted } from '../../src/getstarted';
+import { PriceMethodNote } from '../../src/pricenote';
 import { Shortcuts } from '../../src/shortcuts';
 import { StoreRail } from '../../src/buy';
 import { Logo } from '../../src/logo';
@@ -110,6 +111,7 @@ function Home() {
       ) : (
         <>
           {d.loadError ? <Note tone="warn" title="Couldn’t load your collection" style={{ marginTop: 14 }} action="Retry" onAction={() => d.refresh()}>{d.loadError}</Note> : null}
+          <PriceMethodNote style={{ marginTop: 14 }} />
           {/* what's new today (rewards, price alerts, your biggest mover, restocks, eBay deals): src/today.jsx */}
           <TodayStrip />
           {/* first steps for a new account (src/getstarted.jsx) */}
