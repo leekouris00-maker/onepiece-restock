@@ -23,7 +23,7 @@ export default function About() {
     Promise.all([myVts().catch(() => []), myConsignments().catch(() => [])]).then(([v, x]) => setDeals(leavingWords(v, x)));
   };
   return (
-    <Screen max={720}><View style={{ gap: 12 }}>
+    <Screen max={720}><View style={{ gap: 2, marginTop: -14 }}>
       <Section title="Help">
         <MenuItem icon="apps-outline" label="All functions" sub="Everything the app does, where it is and its shortcut" onPress={() => router.push('/help')} />
         {wide ? <MenuItem icon="keypad-outline" label="Keyboard shortcuts" sub="Press ? on any page" onPress={() => emit('cheatsheet')} right={<Keys k="?" small />} /> : null}

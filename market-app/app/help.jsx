@@ -9,6 +9,7 @@ import { Screen } from '../src/screen';
 import { useTouchOnly, useWide } from '../src/layout';
 import { COMMANDS, GROUPS, PAGE_KEYS, allowed } from '../src/keys';
 import { Keys } from '../src/palette';
+import { useTester } from '../src/beta';
 
 const GESTURES = [
   ['hand-left-outline', 'Swipe a collection row left', '−1, +1 or Sold without opening it'],
@@ -21,6 +22,7 @@ const GESTURES = [
 
 export default function Help() {
   const d = useData(), c = useTheme(), wide = useWide(), touch = useTouchOnly();
+  useTester(d.session);          // draws the list again once we know whether you're a tester (it used to depend on luck)
   const [q, setQ] = useState('');
   const s = q.trim().toLowerCase();
   const match = x => !s || `${x.label} ${x.sub} ${x.where || ''} ${x.group}`.toLowerCase().includes(s);
@@ -53,7 +55,7 @@ export default function Help() {
                   <Pressable key={x.id} disabled={!can} onPress={() => x.run(d)} accessibilityRole={can ? 'button' : undefined}
                     style={({ pressed, hovered }) => ({ flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 8, marginHorizontal: -8, borderRadius: 12,
                       backgroundColor: can && (pressed || hovered) ? c.soft : 'transparent' })}>
-                    <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+                    <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
                       <Ionicons name={x.icon} size={17} color={can ? c.accent : c.mute} />
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>

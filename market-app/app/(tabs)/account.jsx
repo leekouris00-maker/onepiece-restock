@@ -17,16 +17,16 @@ import { VERSION } from '../../src/version';
 import { useDesk } from '../../src/desk';
 import { emit } from '../../src/bus';
 
-function Row({ icon, label, hint, onPress, last }) {
+function Row({ icon, label, hint, onPress, last, plain }) {
   const c = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingHorizontal: 14,
+      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingHorizontal: 16,
         backgroundColor: pressed || hovered ? c.soft : 'transparent', borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line })}>
       <Ionicons name={icon} size={20} color={c.accent} />
-      <T w="semi" size={15.5} style={{ flex: 1 }}>{label}</T>
+      <T w="medium" size={15} style={{ flex: 1 }}>{label}</T>
       {hint ? <T mute size={13} numberOfLines={1} style={{ maxWidth: '45%' }}>{hint}</T> : null}
-      <Ionicons name="chevron-forward" size={17} color={c.mute} />
+      {plain ? null : <Ionicons name="chevron-forward" size={17} color={c.mute} />}
     </Pressable>
   );
 }
@@ -73,11 +73,6 @@ function Account() {
                 <T mute size={12.5}>{d.busy ? 'Loading your collection…' : `${d.owned.length} collection ${d.owned.length === 1 ? 'entry' : 'entries'} · saved to your account`}{d.loadError ? ` · error: ${d.loadError}` : ''}</T>
               </View>
             </View>
-            <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-              <Button ghost icon="refresh" style={{ flexGrow: 1, minHeight: 44 }} onPress={() => { d.refresh(); d.loadCatalog(true); toast('Reloading…'); }}>Reload</Button>
-              <Button ghost style={{ flexGrow: 1, minHeight: 44 }} onPress={() => router.push('/reset')}>Change password</Button>
-              <Button ghost style={{ flexGrow: 1, minHeight: 44 }} onPress={() => supabase.auth.signOut()}>Sign out</Button>
-            </View>
           </Panel> : <Panel>
             <T w="bold" size={20}>Sign in</T>
             <T mute>Your collection, sales and photos are saved to your account, so they follow you to any device.</T>
@@ -109,6 +104,12 @@ function Account() {
         <Row icon="chatbubble-ellipses-outline" label="Report a problem or idea" hint="Goes straight to us" onPress={() => emit('feedback')} />
         <Row icon="help-circle-outline" label="Help and privacy" onPress={() => router.push('/about')} last />
       </Panel>
+      {/* 30 Dec 2026: these were three big buttons at the top of the page, above everything you come here for */}
+      {d.configured && d.session ? <Panel style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+        <Row icon="refresh" label="Reload" plain onPress={() => { d.refresh(); d.loadCatalog(true); toast('Reloading…'); }} />
+        <Row icon="key-outline" label="Change password" onPress={() => router.push('/reset')} />
+        <Row icon="log-out-outline" label="Sign out" plain onPress={() => supabase.auth.signOut()} last />
+      </Panel> : null}
       {d.favLocal && d.session ? <T mute size={12}>Your watchlist is saved on this device only for now.</T> : null}
       <T mute size={11.5} style={{ textAlign: 'center', marginTop: 10 }}>Version {VERSION}</T>
     </View></Screen>

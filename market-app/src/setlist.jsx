@@ -20,7 +20,7 @@ const setDate = iso => {
   return iso > today ? `Out ${dd} ${MON[mo - 1]}${y !== t.getFullYear() ? ' ' + y : ''}` : `${MON[mo - 1]} ${y}`;
 };
 // "ST-38: Starter Deck 38 Baroque Works" -> "Baroque Works"; "Extra Booster: East Blue" -> "East Blue"; "… (Japanese)" -> "…"
-const setTitle = s => String(s.name || '').replace(/^ST-\d+:\s*Starter Deck\s*\d+\s*/i, '').replace(/^Extra Booster:\s*/i, '').replace(/\s*\(Japanese\)\s*$/, '') || s.name;
+const setTitle = s => String(s.name || '').replace(/^ST-\d+:\s*Starter Deck\s*\d+\s*/i, '').replace(/^Extra Booster:\s*/i, '').replace(/^[A-Z]{2,4}-?\d{2}(-[A-Z]{2}\d{2})?:\s*/, '').replace(/\s*\(Japanese\)\s*$/, '') || s.name;       // the code has its own line above the name
 
   // per set: its most valuable card (the picture), how many cards it has and how many of them you own
 export function useSetInfo() {
@@ -80,7 +80,7 @@ export const SetRow = React.memo(function SetRow({ s, info, wide, compact, activ
   const cw = compact ? 44 : 64, tw = compact ? 20 : 26;
   return (
     <Pressable onPress={() => router.push({ pathname: '/set/[id]', params: { id: s.id } })} accessibilityRole="button" accessibilityLabel={`${s.code || ''} ${s.name}${info && info.want.length ? `, ${info.want.length} on your watchlist` : ''}`}
-      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: compact ? 12 : 14, padding: compact ? 8 : 10, borderRadius: compact ? 12 : 14,
+      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: compact ? 12 : 14, ...(compact ? { paddingVertical: 9, paddingHorizontal: 18 } : { padding: 12 }), borderRadius: compact ? 8 : 12,
         borderWidth: compact ? 0 : 1, borderColor: c.line,
         backgroundColor: pressed || active ? c.raise : hovered ? c.soft : compact ? 'transparent' : c.panel, ...(wide && !compact ? { flexBasis: '45%', flexGrow: 1, maxWidth: '50%' } : null) })}>
       {s.code === '★' ? <View style={{ width: cw, height: Math.round(cw * 88 / 63), borderRadius: cw / 7, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="star" size={16} color={c.accent} /></View>
@@ -93,7 +93,7 @@ export const SetRow = React.memo(function SetRow({ s, info, wide, compact, activ
             <Ionicons name="star" size={11} color={c.accent} /><T size={11} w="semi" style={{ color: c.accent }}>{`${info.want.length} wanted`}</T>
           </View> : null}
         </View>
-        <T w="semi" size={compact ? 14 : 15} numberOfLines={1}>{setTitle(s)}</T>
+        <T w="medium" size={15} numberOfLines={1}>{setTitle(s)}</T>
         {info && info.strip.length > 1 ? <View style={{ flexDirection: 'row', gap: 4, marginTop: compact ? 2 : 3 }}>
           {info.strip.map(x => (
             <View key={x.k}>

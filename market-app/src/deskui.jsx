@@ -53,7 +53,7 @@ export function Tick({ on, onChange, children }) {
   return (
     <Pressable onPress={() => onChange(!on)} accessibilityRole="checkbox" aria-checked={!!on} hitSlop={6}
       style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, minHeight: 44, paddingVertical: 4 }}>
-      <View style={{ width: 22, height: 22, borderRadius: 5, borderWidth: 1.5, borderColor: on ? c.brand : c.mute, backgroundColor: on ? c.brand : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+      <View style={{ width: 22, height: 22, borderRadius: 4, borderWidth: 1.5, borderColor: on ? c.brand : c.mute, backgroundColor: on ? c.brand : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
         {on ? <Ionicons name="checkmark" size={16} color={c.onBrand} /> : null}
       </View>
       <T size={13.5} style={{ flex: 1, lineHeight: 19 }}>{children}</T>
@@ -217,7 +217,7 @@ export function PackingSlip({ id, address, items, by }) {
   const c = useTheme();
   const when = by ? new Date(by).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }) : null;
   return (
-    <View testID="packing-slip" style={{ borderRadius: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: c.mute, padding: 14, gap: 10 }}>
+    <View testID="packing-slip" style={{ borderRadius: 8, borderWidth: 1, borderStyle: 'dashed', borderColor: c.mute, padding: 14, gap: 10 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <T mute size={11.5} style={{ letterSpacing: 0.8 }}>PACKING SLIP</T>
         <T mono w="bold" size={15}>{id}</T>

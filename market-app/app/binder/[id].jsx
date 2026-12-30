@@ -7,7 +7,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, loadJSON, track, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
-import { Button, CardArt, Choice, Field, MenuItem, Panel, SearchBar, Select, Sheet, T } from '../../src/ui';
+import { Button, CardArt, Choice, Field, Loading, MenuItem, Panel, SearchBar, Select, Sheet, T } from '../../src/ui';
 import { IconBtn, Screen } from '../../src/screen';
 import { useWide } from '../../src/layout';
 import { useKeys } from '../../src/keys';
@@ -104,7 +104,7 @@ export default function BinderScreen() {
   const drag = useBinderDrag({ enabled: arrange && canArrange, areaId: 'binder-area', fx, hasCard: i => !!pockets[i],
     onDrop: (a, z) => moveCard(a, z), onEdge: dir => goPage(page + dir * step) });
 
-  if (!b) return <Screen><T mute>{bs.ready ? 'This binder isn’t here any more.' : 'Loading…'}</T></Screen>;
+  if (!b) return <Screen>{bs.ready ? <T mute>This binder isn’t here any more.</T> : <Loading rows={5} art />}</Screen>;
 
   const save = async next => { try { await bs.save(next); } catch (e) { toast(e.message || String(e)); } };
   const update = async patch => { try { await bs.update(b.id, patch); } catch (e) { toast(e.message || String(e)); } };
@@ -467,7 +467,7 @@ function Portfolio({ st, d, locked, pages, kind }) {
   const week = st.weekPct != null && Math.abs(st.week) >= 0.01 ? `${sign(st.week)}${d.aud(Math.abs(st.week))} this week` : null;
   const pv = pages.filter(([, v]) => v > 0);
   return (
-    <View style={{ flexDirection: 'row', marginTop: 10, borderRadius: 10, backgroundColor: c.panel, borderWidth: 1, borderColor: c.hair, paddingVertical: 10 }}>
+    <View style={{ flexDirection: 'row', marginTop: 10, borderRadius: 8, backgroundColor: c.panel, borderWidth: 1, borderColor: c.hair, paddingVertical: 10 }}>
       {cell('Total value', d.aud(st.value), week || `${st.have} ${st.have === 1 ? 'card' : 'cards'}${kind === 'set' ? ' owned' : ''}`, null, true)}
       {st.paidCount
         ? cell('Gain / loss', `${sign(st.gain)}${d.aud(Math.abs(st.gain))}`, st.paid ? `${sign(st.gain)}${Math.abs(Math.round((st.gain / st.paid) * 100))}% vs paid` : 'vs what you paid', col(st.gain))
@@ -521,7 +521,7 @@ function DealStrip({ deals, d }) {
   const [open, setOpen] = useState(false);
   const save = deals.reduce((s, x) => s + Math.max(0, (x.ref || 0) - (x.total || 0)), 0);
   return (
-    <View style={{ marginTop: 10, borderRadius: 10, backgroundColor: c.brandTint, borderWidth: 1, borderColor: 'rgba(226,178,63,0.28)' }}>
+    <View style={{ marginTop: 10, borderRadius: 8, backgroundColor: c.brandTint, borderWidth: 1, borderColor: 'rgba(226,178,63,0.28)' }}>
       {/* one slim line; tap it for the listings */}
       <Pressable onPress={() => setOpen(o => !o)} accessibilityRole="button" aria-expanded={open}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 40, paddingVertical: 6 }}>

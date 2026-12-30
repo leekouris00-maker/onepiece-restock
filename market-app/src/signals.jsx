@@ -145,7 +145,7 @@ function Mod({ icon, title, children }) {
 // a number Pro hides from free accounts: same width, no value
 function Hidden({ w = 70 }) {
   const c = useTheme();
-  return <View accessibilityLabel="Hidden: Pro" style={{ width: w, height: 16, borderRadius: 5, backgroundColor: c.raise }} />;
+  return <View accessibilityLabel="Hidden: Pro" style={{ width: w, height: 16, borderRadius: 4, backgroundColor: c.raise }} />;
 }
 function Locked({ label, go, why }) {
   const c = useTheme();

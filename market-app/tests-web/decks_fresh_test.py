@@ -31,10 +31,12 @@ def tap(t):
 D = lambda w=5000: (lambda pg: goto(pg, '/market?tab=decks', w))
 FULL = has('By leader', 'of top 8s', ALL)
 
+async def loading(pg):      # shapes where the decks will land (30 Dec 2026: was the word Loading…)
+    return True if await pg.get_by_test_id('loading').count() else 'no loading shapes'
 async def main():
     ok = []
     ok.append(await run('saved copy empty, slow network', True, True, [('saved', saved(EMPTY)), ('net', net('ok', 9)), ('open', D()),
-        ('loading, not "none"', has('Loading…')), ('no false message', lacks(OLD, 'No decklists right now', 'didn’t load')), ('wait', pause(9000)), ('decks appear without a reload', FULL), ('shot', shot('df-full'))]))
+        ('loading, not "none"', loading), ('no false message', lacks(OLD, 'No decklists right now', 'didn’t load')), ('wait', pause(9000)), ('decks appear without a reload', FULL), ('shot', shot('df-full'))]))
     ok.append(await run('saved copy empty, download fails', True, True, [('saved', saved(EMPTY)), ('net', net('fail')), ('open', D()),
         ('says so', has('Decklists didn’t load', 'Try again')), ('shot', shot('df-fail')), ('still offline', tap('Try again')), ('says so again', has('Decklists didn’t load')),
         ('back online', net('ok')), ('try again', tap('Try again')), ('decks', FULL)]))

@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from './data';
 import { useTheme } from './theme';
-import { CardArt, Info, Panel, SearchBar, Select, T } from './ui';
+import { CardArt, Info, Loading, Panel, SearchBar, Select, T } from './ui';
 import { ChipRow } from './screen';
 import { CardRow } from './rows';
 import { cardsFor, eventsSoon, myNums, niceDate, useGame } from './game';
@@ -98,7 +98,7 @@ export function PromosView({ q0 }) {
           sub={have.n > 1 && have.top ? `${nameParts(have.top.n)[0]} leads at ${d.whole(have.top.m)}. Promos come from events, magazines and shops, so check before you trade one.` : 'Promos come from events, magazines and shops, so check before you trade one.'}
           action={mine ? 'Show every promo' : 'Show only mine'} onPress={() => { setMine(!mine); setQ(''); setLang('all'); setMore(false); }} />
         : <Lead icon="gift-outline" title="Got a promo? Check it before you trade it" sub="Promos come from events, magazines and shops, not booster packs. Two that look alike can be hundreds of dollars apart, so match yours by where it came from." />}
-      {!ready ? <T mute>Loading…</T> : null}
+      {!ready ? <Loading rows={3} /> : null}
       {events.length ? <Panel title="Prize events" style={{ gap: 0 }}>
         {events.map(([e, isSoon], i) => <EventRow key={e.id} e={e} d={d} c={c} own={own} soon={isSoon} last={i === events.length - 1} />)}
       </Panel> : null}

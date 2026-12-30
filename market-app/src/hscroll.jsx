@@ -22,6 +22,10 @@ export const HScroll = forwardRef(function HScroll({ children, style, arrows = t
   return <WebHScroll inner={inner} style={style} arrows={arrows} {...p}>{children}</WebHScroll>;
 });
 
+// more that way: the row fades out at that edge instead of a chip being cut in half (30 Dec 2026)
+const EDGE = 28;
+const fade = ({ left, right }) => (left || right ? { maskImage: `linear-gradient(90deg,${left ? `transparent,#000 ${EDGE}px` : '#000,#000'},${right ? `#000 calc(100% - ${EDGE}px),transparent` : '#000,#000'})` } : null);
+
 function WebHScroll({ inner, children, style, arrows, onScroll, ...p }) {
   const c = useTheme();
   const [ends, setEnds] = useState({ left: false, right: false });
@@ -114,14 +118,14 @@ function WebHScroll({ inner, children, style, arrows, onScroll, ...p }) {
     <Pressable onPress={() => page(dir)} accessibilityRole="button" accessibilityLabel={dir > 0 ? 'Scroll right' : 'Scroll left'} focusable={false}
       tabIndex={-1}
       style={({ hovered }) => ({ position: 'absolute', top: '50%', [dir > 0 ? 'right' : 'left']: -4, marginTop: -16, width: 32, height: 32,
-        borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.edge,
+        borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.edge,
         backgroundColor: hovered ? c.raise : c.panel, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 8, zIndex: 2 })}>
       <Ionicons name={dir > 0 ? 'chevron-forward' : 'chevron-back'} size={16} color={c.ink} />
     </Pressable>
   );
   return (
     <View style={{ position: 'relative' }}>
-      <ScrollView ref={inner} horizontal showsHorizontalScrollIndicator={false} style={style} scrollEventThrottle={32}
+      <ScrollView ref={inner} horizontal showsHorizontalScrollIndicator={false} style={[style, fade(ends)]} scrollEventThrottle={32}
         onScroll={(e) => { measure(); if (onScroll) onScroll(e); }} onContentSizeChange={measure} onLayout={measure} {...p}>
         {children}
       </ScrollView>

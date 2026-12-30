@@ -111,7 +111,7 @@ export function EbayTile({ x, width, now, tag }) {
       <T mute size={11.5} numberOfLines={1}>{where}</T>
       <PriceDot x={x} now={now} />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 6, marginTop: 'auto' }}>
-        <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, borderWidth: 1, borderColor: c.edge, marginBottom: 2 }}>
+        <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: c.edge, marginBottom: 2 }}>
           <T size={10.5} w="semi" mute>eBay</T>
         </View>
         <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>

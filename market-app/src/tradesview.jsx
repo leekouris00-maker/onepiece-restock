@@ -54,7 +54,7 @@ function Way({ icon, label, count, onPress }) {
   const c = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={count ? `${label}: ${count} waiting` : label}
-      style={({ pressed }) => ({ flexGrow: 1, flexBasis: 96, minHeight: 64, borderRadius: 10, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.raise : c.soft, paddingHorizontal: 12, paddingVertical: 10, gap: 6 })}>
+      style={({ pressed }) => ({ flexGrow: 1, flexBasis: 96, minHeight: 64, borderRadius: 8, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.raise : c.soft, paddingHorizontal: 12, paddingVertical: 10, gap: 6 })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Ionicons name={icon} size={18} color={c.ink} />
         {count ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}><T w="bold" size={11.5} style={{ color: c.onBrand }}>{count}</T></View> : null}

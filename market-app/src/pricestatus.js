@@ -17,7 +17,8 @@ export const MIN_PRICE_SALES = 3;      // printing_identity.MIN_PRICE_SALES / to
 export const REFRESH_DAYS = 3;         // ebay_comps.REFRESH_DAYS: a tracked card is looked up again this often anyway
 const PENDING = new Set(['twins', 'shared', 'words']);
 const daysSince = (at, now) => { const t = at ? new Date(at).getTime() : NaN; return Number.isFinite(t) ? (now - t) / 864e5 : Infinity; };
-const day = at => String(at || '').slice(0, 10);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const day = at => { const [y, m, d] = String(at || '').slice(0, 10).split('-').map(Number); return d && MON[m - 1] ? `${d} ${MON[m - 1]} ${y}` : ''; };      // "12 Dec 2026", never 2026-12-12
 
 // cp: the card's sold entry as the app may show it (or null). marker: its on-hold marker (or null), see comps.heldMarkers.
 // Returns { code, title, body, refresh } or null when the card has a sold price to show (3+ sales).

@@ -91,7 +91,7 @@ export default function Trade() {
   return (
     <Screen max={900}>
       <Pressable onPress={() => router.push(d.session ? '/tradeqr' : { pathname: '/account', params: { back: '1' } })} accessibilityRole="button" accessibilityLabel="My trade QR"
-        style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 12, borderRadius: 10, backgroundColor: pressed || hovered ? c.raise : c.soft })}>
+        style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 12, borderRadius: 8, backgroundColor: pressed || hovered ? c.raise : c.soft })}>
         <Ionicons name="qr-code-outline" size={22} color={c.accent} />
         <View style={{ flex: 1 }}>
           <T w="semi" size={14.5}>My trade QR</T>
@@ -104,15 +104,15 @@ export default function Trade() {
           <View><T mute size={12.5}>You give</T><T w="bold" size={20}>{d.aud(give)}</T></View>
           <View style={{ alignItems: 'flex-end' }}><T mute size={12.5}>You get{tr.pct !== 100 ? ` (at ${tr.pct}%)` : ''}</T><T w="bold" size={20}>{d.aud(get)}</T></View>
         </View>
-        <View style={{ flexDirection: 'row', gap: 4 }}>
+        {give || get ? <View style={{ flexDirection: 'row', gap: 4 }}>
           <View style={{ flex: give / big || 0.001 }}><Progress v={1} h={10} label="Your side of the trade" /></View>
-          <View style={{ flex: get / big || 0.001, height: 10, borderRadius: 5, backgroundColor: '#4fc3f7' }} />
-        </View>
+          <View style={{ flex: get / big || 0.001, height: 10, borderRadius: 5, backgroundColor: c.faint }} />
+        </View> : null}
         <T w="bold" size={16} style={{ color: !give && !get ? c.mute : Math.abs(diff) < Math.max(give, get) * 0.05 ? c.accent : diff > 0 ? c.up : c.down }}>
           {!give && !get ? 'Add cards to both sides' : Math.abs(diff) < Math.max(give, get) * 0.05 ? `Fair trade (within 5%)` : diff > 0 ? `You get ${d.aud(diff)} more` : `You give ${d.aud(-diff)} more`}
         </T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          <T mute size={12.5}>Value their cards at</T>
+          <T mute size={12.5} style={{ width: '100%' }}>Value their cards at</T>
           {[100, 90, 80, 70].map(p => <Chip key={p} on={(tr.pct || 100) === p} onPress={() => setT({ ...tr, pct: p })} style={{ minHeight: 32 }}>{`${p}%`}</Chip>)}
         </View>
         <Info label="Where these prices come from">Recent eBay sales where there are enough, otherwise the TCGplayer price. Cards from your collection use your own value if you set one. Tap a price to change it.</Info>
@@ -123,7 +123,7 @@ export default function Trade() {
 
       <View style={{ gap: 10, marginTop: 16 }}>
         {d.session ? <Button disabled={busy || (!tr.give.length && !tr.get.length)} onPress={apply} icon="swap-horizontal">{busy ? 'Saving…' : 'Do this trade in my collection'}</Button> : null}
-        <Button ghost onPress={() => setT(EMPTY)}>Clear</Button>
+        {tr.give.length || tr.get.length ? <Button ghost onPress={() => setT(EMPTY)}>Clear</Button> : null}
         {d.session ? <Info label="What “Do this trade” changes">It takes your cards out of your collection and adds theirs to a “Trades” group, with today’s value as the price paid. It’s kept in Trade history below, where you can undo it any time.</Info> : null}
       </View>
 
@@ -196,7 +196,7 @@ function Side({ title, side, lines, upd, each, mineFirst }) {
       {hits.map((h, i) => {
         const x = h.x || d.card(h.o.card);
         return (
-          <Pressable key={i} onPress={() => add(h)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 6, borderRadius: 10, backgroundColor: pressed ? c.soft : 'transparent' })}>
+          <Pressable key={i} onPress={() => add(h)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 6, borderRadius: 8, backgroundColor: pressed ? c.soft : 'transparent' })}>
             <Ionicons name="add-circle" size={22} color={c.accent} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={13.5} w="semi" numberOfLines={1}>{h.o ? clean(h.o.name) : clean(x.n)}</T>
@@ -303,7 +303,7 @@ function PickSheet({ open, onClose, lines, toggle }) {
 
   const Row = ({ color, icon, name, sub, peek, onPress }) => (
     <Pressable onPress={onPress} accessibilityRole="button"
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, padding: 8, borderRadius: 10, backgroundColor: pressed ? c.raise : c.soft })}>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, padding: 8, borderRadius: 8, backgroundColor: pressed ? c.raise : c.soft })}>
       <View style={{ width: 5, alignSelf: 'stretch', borderRadius: 3, backgroundColor: color || c.raise }} />
       {icon ? <Ionicons name={icon} size={20} color={color || c.ink} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -382,7 +382,7 @@ function PickSheet({ open, onClose, lines, toggle }) {
 function PriceBox({ value, auto, onChange }) {
   const c = useTheme();
   return (
-    <View style={{ width: 96, flexDirection: 'row', alignItems: 'center', borderRadius: 10, backgroundColor: c.soft, paddingHorizontal: 6 }}>
+    <View style={{ width: 96, flexDirection: 'row', alignItems: 'center', borderRadius: 8, backgroundColor: c.soft, paddingHorizontal: 6 }}>
       <T mute size={12}>A$</T>
       <TextInput value={String(value)} onChangeText={onChange} placeholder={auto ? auto.toFixed(auto >= 100 ? 0 : 2) : '0'} placeholderTextColor={c.ink} keyboardType="decimal-pad"
         accessibilityLabel="Price each" style={{ flex: 1, minWidth: 0, height: 36, textAlign: 'right', color: c.accent, fontFamily: F.semi, fontSize: 13.5, outlineStyle: 'none' }} />

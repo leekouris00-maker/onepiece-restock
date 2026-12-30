@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, Chip, Empty, SearchBar, T } from '../src/ui';
+import { Button, Chip, Empty, Loading, SearchBar, T } from '../src/ui';
 import { ChipRow, IconBtn, Screen, Title } from '../src/screen';
 import { useListings } from '../src/store';
 import { ListingTile } from '../src/buy';
@@ -38,7 +38,7 @@ export default function Store() {
         <View style={{ width: 8 }} />
         {SORTS.map(([v, l]) => <Chip key={v} on={sort === v} onPress={() => setSort(v)}>{l}</Chip>)}
       </ChipRow> : null}
-      {!loaded ? <Empty>Loading…</Empty>
+      {!loaded ? <Loading rows={4} art />
         : !live.length ? <Empty>{plan.owner ? 'Nothing for sale yet. Open any item in your collection and tap “Sell this in your store”.' : 'Nothing for sale right now. Check back soon.'}</Empty>
         : !shown.length ? <Empty>Nothing matches.</Empty>
         : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 16, justifyContent: wide ? 'flex-start' : 'space-between' }}>

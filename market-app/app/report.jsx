@@ -9,7 +9,7 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, CardArt, Empty, GlowChart, Note, Panel, T } from '../src/ui';
+import { Button, CardArt, Empty, GlowChart, Loading, Note, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
 import { usePlan } from '../src/earn';
 import { ProNote, goPro, lockedFor } from '../src/buy';
@@ -56,12 +56,12 @@ export default function Report() {
   const w = useMemo(() => weekOf(d, sig), [d.owned, d.cat, d.comps, sig]);
   const chart = useMemo(() => (d.cat ? d.series(30) : []), [d.owned, d.cat, d.comps]);
   if (!d.session) return <Screen><Empty>Sign in and add cards to your collection to get a weekly report.</Empty></Screen>;
-  if (!d.cat) return <Screen><Empty>Loading prices…</Empty></Screen>;
+  if (!d.cat) return <Screen><Loading rows={5} label="Loading prices…" /></Screen>;
   if (!w.rows.length) return <Screen><Empty>Add cards to your collection and your weekly report shows up here.</Empty></Screen>;
 
-  const sign = v => (v >= 0 ? '+' : '-') + d.aud(Math.abs(v));
+  const sign = v => (v >= 0 ? '+' : '−') + d.aud(Math.abs(v));
   const tone = v => (v >= 0 ? c.up : c.down);
-  const pctTxt = v => `${v >= 0 ? '+' : '-'}${Math.abs(v * 100).toFixed(1)}%`;
+  const pctTxt = v => `${v >= 0 ? '+' : '−'}${Math.abs(v * 100).toFixed(1)}%`;
 
   return (
     <Screen max={900}>

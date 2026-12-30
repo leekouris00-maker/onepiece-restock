@@ -1,4 +1,5 @@
-import React, { useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useNavigation } from 'expo-router';
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -14,7 +15,21 @@ import { priceDay } from './pricedate';
 
 export const BAR_SPACE = 30;
 
-export function useTop() { const ins = useSafeAreaInsets(), wide = useWide(); return ins.top + (wide ? 28 : 10); }
+// Is this one of the five sections (no bar above it), or a page opened on top (the bar with Back is above it, and has
+// already left room for the clock and the notch)? 30 Dec 2026: pages on top left that room a second time.
+export const InTabs = createContext(false);
+export function useTop() { const ins = useSafeAreaInsets(), wide = useWide(), tab = useContext(InTabs); return tab ? ins.top + (wide ? 28 : 10) : wide ? 16 : 8; }
+
+// A page with its own big title: once that has scrolled away, the bar above takes the name over and gets a hairline, so
+// you always know where you are and the page doesn't run into the bar. Returns what to call as the page scrolls.
+export function useBarTitle(text, at = 44) {
+  const nav = useNavigation(), c = useTheme(), tab = useContext(InTabs), on = useRef(false);
+  const say = v => nav.setOptions({ ...(text ? { title: v ? text : '' } : null), headerShadowVisible: false,
+    headerStyle: { backgroundColor: c.bg, ...(Platform.OS === 'web' ? { borderBottomWidth: 1, borderBottomColor: v ? c.line : c.bg } : null) } });
+  useEffect(() => { if (!tab && on.current) say(true); }, [text]);
+  return y => { const v = y > (text ? at : 6); if (tab || v === on.current) return; on.current = v; say(v); };
+}
+const TitleBox = createContext(null);
 
 // Page that scrolls. Pull down from the top to refresh: the phone app's own pull on iPhone/Android,
 // and a hand-made one in the browser / home-screen app (where the built-in one doesn't exist).
@@ -22,10 +37,14 @@ export function Screen({ children, onRefresh, refreshing, max = 1100, pad, after
   const c = useTheme(), top = useTop(), wide = useWide();
   pad ??= wide ? 32 : 18;
   const web = Platform.OS === 'web';
+  const [name, setName] = useState('');
+  const bar = useBarTitle(name);
   const y = useRef(0), start = useRef(null), [pull, setPull] = useState(0), [spin, setSpin] = useState(false);
   const PULL = 70;
   const touch = web && onRefresh && !wide ? {
-    onTouchStart: e => { start.current = y.current <= 0 ? e.nativeEvent.touches[0].pageY : null; },
+    // 30 Dec 2026: only a finger on the page itself. A sheet opened from the page passes its touches up to it, so dragging
+    // the sheet closed also pulled the page underneath down and reloaded it, and the next tap landed on the wrong thing
+    onTouchStart: e => { const own = e.currentTarget && e.currentTarget.contains ? e.currentTarget.contains(e.target) : true; start.current = own && y.current <= 0 ? e.nativeEvent.touches[0].pageY : null; },
     onTouchMove: e => {
       if (start.current == null) return;
       const d = (e.nativeEvent.touches[0].pageY - start.current) * 0.5;
@@ -46,12 +65,12 @@ export function Screen({ children, onRefresh, refreshing, max = 1100, pad, after
         </View>
       </View> : null}
       <ScrollView keyboardShouldPersistTaps="handled" scrollEventThrottle={16} {...p} {...touch}
-        onScroll={e => { y.current = e.nativeEvent.contentOffset.y; p.onScroll && p.onScroll(e); }}
+        onScroll={e => { y.current = e.nativeEvent.contentOffset.y; bar(y.current); p.onScroll && p.onScroll(e); }}
         contentContainerStyle={{ paddingTop: top + (touch ? pull * 0.6 : 0), paddingHorizontal: pad, paddingBottom: wide ? 48 : BAR_SPACE + (after ? 70 : 0), maxWidth: max, width: '100%', alignSelf: 'center' }}
         refreshControl={onRefresh && !web ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.accent} /> : undefined}>
         <StatusNotes />
         {/* 15 Dec 2026: a page's content fades up as it opens */}
-        <Rise>{children}</Rise>
+        <TitleBox.Provider value={setName}><Rise>{children}</Rise></TitleBox.Provider>
       </ScrollView>
       {after}
     </View>
@@ -76,7 +95,8 @@ export function StatusNotes() {
 }
 
 export function Title({ children, right, sub }) {
-  const { width } = useWindowDimensions();
+  const { width } = useWindowDimensions(), tell = useContext(TitleBox);
+  useEffect(() => { if (tell && typeof children === 'string') tell(children); }, [children]);
   return (
     <View style={{ marginBottom: 6 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, minHeight: 40 }}>

@@ -8,7 +8,8 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, Panel, T } from '../src/ui';
+import { useBarTitle } from '../src/screen';
+import { Button, Delta, Loading, Panel, Skel, T } from '../src/ui';
 import { CardRow } from '../src/rows';
 import { OwnedRow } from '../src/tiles';
 import { usePref } from '../src/prefs';
@@ -33,7 +34,7 @@ function PlanNote({ pts }) {
   const pro = r.pct >= r.pro;
   return (
     <Pressable onPress={() => router.push('/pro')} accessibilityRole="button" accessibilityLabel={pro ? 'Pro points rate' : 'See Pro'}
-      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 10, backgroundColor: pressed || hovered ? c.raise : c.soft })}>
+      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 8, backgroundColor: pressed || hovered ? c.raise : c.soft })}>
       <Ionicons name="sparkles" size={20} color={c.accent} />
       <View style={{ flex: 1 }}>
         <T w="semi" size={14}>{pro ? `Pro: you earn ${r.pct}% points` : `Free account: you earn ${r.pct}% points`}</T>
@@ -63,7 +64,7 @@ function Tabs({ tab, setTab, dots }) {
 }
 
 export default function Rewards() {
-  const d = useData(), c = useTheme();
+  const d = useData(), c = useTheme(), bar = useBarTitle('Rewards');
   const settings = useSettings(), pts = usePoints(), e = pts.e, rates = earnRates(settings);
   useTrack('rewards');
   useFocusEffect(useCallback(() => { pts.reload(); }, [pts.reload]));
@@ -118,19 +119,19 @@ export default function Rewards() {
   const week = Array.from({ length: 7 }, (_, i) => { const t = new Date(); t.setDate(t.getDate() - (6 - i)); return t; });
 
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 60, gap: 16, width: '100%', maxWidth: 680, alignSelf: 'center' }}>
+    <ScrollView style={{ backgroundColor: c.bg }} scrollEventThrottle={32} onScroll={e => bar(e.nativeEvent.contentOffset.y)} contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, gap: 16, width: '100%', maxWidth: 680, alignSelf: 'center' }}>
       {/* launch (7 Dec 2026): the test-phase label is gone; only the device-only preview still says so */}
       {pts.mode === 'device' ? <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.soft }}>
         <T size={12} w="semi" style={{ color: c.accent }}>PREVIEW · points on this device only · nothing is sent</T>
       </View> : null}
-      <T w="bold" size={30}>Rewards</T>
+      <T head size={28}>Rewards</T>
 
       {pts.mode === 'signedout' ? <Panel>
         <T w="bold" size={18}>Sign in to earn points</T>
         <T mute size={14}>Points are saved to your account, so they follow you to any device.</T>
         <Button onPress={() => router.push({ pathname: '/account', params: { back: '1' } })}>Sign in or create an account</Button>
       </Panel> : null}
-      {pts.mode === 'loading' ? <T mute>Loading your points…</T> : null}
+      {pts.mode === 'loading' ? <View style={{ gap: 14 }}><Skel h={148} r={12} /><Loading rows={4} label="Loading your points…" /></View> : null}
       {pts.mode === 'error' ? <Panel><T w="semi">Couldn’t load your points</T><T mute size={13.5}>{pts.error}</T><Button ghost onPress={pts.reload}>Try again</Button></Panel> : null}
       {pts.mode === 'device' ? <T size={12.5} style={{ color: c.mute }}>Points are on this device for now: the rewards database update (supabase/2026-11-25-rewards.sql) hasn’t been run yet.</T> : null}
 
@@ -178,7 +179,7 @@ export default function Rewards() {
           </View>
           : <Button icon="newspaper-outline" disabled={busy} onPress={checkIn}>{`Open today’s log · +${e(CHECKIN)}`}</Button>}
         {fix ? <Pressable onPress={() => router.push({ pathname: '/shop', params: { item: 'repair' } })} accessibilityRole="button" accessibilityLabel="Repair your streak in the points shop"
-          style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 10, backgroundColor: pressed || hovered ? c.raise : c.soft })}>
+          style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 8, backgroundColor: pressed || hovered ? c.raise : c.soft })}>
           <Ionicons name="bandage-outline" size={18} color={c.accent} />
           <T size={13} style={{ flex: 1 }}>{`You missed a day. A streak repair (200 points) brings back your ${fix.streak}-day streak.`}</T>
           <T w="semi" size={13} style={{ color: c.accent }}>Repair ›</T>
@@ -192,7 +193,7 @@ export default function Rewards() {
 
       {/* what the check-in opens */}
       {pts.checkedIn ? <>
-        <Panel title="Your cards" right={mine.list.length ? <T w="semi" size={14} style={{ color: mine.change >= 0 ? c.up : c.down }}>{mine.change >= 0 ? '▲ +' : '▼ -'}{d.aud(Math.abs(mine.change))}</T> : null}>
+        <Panel title="Your cards" right={mine.list.length ? <Delta pct={mine.change} size={13} text={d.aud(Math.abs(mine.change))} /> : null}>
           {!d.session ? <T mute size={13.5}>Sign in and add cards to see your own movers here.</T>
             : mine.list.length ? <>
                 <T mute size={12}>{`Biggest moves ${mine.span}`}</T>
@@ -201,7 +202,7 @@ export default function Rewards() {
             : watchMoves.length ? watchMoves.map(({ f, x }) => (
                 <Pressable key={f.card} onPress={() => router.push({ pathname: '/card/[k]', params: { k: x.k } })} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
                   <T size={13.5} style={{ flex: 1 }} numberOfLines={1}>{`☆ ${x.num} ${clean(x.n)}`}</T>
-                  <T size={13} w="semi" style={{ color: d.move(x) >= 0 ? c.up : c.down }}>{`${d.move(x) >= 0 ? '▲' : '▼'}${Math.abs(d.move(x)).toFixed(1)}%`}</T>
+                  <Delta pct={d.move(x)} size={13} />
                 </Pressable>))
             : <T mute size={13.5}>Nothing you own or watch moved this week.</T>}
         </Panel>
@@ -236,7 +237,7 @@ export default function Rewards() {
           const got = !!pts.ms[m.id], ready = !got && m.done(state);
           return (
             <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
-              <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: got ? c.accentDim : c.soft, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 34, height: 34, borderRadius: 8, backgroundColor: got ? c.accentDim : c.soft, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={got ? 'checkmark' : m.icon} size={18} color={got || ready ? c.accent : c.mute} />
               </View>
               <View style={{ flex: 1 }}>

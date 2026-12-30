@@ -271,6 +271,7 @@ export function DataProvider({ children }) {
   const [stale, setStale] = useState(false);        // prices came from the saved copy because the update failed
   const [offline, setOffline] = useState(!isOnline());
   const [cachedAt, setCachedAt] = useState(null);   // your collection is the saved copy from this time
+  const [favsReady, setFavsReady] = useState(false);    // the watchlist is known (its saved copy, or fresh)
   const [favs, setFavs] = useState([]);             // watchlist: { card, below, above, created_at }
   const [favLocal, setFavLocal] = useState(false);  // watchlist table not in the database yet: kept on this device
 
@@ -418,12 +419,12 @@ export function DataProvider({ children }) {
   const loadFavs = useCallback(async () => {
     // guests keep theirs on the device; "local" for a member only means the table isn't in the database yet (28 Dec 2026:
     // it was also set before sign-in had loaded and after any failed load, so stars could stay on one device)
-    const local = async () => { setFavLocal(!!session); try { setFavs(JSON.parse(await AsyncStorage.getItem('favs:' + (uid || 'guest')) || '[]')); } catch { setFavs([]); } };
+    const local = async () => { setFavLocal(!!session); if (session) setFavsReady(true); try { setFavs(JSON.parse(await AsyncStorage.getItem('favs:' + (uid || 'guest')) || '[]')); } catch { setFavs([]); } };
     if (!supabase || !session) return local();
     const r = await supabase.from('watchlist').select('*');
     if (r.error && noTable(r.error)) return local();   // table not created yet (run supabase/watchlist.sql)
     if (r.error) {                                     // a failed load: show the last saved copy, and look a card up before changing it
-      favStale.current = true; setFavLocal(false);
+      favStale.current = true; setFavLocal(false); setFavsReady(true);
       try { const c = JSON.parse(await AsyncStorage.getItem('favcopy:' + uid) || 'null'); if (c) setFavs(f => (f.length ? f : c)); } catch { /* no copy */ }
       return;
     }
@@ -440,7 +441,7 @@ export function DataProvider({ children }) {
       }
     }
     if (cols.deal && cols.notified) AsyncStorage.setItem('cols:watchlist', '{"deal":true,"notified":true}').catch(() => {});
-    setFavLocal(false); setFavs(f => (same(f, r.data || []) ? f : r.data || []));
+    setFavLocal(false); setFavs(f => (same(f, r.data || []) ? f : r.data || [])); setFavsReady(true);
   }, [session, uid]);
   const load = useCallback(async () => {
     if (!supabase || !session) return;
@@ -490,6 +491,8 @@ export function DataProvider({ children }) {
   // the saved copy first, so the collection shows instantly and works without signal
   useEffect(() => {
     if (!cacheKey) return;
+    // 30 Dec 2026: the watchlist's saved copy too. It used to arrive last and push the page down as it did
+    AsyncStorage.getItem('favcopy:' + uid).then(t => { const f = t && JSON.parse(t); if (f) { setFavs(cur => (cur.length ? cur : f)); setFavsReady(true); } }).catch(() => {});
     AsyncStorage.getItem(cacheKey).then(t => {
       if (!t) return;
       const m = JSON.parse(t);
@@ -828,7 +831,7 @@ export function DataProvider({ children }) {
 
   const value = {
     cat, catError, comps, withheld, held, coverage: () => coverage(owned.filter(o => o.status !== 'sold').map(o => ({ a: ownVal(o).a, held: !!(o.card && (held[o.card] || withheld.has(o.card))) }))), loadCatalog, cur, setCur, rate, currencies: available(fx, rates), whole: usd => showWhole(usd, cur, rate), rateLine: rateLine(cur, fx, rates), session, authReady, configured: !!supabase, busy, refresh, refreshSoft, loadError, loaded,
-    stale, offline, cachedAt, favs, favLocal, isFav, alerts, refPrice, valCount,
+    stale, offline, cachedAt, favs, favsReady, favLocal, isFav, alerts, refPrice, valCount,
     owned, sales, cards, watch, custom, card, fx, ownCount, watchOf, compOf, salesOf, toUsd, photoOf, ownPhoto, ownVal, money, aud, move, priceAt, unitAt, series, ...api,
   };
   Object.defineProperty(value, 'byNum', { get: getByNum, enumerable: true });

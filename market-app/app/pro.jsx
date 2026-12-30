@@ -184,9 +184,9 @@ export default function Pro() {
     <Screen max={720}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Title>OneMate</Title><ProTag /></View>
       <T w="semi" size={20} style={{ lineHeight: 27, marginBottom: 14, maxWidth: 520 }}>A price tells you what a card is worth. Pro tells you when to do something about it.</T>
-      {why && WHY[why] && plan.live && (!plan.member || plan.trial) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.accentDim, marginBottom: 4 }}>
+      {why && WHY[why] && plan.live && (!plan.member || plan.trial) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, backgroundColor: c.accentDim, marginBottom: 4 }}>
         <Ionicons name="lock-open-outline" size={18} color={c.accent} /><T w="semi" size={14} style={{ flex: 1 }}>{WHY[why]}</T></View> : null}
-      {waiting ? <View style={{ minHeight: 78, alignItems: 'center', justifyContent: 'center' }}><T mute size={13.5}>Loading plans…</T></View> : null}
+      {waiting ? <View style={{ minHeight: 156, alignItems: 'center', justifyContent: 'center' }}><T mute size={13.5}>Loading plans…</T></View> : null}
       {failed ? <Note tone="info" title="Couldn’t load the plans" action="Try again" onAction={() => { setAsked(null); setAgain(n => n + 1); }}>Check your connection. What Pro includes is listed below.</Note> : null}
       {settled && !plan.live ? <Note tone="info" title={plan.owner ? 'Pro is switched off' : 'Pro is coming soon'} action={plan.owner ? 'Set it up' : null} onAction={() => router.push('/earn')}>
         {plan.owner ? 'Everyone has every feature until you switch Pro on in Earn settings.' : 'For now everyone gets every feature free.'}</Note> : null}

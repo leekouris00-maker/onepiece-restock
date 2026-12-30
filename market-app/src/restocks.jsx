@@ -9,7 +9,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { clean, newId, supabase, useData, useTrack } from './data';
 import { useTheme } from './theme';
-import { Button, Chip, Field, MenuItem, Note, Panel, SearchBar, Select, Sheet, T } from './ui';
+import { Button, Chip, Field, Loading, MenuItem, Note, Panel, SearchBar, Select, Sheet, T } from './ui';
 import { ChipRow } from './screen';
 import { usePref } from './prefs';
 import { toast } from './toast';
@@ -143,7 +143,7 @@ function RestockCard({ p, onVote, onMenu }) {
     <View style={{ borderRadius: 12, borderWidth: 1, borderColor: c.line, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', gap: 12, padding: 12 }}>
         <Pressable onPress={() => img && Linking.openURL(img)} disabled={!img} accessibilityLabel="Shelf photo"
-          style={{ width: 76, height: 96, borderRadius: 10, overflow: 'hidden', backgroundColor: c.raise, alignItems: 'center', justifyContent: 'center' }}>
+          style={{ width: 76, height: 96, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise, alignItems: 'center', justifyContent: 'center' }}>
           {img ? <Image source={{ uri: img }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
             : <Ionicons name={icon} size={26} color={c.mute} />}
         </Pressable>
@@ -284,7 +284,7 @@ function PostSheet({ open, onClose, onPosted, defaultState }) {
       </View> : <>
         <SearchBar value={q} onChangeText={setQ} placeholder="What did you see? e.g. OP-14 box" />
         {hits.map(x => (
-          <Pressable key={x.k} onPress={() => pick(x)} accessibilityRole="button" style={({ pressed }) => ({ paddingVertical: 10, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed ? c.soft : 'transparent' })}>
+          <Pressable key={x.k} onPress={() => pick(x)} accessibilityRole="button" style={({ pressed }) => ({ paddingVertical: 10, paddingHorizontal: 6, borderRadius: 8, backgroundColor: pressed ? c.soft : 'transparent' })}>
             <T size={14} numberOfLines={1}>{named(x)}</T>
           </Pressable>
         ))}
@@ -375,7 +375,7 @@ function AlertSheet({ open, onClose }) {
         <Button icon="notifications-outline" disabled={busy || ps === 'unsupported' || ps === 'homescreen' || ps === 'denied'} onPress={() => save(true)}>
           {busy ? 'One moment…' : row.enabled && !row.fresh ? 'Save alerts' : push ? 'Turn on restock alerts' : 'Allow notifications and turn on'}</Button>
         {row.enabled && !row.fresh ? <Button ghost disabled={busy} onPress={() => save(false)}>Turn restock alerts off</Button> : null}
-      </> : <T mute>Loading…</T>}
+      </> : <Loading rows={3} />}
     </Sheet>
   );
 }

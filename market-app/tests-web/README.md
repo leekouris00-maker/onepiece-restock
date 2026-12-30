@@ -148,3 +148,11 @@ Card photos and trading in person (28 Dec 2026, testers only)
   "Your cards, right now" counts on the Pro page.
 - `meta_test.py` and `meta_found_in_test.py` open Meta's parts with `&part=cards` or by tapping the chips; the value
   tests open each row's Details, and check that warnings show without it.
+
+## Design polish (30 Dec 2026)
+
+- `design_polish_test.py`: how the site moves and lines up. Sheets leave the way they came (tap outside, drag, Escape, a
+  choice made) and don't pull the page under them; a tapped card's picture travels to its page; the bar takes the title
+  over on scroll; the sidebar stays on every page on a computer; pages hold still as they load. `RAW` = the repo root.
+- `standin.py`: the stand-in signed-in account it uses (14 real cards and prices; real pictures from img.onemate.au when
+  they can be reached). Good for screenshots too.

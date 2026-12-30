@@ -93,7 +93,7 @@ export function MorePicks({ style }) {
   const Row = ({ icon, kicker, x, stat, sub, onPress }) => (
     <Pressable onPress={locked ? () => { track('pick_locked'); goPro('pick'); } : onPress} accessibilityRole="button"
       accessibilityLabel={`${kicker}: ${locked || !x ? '' : clean(x.n) + ', '}${stat}`}
-      style={({ pressed, hovered }) => ({ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 10, borderRadius: 10, backgroundColor: pressed || hovered ? c.raise : c.soft })}>
+      style={({ pressed, hovered }) => ({ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 10, borderRadius: 8, backgroundColor: pressed || hovered ? c.raise : c.soft })}>
       {x && !locked ? <CardArt k={x.k} num={x.num} width={46} noZoom /> : <View style={{ width: 46, height: 64, borderRadius: 6, backgroundColor: c.raise, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={locked ? 'lock-closed' : icon} size={18} color={c.mute} /></View>}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Ionicons name={icon} size={13} color={c.accent} /><T w="semi" size={12} mute>{kicker.toUpperCase()}</T></View>
@@ -111,7 +111,7 @@ export function MorePicks({ style }) {
           {PERIODS.map(([v, l]) => <Chip key={v} on={days === v} onPress={() => setDays(v)} style={{ minHeight: 30, paddingHorizontal: 10 }}>{l}</Chip>)}
         </View>
         {hot ? <Row icon="flame-outline" kicker={`Hottest mover · ${PERIODS.find(p => p[0] === days)[1]}`} x={hot.x}
-            stat={`▲ ${hot.mv.toFixed(1)}% · now ${d.money(hot.x.m)}`} sub={sales(hot.x.k)}
+            stat={`+${hot.mv.toFixed(1)}% · now ${d.money(hot.x.m)}`} sub={sales(hot.x.k)}
             onPress={() => router.push({ pathname: '/card/[k]', params: { k: hot.x.k } })} />
           : <T mute size={13}>No card worth A$10+ rose over this period.</T>}
       </View>

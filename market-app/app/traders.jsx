@@ -7,7 +7,7 @@ import { Stack, router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, CardArt, Chip, Empty, Note, Panel, T } from '../src/ui';
+import { Button, CardArt, Chip, Empty, Loading, Note, Panel, T } from '../src/ui';
 import { ChipRow, Screen } from '../src/screen';
 import { usePref } from '../src/prefs';
 import { STATES, findTraders, placeText, useBlocks } from '../src/traders';
@@ -30,7 +30,7 @@ export default function Traders() {
         {STATES.map(x => <Chip key={x} on={st === x} onPress={() => setSt(x)}>{x}</Chip>)}
       </ChipRow>
       {err ? <Note tone="warn" title="Not switched on yet" style={{ marginTop: 14 }}>{err}</Note> : null}
-      {!list && !err ? <T mute style={{ marginTop: 14 }}>Loading…</T> : null}
+      {!list && !err ? <Loading rows={4} style={{ marginTop: 14 }} /> : null}
       {list && !others.length ? <Empty>{st ? `No one in ${st} is sharing a trade list yet.` : 'No one is sharing a trade list yet. Be the first.'}</Empty> : null}
       <View style={{ gap: 10, marginTop: 14 }}>
         {others.map(x => (

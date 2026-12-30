@@ -10,7 +10,7 @@ import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { supabase, useData } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, Chip, Choice, Field, Panel, Sheet, T } from '../src/ui';
+import { Button, Chip, Choice, Field, Loading, Panel, Sheet, T } from '../src/ui';
 import { toast } from '../src/toast';
 import { saveFile } from '../src/csv';
 import { FUNNEL_ACCEPTED, FUNNEL_REASONS, FUNNEL_STAGES, GROUPS, HORIZONS, OUTCOMES, SAFETY, SMALL_SAMPLE, funnelRows, funnelSum, inRange, overStrict, horizonLabel, rate, summary, toCsv } from '../src/pickstats';
@@ -57,12 +57,12 @@ export default function Picks() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 60, gap: 14, width: '100%', maxWidth: 900, alignSelf: 'center' }}>
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, gap: 14, width: '100%', maxWidth: 900, alignSelf: 'center' }}>
       <View style={{ gap: 4 }}>
         <T w="bold" size={28}>Top Pick accuracy</T>
         <T mute size={14}>Every recommendation OneMate published, and what the same card went on to sell for. Only your account can see this.</T>
       </View>
-      {st.status === 'loading' ? <T mute>Loading…</T> : null}
+      {st.status === 'loading' ? <Loading rows={5} /> : null}
       {st.status === 'signedout' ? <Panel><T>Sign in with the owner account to see this.</T><Button onPress={() => router.push({ pathname: '/account', params: { back: '1' } })}>Sign in</Button></Panel> : null}
       {st.status === 'notowner' ? <Panel><T testID="picks-denied">Only the owner can see this page.</T></Panel> : null}
       {st.status === 'missing' ? <Panel><T w="semi">One step first</T><T mute size={14}>Run supabase/2026-12-20b-owner-intelligence.sql in Supabase → SQL Editor, then come back. Nothing is recorded until it has been run.</T><Button ghost onPress={load}>Check again</Button></Panel> : null}

@@ -4,7 +4,7 @@ import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useTrack } from '../../src/data';
 import { useTheme } from '../../src/theme';
-import { Empty, T } from '../../src/ui';
+import { Empty, Loading, T } from '../../src/ui';
 import { usePref } from '../../src/prefs';
 import { EbayTile, useEbayShop, useNow, visible } from '../../src/ebayshop';
 
@@ -21,9 +21,9 @@ export default function EbayRow() {
   const cols = Math.max(2, Math.floor((inner + gap) / (168 + gap)));
   const w = Math.floor((inner - gap * (cols - 1)) / cols);
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 60, gap: 14, width: '100%', maxWidth: 1100, alignSelf: 'center' }}>
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, gap: 14, width: '100%', maxWidth: 1100, alignSelf: 'center' }}>
       <Stack.Screen options={{ title: r ? r.title : 'eBay' }} />
-      {!rows ? <T mute>Loading…</T> : !r ? <Empty>This row isn’t here any more.</Empty> : null}
+      {!rows ? <Loading rows={6} art /> : !r ? <Empty>This row isn’t here any more.</Empty> : null}
       {r && !list.length ? <Empty>{auOnly ? 'Nothing from Australia in this row right now.' : 'Nothing right now. Check back soon.'}</Empty> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
         {list.map(x => <EbayTile key={x.id} x={x} width={w} now={now} tag={'shop-' + r.id} />)}

@@ -21,7 +21,7 @@ tags=('<script>/iPhone|iPad|Macintosh.*Mobile/.test(navigator.userAgent)&&(docum
  '<link rel="icon" href="/favicon.ico" sizes="any">'
  '<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">'
  '<link rel="manifest" href="/manifest.json">'
- '<style>html,body{background:#0a0a09}</style>'
+ '<style>html,body{background:#0a0a09;margin:0}</style>'
  # what search results and shared links (Messages, Discord, Instagram, Facebook) show
  '<meta name="description" content="One Piece Card Game prices in A$ for every English and Japanese set and promo. Scan and track your collection, find eBay deals and follow the meta.">'
  '<meta property="og:type" content="website"><meta property="og:site_name" content="OneMate"><meta property="og:url" content="https://onemate.au/">'

@@ -22,6 +22,7 @@ import { KeyHost } from '../src/palette';
 import { useToolUseCounter } from '../src/shortcuts';
 import { useReferralCapture } from '../src/referral';
 import { QuickNav } from '../src/quicknav';
+import { Side } from '../src/side';
 import { pageTitle } from '../src/pagetitle';
 import { Guard, watchErrors } from '../src/errors';
 
@@ -67,6 +68,9 @@ function Nav() {
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style="light" />
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+      <Side />
+      <View style={{ flex: 1, minWidth: 0 }}>
       <Stack screenLayout={({ children }) => <Guard>{children}</Guard>} screenOptions={{
         headerStyle: { backgroundColor: c.bg }, headerTintColor: c.ink, headerShadowVisible: false,
         headerTitleStyle: { fontFamily: F.semi, fontSize: 17 }, headerBackTitle: 'Back', contentStyle: { backgroundColor: c.bg },
@@ -135,6 +139,8 @@ function Nav() {
         <Stack.Screen name="fx" options={{ title: 'Effects' }} />
         <Stack.Screen name="+not-found" options={{ title: 'Page not found' }} />
       </Stack>
+      </View>
+      </View>
       <QuickNav />
       <FeedbackButton />
       <Tour />

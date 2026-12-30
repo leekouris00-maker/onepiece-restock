@@ -8,7 +8,7 @@ import { Stack, router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, Chip, Empty, Field, Note, Panel, T } from '../src/ui';
+import { Button, Chip, Empty, Field, Loading, Note, Panel, T } from '../src/ui';
 import { ChipRow, Screen, Title } from '../src/screen';
 import { usePlan } from '../src/earn';
 import { CHECKS, CS_STATUS, VT_STATUS, checkOf, checkState, consignCut, consignPayout, dollars, ownerCheck, ownerConsign, ownerDesk, ownerSetDesk, ownerVt, vtTotal } from '../src/desk';
@@ -40,7 +40,7 @@ export default function Desk() {
       <ChipRow style={{ marginVertical: 10 }}>
         {[['trades', `Verified trades${todoT ? ` ${todoT}` : ''}`], ['cons', `Consignments${todoC ? ` ${todoC}` : ''}`], ['setup', 'Setup']].map(([v, l]) => <Chip key={v} on={tab === v} onPress={() => setTab(v)}>{l}</Chip>)}
       </ChipRow>
-      {!data && !err ? <T mute>Loading…</T> : null}
+      {!data && !err ? <Loading rows={4} /> : null}
       {data && tab === 'trades' ? (trades.length ? <View style={{ gap: 12 }}>{trades.map(v => <TradeRow key={v.id} v={v} onChange={load} />)}</View>
         : <Empty>No verified trades yet. They start when two testers turn an accepted trade request into one.</Empty>) : null}
       {data && tab === 'cons' ? (cons.length ? <View style={{ gap: 12 }}>{cons.map(x => <ConsignRow key={x.id} x={x} onChange={load} />)}</View>

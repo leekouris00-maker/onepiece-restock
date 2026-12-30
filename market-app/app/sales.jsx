@@ -6,7 +6,7 @@ import { nameParts } from '../src/insight';
 import { router } from 'expo-router';
 import { clean, today, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, CardArt, Chip, Empty, Note, Panel, T } from '../src/ui';
+import { Button, CardArt, Chip, Delta, Empty, Note, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
 import { ChipRow } from '../src/screen';
 import { saveFile, toCSV } from '../src/csv';
@@ -53,7 +53,7 @@ export default function Sales() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
         <Box label="Received" value={d.aud(t.got)} />
         <Box label="You paid" value={d.aud(t.paid)} />
-        <Box label="Profit" value={t.profit == null ? '–' : (t.profit >= 0 ? '+' : '-') + d.aud(Math.abs(t.profit))} tone={t.profit == null ? null : t.profit >= 0 ? c.up : c.down} />
+        <Box label="Profit" value={t.profit == null ? '–' : (t.profit >= 0 ? '+' : '−') + d.aud(Math.abs(t.profit))} tone={t.profit == null ? null : t.profit >= 0 ? c.up : c.down} />
       </View>
       {t.unknown ? <Note style={{ marginTop: 12 }} title={t.unknown + (t.unknown === 1 ? ' incomplete entry' : ' incomplete entries')}>Received includes all known proceeds. Cost and profit require both prices and a valid quantity. Blank amounts in the export are unknown.</Note> : null}
       {sold.some(o => !soldDay(o)) ? <Note style={{ marginTop: 12 }}>Sales without recorded dates are listed under Undated and left out of yearly reports.</Note> : null}
@@ -69,7 +69,7 @@ export default function Sales() {
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <T w="bold" size={14}>{d.aud(got)}</T>
-                {profit != null ? <T size={12} w="semi" style={{ color: profit >= 0 ? c.up : c.down }}>{profit >= 0 ? '▲ +' : '▼ -'}{d.aud(Math.abs(profit))}</T> : null}
+                {profit != null ? <Delta pct={profit} size={12} text={d.aud(Math.abs(profit))} /> : null}
               </View>
             </View>
           );

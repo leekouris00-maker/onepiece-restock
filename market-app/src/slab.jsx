@@ -49,7 +49,7 @@ let gid = 0;
 
 // grade: from parseGrade. name / sub: label lines. width: the slab's width, or with fit the width of the
 // card-shaped box it has to sit in (so a slab lines up with raw cards in a grid or a row).
-export function Slab({ grade, k, photo, num, top, name, sub, width, fit, qty, big }) {
+export function Slab({ grade, k, photo, num, top, name, sub, width, fit, qty, big, hero }) {
   const id = useRef(null); if (id.current == null) id.current = 'slabgloss' + gid++;
   const W = fit ? Math.floor((width * 88 / 63) / H) : width;
   const L = look(grade), word = wordOf(grade), mini = W < 64, s = n => Math.max(1, W * n);
@@ -76,7 +76,7 @@ export function Slab({ grade, k, photo, num, top, name, sub, width, fit, qty, bi
       </View>
       {/* the card window */}
       <View style={{ marginTop: s(P.gap), padding: s(P.inset), borderRadius: s(0.035), backgroundColor: 'rgba(0,0,0,0.28)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
-        <CardArt k={k} photo={photo} num={num} width={cw} big={big} />
+        <CardArt k={k} photo={photo} num={num} width={cw} big={big} hero={hero} />
       </View>
       {/* shine across the plastic */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
@@ -101,15 +101,15 @@ export function Slab({ grade, k, photo, num, top, name, sub, width, fit, qty, bi
 
 // The picture for a collection item: a slab when it's graded (and the slab view is on), else the plain card.
 // Takes the same props as CardArt plus the item (o) for its condition and label text.
-export function OwnedArt({ o, cond, d, card, width, qty, big, k, photo, num, fit = true, tilt, noZoom }) {
+export function OwnedArt({ o, cond, d, card, width, qty, big, k, photo, num, fit = true, tilt, noZoom, hero }) {
   const [on] = usePref('slabs', true);
   // a Japanese copy saved against the English card shows the Japanese card's picture
   if (o?.lang === 'JP' && k && k.startsWith('t:') && d?.jpOf) { const jp = d.jpOf(d.card(k)); if (jp) k = jp.k; }
   const g = parseGrade(cond ?? o?.cond);
-  if (!on || !g || (o?.kind === 'Sealed')) return <CardArt k={k} photo={photo} num={num} width={width} qty={qty} big={big} tilt={tilt} noZoom={noZoom} />;
+  if (!on || !g || (o?.kind === 'Sealed')) return <CardArt k={k} photo={photo} num={num} width={width} qty={qty} big={big} tilt={tilt} noZoom={noZoom} hero={hero} />;
   const lang = o?.lang || 'EN', set = card && d && !card.mine ? d.cat?.byId[card.g] : null;
   const year = set?.date ? set.date.slice(0, 4) : null, code = set?.code && !/^\d+$/.test(set.code) ? set.code : null;
   const top = [year, 'ONE PIECE', lang === 'JP' ? 'JAPANESE' : lang !== 'EN' ? lang : null, code].filter(Boolean).join(' ');
-  return <Slab grade={g} k={k} photo={photo} num={num} top={top} name={clean(o?.name || card?.n || '')} sub={num || ''} width={width} fit={fit} qty={qty} big={big} />;
+  return <Slab grade={g} k={k} photo={photo} num={num} top={top} name={clean(o?.name || card?.n || '')} sub={num || ''} width={width} fit={fit} qty={qty} big={big} hero={hero} />;
 }
 

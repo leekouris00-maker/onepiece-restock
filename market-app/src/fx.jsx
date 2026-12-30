@@ -26,13 +26,16 @@ if (web && window.matchMedia) {
   AccessibilityInfo.addEventListener('reduceMotionChanged', v => { calm = !!v; });
 }
 export const reduceMotion = () => calm;
+// a page that opens while a card's picture is travelling to it (src/morph.js) doesn't also fade up
+let still = false;
+export const holdRise = v => { still = v; };
 
 const OUT = Easing.bezier(0.2, 0.8, 0.2, 1);     // quick start, soft landing
 
 // Looping effects on the website are CSS animations (16 Dec 2026). As Animated loops they redrew through React on
 // every frame, for ever, on every tab that had been opened: with the phone doing nothing the page was still busy most
 // of the time, and every tap and scroll queued behind it. The browser runs these itself, off the page's own thread.
-export const KF = { rise: 'omRise', pulse: 'omPulse', sheen: 'omSheen', sheenA: 'omSheenA', live: 'omLive', skel: 'omSkel', breath: { tl: 'omBreathTL', tr: 'omBreathTR', br: 'omBreathBR', bl: 'omBreathBL' }, sweep: 'omSweep', sweepA: 'omSweepA' };
+export const KF = { rise: 'omRise', pulse: 'omPulse', sheen: 'omSheen', sheenA: 'omSheenA', live: 'omLive', skel: 'omSkel', breath: { tl: 'omBreathTL', tr: 'omBreathTR', br: 'omBreathBR', bl: 'omBreathBL' }, sweep: 'omSweep', sweepA: 'omSweepA', sheet: 'omSheet', dialog: 'omDialog', fade: 'omFade' };
 let fxDone = false;
 export function installFxStyle() {
   if (!web || fxDone) return;
@@ -50,18 +53,25 @@ export function installFxStyle() {
     ...[['TL', 4, 4], ['TR', -4, 4], ['BR', -4, -4], ['BL', 4, -4]].map(([n, x, y]) => `@keyframes omBreath${n}{0%,100%{transform:translate(0,0)}50%{transform:translate(${x}px,${y}px)}}`),
     '@keyframes omSweep{0%{transform:translateY(0)}100%{transform:translateY(100%)}}',
     '@keyframes omSweepA{0%{opacity:0}8%{opacity:1}88%{opacity:1}100%{opacity:0}}',
+    // sheets, dialogs and their backdrop (src/ui.jsx Sheet); loading shapes wait a moment before they show
+    '@keyframes omSheet{from{transform:translateY(100%)}to{transform:none}}',
+    '@keyframes omDialog{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}',
+    '@keyframes omFade{from{opacity:0}to{opacity:1}}',
+    // a card's picture travelling to its page (src/morph.js)
+    '::view-transition{pointer-events:none}::view-transition-old(root){animation:omFade .16s ease reverse both}::view-transition-new(root){animation:omFade .22s ease both}',
+    '::view-transition-group(om-card){animation-duration:.34s;animation-timing-function:cubic-bezier(.32,.72,0,1);z-index:2}::view-transition-old(om-card),::view-transition-new(om-card){animation-duration:.2s;height:100%;width:100%}',
     // a tab you are not on: the browser skips drawing and measuring it (it used to stay fully drawn underneath)
     '[data-taboff]{content-visibility:hidden}',
     // presses and colour changes ease instead of snapping (anything dragged opts out with data-nofx)
     '@media (prefers-reduced-motion: no-preference){[role=button]:not([data-nofx]),[role=link]:not([data-nofx]),[role=tab]{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .16s ease,border-color .16s ease,opacity .16s ease,filter .16s ease}}',
     // a computer mouse: whatever can be clicked lights up a touch
     '@media (hover:hover) and (pointer:fine){[role=button]:not([aria-disabled=true]):hover,[role=link]:hover{filter:brightness(1.1)}}',
-    // keyboard: a clear brass ring on the thing in focus (mouse and touch never show it)
-    ':focus-visible{outline:2px solid #e2b23f;outline-offset:2px}',
+    // keyboard: a clear ring on the thing in focus (mouse and touch never show it). Off-white, so it also shows round a brass button
+    ':focus-visible{outline:2px solid #f4f2ed;outline-offset:2px}',
     'input:focus-visible,textarea:focus-visible{outline:none}',
     '::selection{background:rgba(226,178,63,.32);color:#fff}',
     // computer scrollbars: thin and dark instead of the browser's grey slab
-    '@media (pointer:fine){*{scrollbar-width:thin;scrollbar-color:#33332e transparent}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#33332e;border-radius:8px;border:2px solid #0c0c0d}::-webkit-scrollbar-thumb:hover{background:#46464c}::-webkit-scrollbar-track{background:transparent}}',
+    '@media (pointer:fine){*{scrollbar-width:thin;scrollbar-color:#33332e transparent}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#33332e;border-radius:8px;border:2px solid #0a0a09}::-webkit-scrollbar-thumb:hover{background:#4a4a43}::-webkit-scrollbar-track{background:transparent}}',
     // the foil glare on a tilted card picture
     '[data-tilt]{transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s ease;will-change:transform}[data-tilt][data-live]{transition:transform .08s linear,box-shadow .08s linear}',
     '[data-glare]{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s ease;mix-blend-mode:screen;border-radius:inherit}',
@@ -85,7 +95,7 @@ export function useEnter(on = true, ms = 260, delay = 0) {
 // A page's content fades up a few pixels as it opens. Once it has landed the wrapper is a plain View again, so it
 // can't get in the way of anything inside that sticks to the top or opens over the page.
 export function Rise({ children, by = 8, ms = 240, style }) {
-  const [done, setDone] = useState(calm);
+  const [done, setDone] = useState(() => calm || still);
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (done) return undefined;

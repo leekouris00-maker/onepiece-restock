@@ -23,7 +23,7 @@ export default function Settings() {
       before.length ? { action: { label: 'Undo', onPress: () => restorePrefs(before) } } : {});
   };
   return (
-    <Screen max={720}><View style={{ gap: 12 }}>
+    <Screen max={720}><View style={{ gap: 2, marginTop: -14 }}>
       <Section title="Prices">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           <Choice label="Currency" value={d.cur} onChange={d.setCur} options={d.currencies.map(([k, , label]) => [k, label])} />

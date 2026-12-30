@@ -11,7 +11,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from '../src/data';
 import { OwnedRow } from '../src/tiles';
-import { CardArt, Chip, Empty, T } from '../src/ui';
+import { CardArt, Chip, Delta, Empty, T } from '../src/ui';
 import { TcgCredit } from '../src/credit';
 import { useTheme } from '../src/theme';
 import { basisText, cardsFor, deckWord, fieldBasis, useGame } from '../src/game';
@@ -66,14 +66,14 @@ export default function Movers() {
           <Ionicons name="help-circle-outline" size={15} color={c.accent} /><T size={13} w="medium" style={{ color: c.accent }}>How to read this</T>
           <Ionicons name={help ? 'chevron-up' : 'chevron-down'} size={13} color={c.accent} />
         </Pressable> : null}
-        {help && tab === 'price' ? <View style={{ gap: 6, padding: 12, borderRadius: 10, backgroundColor: c.soft }}>
+        {help && tab === 'price' ? <View style={{ gap: 6, padding: 12, borderRadius: 8, backgroundColor: c.soft }}>
           <T size={13}>{'• Price: the TCGplayer market price (what the card sells for in the US), shown in A$.'}</T>
           <T size={13}>{`• A$12 → A$18: the price ${SPAN[days]} ago, then today. The % and +A$ are the difference.`}</T>
           <T size={13}>{'• Sold on eBay: how many copies sold on eBay in the last 7 and 30 days. More sales = easier to buy or sell near that price.'}</T>
           <T size={13}>{'• Sells fast (15+ a month) · steadily (5–14) · slowly (1–4) · Not selling (0). A big move on a slow card can come from just one or two sales, so it may not last.'}</T>
           <T size={13}>{'• Cards with lots of eBay listings and no sales are left out.'}</T>
         </View> : null}
-        {help && tab === 'meta' ? <View style={{ gap: 6, padding: 12, borderRadius: 10, backgroundColor: c.soft }}>
+        {help && tab === 'meta' ? <View style={{ gap: 6, padding: 12, borderRadius: 8, backgroundColor: c.soft }}>
           {fieldBasis(meta) ? <>
             <T size={13}>{'• “In 12% of decks, up from 4%”: about 12% of all decks in recent online tournaments ran this card, compared with 4% in the two weeks before.'}</T>
             <T size={13}>{'• It’s an estimate: we know the leader every player used, but most players don’t publish their list, so each leader’s usual cards come from the lists that were published.'}</T>
@@ -107,7 +107,7 @@ function PriceRow({ r, days }) {
         <SoldLine s={r.s} />
       </View>
       <View style={{ alignItems: 'flex-end', gap: 2 }}>
-        <T w="semi" size={16} style={{ color: col }}>{`${up ? '▲' : '▼'} ${Math.abs(r.mv).toFixed(1)}%`}</T>
+        <Delta pct={r.mv} size={15} />
         {diff != null ? <T size={12.5} mono style={{ color: col }}>{`${up ? '+' : '−'}${d.money(Math.abs(diff))}`}</T> : null}
       </View>
     </Pressable>
@@ -125,7 +125,7 @@ function MetaRow({ r }) {
       <CardArt k={x ? x.k : null} num={r.num} width={44} noZoom />
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <T w="semi" size={14} numberOfLines={1}>{x ? `${clean(x.n)} · ${r.num}` : r.num}</T>
-        <T size={13} style={{ color: up ? c.up : c.down }}>{`${up ? '▲' : '▼'} In ${now}% of ${deckWord(meta)}, ${up ? 'up' : 'down'} from ${was}%`}</T>
+        <T size={13} style={{ color: up ? c.up : c.down }}>{`In ${now}% of ${deckWord(meta)}, ${up ? 'up' : 'down'} from ${was}%`}</T>
         {x ? <SoldLine s={r.s} /> : null}
       </View>
       {x && x.m != null ? <T w="medium" size={15}>{d.money(x.m)}</T> : null}

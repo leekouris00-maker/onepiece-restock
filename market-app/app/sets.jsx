@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Chip, Empty, Info, Panel, T } from '../src/ui';
+import { Chip, Empty, Info, Loading, Panel, T } from '../src/ui';
 import { Lead, MoreRows } from '../src/lead';
 import { Screen } from '../src/screen';
 import { setProgress, startedSets } from '../src/sets';
@@ -20,7 +20,8 @@ export default function Sets() {
     .sort((a, b) => b.p.have / b.p.total - a.p.have / a.p.total) : []), [d.cat, d.owned, master]);
   const [every, setEvery] = useState(false);
   const open = s => router.push({ pathname: '/set/[id]', params: { id: s.id } });
-  const near = list.find(x => x.p.missing.length && x.p.have);
+  // "closest" has to mean it: two cards out of 119 isn't close to anything (30 Dec 2026)
+  const near = list.find(x => x.p.missing.length && x.p.have / x.p.total >= 0.1);
   const plain = s => String(s.name || s.code).replace(/^[A-Z]{2,4}-?\d{2}(-[A-Z]{2}\d{2})?:\s*/, '');
   return (
     <Screen max={820}>
@@ -30,15 +31,15 @@ export default function Sets() {
         <Chip on={!!master} onPress={() => setMaster(true)}>Every version</Chip>
         <Info title="How sets are counted">Each card once: a card number counts whichever version you have. Every version: each alt art, SP and manga counts separately.</Info>
       </View>
-      {!list.length ? <Empty>{d.cat ? 'Add some cards to your collection and your sets show up here.' : 'Loading…'}</Empty> : <Panel style={{ marginTop: 14, gap: 4 }}>
+      {!d.cat ? <Loading rows={6} style={{ marginTop: 14 }} /> : !list.length ? <Empty>Add some cards to your collection and your sets show up here.</Empty> : <Panel style={{ marginTop: 14, gap: 4 }}>
         {list.slice(0, every ? list.length : 8).map(({ s, p }) => (
           <Pressable key={s.id} onPress={() => open(s)} accessibilityRole="button"
             style={({ pressed }) => ({ paddingVertical: 10, gap: 6, opacity: pressed ? 0.6 : 1 })}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ width: 54, height: 30, borderRadius: 8, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
-                <T w="bold" size={11} style={{ color: c.accent }} numberOfLines={1}>{s.code}</T>
+              <View style={{ minWidth: 54, height: 28, paddingHorizontal: 7, borderRadius: 6, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
+                <T mono size={11} numberOfLines={1}>{s.code}</T>
               </View>
-              <T w="semi" size={14.5} style={{ flex: 1 }} numberOfLines={1}>{s.name}</T>
+              <T w="semi" size={14.5} style={{ flex: 1 }} numberOfLines={1}>{plain(s)}</T>
               <T w="bold" size={14}>{p.have}/{p.total}</T>
             </View>
             <Progress v={p.have / p.total} />

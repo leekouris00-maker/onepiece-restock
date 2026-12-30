@@ -140,7 +140,7 @@ function Palette({ open, onClose }) {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: i === sel ? c.soft : 'transparent' }}>
               {it.card ? <CardArt k={it.card.k} photo={d.photoOf(it.card.k)} num={it.card.num} width={26} />
                 : it.own ? <CardArt k={it.own.card} photo={d.ownPhoto(it.own)} num={it.own.num} width={26} />
-                : <View style={{ width: 30, height: 30, borderRadius: 9, backgroundColor: i === sel ? c.accentDim : c.soft, alignItems: 'center', justifyContent: 'center' }}>
+                : <View style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: i === sel ? c.accentDim : c.soft, alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name={it.icon || 'ellipse-outline'} size={17} color={i === sel ? c.accent : c.ink} /></View>}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T w="semi" size={14.5} numberOfLines={1}>{it.label}</T>

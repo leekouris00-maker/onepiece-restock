@@ -4,7 +4,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useData, clean } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { CardRow } from '../../src/rows';
-import { Button, Chip, Empty, Info, Select, T } from '../../src/ui';
+import { Button, Chip, Empty, Info, Loading, Select, T } from '../../src/ui';
 import { nameParts } from '../../src/insight';
 import { setProgress } from '../../src/sets';
 import { setDate, setIdOf } from '../../src/setlink';
@@ -41,7 +41,7 @@ export default function SetScreen() {
   }, [all, type, ebay, sort, d.sales, d.watch, d.comps, missingOnly, prog, master]);
   if (!set) {
     const waiting = !d.cat || (jp && !d.cat.jpSets);                    // Japanese sets arrive a moment after the English ones
-    return waiting ? <Empty>{d.catError || 'Loading…'}</Empty> : <Screen max={560}><Empty>We can’t find that set.</Empty><Button ghost onPress={() => router.replace('/search')}>Browse all sets</Button></Screen>;
+    return waiting ? (d.catError ? <Empty>{d.catError}</Empty> : <Loading rows={8} art style={{ padding: 18 }} />) : <Screen max={560}><Empty>We can’t find that set.</Empty><Button ghost onPress={() => router.replace('/search')}>Browse all sets</Button></Screen>;
   }
   const top = list.filter(x => x.m != null).reduce((a, x) => (!a || x.m > a.m ? x : a), null);
   return (

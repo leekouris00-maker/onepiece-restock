@@ -131,7 +131,7 @@ function LockedArt({ image, width = 84 }) {
       alignItems: 'center', justifyContent: 'center' }}>
       {image ? <Image source={{ uri: image }} blurRadius={18} style={{ position: 'absolute', left: -10, top: -10, right: -10, bottom: -10 }} contentFit="cover" alt="" accessible={false} />
         // no photo: the outline of a card (frame, art box, name bar)
-        : <View style={{ position: 'absolute', left: 6, top: 6, right: 6, bottom: 6, borderRadius: 5, borderWidth: 1, borderColor: c.edge, padding: 6, justifyContent: 'space-between' }}>
+        : <View style={{ position: 'absolute', left: 6, top: 6, right: 6, bottom: 6, borderRadius: 4, borderWidth: 1, borderColor: c.edge, padding: 6, justifyContent: 'space-between' }}>
           <View style={{ flex: 1, borderRadius: 3, backgroundColor: c.soft }} /><View style={{ height: 6, marginTop: 6, borderRadius: 3, width: '70%', backgroundColor: c.soft }} /></View>}
       <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,10,9,0.42)' }} />
       {/* light across the top, as on a sleeved card */}
@@ -200,7 +200,7 @@ function Telemetry({ updated, counts }) {
     ['Scanned', n ? n.toLocaleString('en-AU') : '–'],
   ];
   return (
-    <View style={{ borderRadius: 10, backgroundColor: c.soft, borderWidth: 1, borderColor: c.hair }}>
+    <View style={{ borderRadius: 8, backgroundColor: c.soft, borderWidth: 1, borderColor: c.hair }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: c.hair }}>
         <StatusDot live={fresh} />
         <T size={13} w="medium" style={{ flex: 1 }}>{fresh ? 'Scanner running' : 'Scanner hasn’t reported in'}</T>
@@ -230,7 +230,7 @@ function Stat({ label, value, sub, good, first }) {
     </View>
   );
 }
-const STRIP = c => ({ flexDirection: 'row', borderRadius: 10, backgroundColor: c.soft, borderWidth: 1, borderColor: c.hair, paddingVertical: 10 });
+const STRIP = c => ({ flexDirection: 'row', borderRadius: 8, backgroundColor: c.soft, borderWidth: 1, borderColor: c.hair, paddingVertical: 10 });
 
 // "Landed  Card A$296.29 + A$29.63 postage/GST": how the delivered price is made up
 function Landed({ p }) {

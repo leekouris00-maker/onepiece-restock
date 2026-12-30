@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ToastHost } from './toast';
-import { Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, Text, TextInput, View, StyleSheet } from 'react-native';
+import { Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, Text, TextInput, View, StyleSheet, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg, { Path, Circle, Line, Defs, LinearGradient, RadialGradient, Stop, Rect, Polygon } from 'react-native-svg';
@@ -8,6 +9,7 @@ import { F, R, snap, useTheme } from './theme';
 import { artFallback, enImage, jpImage, ownImage, tcgImage } from './data';
 import { useModalPause } from './modal';
 import { useNear } from './near';
+import { useWide } from './layout';
 import { useHoldToZoom } from './zoom';
 import { EdgeSheen, KF, Pulse, Reveal, installFxStyle, reduceMotion, useCountUp, useEnter, useTilt } from './fx';
 import { pressed } from './a11y';
@@ -29,7 +31,7 @@ export function Chip({ on, onPress, children, style }) {
   const c = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" {...pressed(on)}
-      hitSlop={4} style={({ pressed }) => [{ minHeight: 36, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', borderWidth: 1,
+      hitSlop={4} style={({ pressed }) => [{ minHeight: 36, paddingHorizontal: 14, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: 1, transform: [{ scale: pressed ? 0.97 : 1 }],
         borderColor: on ? c.strong : c.edge, backgroundColor: on ? c.raise : pressed ? c.soft : 'transparent' }, style]}>
       <Text style={{ color: on ? c.ink : c.mute, fontFamily: F.medium, fontSize: 13 }}>{children}</Text>
     </Pressable>
@@ -46,7 +48,7 @@ export function Button({ onPress, children, ghost, danger, style, disabled, icon
   const fg = disabled ? c.faint : danger ? c.down : main ? c.onBrand : c.ink;
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" aria-disabled={!!disabled}
-      style={({ pressed, hovered }) => [{ minHeight: small ? 36 : 48, paddingHorizontal: small ? 14 : 20, borderRadius: R.md, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, borderWidth: 1,
+      style={({ pressed, hovered }) => [{ minHeight: small ? 36 : 48, paddingHorizontal: small ? 14 : 20, borderRadius: R.md, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, borderWidth: 1, transform: [{ scale: pressed ? 0.98 : 1 }],
         backgroundColor: disabled ? c.soft : main ? (pressed ? c.brandLo : hovered ? c.brandHi : c.brand) : pressed ? c.raise : hovered ? c.raise : c.soft,
         borderColor: disabled ? c.soft : main ? 'transparent' : danger ? 'rgba(255,106,92,0.45)' : c.edge }, style]}>
       <Text style={{ color: fg, fontFamily: main ? F.semi : F.medium, fontSize: small ? 13 : 15 }}>{children}</Text>
@@ -90,7 +92,6 @@ export function Select({ value, options, onChange, label, style }) {
   const c = useTheme();
   const [open, setOpen] = useState(false);
   const cur = options.find(o => o[0] === value);
-  useModalPause(open);
   return (
     <>
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`${label || 'Choose'}: ${cur?.[1]}`}
@@ -98,21 +99,17 @@ export function Select({ value, options, onChange, label, style }) {
         <T w="medium" size={13}>{cur?.[1]}</T>
         <Ionicons name="chevron-down" size={14} color={c.mute} />
       </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
-          <Pressable style={{ backgroundColor: c.panel, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, borderWidth: 1, borderBottomWidth: 0, borderColor: c.edge, padding: 12, paddingBottom: 34, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
-            <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: c.strong, alignSelf: 'center', marginBottom: 10 }} />
-            {label ? <T mute size={13} style={{ paddingHorizontal: 12, paddingBottom: 6 }}>{label}</T> : null}
-            {options.map(([v, l]) => (
-              <Pressable key={String(v)} onPress={() => { onChange(v); setOpen(false); }} accessibilityRole="button"
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, minHeight: 50, borderRadius: 8, backgroundColor: pressed ? c.soft : 'transparent' })}>
-                <T w={v === value ? 'semi' : 'text'} size={15} style={v === value ? { color: c.accent } : null}>{l}</T>
-                {v === value ? <Ionicons name="checkmark" size={20} color={c.accent} /> : null}
-              </Pressable>
-            ))}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <Sheet open={open} onClose={() => setOpen(false)} title={label} maxWidth={420}>
+        <View style={{ marginHorizontal: -8 }}>
+          {options.map(([v, l]) => (
+            <Pressable key={String(v)} onPress={() => { onChange(v); setOpen(false); }} accessibilityRole="button" {...pressed(v === value)}
+              style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, minHeight: 48, borderRadius: 8, backgroundColor: pressed || hovered ? c.soft : 'transparent' })}>
+              <T w={v === value ? 'medium' : 'text'} size={15}>{l}</T>
+              {v === value ? <Ionicons name="checkmark" size={20} color={c.ink} /> : null}
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
     </>
   );
 }
@@ -166,7 +163,8 @@ export function Choice({ label, value, options, onChange, style }) {
 // a Japanese picture is tried once more through the resizer's second address.
 // tilt (15 Dec 2026): on a computer the picture leans towards the mouse with a foil glare (the card page's big picture)
 const TILE_W = 140;       // card tiles this wide or less use the middle picture size
-export function CardArt({ k, photo, num, label, width, qty, big, noZoom, tilt }) {
+// hero (30 Dec 2026): the one big picture of a card's own page; a tapped card's picture travels to it (src/morph.js)
+export function CardArt({ k, photo, num, label, width, qty, big, noZoom, tilt, hero }) {
   const c = useTheme();
   // hold the picture to see it big (src/zoom.jsx)
   const box = useRef(null), me = useRef(null);
@@ -205,7 +203,7 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom, tilt })
   const src = near ? chain[failed] || null : null;
   const usrc = near && under ? under[underFailed] || null : null;
   return (
-    <View ref={box} style={[{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.soft,
+    <View ref={box} dataSet={{ art: k || '', ...(hero ? { hero: k || '' } : null) }} style={[{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.soft,
       alignItems: 'center', justifyContent: 'center', padding: 6 },
       big ? { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 32, shadowOffset: { width: 0, height: 12 } } : null]}>
       {usrc ? <Image alt="" source={{ uri: usrc }} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} onError={() => setUnderFailed(f => f + 1)}
@@ -430,6 +428,19 @@ function SkelNative({ w, h, r, style }) {
   );
 }
 
+// Something is on its way (30 Dec 2026): grey shapes where it will land, instead of the word "Loading…" that then jumped
+// away. They wait a moment before showing, so a quick load shows nothing at all. rows = a list; art = with card pictures.
+export function Loading({ rows = 3, art, label = 'Loading…', style }) {
+  const delay = WEB_FX && !reduceMotion() ? { animation: `${KF.fade} 200ms ease 140ms both` } : null;
+  if (WEB_FX) installFxStyle();
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel={label} testID="loading" style={[{ paddingVertical: 8 }, delay, style]}>
+      {art ? <SkelRows n={rows} art={art === true ? 40 : art} /> : <View style={{ gap: 16 }}>{Array.from({ length: rows }, (_, i) => (
+        <View key={i} style={{ gap: 8 }}><Skel w={['62%', '48%', '70%'][i % 3]} h={14} /><Skel w={['88%', '76%', '54%'][i % 3]} h={11} /></View>))}</View>}
+    </View>
+  );
+}
+
 // A small dot that slowly pulses: "this is running right now"
 export function LiveDot({ color, size = 7 }) {
   const c = useTheme();
@@ -454,48 +465,132 @@ export function SkelRows({ n = 5, art = 40 }) {
     </View>))}</View>;
 }
 
-// Bottom sheet for menus and small forms
-// Bottom sheet. The list inside scrolls on its own; drag the top bar (handle + title) down, or tap outside, to close.
+// A sheet: menus, choices and small forms. On a phone it slides up from the bottom; drag the top bar (handle + title)
+// down, or tap outside, to close. On a computer it is a dialog in the middle with a close button (dock = keep it at the
+// bottom, for the binder studio, where you watch the binder behind it).
 // `header` stays put above the scrolling part (e.g. Back + search), `footer` stays put below it (e.g. Done).
-export function Sheet({ open, onClose, title, children, maxWidth = 560, header, footer }) {
-  const c = useTheme();
+// 30 Dec 2026: it now leaves the way it came. Before, closing dropped it 64px in one frame and then faded it, and a
+// sheet you had dragged down jumped back up first. What was in it stays drawn until it has gone.
+const SHEET_IN = 320, SHEET_OUT = 200, IN_CURVE = 'cubic-bezier(.32,.72,0,1)', OUT_CURVE = 'cubic-bezier(.4,0,1,1)';
+export function Sheet({ open, onClose, title, children, maxWidth = 560, header, footer, dock }) {
+  const c = useTheme(), wide = useWide() && !dock, ins = useSafeAreaInsets(), { height: winH } = useWindowDimensions();
+  const [shown, setShown] = useState(!!open);          // still drawn: open, or on its way out
+  const last = useRef(null);
+  if (open) { last.current = { title, children, header, footer }; if (!shown) setShown(true); }
+  const x = open ? { title, children, header, footer } : last.current || {};
   // ignore touches for a moment after opening, so the finger that long-pressed to open it can't tap an item by lifting
-  const [armed, setArmed] = useState(false);
-  const drag = useRef(new Animated.Value(0)).current;
-  const enter = useEnter(!!open, 300);          // 15 Dec 2026: the sheet slides up as it opens (it used to just appear)
-  const y = useMemo(() => Animated.add(drag, enter.interpolate({ inputRange: [0, 1], outputRange: [64, 0] })), []);
-  useModalPause(!!open);
-  useEffect(() => { drag.setValue(0); if (!open) { setArmed(false); return undefined; } const t = setTimeout(() => setArmed(true), 450); return () => clearTimeout(t); }, [open]);
+  // (on the website only that leftover click is dropped: a new tap works straight away)
+  const [armed, setArmed] = useState(WEB_FX);
+  const box = useRef(null), back = useRef(null);       // website: moved by the browser itself, off the page's own thread
+  const drag = useRef(new Animated.Value(0)).current, inn = useRef(new Animated.Value(0)).current;      // iPhone app
+  const openRef = useRef(open); openRef.current = open;
   const closeRef = useRef(onClose); closeRef.current = onClose;
+  const wideRef = useRef(wide); wideRef.current = wide;
+  const timers = useRef([]), leaving = useRef(false);
+  const later = (f, ms) => timers.current.push(setTimeout(f, ms));
+  useModalPause(!!open);
+
+  const place = (y, ms, curve) => {
+    if (box.current && box.current.style) {
+      box.current.style.transition = ms ? `transform ${ms}ms ${curve},opacity ${ms}ms ease` : 'none';
+      if (wideRef.current) { box.current.style.opacity = y ? '0' : ''; box.current.style.transform = y ? 'scale(.98)' : ''; }
+      else box.current.style.transform = y ? `translateY(${typeof y === 'number' ? y + 'px' : y})` : '';
+    }
+    if (back.current && back.current.style && typeof y !== 'number') { back.current.style.transition = `opacity ${ms}ms ease`; back.current.style.opacity = y ? '0' : ''; }
+    if (back.current && back.current.style && y === 0) { back.current.style.transition = `opacity ${ms}ms ease`; back.current.style.opacity = ''; }
+  };
+  const animateOut = then => {
+    if (reduceMotion()) { then(); return; }
+    if (WEB_FX) { place('100%', SHEET_OUT, OUT_CURVE); later(then, SHEET_OUT); }
+    else Animated.timing(inn, { toValue: 0, duration: SHEET_OUT, easing: Easing.bezier(0.4, 0, 1, 1), useNativeDriver: true }).start(then);
+  };
+  const settle = () => (WEB_FX ? place(0, 260, IN_CURVE) : Animated.parallel([Animated.spring(drag, { toValue: 0, useNativeDriver: true, bounciness: 0 }), Animated.timing(inn, { toValue: 1, duration: 200, useNativeDriver: true })]).start());
+  // tap outside, drag down, Escape: it goes first, then the page is told. A page that keeps it open gets it back.
+  const dismiss = () => {
+    if (leaving.current || !openRef.current) return;
+    leaving.current = true;
+    animateOut(() => {
+      closeRef.current && closeRef.current();
+      later(() => { if (openRef.current) { leaving.current = false; settle(); } }, 60);
+    });
+  };
+  const dismissRef = useRef(dismiss); dismissRef.current = dismiss;
+
+  useEffect(() => {
+    if (open) {
+      timers.current.forEach(clearTimeout); timers.current = [];
+      leaving.current = false;
+      drag.setValue(0);
+      if (box.current && box.current.style) { box.current.style.transition = 'none'; box.current.style.transform = ''; box.current.style.opacity = ''; }
+      if (back.current && back.current.style) back.current.style.opacity = '';
+      if (WEB_FX) {
+        let fresh = false;
+        const down = () => { fresh = true; }, click = e => { if (!fresh) { e.stopPropagation(); e.preventDefault(); } };
+        const on = [['pointerdown', down], ['touchstart', down], ['keydown', down], ['click', click]];
+        on.forEach(([n, f]) => window.addEventListener(n, f, true));
+        const off = () => on.forEach(([n, f]) => window.removeEventListener(n, f, true));
+        const t = setTimeout(off, 450);
+        return () => { clearTimeout(t); off(); };
+      }
+      if (reduceMotion()) inn.setValue(1);
+      else { inn.setValue(0); Animated.timing(inn, { toValue: 1, duration: SHEET_IN, easing: Easing.bezier(0.32, 0.72, 0, 1), useNativeDriver: true }).start(); }
+      const t = setTimeout(() => setArmed(true), 450);
+      return () => { clearTimeout(t); setArmed(false); };
+    }
+    if (!shown) return undefined;
+    const gone = () => { if (!openRef.current) { leaving.current = false; last.current = null; setShown(false); } };
+    if (leaving.current) gone(); else { leaving.current = true; animateOut(gone); }
+    return undefined;
+  }, [!!open]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
   const pan = useRef(PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 4,
+    onStartShouldSetPanResponder: () => !wideRef.current,
+    onMoveShouldSetPanResponder: (_, g) => !wideRef.current && Math.abs(g.dy) > 4,
     onPanResponderTerminationRequest: () => false,
-    onPanResponderMove: (_, g) => drag.setValue(Math.max(0, g.dy)),
-    onPanResponderRelease: (_, g) => {
-      if (g.dy > 90 || (g.dy > 30 && g.vy > 0.6)) Animated.timing(drag, { toValue: 900, duration: 160, useNativeDriver: false }).start(() => closeRef.current && closeRef.current());
-      else Animated.spring(drag, { toValue: 0, useNativeDriver: false, bounciness: 4 }).start();
+    onPanResponderMove: (_, g) => {
+      const y = Math.max(0, g.dy);
+      if (!WEB_FX) { drag.setValue(y); return; }
+      if (box.current) { box.current.style.transition = 'none'; box.current.style.transform = y ? `translateY(${y}px)` : ''; }
+      if (back.current) { back.current.style.transition = 'none'; back.current.style.opacity = String(Math.max(0.35, 1 - y / 500)); }
     },
-    onPanResponderTerminate: () => Animated.spring(drag, { toValue: 0, useNativeDriver: false }).start(),
+    onPanResponderRelease: (_, g) => { if (g.dy > 90 || (g.dy > 30 && g.vy > 0.6)) dismissRef.current(); else settle(); },
+    onPanResponderTerminate: () => settle(),
   })).current;
+
+  if (!shown && !open) return null;
+  const calm = reduceMotion();
+  if (WEB_FX) installFxStyle();
+  const look = { backgroundColor: c.panel, borderWidth: 1, borderColor: c.edge, width: '100%', maxWidth, alignSelf: 'center', overflow: 'hidden',
+    ...(wide ? { borderRadius: R.lg, maxHeight: '84%', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 40, shadowOffset: { width: 0, height: 16 } }
+      : { borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, borderBottomWidth: 0, maxHeight: '88%' }),
+    paddingBottom: x.footer ? 0 : wide ? 20 : Math.max(30, ins.bottom + 14) };
+  const inside = <>
+    <View {...pan.panHandlers} style={{ paddingTop: wide ? 16 : 10, paddingBottom: x.title ? 6 : 8, paddingHorizontal: 18, ...(wide ? { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 } : { touchAction: 'none', cursor: 'grab' }) }}>
+      {wide ? null : <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: c.strong, alignSelf: 'center', marginBottom: 12 }} />}
+      {x.title ? <T w="semi" size={17} style={wide ? { flex: 1 } : null}>{x.title}</T> : wide ? <View style={{ flex: 1 }} /> : null}
+      {wide ? <Pressable onPress={dismiss} accessibilityRole="button" accessibilityLabel="Close this" hitSlop={6}
+        style={({ hovered, pressed }) => ({ width: 36, height: 36, borderRadius: 18, marginRight: -8, alignItems: 'center', justifyContent: 'center', backgroundColor: hovered || pressed ? c.soft : 'transparent' })}>
+        <Ionicons name="close" size={20} color={c.mute} /></Pressable> : null}
+    </View>
+    {x.header ? <View style={{ paddingHorizontal: 18, paddingBottom: 10, gap: 10 }}>{x.header}</View> : null}
+    <ScrollView style={{ flexGrow: 0, flexShrink: 1, overscrollBehavior: 'contain' }} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 2, paddingBottom: x.footer ? 12 : 0, gap: 10 }}
+      keyboardShouldPersistTaps="handled" pointerEvents={armed ? 'auto' : 'none'}>
+      {x.children}
+    </ScrollView>
+    {x.footer ? <View style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: wide ? 18 : Math.max(26, ins.bottom + 10), borderTopWidth: 1, borderTopColor: c.line }}>{x.footer}</View> : null}
+  </>;
+  const dim = [StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)' }];
   return (
-    <Modal visible={!!open} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+    <Modal visible transparent animationType="none" onRequestClose={dismiss}>
+      <View style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', padding: wide ? 24 : 0 }}>
         {/* the dimmed backdrop is its own layer, so it never sits between your finger and the list */}
-        <Pressable onPress={() => armed && onClose()} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)' }]} accessibilityLabel="Close" />
-        <Animated.View style={{ backgroundColor: c.panel, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, borderWidth: 1, borderBottomWidth: 0, borderColor: c.edge, paddingBottom: footer ? 0 : 30, width: '100%', maxWidth, alignSelf: 'center', maxHeight: '88%', overflow: 'hidden', transform: [{ translateY: y }] }}>
-          <View {...pan.panHandlers} style={{ paddingTop: 10, paddingBottom: title ? 6 : 8, paddingHorizontal: 18, touchAction: 'none', cursor: 'grab' }}>
-            <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: c.strong, alignSelf: 'center', marginBottom: 10 }} />
-            {title ? <T w="semi" size={17}>{title}</T> : null}
-          </View>
-          {header ? <View style={{ paddingHorizontal: 18, paddingBottom: 10, gap: 10 }}>{header}</View> : null}
-          <ScrollView style={{ flexGrow: 0, flexShrink: 1, overscrollBehavior: 'contain' }} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 2, paddingBottom: footer ? 12 : 0, gap: 10 }}
-            keyboardShouldPersistTaps="handled" pointerEvents={armed ? 'auto' : 'none'}>
-            {children}
-          </ScrollView>
-          {footer ? <View style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: 26, borderTopWidth: 1, borderTopColor: c.line }}>{footer}</View> : null}
-        </Animated.View>
-        {open ? <ToastHost inSheet /> : null}
+        {WEB_FX ? <View ref={back} style={[dim, calm ? null : { animation: `${KF.fade} 220ms ease backwards` }]}>
+            <Pressable onPress={dismiss} style={{ flex: 1 }} accessibilityLabel="Close" /></View>
+          : <Animated.View style={[dim, { opacity: inn }]}><Pressable onPress={() => armed && dismiss()} style={{ flex: 1 }} accessibilityLabel="Close" /></Animated.View>}
+        {WEB_FX ? <View ref={box} testID="sheet" style={[look, calm ? null : { animation: `${wide ? KF.dialog : KF.sheet} ${wide ? 180 : SHEET_IN}ms ${IN_CURVE} backwards` }]}>{inside}</View>
+          : <Animated.View style={[look, { transform: [{ translateY: Animated.add(drag, inn.interpolate({ inputRange: [0, 1], outputRange: [winH, 0] })) }] }]}>{inside}</Animated.View>}
+        <ToastHost inSheet />
       </View>
     </Modal>
   );
@@ -509,7 +604,7 @@ export function Info({ title, label, children, style }) {
   return (
     <>
       <Pressable onPress={() => setOpen(true)} hitSlop={12} accessibilityRole="button" accessibilityLabel={label || title || 'More information'}
-        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', minHeight: label ? 28 : undefined, opacity: pressed ? 0.6 : 1 }, style]}>
+        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: label ? 'flex-start' : 'center', minHeight: label ? 28 : undefined, opacity: pressed ? 0.6 : 1 }, style]}>
         {label ? <T size={12} mute>{label}</T> : null}
         <Ionicons name="information-circle-outline" size={label ? 15 : 18} color={c.mute} />
       </Pressable>

@@ -74,14 +74,14 @@ export default function Import() {
   };
 
   if (!d.session) return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 14, maxWidth: 820, width: '100%', alignSelf: 'center' }}>
+    <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 8, gap: 14, maxWidth: 820, width: '100%', alignSelf: 'center' }}>
       <T mute>Sign in first: an import saves into your account.</T>
       <Button onPress={() => router.push({ pathname: '/account', params: { back: '1' } })}>Sign in</Button>
     </ScrollView>
   );
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, gap: 14, maxWidth: 820, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, gap: 14, maxWidth: 820, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
       {!file ? <>
         <T mute size={14.5}>Choose a CSV file. Collectr (Portfolio → ⋯ → Export, Pro), TCGplayer and this app’s own export all work, as does any spreadsheet saved as CSV with a name or card-number column.</T>
         <Button icon="document-outline" onPress={choose}>Choose a CSV file</Button>

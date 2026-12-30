@@ -183,11 +183,7 @@ function Collection() {
     <Screen onRefresh={async () => { d.loadCatalog(true); await d.refresh(); }} refreshing={d.busy} after={bottom}>
       <Title right={<View style={{ flexDirection: 'row', gap: wide ? 8 : 6 }}>
         {wide ? <IconBtn icon="refresh" label="Reload" keys="r" onPress={() => { d.refresh(); d.loadCatalog(true); }} /> : null}
-        {wide ? <IconBtn icon="book-outline" label="Binders" keys="b" onPress={() => router.push('/binders')} /> : null}
-        {wide ? <IconBtn icon="layers-outline" label="Decks" onPress={() => router.push('/mydecks')} /> : null}
         <IconBtn icon={grid ? 'list' : 'grid-outline'} label={grid ? 'List view' : 'Grid view'} keys="v" onPress={() => setGrid(!grid)} />
-        {wide ? <IconBtn icon={sel ? 'close' : 'checkmark-circle-outline'} label={sel ? 'Stop selecting' : 'Select several'} keys="e" on={!!sel} onPress={() => (sel ? setSel(null) : startSel())} /> : null}
-        {wide ? <IconBtn icon="scan" label="Scan a card" keys="s" onPress={() => router.push('/scan')} /> : null}
         {wide ? <IconBtn icon="add" label="Add item" keys="n" onPress={() => router.push('/item/new')} /> : null}
         <IconBtn icon="ellipsis-horizontal" label="More" onPress={() => setMore(true)} />
       </View>}>Collection</Title>
@@ -328,7 +324,7 @@ function Fab({ icon, label, onPress, primary }) {
   const c = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, paddingHorizontal: 16, borderRadius: 10,
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, paddingHorizontal: 16, borderRadius: 8,
         backgroundColor: primary ? c.brand : c.panel, borderWidth: primary ? 0 : 1, borderColor: c.edge, opacity: pressed ? 0.85 : 1 })}>
       <Ionicons name={icon} size={19} color={primary ? c.onBrand : c.ink} />
       <T w="semi" size={15} style={{ color: primary ? c.onBrand : c.ink }}>{label}</T>

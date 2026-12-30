@@ -102,9 +102,10 @@ function Home() {
           {d.alerts.length ? <View style={{ alignSelf: 'stretch', marginTop: 12 }}><AlertList max={4} /></View> : null}
         </View>
       ) : !d.loaded && d.busy ? (
-        <View style={{ marginTop: 22, gap: 16, alignItems: 'center' }}>
-          <Skel w={110} h={30} r={15} /><Skel w={220} h={52} /><Skel w={90} h={22} r={11} />
-          <Skel h={200} r={16} />
+        <View style={{ marginTop: 22, gap: 12 }}>
+          <Skel w={56} h={16} /><Skel h={78} r={12} />
+          <Skel w={104} h={12} style={{ marginTop: 14 }} /><Skel w={190} h={42} /><Skel w={150} h={13} />
+          <Skel h={wide ? 240 : 120} r={8} style={{ marginTop: 6 }} />
           <View style={{ alignSelf: 'stretch' }}><SkelRows n={4} art={38} /></View>
         </View>
       ) : (

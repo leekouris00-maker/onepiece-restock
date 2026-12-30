@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, CardArt, Chip, Panel, T } from '../src/ui';
+import { Button, CardArt, Chip, Loading, Panel, T } from '../src/ui';
 import { BinderCover, coverCardW } from '../src/binderart';
 import { Screen } from '../src/screen';
 import { useWide } from '../src/layout';
@@ -43,7 +43,7 @@ export default function Binders() {
     <Screen max={900}>
       <T mute size={14} style={{ marginBottom: 12 }}>Your cards page by page, like a real binder. Fill one from a group, a whole set, or pick the cards yourself.</T>
       {b.local && d.session ? <T mute size={12} style={{ marginBottom: 10 }}>Binders are on this device until the binders database update (supabase/2026-11-26-binders.sql) is run.</T> : null}
-      {!b.ready ? <T mute>Loading…</T> : null}
+      {!b.ready ? <Loading rows={3} /> : null}
       {full ? <ProNote style={{ marginBottom: 14 }}>{`Free accounts keep ${FREE_BINDERS} ${FREE_BINDERS === 1 ? 'binder' : 'binders'}. Pro makes as many as you like.`}</ProNote> : null}
       {/* a shelf of binder covers: two across on a phone, more on a computer */}
       <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 22 }}>

@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, CardArt, Chip, Choice, Empty, Field, Note, SearchBar, Sheet, T } from '../src/ui';
+import { Button, CardArt, Chip, Choice, Empty, Field, Loading, Note, SearchBar, Sheet, T } from '../src/ui';
 import { pickPhoto } from '../src/photo';
 import { saveListing, setListingStatus, storePhoto, uploadListingPhoto, useListings } from '../src/store';
 import { usePlan } from '../src/earn';
@@ -62,7 +62,7 @@ export default function Sell() {
   const shown = d.card(f.k) || card;
   if (!d.session) return <Empty>Sign in with the owner account to sell here.</Empty>;
   if (plan.ready && !plan.owner) return <Empty>Only the owner can sell here.</Empty>;
-  if (id && id !== 'new' && !existing) return <Empty>Loading…</Empty>;
+  if (id && id !== 'new' && !existing) return <Loading rows={4} style={{ padding: 18 }} />;
   const market = shown?.m != null ? shown.m * d.fx : linked ? d.ownVal(linked).a : null;
 
   const addPhoto = () => pickPhoto(async uri => {
@@ -91,7 +91,7 @@ export default function Sell() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, maxWidth: 820, width: '100%', alignSelf: 'center', gap: 14 }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, maxWidth: 820, width: '100%', alignSelf: 'center', gap: 14 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: existing ? 'Edit listing' : 'Sell in your store' }} />
       {consign && !existing ? <Note title={`Consignment ${consign}`}>Add your own photos of the card (front and back). Saving this marks the consignment as on sale.</Note> : null}
       {!existing && !consign ? (

@@ -9,9 +9,10 @@ import { pickPhoto } from '../../src/photo';
 import { ZoomHost, openZoom } from '../../src/zoom';
 import { clean, cols, jpSoldOk, jpWords, median, today, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
-import { Button, CardArt, Chip, Choice, Confidence, Delta, Empty, Field, FitT, Section, Sparkline, Stat, T, ago as agoDay } from '../../src/ui';
+import { morph } from '../../src/morph';
+import { Button, CardArt, Chip, Choice, Confidence, Delta, Empty, Field, FitT, Section, Skel, Sparkline, Stat, T, ago as agoDay } from '../../src/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ChipRow, Heading, TileRail } from '../../src/screen';
+import { ChipRow, Heading, TileRail, useBarTitle } from '../../src/screen';
 import { useTiles } from '../../src/layout';
 import { CardTile } from '../../src/tiles';
 import { versionTag } from '../../src/find';
@@ -47,6 +48,7 @@ export default function CardScreen() {
   const { width } = useWindowDimensions();
   const wide = width >= 1000;
   const card = d.card(k);
+  const bar = useBarTitle(card ? [nameParts(clean(card.n))[0], card.m != null && !card.mine ? d.money(card.m) : null].filter(Boolean).join('  ·  ') : '', 90);
   const [msg, setMsg] = useState('');
   const w = d.watchOf(k), sold = useSold(card, d.comps[k]);
   // a Japanese special version's sales from before 13 Dec 2026 mixed in other versions: not shown until looked up again
@@ -71,7 +73,7 @@ export default function CardScreen() {
     { keys: ['t'], label: 'Open on TCGplayer', run: call('tcg') },
     { keys: ['e'], label: 'eBay AU sold listings', run: call('ebay') },
   ]);
-  if (!card) return <Empty>{d.cat ? 'Card not found.' : 'Loading…'}</Empty>;
+  if (!card) return d.cat ? <Empty>Card not found.</Empty> : <CardSkel />;
   // English versions first, then Japanese, each most valuable first
   const numU = String(card.num || '').toUpperCase();
   const versions = [...(d.byNum.get(numU) || []), ...(d.jpByNum.get(numU) || [])].filter(x => x.k !== card.k)
@@ -94,7 +96,7 @@ export default function CardScreen() {
   const mv = d.move(card), artW = wide ? 300 : Math.min(170, width * 0.36);
   // Title size: long names get smaller, and the longest word ("Rocks.D.Xebec") must fit on one line
   // the version has its own line under the name, so the title doesn't repeat it (30 Dec 2026)
-  const title = card.mine || card.jp || card.x || card.t === 'sealed' ? clean(card.n) : nameParts(clean(card.n))[0], textW = wide ? Math.min(width - 228, 1180) - 40 - L - 32 : Math.min(width, 820) - 40 - artW - 18;
+  const title = card.mine || card.jp || card.x || card.t === 'sealed' ? clean(card.n) : nameParts(clean(card.n))[0], textW = wide ? Math.min(width - 228, 1180) - 36 - L - 32 : Math.min(width, 820) - 36 - artW - 18;
   const longest = Math.max(...title.split(/[\s.]+/).map(w => w.length + 1));
   const tSize = Math.max(17, Math.min(title.length > 38 ? 20 : 24, Math.floor(textW / (longest * 0.62))));
   const search = encodeURIComponent(`one piece ${card.num} ${clean(card.n).replace(/\[.*?\]/g, '')} ${card.lang === 'JP' ? 'japanese' : ''}`.replace(/\s+/g, ' ').trim());
@@ -115,7 +117,7 @@ export default function CardScreen() {
       {/* tap the picture to see it full size (holding it does the same, src/zoom.jsx) */}
       <Pressable onPress={() => openZoom({ k: card.k, photo: d.photoOf(card.k), num: card.num })} accessibilityRole="button" accessibilityLabel="See the picture full size"
         style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-        <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={artW} big tilt />
+        <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={artW} big tilt hero />
       </Pressable>
       <Chip onPress={() => pickPhoto(uri => run(() => d.addPhoto({ card: card.k }, uri), 'Photo saved'))}>{d.photoOf(card.k) ? 'Change photo' : 'Add photo'}</Chip>
     </View>
@@ -126,7 +128,7 @@ export default function CardScreen() {
   const play = pr && Math.abs(pr.rate - pr.prev) >= 0.03 ? { up: pr.rate > pr.prev, now: Math.round(pr.rate * 100), was: Math.round(pr.prev * 100) } : null;
 
   return (<>
-    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, maxWidth: wide ? 1180 : 820, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+    <ScrollView scrollEventThrottle={32} onScroll={e => bar(e.nativeEvent.contentOffset.y)} contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, maxWidth: wide ? 1180 : 820, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
       <View style={wide ? { flexDirection: 'row', gap: 32, alignItems: 'flex-start' } : null}>
       {wide ? <View style={[{ width: L, gap: 14 }, Platform.OS === 'web' ? { position: 'sticky', top: 20 } : null]}>
         <View style={{ alignItems: 'center', gap: 10 }}>{artBox}</View>
@@ -145,7 +147,7 @@ export default function CardScreen() {
             <T size={13}><T mute size={13}>From: </T>{card.src} <T size={13} style={{ color: c.accent }}>›</T></T>
             {card.srcJa ? <T mute size={11.5}>{card.srcJa}</T> : null}
           </Pressable> : null}
-          {banInfo(game, card.num) ? <Pressable onPress={() => router.push({ pathname: '/meta', params: { part: 'bans' } })} style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(255,91,91,0.12)' }}>
+          {banInfo(game, card.num) ? <Pressable onPress={() => router.push({ pathname: '/meta', params: { part: 'bans' } })} style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: 'rgba(255,91,91,0.12)' }}>
             <T size={12.5} w="semi" style={{ color: c.down }}>{banText(banInfo(game, card.num))} ›</T>
           </Pressable> : null}
           {(() => { const s = deckStats(meta), st = s.map.get(numU), f = foundIn(meta, numU);
@@ -177,8 +179,8 @@ export default function CardScreen() {
         <T mute size={12.5} w="semi">{`Other versions of ${card.num} (${versions.length})`}{wide ? '  ·  ← → to flip through' : ''}</T>
         <ChipRow>
           {versions.map(x => (
-            <Pressable key={x.k} onPress={() => router.replace({ pathname: '/card/[k]', params: { k: x.k } })} accessibilityRole="button"
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, paddingRight: 12, borderRadius: 12, backgroundColor: pressed ? c.raise : c.soft, maxWidth: 260 })}>
+            <Pressable key={x.k} onPress={e => morph(e, () => router.replace({ pathname: '/card/[k]', params: { k: x.k } }))} accessibilityRole="button"
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, paddingRight: 12, borderRadius: 8, backgroundColor: pressed ? c.raise : c.soft, maxWidth: 260 })}>
               <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={28} />
               <View style={{ flexShrink: 1 }}>
                 <T size={12.5} w="semi" numberOfLines={1}>{versionTag(d.cat, x)}</T>
@@ -399,7 +401,7 @@ function PriceGuide({ cp, money }) {
         <Cell label="High" value={`over ${money(g.hi)}`} tone={c.gold} />
       </View>
       <T mute size={12}>{`From ${g.n} sales: half of them sold in the fair range.`}{g.trend != null ? <T size={12} style={{ color: Math.abs(g.trend) < 3 ? c.mute : g.trend > 0 ? c.up : c.down }}>
-        {Math.abs(g.trend) < 3 ? ' Steady over the last 30 days.' : ` Last 30 days: ${g.trend > 0 ? '▲' : '▼'} ${Math.abs(g.trend).toFixed(0)}% vs the 60 days before (${g.recent} sales).`}</T> : null}</T>
+        {Math.abs(g.trend) < 3 ? ' Steady over the last 30 days.' : ` Last 30 days: ${g.trend > 0 ? 'up' : 'down'} ${Math.abs(g.trend).toFixed(0)}% vs the 60 days before (${g.recent} sales).`}</T> : null}</T>
     </View>
   );
 }
@@ -562,7 +564,7 @@ function MoreFromSet({ card }) {
   const name = d.cat?.byId[card.g]?.name || 'this set';
   return <View style={{ marginTop: 22 }}>
     <Heading onMore={() => router.push({ pathname: '/set/[id]', params: { id: card.g } })}>{`More from ${name.replace(/^[A-Z]{2,4}-?\d{2}:\s*/, '')}`}</Heading>
-    <TileRail pad={20}>{list.map(x => <CardTile key={x.k} card={x} width={t.width} />)}</TileRail>
+    <TileRail>{list.map(x => <CardTile key={x.k} card={x} width={t.width} />)}</TileRail>
   </View>;
 }
 
@@ -587,10 +589,22 @@ function PriceHero({ card, mv, cp, updated }) {
           : <T size={13} mute>{mv == null ? '' : 'No change in 7 days'}</T>}
       </View>
       <View style={{ flexDirection: 'row', marginTop: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line }}>
-        {cell('eBay sold median', has ? d.money(cp.median) : '–', true)}
-        {cell('Lowest listing', d.money(card.l))}
-        {cell('Sales, 90 days', has ? String(cp.count ?? '–') : '–', false, has && cp.count < 3 ? c.down : null)}
+        {has ? cell('eBay sold median', d.money(cp.median), true) : null}
+        {cell('Lowest listing', d.money(card.l), !has)}
+        {/* no sales on file: say so once, instead of two empty boxes (30 Dec 2026) */}
+        {has ? cell('Sales, 90 days', String(cp.count ?? '–'), false, cp.count < 3 ? c.down : null) : cell('eBay sales, 90 days', 'None yet')}
       </View>
+    </View>
+  );
+}
+
+// While the price list is still on its way: the page's own shape, so nothing moves when it lands (30 Dec 2026)
+function CardSkel() {
+  const { width } = useWindowDimensions(), w = Math.min(170, width * 0.36);
+  return (
+    <View style={{ padding: 18, paddingTop: 8, gap: 22, maxWidth: 820, width: '100%', alignSelf: 'center' }} accessibilityRole="progressbar" accessibilityLabel="Loading…">
+      <View style={{ flexDirection: 'row', gap: 18 }}><Skel w={w} h={w * 88 / 63} r={8} /><View style={{ flex: 1, gap: 10 }}><Skel w="70%" h={12} /><Skel w="90%" h={24} /><Skel w="50%" h={12} /><Skel w={150} h={36} /></View></View>
+      <Skel w={160} h={36} /><Skel h={64} /><Skel h={140} r={12} />
     </View>
   );
 }

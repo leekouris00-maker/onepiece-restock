@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useTheme } from '../src/theme';
-import { Button, Chip, Empty, Panel, T } from '../src/ui';
+import { Button, Chip, Empty, Loading, Panel, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
 import { berries, usePoints } from '../src/points';
 import { toast } from '../src/toast';
@@ -36,7 +36,7 @@ export default function History() {
         <View style={{ flex: 1 }} />
         <T w="semi" size={15}>{`${pts.pts.toLocaleString()} pts`}</T>
       </View>
-      {rows == null ? <T mute>Loading…</T> : null}
+      {rows == null ? <Loading rows={5} /> : null}
       {rows && !shown.length ? <T mute size={13.5}>Nothing here yet.</T> : null}
       {days.map(dy => (
         <Panel key={dy.k} title={dy.k} style={{ marginBottom: 12 }}>

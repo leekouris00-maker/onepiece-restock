@@ -80,7 +80,7 @@ export default function Consign() {
             : already ? <Note title="Already with us">You’ve already asked us to sell this one. It’s in your list below.</Note>
             : <>
               <Field label="Lowest price you’ll accept (A$)" value={floor} onChangeText={setFloor} keyboardType="decimal-pad" style={{ flexBasis: 'auto' }} />
-              {f ? <View testID="payout" style={{ padding: 12, borderRadius: 10, backgroundColor: c.soft, gap: 3 }}>
+              {f ? <View testID="payout" style={{ padding: 12, borderRadius: 8, backgroundColor: c.soft, gap: 3 }}>
                 <T size={13.5}>{`If it sells at ${dollars(f)}, you get `}<T w="bold" size={15}>{dollars(consignPayout(f, desk.pro))}</T></T>
                 <T mute size={12.5}>{`Our commission: ${dollars(consignCut(f, desk.pro))} (${desk.pro ? '10%, member rate' : '15%'}). We list at or above your price, never under it.`}</T>
                 {!desk.pro ? <T mute size={12.5} onPress={() => router.push({ pathname: '/pro', params: { why: 'consign' } })}>{`Pro members keep ${dollars(consignPayout(f, true))} of that ›`}</T> : null}
@@ -150,7 +150,7 @@ function Item({ x, desk, onChange }) {
         <Line icon="storefront-outline" tone={c.up}>On sale in Our store.</Line>
         {x.listing_id ? <Button small ghost onPress={() => router.push({ pathname: '/listing/[id]', params: { id: x.listing_id } })} style={{ alignSelf: 'flex-start' }}>See the listing</Button> : null}
       </> : null}
-      {x.status === 'sold' || x.status === 'paid' ? <View testID="sold" style={{ padding: 12, borderRadius: 10, backgroundColor: c.soft, gap: 3 }}>
+      {x.status === 'sold' || x.status === 'paid' ? <View testID="sold" style={{ padding: 12, borderRadius: 8, backgroundColor: c.soft, gap: 3 }}>
         <T size={13.5}>{`Sold for ${dollars(x.sale_price)} · you get `}<T w="bold" size={15}>{dollars(x.payout)}</T></T>
         <T mute size={12.5}>{`Our commission: ${dollars(x.cut)}${x.pro ? ' (10%, member rate)' : ''}. ${x.status === 'paid' ? 'Paid to your bank account.' : 'We pay about 7 days after the buyer gets it, and email you for your bank details.'}`}</T>
       </View> : null}
