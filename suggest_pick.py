@@ -192,6 +192,14 @@ def look(cid, secret, c, cat, now, log=print, search=None, get_item=None, photo=
         if ph.get("verdict") == "other":
             log(f"  suggest {c['num']}: photo looks like {ph.get('best_name')}; skipped")
             continue
+        if ph.get("verdict") == "match":
+            # 30 Dec 2026: a photo that fits a cheaper printing just as well isn't a match (ebay_value.undecided)
+            how, other = ev.undecided(x, ph.get("best"), ev.near_keys(ph.get("scores"), ph.get("best")), ev.catalog_index(cat))
+            if how == "far":
+                log(f"  suggest {c['num']}: photo can't tell it from {other}, worth far less; skipped")
+                continue
+            if how:
+                ph = dict(ph, verdict="unsure")
         x["photo"] = ph.get("verdict")
         x["next"] = min((o["total"] for o in copies if o["id"] != x["id"]), default=None)
         x["n_copies"] = len(copies)

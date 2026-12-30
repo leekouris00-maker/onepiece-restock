@@ -125,7 +125,7 @@ def photo_step(items, pchecks, cat, jpc, comps, now, log=print, one=None, budget
     one = one or (lambda x, refs: ev.photo_one(x, cat, jpc, comps, refs, log=log))
     ids = {x["id"] for x in items}
     saved = {k: v for k, v in (pchecks or {}).items() if k in ids}
-    todo = sorted((x for x in items if (saved.get(x["id"]) or {}).get("img") != x.get("image")), key=lambda x: x["total"])
+    todo = sorted((x for x in items if ev.needs_photo(x, saved.get(x["id"]))), key=lambda x: x["total"])
     refs, done, t0 = {}, 0, time.time()
     for x in todo:
         if done >= budget or time.time() - t0 > seconds:
@@ -136,6 +136,7 @@ def photo_step(items, pchecks, cat, jpc, comps, now, log=print, one=None, budget
             log(f"  photo {x['num']}: {type(e).__name__}: {e}")
             continue
         done += 1
+    idx = ev.catalog_index(cat or {})
     en_names = {"t:" + str(c[0]): c[3] for c in (cat or {}).get("cards") or []}
     out = []
     for x in items:
@@ -147,10 +148,14 @@ def photo_step(items, pchecks, cat, jpc, comps, now, log=print, one=None, budget
         if pc["v"] == "other":
             if x["lang"] == "ja" or pc.get("best") not in en_names:
                 continue
+        how = ev.undecided(x, pc.get("best"), pc.get("near"), idx)[0] if pc["v"] != "unsure" else None
+        if how == "far":
+            continue                               # the photo fits a printing worth a fraction of this one as well
+        if pc["v"] == "other":
             x["card"] = pc["best"]
-            x["pcheck"] = {"v": "match", "name": en_names[pc["best"]], "relabel": True}
+            x["pcheck"] = {"v": "unsure" if how else "match", "name": en_names[pc["best"]], "relabel": True}
         else:
-            x["pcheck"] = {"v": pc["v"], "name": pc.get("target") or pc.get("name")}
+            x["pcheck"] = {"v": "unsure" if how else pc["v"], "name": pc.get("target") or pc.get("name")}
         out.append(x)
     return out, saved, done
 
