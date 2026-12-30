@@ -113,7 +113,7 @@ export default function CardScreen() {
   const artBox = (
     <View style={{ gap: 8, width: artW }}>
       {/* tap the picture to see it full size (holding it does the same, src/zoom.jsx) */}
-      <Pressable onPress={() => openZoom({ k: card.k, photo: d.photoOf(card.k), num: card.num })} accessibilityRole="imagebutton" accessibilityLabel="See the picture full size"
+      <Pressable onPress={() => openZoom({ k: card.k, photo: d.photoOf(card.k), num: card.num })} accessibilityRole="button" accessibilityLabel="See the picture full size"
         style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
         <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={artW} big tilt />
       </Pressable>

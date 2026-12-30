@@ -89,7 +89,7 @@ function ValueRow({ x, last }) {
     <Pressable onPress={() => openBuy(x.url, x.card || x.num)} accessibilityRole="link" accessibilityLabel={`${x.title}, ${aud(x.total)}, ${r > 0 ? `${r} percent under` : `${-r} percent over`}`}
       style={({ pressed }) => ({ flexDirection: 'row', gap: 12, paddingVertical: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line, opacity: pressed ? 0.6 : 1 })}>
       <View style={{ width: 54, height: 72, borderRadius: 6, overflow: 'hidden', backgroundColor: c.raise }}>
-        {x.image ? <Image source={{ uri: x.image }} style={{ width: 54, height: 72 }} contentFit="cover" /> : null}
+        {x.image ? <Image alt="" source={{ uri: x.image }} style={{ width: 54, height: 72 }} contentFit="cover" /> : null}
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

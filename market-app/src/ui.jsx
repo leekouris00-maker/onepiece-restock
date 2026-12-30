@@ -208,9 +208,9 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom, tilt })
     <View ref={box} style={[{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.soft,
       alignItems: 'center', justifyContent: 'center', padding: 6 },
       big ? { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 32, shadowOffset: { width: 0, height: 12 } } : null]}>
-      {usrc ? <Image source={{ uri: usrc }} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} onError={() => setUnderFailed(f => f + 1)}
+      {usrc ? <Image alt="" source={{ uri: usrc }} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} onError={() => setUnderFailed(f => f + 1)}
           loading="eager" priority="high" accessible={false} /> : null}
-      {src ? <Image key={src} source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" transition={big ? 120 : 160} onError={() => setFailed(f => f + 1)}
+      {src ? <Image alt={label || num || ''} key={src} source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" transition={big ? 120 : 160} onError={() => setFailed(f => f + 1)}
           loading="eager" priority={big ? 'high' : 'normal'} />
         : usrc || !near ? null : width >= 80 ? <>
             <T head size={big ? Math.min(20, width / 7) : Math.min(15, width / 7)} style={{ textAlign: 'center', color: c.mute }} numberOfLines={2}>{num || '★'}</T>

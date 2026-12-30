@@ -98,7 +98,7 @@ export default function ItemScreen() {
       <Stack.Screen options={{ title: existing ? 'Edit item' : 'Add to collection' }} />
       <View style={{ flexDirection: 'row', gap: 18 }}>
         <View style={{ gap: 8, width: artW }}>
-          <Pressable onPress={() => setZoom(true)} accessibilityRole="imagebutton" accessibilityLabel="See it bigger" style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
+          <Pressable onPress={() => setZoom(true)} accessibilityRole="button" accessibilityLabel="See it bigger" style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
             <OwnedArt o={{ ...(existing || {}), name: f.name, kind: f.kind, lang: existing ? existing.lang : card?.lang || 'EN' }} cond={f.cond} d={d} card={card} k={card?.k} photo={photo}
               num={card?.num || existing?.num || (f.kind === 'Sealed' ? 'Sealed' : '')} width={artW} fit={false} big />
           </Pressable>

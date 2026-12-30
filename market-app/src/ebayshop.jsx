@@ -102,7 +102,7 @@ export function EbayTile({ x, width, now, tag }) {
       accessibilityLabel={`${x.t}. ${where}. ${aud(x.p)}${auction ? `, ${x.bids || 0} ${x.bids === 1 ? 'bid' : 'bids'}, ends in ${left(ms)}` : ''}.${says ? ' ' + says.long + '.' : ''} Opens eBay`}
       style={({ pressed }) => ({ width, borderRadius: 12, borderWidth: 1, borderColor: c.edge, backgroundColor: c.panel, padding: 10, gap: 6, opacity: pressed ? 0.7 : 1 })}>
       <View style={{ height: Math.round((width - 20) * 0.95), borderRadius: 8, overflow: 'hidden', backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
-        {x.img ? <Image source={{ uri: x.img }} style={{ width: '100%', height: '100%' }} contentFit="contain" transition={120} recyclingKey={x.id} />
+        {x.img ? <Image alt="" source={{ uri: x.img }} style={{ width: '100%', height: '100%' }} contentFit="contain" transition={120} recyclingKey={x.id} />
           : <Ionicons name="image-outline" size={26} color={c.mute} />}
         {x.grade ? <View style={{ position: 'absolute', top: 6, left: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: 'rgba(12,12,13,0.82)' }}>
           <T size={10.5} w="bold">{x.grade}</T></View> : null}

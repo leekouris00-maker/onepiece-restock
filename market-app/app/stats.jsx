@@ -261,7 +261,7 @@ function Proofs() {
         <View key={x.user_id} testID={`proof-${x.user_id}`} style={{ gap: 8, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.line }}>
           <T w="semi" size={14}>{[x.name, [x.place, x.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</T>
           <T mute size={12}>{[x.email, `sent ${when(x.sent_at)}`, x.sighted_at ? `sighted before on ${when(x.sighted_at)}` : null].filter(Boolean).join(' · ')}</T>
-          {urls[x.user_id] ? <Pressable onPress={() => Linking.openURL(urls[x.user_id])} accessibilityRole="imagebutton" accessibilityLabel="Open the photo full size">
+          {urls[x.user_id] ? <Pressable onPress={() => Linking.openURL(urls[x.user_id])} accessibilityRole="button" accessibilityLabel="Open the photo full size">
             <Image source={{ uri: urls[x.user_id] }} resizeMode="contain" style={{ width: '100%', height: 280, borderRadius: 8, backgroundColor: c.soft }} /></Pressable>
             : <T mute size={12.5}>The photo didn’t load. Pull down to try again.</T>}
           {why === x.user_id ? <View style={{ gap: 6 }}>

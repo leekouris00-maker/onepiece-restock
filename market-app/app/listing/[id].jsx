@@ -52,7 +52,7 @@ export default function Listing() {
       {x.photos?.length ? <HScroll contentContainerStyle={{ gap: 12 }}>
           {x.photos.map(p => (
             <View key={p} style={{ width: photoW, aspectRatio: 63 / 88, borderRadius: 10, overflow: 'hidden', backgroundColor: c.raise }}>
-              <Image source={{ uri: storePhoto(p) }} style={{ width: '100%', height: '100%' }} contentFit="cover" loading="eager" priority="high" />
+              <Image alt="Photo of the card" source={{ uri: storePhoto(p) }} style={{ width: '100%', height: '100%' }} contentFit="cover" loading="eager" priority="high" />
             </View>))}
         </HScroll>
         : <View style={{ alignItems: 'center' }}><CardArt k={x.k} num={x.title.slice(0, 18)} width={Math.min(photoW, 240)} big /></View>}
