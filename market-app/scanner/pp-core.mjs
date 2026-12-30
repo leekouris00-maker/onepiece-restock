@@ -3,7 +3,7 @@
 // 10 MB, so lines are found here instead: a card's print sits in straight rows, and rows with print have far more
 // left-to-right contrast than the gaps between them.
 // Checked on 558 simulated photos of 186 real cards (tilted up to 5 degrees, off centre, blurred), one look each:
-// number right 78-98% against 16-83% for Tesseract on the same photos; wrong 0-4% against 3-9%.
+// number right 91-99% against 16-83% for Tesseract on the same photos; wrong 0-2.5% against 2.5-9.4%.
 
 // what the model's answers stand for: 0 = nothing, then ! to ~ in order, then a space (scanner/make-model.py)
 export const CHARS = [''];
