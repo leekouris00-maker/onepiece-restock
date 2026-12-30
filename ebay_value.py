@@ -112,10 +112,12 @@ def language(title, country, aspects=None):
 
 
 # also out (6 Dec 2026): "DIY" proxies, graded copies written "PSA10", "with damage", and multi-card sets
-MORE_JUNK = re.compile(r"\b(diy|(psa|bgs|cgc) ?\d+|damage|deck parts|\d ?piece set)\b")
+# 30 Dec 2026: "proxy" counts anywhere in a word. Two "ProxyFoil" listings were showing as deals, because it was only
+# matched as a word of its own. The Deal Checker reads this same rule (deal_check_data.rules).
+MORE_JUNK = re.compile(r"\b(diy|(psa|bgs|cgc) ?\d+|damage|deck parts|\d ?piece set)\b|prox(?:y|ies)")
 
 
-PROXY = re.compile(r"\b(orica|metal|gold plated|fan art|inspired|unofficial|diy|proxy|custom)\b")
+PROXY = re.compile(r"\b(orica|metal|gold plated|fan art|inspired|unofficial|diy|custom)\b|prox(?:y|ies)")
 
 
 def junk_parts(title):
