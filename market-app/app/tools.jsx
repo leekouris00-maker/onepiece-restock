@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData } from '../src/data';
+import { useTester } from '../src/beta';
 import { MenuItem, Panel } from '../src/ui';
 import { Screen } from '../src/screen';
 import { COMMANDS, allowed } from '../src/keys';
@@ -20,6 +21,7 @@ const GROUPS = [
 
 export default function Tools() {
   const d = useData(), c = useTheme();
+  useTester(d.session);   // draw again when the answer arrives: `allowed` reads it, and it can come after the page opens
   const add = COMMANDS.find(x => x.id === 'addcard');
   const tools = [...COMMANDS.filter(x => x.tile && allowed(x, d) && (x.id !== 'restocks' || RESTOCKS_LIVE)), ...(d.session && add && !add.tile ? [add] : [])];
   const placed = new Set(GROUPS.flatMap(g => Object.keys(g[1])));

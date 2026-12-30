@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData } from '../src/data';
+import { useTester } from '../src/beta';
 import { useTheme } from '../src/theme';
 import { Panel, SearchBar, T, Empty } from '../src/ui';
 import { Screen } from '../src/screen';
@@ -21,6 +22,7 @@ const GESTURES = [
 
 export default function Help() {
   const d = useData(), c = useTheme(), wide = useWide(), touch = useTouchOnly();
+  useTester(d.session);   // draw again when the answer arrives: `allowed` reads it, and it can come after the page opens
   const [q, setQ] = useState('');
   const s = q.trim().toLowerCase();
   const match = x => !s || `${x.label} ${x.sub} ${x.where || ''} ${x.group}`.toLowerCase().includes(s);

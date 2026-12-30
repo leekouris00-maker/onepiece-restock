@@ -26,7 +26,7 @@ import { TradesView } from '../../src/tradesview';
 import { priceDay } from '../../src/pricedate';
 
 // 18 Dec 2026: Trades joins Market (it was two tiles in Tools). Six tabs don't fit a phone, so the row scrolls sideways.
-const TABS = [['prices', 'Prices'], ['trades', 'Trades'], ['restocks', RESTOCKS_LIVE || SHOW_SOON ? 'Restocks' : 'Deals'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
+const TABS = [['prices', 'Prices'], ['trades', 'Trades'], ['restocks', RESTOCKS_LIVE ? 'Restocks' : 'Deals'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
 
 // Prices | Trades | Restocks | Promos | Decks | Meta at the top of Market. On a phone the row scrolls sideways and
 // brings the tab you're on into view (a link can open Meta, the last one).
@@ -169,7 +169,8 @@ function RestockTab({ part: asked, setPart }) {
   const [test, setTest] = useState(false);
   return (
     <View style={{ gap: 12, marginTop: 10 }}>
-      {both ? <ChipRow>
+      {/* while store restocks are off, the tab is just the deals; on the website a link can still open the "coming soon" note */}
+      {RESTOCKS_LIVE || part === 'live' ? <ChipRow>
         <Chip on={part !== 'live'} onPress={() => setPart('deals')}>eBay deals</Chip>
         <Chip on={part === 'live'} onPress={() => setPart('live')}>{RESTOCKS_LIVE ? 'Store restocks' : 'Store restocks · Soon'}</Chip>
       </ChipRow> : null}

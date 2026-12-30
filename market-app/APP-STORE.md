@@ -126,9 +126,8 @@ In App Store Connect → your app → the version page:
   "OneMate is a price tracker and collection manager for the One Piece Card Game. Prices come from TCGplayer and
   eBay. Not affiliated with Bandai. Pro is an auto-renewing subscription sold with in-app purchase; Restore
   Purchases is on the Pro page. No physical card is needed to test: Search finds any card and adds it to the
-  collection, and the scanner's Library button reads a card from a photo. Top Pick (Pro) only shows an eBay
-  listing that passes every check, so it sometimes shows 'Nothing good enough right now' or a value list
-  instead; that is the finished feature, not a missing one. Sign-in is email and password only."
+  collection, and the scanner's Library button reads a card from a photo. A few tools still in testing (Ships, card photos, trading in person, the Deal
+  Checker) are switched on only for accounts we invite, so the demo account doesn't show them. Sign-in is email and password only."
 - Attach the two subscriptions to the version (Monetization section on the version page), then **Submit for Review**.
   The first review usually takes 1–3 days.
 

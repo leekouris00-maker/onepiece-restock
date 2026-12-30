@@ -1,3 +1,4 @@
+import re
 # Browser check (18 Dec 2026): verified trades and consignment (src/desk.js, app/verified.jsx, app/consign.jsx,
 # app/desk.jsx), the 1-binder limit for free accounts, and "Put up for trade" on a binder.
 #   free    = a free account that isn't a tester: 1 binder, can put it up for trade, sees no verified trades or consignment
@@ -154,7 +155,7 @@ async def run(case, member=False, tester=False, owner=False):
             t = await go('/consign'); check('isn’t open yet' in t, 'free: Sell through our store says it isn’t open')
             t = await go('/tools'); check('Verified trades' not in t and 'Sell through our store' not in t and 'Trade desk' not in t, 'free: Tools lists none of it')
             t = await go('/store'); check('Sell your cards through our store' not in t, 'free: Our store has no consignment button')
-            t = await go('/pro'); check('Free accounts keep 1' in t and 'verified trades' not in t.lower(), 'free: the Pro page says 1 binder and doesn’t promise the desk yet')
+            t = await go('/pro'); check(re.search(r'Binders\s+1\s+Unlimited', t) and 'verified trades' not in t.lower(), 'free: the Pro page says 1 binder and doesn’t promise the desk yet')
 
         if case in ('tester', 'member'):
             t = await go('/trades'); t = await tap('Sent', shot='request')

@@ -17,7 +17,7 @@
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSCameraUsageDescription": "The scanner reads the number on your cards to show their prices and add them to your collection.",
+        "NSCameraUsageDescription": "The scanner reads the number on your cards to show their prices and add them to your collection. You can also take photos of cards you own or put up for trade.",
         "NSPhotoLibraryUsageDescription": "Choose photos of your cards to scan them or show them in your collection.",
         "NSPhotoLibraryAddUsageDescription": "Save the pictures you take in the scanner's photo mode to your camera roll."
       },
@@ -89,13 +89,13 @@
         "expo-image-picker",
         {
           "photosPermission": "Choose photos of your cards to scan them or show them in your collection.",
-          "cameraPermission": "Take photos of your cards to show in your collection."
+          "cameraPermission": "The scanner reads the number on your cards to show their prices and add them to your collection. You can also take photos of cards you own or put up for trade."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "The scanner reads the number on your cards to show their prices and add them to your collection.",
+          "cameraPermission": "The scanner reads the number on your cards to show their prices and add them to your collection. You can also take photos of cards you own or put up for trade.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
