@@ -148,3 +148,8 @@ Card photos and trading in person (28 Dec 2026, testers only)
   "Your cards, right now" counts on the Pro page.
 - `meta_test.py` and `meta_found_in_test.py` open Meta's parts with `&part=cards` or by tapping the chips; the value
   tests open each row's Details, and check that warnings show without it.
+
+## The iPhone app's picture check (30 Dec 2026)
+
+- `app_picture_test.py`: the hidden web view's own file from an iOS export, on simulated photos of real cards (how to run
+  it is at the top of the file). It covers the matching and the bridge, not the camera, the crop or a real phone.

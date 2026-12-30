@@ -13,7 +13,7 @@ import { useBinders } from './binders';
 import { usePref, setPref } from './prefs';
 import { haptic } from './haptic';
 import { toast } from './toast';
-import { canMatch } from './artmatchweb';
+import { canMatch } from './cardlook';
 import { LANGS, langOf } from './scanlang';
 
 const CONDS = ['Raw', 'PSA 10', 'PSA 9', 'Other graded'];

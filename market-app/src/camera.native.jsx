@@ -41,9 +41,24 @@ export async function readRegion(photo, x, y, w, h, outW = 1400) {
   try { return (await extractTextFromImage(out.uri)).join('\n'); } finally { drop(out.uri); }
 }
 
-// The whole picture, or the card outline in it, then done with the file
-export async function readSnap(photo, region) {
-  try { return region ? await readRegion(photo, ...region) : (await extractTextFromImage(photo.uri)).join('\n'); } finally { drop(photo.uri); }
+// The whole picture, or the card outline in it, then done with the file (keep = true leaves it for cropCard, then forget)
+export async function readSnap(photo, region, keep = false) {
+  try { return region ? await readRegion(photo, ...region) : (await extractTextFromImage(photo.uri)).join('\n'); } finally { if (!keep) drop(photo.uri); }
+}
+
+// 30 Dec 2026: the card in a picture, for the picture check (src/cardlook.native.jsx): the outline [x, y, w, h] plus the
+// website's 6% margin, or the whole picture without one, at up to 1100 px as a data: address. → { data } or null
+export async function cropCard(photo, box = null) {
+  let out = null;
+  try {
+    const W = photo.width, H = photo.height, [bx, by, bw, bh] = box || [0, 0, W, H], pad = box ? 0.06 : 0;
+    const x = Math.max(0, Math.round(bx - bw * pad)), y = Math.max(0, Math.round(by - bh * pad));
+    const w = Math.max(1, Math.min(W - x, Math.round(bw * (1 + 2 * pad)))), h = Math.max(1, Math.min(H - y, Math.round(bh * (1 + 2 * pad))));
+    const k = Math.min(1, 1100 / Math.max(w, h));
+    out = await manipulateAsync(photo.uri, [{ crop: { originX: x, originY: y, width: w, height: h } }, ...(k < 1 ? [{ resize: { width: Math.round(w * k) } }] : [])],
+      { compress: 0.9, format: SaveFormat.JPEG, base64: true });
+    return out.base64 ? { data: `data:image/jpeg;base64,${out.base64}` } : null;
+  } catch { return null; } finally { if (out) drop(out.uri); }
 }
 
 // Photo mode: put a picture in the camera roll (asks once for "add photos only", not the whole library),

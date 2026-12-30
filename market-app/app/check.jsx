@@ -19,7 +19,7 @@ import { ProNote, goPro, lockedFor } from '../src/buy';
 import { openBuy, usePlan } from '../src/earn';
 import { BetaNote, useTester } from '../src/beta';
 import { fromEbay, fromText, parseInput, verdict, verdictWord, versionWords } from '../src/dealcheck';
-import { canMatch, matchCard } from '../src/artmatchweb';
+import { PictureMatcher, canMatch, lookAtListing } from '../src/cardlook';
 import { DealBuyingGuide } from '../src/marketintel';
 
 export const DAILY = 30;
@@ -248,7 +248,7 @@ export default function Check() {
       const keys = [...new Set([...row, ...ids])];
       let m = { status: 'off' };
       if (ids.length && x.image && canMatch()) {
-        try { m = await matchCard({ url: x.image }, keys); } catch { /* ask below */ }
+        try { m = await lookAtListing(x.image, keys); } catch { /* ask below */ }
       }
       if (run !== picRun.current) return;
       setPic(m);
@@ -317,6 +317,7 @@ export default function Check() {
   );
   return (
     <Screen max={720}>
+      <PictureMatcher />
       <BetaNote what="The Deal Checker" style={{ marginBottom: 12 }} />
       <T mute size={14}>Paste an eBay link and we’ll tell you if the price is good, fair or too high, against what that exact card really sells for, delivered to Australia. For Marketplace, Gumtree or a shop, paste the listing’s title and type the price.</T>
       {locked ? <ProNote style={{ marginTop: 14 }}>Checking a deal is part of Pro. One good buy can pay for a year.</ProNote> : null}

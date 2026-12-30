@@ -784,26 +784,6 @@ def by_day(keep):
     return {"from": first.isoformat(), "p": [[(d - first).days, round(statistics.median(v), 2)] for d, v in sorted(days.items())]}
 
 
-def by_day(keep):
-    """{"from": first day, "p": [[days after it, that day's median price], ...]} oldest first, for the app's sales
-    chart (16 Dec 2026). Only the 10 newest sales are kept in full, and for a card that sells every day those are all
-    from the last day or two, so the chart had nothing older to draw. This is every sale that counts, one short row a
-    day (about 1 KB for a card that sells daily for 90 days). None when there are no dated sales."""
-    days = {}
-    for x in keep:
-        d = str(x.get("sold") or "")[:10]
-        try:
-            day = dt.date.fromisoformat(d)
-        except ValueError:
-            continue
-        if x.get("price") is not None:
-            days.setdefault(day, []).append(float(x["price"]))
-    if not days:
-        return None
-    first = min(days)
-    return {"from": first.isoformat(), "p": [[(d - first).days, round(statistics.median(v), 2)] for d, v in sorted(days.items())]}
-
-
 def summarize(keep):
     """Stats from the sales that count (odd ones over 3x / under a third of the median left out once there are 5+)."""
     keep = sorted(keep, key=lambda x: x.get("sold") or "", reverse=True)
