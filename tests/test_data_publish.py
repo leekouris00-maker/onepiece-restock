@@ -42,6 +42,17 @@ class Publish(unittest.TestCase):
         put = []
         with self.assertRaises(ValueError):
             dp.publish(self.d, {}, lambda n, b: put.append(n), 1)
+        self.assertEqual(put, [])
+
+    def test_a_failed_send_stops_it_before_ready(self):
+        put = []
+
+        def send(name, body):
+            if name == "game.json":
+                raise OSError("no answer")
+            put.append(name)
+        with self.assertRaises(OSError):
+            dp.publish(self.d, {}, send, 1)
         self.assertNotIn("ready.json", put)
 
 
