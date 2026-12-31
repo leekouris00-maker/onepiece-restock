@@ -6,6 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, gated } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { BigMoney, Button, Change, Empty, GlowChart, Note, Panel, Skel, SkelRows, T } from '../../src/ui';
+import { GuestHome, GuestMove } from '../../src/guestui';
 import { AlertList } from '../../src/alerts';
 import { SignalsPanel } from '../../src/history';
 import { Heading, IconBtn, Screen, TileRail } from '../../src/screen';
@@ -95,14 +96,16 @@ function Home() {
       </View>}
 
       {signedOut ? (
-        <View style={{ marginTop: 40, gap: 12, alignItems: 'center' }}>
+        <View style={{ marginTop: d.guest && d.owned.length ? 18 : 40, gap: 12, alignItems: 'center' }}>
+          {/* 1 Jan 2027: cards added before signing up, kept on this device (src/guestui.jsx) */}
+          <GuestHome style={wide ? { alignSelf: 'center', width: 420, maxWidth: '100%' } : null} />
           <T head size={30} style={{ textAlign: 'center' }}>Know what your cards are worth</T>
           <T mute style={{ textAlign: 'center' }}>Prices for every One Piece set and promo. No account needed to look around.</T>
           <View style={{ alignSelf: 'stretch', gap: 12, marginTop: 8, ...(wide ? { alignSelf: 'center', width: 420, maxWidth: '100%' } : null) }}>
             <Button icon="scan" onPress={() => router.push('/scan')} style={{ alignSelf: 'stretch' }}>Scan a card</Button>
             <Button ghost icon="search" onPress={() => router.push('/search')} style={{ alignSelf: 'stretch' }}>Search prices</Button>
           </View>
-          {d.configured ? <T size={13.5} mute style={{ textAlign: 'center', marginTop: 6 }}>Want to track your own cards? <T size={13.5} w="semi" style={{ color: c.accent }} {...link('/account')}>Sign in or create an account</T></T> : null}
+          {d.configured && !d.owned.length ? <T size={13.5} mute style={{ textAlign: 'center', marginTop: 6 }}>{`Add your first ${d.guestMax} cards without an account. `}<T size={13.5} w="semi" style={{ color: c.accent }} {...link('/item/new')}>Add a card</T>{' or '}<T size={13.5} w="semi" style={{ color: c.accent }} {...link('/account')}>sign in</T></T> : null}
           {d.alerts.length ? <View style={{ alignSelf: 'stretch', marginTop: 12 }}><AlertList max={4} /></View> : null}
         </View>
       ) : !d.loaded && d.busy ? (
@@ -115,6 +118,7 @@ function Home() {
       ) : (
         <>
           {d.loadError ? <Note tone="warn" title="Couldn’t load your collection" style={{ marginTop: 14 }} action="Retry" onAction={() => d.refresh()}>{d.loadError}</Note> : null}
+          <GuestMove style={{ marginTop: 14 }} />
           <PriceMethodNote style={{ marginTop: 14 }} />
           {/* what's new today (rewards, price alerts, your biggest mover, restocks, eBay deals): src/today.jsx */}
           <TodayStrip />

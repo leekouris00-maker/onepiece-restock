@@ -13,6 +13,7 @@ import { F, useTheme } from '../src/theme';
 import { watchForUpdates } from '../src/update';
 import { preloadScreens } from '../src/preload';
 import { ToastHost } from '../src/toast';
+import { GuestMoved } from '../src/guestui';
 import { CelebrateHost } from '../src/fxkit';
 import { ZoomHost, installPictureStyle } from '../src/zoom';
 import { installFxStyle } from '../src/fx';
@@ -151,6 +152,7 @@ function Nav() {
       {/* where cards on the move between binder pockets are drawn: over the page, under the messages (src/binderfx.js) */}
       <View nativeID="card-motion" pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, zIndex: 900 }} />
       <ToastHost />
+      <GuestMoved />
       <CelebrateHost />
     </View>
   );

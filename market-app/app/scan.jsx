@@ -998,11 +998,13 @@ function Review({ tray, setTray, onDone }) {
         <Field label={groups.length ? 'Or a new group' : 'Group'} value={group} onChangeText={setGroup} placeholder="Binder" />
         <Field label="Paid each, A$ (optional)" value={paid} onChangeText={setPaid} keyboardType="decimal-pad" />
       </View>
-      {!d.session ? <Pressable onPress={() => router.push({ pathname: '/account', params: { back: '1' } })} style={{ height: 48, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-          <T w="bold" size={15} style={{ color: c.onAccent }}>Sign in to save your stack</T></Pressable>
+      {/* 1 Jan 2027: signed out, up to 10 cards are kept on this device (src/guest.js); a bigger stack asks for an account */}
+      {!d.session && !(d.guest && n <= d.guestLeft) ? <Pressable onPress={() => router.push({ pathname: d.guest ? '/signup' : '/account', params: { back: '1' } })} style={{ height: 48, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <T w="bold" size={15} style={{ color: c.onAccent }}>{d.guest ? 'Create a free account to save your stack' : 'Sign in to save your stack'}</T></Pressable>
         : <Pressable onPress={add} disabled={busy || !n} style={{ height: 48, borderRadius: 16, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', opacity: busy || !n ? 0.5 : 1 }}>
           <T w="bold" size={15} style={{ color: c.onAccent }}>{busy ? 'Adding…' : `Add ${n} to my collection`}</T>
         </Pressable>}
+      {d.guest ? <T mute size={12}>{n <= d.guestLeft ? `Without an account, ${d.guestMax} cards at most are kept on this device.` : `Without an account, ${d.guestMax} cards at most are kept on this device${d.guestLeft ? ` (room for ${d.guestLeft} more)` : ''}. Your stack stays here while you sign up.`}</T> : null}
       <T mute size={12}>Your stack is kept on this phone until you add it, even if you close the scanner.</T>
     </>
   );

@@ -8,6 +8,8 @@ import { supabase, useData, gated } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { Social } from '../../src/social';
 import { Button, Field, Panel, T } from '../../src/ui';
+import { GuestMove } from '../../src/guestui';
+import { cardsWord, copies } from '../../src/guest';
 import { Screen, Title } from '../../src/screen';
 import { toast } from '../../src/toast';
 import { usePoints } from '../../src/points';
@@ -62,6 +64,7 @@ function Account() {
   return (
     <Screen max={720}><View style={{ gap: 14 }}>
       <Title>Profile</Title>
+      <GuestMove />
 
       {!d.configured ? <T mute>Saving isn’t set up in this build: the Supabase address and key haven’t been added yet. Prices still work.</T>
         : d.session ? <Panel>
@@ -77,6 +80,7 @@ function Account() {
           </Panel> : <Panel>
             <T w="bold" size={20}>Sign in</T>
             <T mute>Your collection, sales and photos are saved to your account, so they follow you to any device.</T>
+            {d.guest && d.owned.length ? <T w="semi" size={14} testID="guest-carry">{`The ${cardsWord(copies(d.owned))} you added on this device ${copies(d.owned) === 1 ? 'comes' : 'come'} with you.`}</T> : null}
             <Social onDone={() => { if (back && router.canGoBack()) router.back(); }} />
             {msg ? <T style={{ color: c.down }}>{msg}</T> : null}
             <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" style={{ flexBasis: 'auto' }} />
