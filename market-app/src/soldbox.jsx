@@ -10,7 +10,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { gradeKey, useData } from './data';
 import { useTheme } from './theme';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
-import { BigMoney, T, ago } from './ui';
+import { BigMoney, Delta, T, ago } from './ui';
 import { openBuy } from './earn';
 import { useSold } from './soldlazy';
 
@@ -51,7 +51,7 @@ export function EbaySoldBox({ card, cond, lang }) {
           <BigMoney text={d.money(last.price)} />
         </Pressable>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8, marginTop: 6 }}>
-          {diff != null && Math.abs(diff) >= 0.005 ? <T mono size={13} style={{ color: diff > 0 ? c.up : c.down }}>{`${diff > 0 ? '▲' : '▼'} ${(Math.abs(diff) * 100).toFixed(1)}% vs median`}</T> : null}
+          {diff != null && Math.abs(diff) >= 0.005 ? <Delta pct={diff} size={13} text={`${(Math.abs(diff) * 100).toFixed(1)}% vs median`} /> : null}
           <T size={13} mute>{[`sold ${ago(last.sold)}`, last.grade && last.grade !== 'Raw' ? last.grade : null, last.offer ? 'best offer' : null].filter(Boolean).join(' · ')}</T>
         </View>
         <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ marginTop: 16 }}>

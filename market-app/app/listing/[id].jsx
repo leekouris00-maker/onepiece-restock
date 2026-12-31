@@ -5,7 +5,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { clean, track, useData, useTrack } from '../../src/data';
 import { useTheme } from '../../src/theme';
-import { Button, CardArt, Chip, Empty, Field, Note, Panel, Stat, T } from '../../src/ui';
+import { Button, CardArt, Chip, Empty, Field, Loading, Note, Panel, Stat, T } from '../../src/ui';
 import { askToBuy, myRequests, payLink, setListingStatus, storePhoto, useListings, KIND_NAMES } from '../../src/store';
 import { listingPrice } from '../../src/buy';
 import { usePlan } from '../../src/earn';
@@ -26,7 +26,7 @@ export default function Listing() {
   const [ask, setAsk] = useState(false), [msg, setMsg] = useState(''), [offer, setOffer] = useState(''), [qty, setQty] = useState('1');
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [mine, setMine] = useState(null);
   useEffect(() => { if (d.session && x) myRequests().then(l => setMine(l.find(r => r.listing_id === x.id) || null)); }, [d.session, x?.id]);
-  if (!x) return <Empty>{loaded ? 'This one isn’t for sale any more.' : 'Loading…'}</Empty>;
+  if (!x) return loaded ? <Empty>This one isn’t for sale any more.</Empty> : <Loading rows={4} style={{ padding: 18 }} />;
   const card = d.card(x.k), market = card?.m != null ? card.m * d.fx : null;
   const w = Math.min(width, 820) - 40, photoW = Math.min(w, 320);
   const sold = x.status !== 'live' || x.qty < 1;
@@ -47,11 +47,11 @@ export default function Listing() {
   const ownerAct = (status, done) => setListingStatus(x.id, status).then(() => toast(done, { action: { label: 'Undo', onPress: () => setListingStatus(x.id, x.status).catch(e => toast(e.message)) } }), e => toast(e.message));
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, maxWidth: 820, width: '100%', alignSelf: 'center', gap: 14 }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, maxWidth: 820, width: '100%', alignSelf: 'center', gap: 14 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: 'Our store' }} />
       {x.photos?.length ? <HScroll contentContainerStyle={{ gap: 12 }}>
           {x.photos.map(p => (
-            <View key={p} style={{ width: photoW, aspectRatio: 63 / 88, borderRadius: 10, overflow: 'hidden', backgroundColor: c.raise }}>
+            <View key={p} style={{ width: photoW, aspectRatio: 63 / 88, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise }}>
               <Image alt="Photo of the card" source={{ uri: storePhoto(p) }} style={{ width: '100%', height: '100%' }} contentFit="cover" loading="eager" priority="high" />
             </View>))}
         </HScroll>

@@ -125,7 +125,7 @@ function CardBody({ num, push, go }) {
   return (
     <>
       {f.asLeader ? <Pressable onPress={() => push({ t: 'leader', id: f.asLeader.id })} accessibilityRole="button"
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 10, backgroundColor: c.soft }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 8, backgroundColor: c.soft }}>
         <Ionicons name="flag-outline" size={18} color={c.accent} />
         <T size={13.5} style={{ flex: 1 }}>{`This is a leader${f.asLeader.share ? `, used by ${pct(f.asLeader.share)} of players` : ''}. See what its decks run`}</T>
         <Ionicons name="chevron-forward" size={16} color={c.mute} />

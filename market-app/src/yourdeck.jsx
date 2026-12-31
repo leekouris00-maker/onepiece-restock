@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData } from './data';
 import { useTheme } from './theme';
-import { Button, CardArt, Chip, MenuItem, Panel, Sheet, T } from './ui';
+import { Button, CardArt, Chip, MenuItem, Panel, Sheet, Skel, T } from './ui';
 import { ChipRow } from './screen';
 import { usePlan } from './earn';
 import { ProNote, lockedFor } from './buy';
@@ -36,7 +36,7 @@ export function YourDeck({ meta, game, onCard }) {
   const up = useUpgrades(act.deck, meta, game);
   const locked = lockedFor(usePlan(d.session));
   const [picking, setPicking] = useState(false);
-  if (!act.ready) return null;
+  if (!act.ready) return <Skel h={176} r={12} />;          // holds its place, so what's under it doesn't move
   const withCards = act.decks.filter(x => x.cards.length);
   const pick = x => { act.set(x.id); setPicking(false); toast(`${x.name} is your active deck`); };
 

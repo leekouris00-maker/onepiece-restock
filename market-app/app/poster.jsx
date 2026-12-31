@@ -83,7 +83,7 @@ export default function Poster() {
   );
 
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 60, gap: 16, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, gap: 16, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
       {/* the poster */}
       {PosterNative ? <PosterNative ref={nativeRef} data={posterData} urls={P.urls} moving label={`Wanted poster: ${shown}, ${berries(b)}, ${r.label}`} />
         : <PosterCanvas data={posterData} urls={P.urls} canvasRef={canvasRef} cleanRef={clean_} picRef={picRef} label={`Wanted poster: ${shown}, ${berries(b)}, ${r.label}`} />}
@@ -119,7 +119,7 @@ export default function Poster() {
               <Pressable key={id} accessibilityRole="button" accessibilityLabel={`${f.label}. ${why}`}
                 onPress={() => (mine ? (on ? null : applyLook(slot, id)) : router.push({ pathname: '/shop', params: u && !u.bonus ? { item: u.id } : {} }))}
                 style={{ width: 104, gap: 4 }}>
-                <View style={{ borderRadius: 10, borderWidth: 2, borderColor: on ? c.accent : 'transparent', padding: 1 }}>
+                <View style={{ borderRadius: 8, borderWidth: 2, borderColor: on ? c.accent : 'transparent', padding: 1 }}>
                   <Swatch slot={slot} id={id} width={98} height={69} dim={!mine} color={t ? t.color : c.gold} />
                   {!mine ? <View style={{ position: 'absolute', top: 5, right: 5, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name="lock-closed" size={12} color={t ? t.color : c.mute} />

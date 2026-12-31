@@ -5,7 +5,7 @@ import { Platform, Pressable, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { clean, useData, useTrack } from '../../src/data';
 import { useTheme } from '../../src/theme';
-import { Button, CardArt, Empty, Field, MenuItem, Sheet, T } from '../../src/ui';
+import { Button, CardArt, Empty, Field, Loading, MenuItem, Sheet, T } from '../../src/ui';
 import { Screen } from '../../src/screen';
 import { useLayout } from '../../src/layout';
 import { Progress } from '../../src/progress';
@@ -31,7 +31,7 @@ export default function MyDeck() {
   const up = useUpgrades(isActive ? x : null, meta, game);
   const { inner } = useLayout(900), gap = 10, cols = Math.max(4, Math.min(8, Math.floor((inner + gap) / (104 + gap)))), w = Math.floor((inner - gap * (cols - 1)) / cols);
 
-  if (!ds.ready) return <Screen><T mute>Loading…</T></Screen>;
+  if (!ds.ready) return <Screen><Loading rows={8} art /></Screen>;
   if (!x) return <Screen><Empty>This deck isn’t here any more.</Empty><Button ghost onPress={() => router.replace('/mydecks')} style={{ marginTop: 12 }}>Your decks</Button></Screen>;
 
   const lead = p.leader?.card, rest = p.rows.filter(r => !r.leader);
@@ -76,7 +76,7 @@ export default function MyDeck() {
       </View>
 
       {d.session && p.count ? (isActive ? <Pressable onPress={() => router.navigate({ pathname: '/market', params: { tab: 'meta' } })} accessibilityRole="button" accessibilityLabel="Your active deck: see possible upgrades in Meta"
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, padding: 12, borderRadius: 10, backgroundColor: c.accentDim, opacity: pressed ? 0.8 : 1 })}>
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, padding: 12, borderRadius: 8, backgroundColor: c.accentDim, opacity: pressed ? 0.8 : 1 })}>
         <T w="medium" size={11} style={{ color: c.accent, letterSpacing: 0.6 }}>ACTIVE</T>
         <T size={13.5} style={{ flex: 1 }}>{up && up.status === 'ok' && up.ups.length ? `${up.ups.length} possible upgrade${up.ups.length === 1 ? '' : 's'} from the meta` : 'Your active deck. Meta checks it for upgrades'}</T>
         <T size={13} w="semi" style={{ color: c.accent }}>See ›</T>

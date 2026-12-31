@@ -36,7 +36,7 @@ export function GetStarted() {
   const total = left.reduce((a, s) => a + s.reward, 0);
   const close = () => { setClosed(true); toast('Get started hidden', { action: { label: 'Undo', onPress: () => setClosed(false) } }); };
   return (
-    <View style={{ marginTop: 18, padding: 16, borderRadius: 14, borderWidth: 1, borderColor: c.edge, backgroundColor: c.panel, gap: 12 }}>
+    <View style={{ marginTop: 18, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: c.edge, backgroundColor: c.panel, gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
         <View style={{ flex: 1 }}>
           <T w="bold" size={17}>Get started</T>

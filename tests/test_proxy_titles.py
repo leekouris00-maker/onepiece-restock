@@ -31,5 +31,24 @@ class ProxyTitles(unittest.TestCase):
             self.assertEqual([c[3] for c in json.load(f)["cards"] if re.search('prox(y|ies)', str(c[3]).lower())], [])
 
 
+class SoldPricesTest(unittest.TestCase):
+    """30 Dec 2026: the sold-price title check had the same gap, so a proxy's sale could count towards the real card's price."""
+
+    def test_a_proxys_sale_never_counts(self):
+        import ebay_comps as ec
+        t = {"num": "ST01-010", "lang": "en", "tags": frozenset(), "others": [], "ref": "Franky"}
+        self.assertIsNone(ec.sale_why("Franky ST01-010 One Piece Near Mint", 3.0, t))
+        for title in ("Franky ST01-010 ProxyFoil One Piece Near Mint", "Franky ST01-010 One Piece proxies"):
+            self.assertIsNotNone(ec.sale_why(title, 3.0, t), title)
+
+    def test_top_pick_and_don_checks_catch_it_too(self):
+        import ebay_comps as ec
+        import top_pick as tp
+        for title in ("Sanji OP01-013 ProxyFoil", "Sanji OP01-013 FoilProxy", "Sanji OP01-013 proxy"):
+            self.assertTrue(tp.red_flag(title), title)
+        self.assertIsNone(tp.red_flag("Sanji OP01-013 Near Mint approximately A5"))
+        self.assertTrue(ec.DON_JUNK.search("one piece gold don!! card proxyfoil"))
+
+
 if __name__ == "__main__":
     unittest.main()

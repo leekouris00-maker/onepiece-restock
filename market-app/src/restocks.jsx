@@ -9,7 +9,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { clean, newId, supabase, useData, useTrack } from './data';
 import { useTheme } from './theme';
-import { Button, Chip, Field, MenuItem, Note, Panel, SearchBar, Select, Sheet, T } from './ui';
+import { Button, Chip, Field, Loading, MenuItem, Note, Panel, SearchBar, Select, Sheet, T } from './ui';
 import { ChipRow } from './screen';
 import { usePref } from './prefs';
 import { toast } from './toast';
@@ -19,6 +19,8 @@ import { currentSub, pushState, turnOn } from './push';
 import { berries, rankOf } from './points';
 import { ProNote } from './buy';
 import { pressed } from './a11y';
+import { SetupNote } from './setupnote';
+import { forOwner, needs } from './setup';
 
 export const STATES = ['VIC', 'NSW', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
 export const KINDS = [['box', 'Booster boxes'], ['pack', 'Packs'], ['case', 'Cases'], ['deck', 'Starter decks'], ['promo', 'Promos'], ['other', 'Other']];
@@ -103,7 +105,7 @@ export function RestocksView() {
       </ChipRow>
 
       {held > 0 ? <ProNote>{`${held} newer ${held === 1 ? 'restock' : 'restocks'} from shops and our watcher. Pro members see them 10 minutes sooner.`}</ProNote> : null}
-      {notSetUp ? <Note title="One database step first">Restocks switch on once supabase/2026-11-27-restocks.sql has been run in Supabase.</Note> : null}
+      {notSetUp ? <SetupNote file="2026-11-27-restocks.sql" what="Restocks" /> : null}
       {err ? <Note tone="warn" title="Couldn’t load restocks">{err}</Note> : null}
       {list && !shown.length && !notSetUp ? <Panel>
         <T w="semi" size={15}>No live restocks {state === 'ALL' ? 'right now' : `in ${state} right now`}</T>
@@ -143,7 +145,7 @@ function RestockCard({ p, onVote, onMenu }) {
     <View style={{ borderRadius: 12, borderWidth: 1, borderColor: c.line, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', gap: 12, padding: 12 }}>
         <Pressable onPress={() => img && Linking.openURL(img)} disabled={!img} accessibilityLabel="Shelf photo"
-          style={{ width: 76, height: 96, borderRadius: 10, overflow: 'hidden', backgroundColor: c.raise, alignItems: 'center', justifyContent: 'center' }}>
+          style={{ width: 76, height: 96, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise, alignItems: 'center', justifyContent: 'center' }}>
           {img ? <Image source={{ uri: img }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
             : <Ionicons name={icon} size={26} color={c.mute} />}
         </Pressable>
@@ -194,13 +196,13 @@ function PostMenu({ p, owner, onClose, onDone }) {
   const go = f => async () => { onClose(); try { await f(); } catch (e) { toast(nice(e)); } };
   const rpc = async (fn, args, msg, undo) => {
     const r = await supabase.rpc(fn, args); if (r.error) throw r.error; onDone();
-    toast(msg, undo ? { action: { label: 'Undo', onPress: async () => { const u = await supabase.rpc(undo[0], undo[1]); if (u.error) toast(/reopen_restock/.test(u.error.message || '') ? 'Undo needs one database step (supabase/2026-11-28-trades-undo.sql)' : nice(u.error)); else { toast('Undone'); onDone(); } } } } : {});
+    toast(msg, undo ? { action: { label: 'Undo', onPress: async () => { const u = await supabase.rpc(undo[0], undo[1]); if (u.error) toast(/reopen_restock/.test(u.error.message || '') ? needs('2026-11-28-trades-undo.sql', 'Undo') : nice(u.error)); else { toast('Undone'); onDone(); } } } } : {});
   };
   // Delete = sold out now, really deleted once the Undo has passed (a deleted post can't come back)
   const del = async () => {
     let undone = false;
     const r = await supabase.rpc('close_restock', { pid: p.id, remove: false }); if (r.error) throw r.error; onDone();
-    toast('Post deleted', { action: { label: 'Undo', onPress: async () => { undone = true; const u = await supabase.rpc('reopen_restock', { pid: p.id }); if (u.error) toast('Can’t undo yet: run supabase/2026-11-28-trades-undo.sql. The post stays sold out.'); else { toast('Post back'); onDone(); } } } });
+    toast('Post deleted', { action: { label: 'Undo', onPress: async () => { undone = true; const u = await supabase.rpc('reopen_restock', { pid: p.id }); if (u.error) toast(forOwner('Can’t undo yet: run supabase/2026-11-28-trades-undo.sql. The post stays sold out.', 'Undo isn’t switched on yet. The post stays sold out.')); else { toast('Post back'); onDone(); } } } });
     setTimeout(() => { if (!undone) supabase.rpc('close_restock', { pid: p.id, remove: true }).then(() => {}, () => {}); }, 30500);
   };
   return (
@@ -260,7 +262,7 @@ function PostSheet({ open, onClose, onPosted, defaultState }) {
       const body = await (await fetch(small.uri)).arrayBuffer();
       const path = `${uid}/${newId()}.jpg`;
       const up = await supabase.storage.from('sightings').upload(path, body, { contentType: 'image/jpeg' });
-      if (up.error) throw new Error(/bucket/i.test(up.error.message) ? 'Restocks need the database update first (supabase/2026-11-27-restocks.sql).' : up.error.message);
+      if (up.error) throw new Error(/bucket/i.test(up.error.message) ? needs('2026-11-27-restocks.sql', 'Restocks') : up.error.message);
       const n = price.replace(/[^0-9.]/g, '');
       const r = await supabase.rpc('post_sighting', {
         k: prod?.k || null, title: title.trim(), kind, price: n ? Number(n) : null, store: storeName, chain: chain && chain !== 'Other' ? chain : null,
@@ -284,7 +286,7 @@ function PostSheet({ open, onClose, onPosted, defaultState }) {
       </View> : <>
         <SearchBar value={q} onChangeText={setQ} placeholder="What did you see? e.g. OP-14 box" />
         {hits.map(x => (
-          <Pressable key={x.k} onPress={() => pick(x)} accessibilityRole="button" style={({ pressed }) => ({ paddingVertical: 10, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed ? c.soft : 'transparent' })}>
+          <Pressable key={x.k} onPress={() => pick(x)} accessibilityRole="button" style={({ pressed }) => ({ paddingVertical: 10, paddingHorizontal: 6, borderRadius: 8, backgroundColor: pressed ? c.soft : 'transparent' })}>
             <T size={14} numberOfLines={1}>{named(x)}</T>
           </Pressable>
         ))}
@@ -343,7 +345,7 @@ function AlertSheet({ open, onClose }) {
       const n = max.replace(/[^0-9.]/g, '');
       const body = { user_id: d.session.user.id, enabled: on, kinds: row.kinds.length ? row.kinds : ['box'], max_price: n ? Number(n) : null, states: row.states, sources: row.sources.length ? row.sources : ['sighting'], updated_at: new Date().toISOString() };
       const r = await supabase.from('restock_alerts').upsert(body);
-      if (r.error) throw new Error(/restock_alerts|schema cache/i.test(r.error.message) ? 'Restocks need the database update first (supabase/2026-11-27-restocks.sql).' : r.error.message);
+      if (r.error) throw new Error(/restock_alerts|schema cache/i.test(r.error.message) ? needs('2026-11-27-restocks.sql', 'Restocks') : r.error.message);
       setRow(x => ({ ...x, ...body, fresh: false }));
       haptic('success'); toast(on ? 'Restock alerts on' : 'Restock alerts off'); if (on) onClose();
     } catch (e) { toast(nice(e)); } finally { setBusy(false); }
@@ -375,7 +377,7 @@ function AlertSheet({ open, onClose }) {
         <Button icon="notifications-outline" disabled={busy || ps === 'unsupported' || ps === 'homescreen' || ps === 'denied'} onPress={() => save(true)}>
           {busy ? 'One moment…' : row.enabled && !row.fresh ? 'Save alerts' : push ? 'Turn on restock alerts' : 'Allow notifications and turn on'}</Button>
         {row.enabled && !row.fresh ? <Button ghost disabled={busy} onPress={() => save(false)}>Turn restock alerts off</Button> : null}
-      </> : <T mute>Loading…</T>}
+      </> : <Loading rows={3} />}
     </Sheet>
   );
 }

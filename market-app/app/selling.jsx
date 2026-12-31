@@ -5,7 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Image } from 'expo-image';
 import { clean, useData } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, CardArt, Chip, Empty, Note, Panel, T, ago } from '../src/ui';
+import { Button, CardArt, Chip, Empty, Loading, Note, Panel, T, ago } from '../src/ui';
 import { ChipRow, Screen, Title } from '../src/screen';
 import { ownerPayments, ownerRequests, setListingStatus, setPaymentStatus, setRequestStatus, storePhoto, useListings, storeReady } from '../src/store';
 import { listingPrice } from '../src/buy';
@@ -61,7 +61,7 @@ export default function Selling() {
               {p.email ? <Chip onPress={() => Linking.openURL(`mailto:${p.email}?subject=${encodeURIComponent('Your order: ' + clean(p.title || ''))}`)}>Email buyer</Chip> : null}
             </View>
           </Panel>))}</View>
-        : tab === 'requests' ? (reqs == null ? <Empty>Loading…</Empty> : !reqs.length ? <Empty>No requests yet. When someone asks about a listing you get a phone notification (if notifications are on) and it shows here.</Empty>
+        : tab === 'requests' ? (reqs == null ? <Loading rows={3} /> : !reqs.length ? <Empty>No requests yet. When someone asks about a listing you get a phone notification (if notifications are on) and it shows here.</Empty>
         : <View style={{ gap: 10 }}>{reqs.map(r => (
             <Panel key={r.id} style={{ opacity: r.status === 'new' ? 1 : 0.65 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
@@ -81,7 +81,7 @@ export default function Selling() {
         : !lists[tab].length ? <Empty>{tab === 'live' ? 'Nothing on sale. Open an item in your collection and tap “Sell this in your store”, or press New listing.' : 'Nothing here.'}</Empty>
         : <View style={{ gap: 6 }}>{lists[tab].map(x => (
             <Pressable key={x.id} onPress={() => router.push({ pathname: '/sell', params: { id: x.id } })} accessibilityRole="button"
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 10, backgroundColor: pressed ? c.raise : c.panel })}>
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 8, backgroundColor: pressed ? c.raise : c.panel })}>
               {x.photos?.[0] ? <View style={{ width: 40, aspectRatio: 63 / 88, borderRadius: 4, overflow: 'hidden', backgroundColor: c.raise }}>
                   <Image alt="Photo of the card" source={{ uri: storePhoto(x.photos[0]) }} style={{ width: '100%', height: '100%' }} contentFit="cover" loading="eager" /></View>
                 : <CardArt k={x.k} width={40} />}

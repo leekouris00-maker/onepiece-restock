@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { KINDS, useData, gated } from '../../src/data';
@@ -9,6 +9,8 @@ import { useTheme } from '../../src/theme';
 import { Chip, Empty, Panel, Skel, T } from '../../src/ui';
 import { ChipRow, Heading, Screen, TileRail, Title } from '../../src/screen';
 import { useTiles } from '../../src/layout';
+import { HScroll } from '../../src/hscroll';
+import { reduceMotion } from '../../src/fx';
 import { CardTile } from '../../src/tiles';
 import { PromosView } from '../../src/promosview';
 import { MetaView } from '../../src/metaview';
@@ -24,39 +26,46 @@ import { FeaturedShop } from '../../src/sponsors';
 import { hotMovers, useInterest } from '../../src/morepicks';
 import { TradesView } from '../../src/tradesview';
 import { priceDay } from '../../src/pricedate';
+import { fixedTitle, usePageTitle } from '../../src/pagetitle';
+import { link, setHref } from '../../src/link';
 
 // 18 Dec 2026: Trades joins Market (it was two tiles in Tools). Six tabs don't fit a phone, so the row scrolls sideways.
 const TABS = [['prices', 'Prices'], ['trades', 'Trades'], ['restocks', RESTOCKS_LIVE ? 'Restocks' : 'Deals'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
+// the address each tab has of its own (the sitemap lists /promos, /decks and /meta, which open here)
+const TAB_HREF = { prices: '/market', promos: '/promos', decks: '/decks', meta: '/meta' };
 
 // Prices | Trades | Restocks | Promos | Decks | Meta at the top of Market. On a phone the row scrolls sideways and
 // brings the tab you're on into view (a link can open Meta, the last one).
 function Tabs({ tab, setTab }) {
   const c = useTheme(), pad = useTiles().wide ? 0 : 18;
-  const sv = useRef(null), xs = useRef({});
-  const show = v => { const p = xs.current[v]; if (p && sv.current) sv.current.scrollTo({ x: Math.max(0, p.x - 120), animated: true }); };
+  const sv = useRef(null), xs = useRef({}), [bar, setBar] = useState(null);
+  // the line under the chosen tab glides across to the next one
+  const show = v => { const p = xs.current[v]; if (p) setBar(b => (b && b.x === p.x && b.w === p.w ? b : { x: p.x, w: p.w, move: !!b })); if (p && sv.current) sv.current.scrollTo({ x: Math.max(0, p.x - 120), animated: true }); };
   useEffect(() => { const t = setTimeout(() => show(tab), 60); return () => clearTimeout(t); }, [tab]);
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: c.line, marginTop: 12, marginHorizontal: -pad }}>
-      <ScrollView ref={sv} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 22, paddingHorizontal: pad }} accessibilityRole="tablist">
+      <HScroll ref={sv} arrows={false} contentContainerStyle={{ flexDirection: 'row', gap: 22, paddingHorizontal: pad }} accessibilityRole="tablist">
         {TABS.map(([v, l]) => (
-          <Pressable key={v} onPress={() => setTab(v)} accessibilityRole="tab" aria-selected={tab === v}
-            onLayout={e => { xs.current[v] = { x: e.nativeEvent.layout.x }; if (v === tab) show(v); }}
-            style={{ alignItems: 'center', justifyContent: 'center', minHeight: 44, borderBottomWidth: 2, borderBottomColor: tab === v ? c.ink : 'transparent' }}>
+          <Pressable key={v} {...link(TAB_HREF[v] || '/market?tab=' + v, () => setTab(v))} accessibilityRole="tab" aria-selected={tab === v}
+            onLayout={e => { xs.current[v] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; if (v === tab) show(v); }}
+            style={{ alignItems: 'center', justifyContent: 'center', minHeight: 44 }}>
             <T w="medium" size={15} style={{ color: tab === v ? c.ink : c.mute }}>{l}</T>
           </Pressable>
         ))}
-      </ScrollView>
+        {bar ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: 0, height: 2, borderRadius: 1, backgroundColor: c.ink, width: bar.w, transform: [{ translateX: bar.x }],
+          ...(bar.move && !reduceMotion() ? { transitionProperty: 'transform, width', transitionDuration: '260ms', transitionTimingFunction: 'cubic-bezier(.32,.72,0,1)' } : null) }} /> : null}
+      </HScroll>
     </View>
   );
 }
 
-function Rail({ title, cards, onMore, right }) {
+function Rail({ title, cards, onMore, right, href }) {
   const t = useTiles();
   if (!cards.length) return null;
   // computer: one full row of tiles (See all for more); phone: the sideways carousel
   const shown = t.wide ? cards.slice(0, t.cols) : cards;
   return <>
-    <Heading style={{ marginTop: t.wide ? 30 : 24 }} onMore={onMore} right={right}>{title}</Heading>
+    <Heading style={{ marginTop: t.wide ? 30 : 24 }} onMore={onMore} href={href} right={right}>{title}</Heading>
     <TileRail>{shown.map(x => <CardTile key={x.k} card={x} width={t.width} />)}</TileRail>
   </>;
 }
@@ -66,7 +75,7 @@ const SHORT = { booster: 'Boosters', extra: 'Extra boosters', premium: 'Premium'
 function Switch2({ value, onChange, options, label }) {
   const c = useTheme();
   return (
-    <View style={{ flexDirection: 'row', padding: 3, borderRadius: 10, backgroundColor: c.soft }} accessibilityRole="tablist" accessibilityLabel={label}>
+    <View style={{ flexDirection: 'row', padding: 3, borderRadius: 8, backgroundColor: c.soft }} accessibilityRole="tablist" accessibilityLabel={label}>
       {options.map(([v, l, a11y]) => (
         <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" aria-selected={value === v} accessibilityLabel={a11y || l}
           hitSlop={4} style={{ minWidth: 44, minHeight: 30, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: value === v ? c.raise : 'transparent' }}>
@@ -83,6 +92,8 @@ function Market() {
   const [tab, setTabState] = useState(TABS.some(([v]) => v === tabParam) ? tabParam : 'prices');
   React.useEffect(() => { if (TABS.some(([v]) => v === tabParam)) setTabState(tabParam); }, [tabParam]);
   const setTab = v => { setTabState(v); router.setParams({ tab: v }); };
+  // /meta and /decks open here, so the browser tab says which one this is (30 Dec 2026)
+  usePageTitle('/market', { meta: fixedTitle('/meta'), decks: fixedTitle('/decks'), promos: fixedTitle('/promos') }[tab] || null);
   const [kind, setKind] = useState('booster');
   const [lang, setLang] = usePref('marketLang', 'en');           // which sets the Sets list shows: English or Japanese
   const jpOn = lang === 'jp' && !!d.cat?.jpSets?.length;
@@ -138,16 +149,17 @@ function Market() {
       <Tabs tab={tab} setTab={setTab} />
       {tab === 'trades' ? <TradesView tick={tick} /> : tab === 'promos' ? <PromosView q0={promoQ} key={promoQ || 'promos'} /> : tab === 'decks' ? <DecksView key="decks" cardFilter={cardParam} leadFilter={leadParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView part={partParam} /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 10, backgroundColor: c.soft, paddingHorizontal: 14, marginTop: 10 }}>
-        <Ionicons name="search" size={19} color={c.mute} />
-        <T mute size={15.5} w="medium">Search {(d.cat.list.length + d.cat.jpList.length).toLocaleString()} cards</T>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 8, borderWidth: 1, borderColor: c.edge, backgroundColor: c.panel, paddingHorizontal: 12, marginTop: 14 }}>
+        <Ionicons name="search" size={18} color={c.mute} />
+        <T mute size={15}>Search {(d.cat.list.length + d.cat.jpList.length).toLocaleString()} cards</T>
       </Pressable>
 
       <FeaturedShop place="market" style={{ marginTop: 14 }} />
+      {!favCards.length && d.session && !d.favsReady ? <View style={{ marginTop: 24, gap: 12 }}><Skel w={130} h={17} /><View style={{ flexDirection: 'row', gap: 14, overflow: 'hidden' }}>{[0, 1, 2].map(j => <Skel key={j} w={120} h={252} />)}</View></View> : null}
       <Rail title="Your watchlist" cards={favCards} onMore={() => router.push('/watchlist')} />
       <Rail title="Moved most this week" cards={dir === 'up' ? r.up : r.down} right={<Switch2 value={dir} onChange={setDir} options={[['up', 'Rising'], ['down', 'Falling']]} />} />
       <Pressable onPress={() => router.push({ pathname: '/movers', params: { tab: 'price', dir } })} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'flex-start' }}><T w="semi" size={13}>All price movers ›</T></Pressable>
-      {r.newest ? <Rail title={`Newest: ${r.newest.code || r.newest.name}`} cards={r.newestTop} onMore={() => router.push({ pathname: '/set/[id]', params: { id: r.newest.id } })} /> : null}
+      {r.newest ? <Rail title={`Newest: ${r.newest.code || r.newest.name}`} cards={r.newestTop} href={setHref(r.newest)} onMore={() => router.push({ pathname: '/set/[id]', params: { id: r.newest.id } })} /> : null}
       <TcgCredit style={{ marginTop: 18 }} extra={`updated ${priceDay(d.cat.meta.updated)} · ${d.rateLine}`} />
       <EbayShopView inline style={{ marginTop: 28 }} />
 

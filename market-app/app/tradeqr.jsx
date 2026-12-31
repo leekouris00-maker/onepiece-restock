@@ -21,6 +21,7 @@ import { pickWholePhoto } from '../src/photo';
 import { useTester } from '../src/beta';
 import { forgetShips } from '../src/ships';
 import { SIGHTED_MEANS, myProof, sendProof } from '../src/tradehub';
+import { SetupNote } from '../src/setupnote';
 
 export default function TradeQR() {
   useTrack('trade_qr');
@@ -50,7 +51,7 @@ export default function TradeQR() {
   if (!d.session) return <Screen max={720}><Title>My trade QR</Title>
     <Panel><T mute>Sign in to make a trade list people can scan.</T><Button onPress={() => router.push({ pathname: '/account', params: { back: '1' } })}>Sign in</Button></Panel></Screen>;
   if (tl.status === 'missing') return <Screen max={720}><Title>My trade QR</Title>
-    <Note tone="warn" title="One database step first">Run supabase/2026-11-30-trade-list.sql in Supabase › SQL Editor, then come back.</Note></Screen>;
+    <SetupNote file="2026-11-30-trade-list.sql" what="Trade lists" /></Screen>;
 
   const size = Math.min(300, width - 90);
   const url = row?.id ? tradeUrl(row.id) : null;

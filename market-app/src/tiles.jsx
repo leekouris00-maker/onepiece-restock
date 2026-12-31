@@ -5,9 +5,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { haptic } from './haptic';
 import { useData, clean } from './data';
 import { useTheme } from './theme';
-import { CardArt, Change, T } from './ui';
+import { CardArt, Change, Delta, T } from './ui';
 import { OwnedArt } from './slab';
 import { nameParts } from './insight';
+import { morph } from './morph';
+import { ownPrice } from './collectionInsights';
+import { cardLink } from './link';
 
 export function setNameOf(d, card, o) {
   if (card?.mine) return card.setName || 'My cards';
@@ -15,16 +18,19 @@ export function setNameOf(d, card, o) {
   return o?.group || '';
 }
 
-const openItem = o => router.push({ pathname: '/item/[id]', params: { id: o.id } });
-const openCard = k => router.push({ pathname: '/card/[k]', params: { k } });
+const openItem = (o, e) => morph(e, () => router.push({ pathname: '/item/[id]', params: { id: o.id } }));
+const openCard = (k, e) => morph(e, () => router.push({ pathname: '/card/[k]', params: { k } }));
 
 let closeOpen = null;   // only one row's swipe actions open at a time
 
-// Profit or loss on what you paid for this entry (A$), or null when the price paid isn't known
+// Profit or loss on what you paid for this entry (A$), or null when the price paid isn't known or there's no price for
+// this exact copy (ownPrice: a graded card at the raw price would be a made-up profit)
 export function plOf(d, o) {
   if (o.paid == null || o.paid === '') return null;
   const q = Number(o.qty) || 1, paid = Number(o.paid) * q;
-  const now = o.status === 'sold' ? (Number(o.soldFor) || 0) * q : (d.unitAt(o, 0) || 0) * q;
+  const own = o.status === 'sold' ? null : ownPrice(d.ownVal(o));
+  if (o.status !== 'sold' && own == null) return null;
+  const now = (o.status === 'sold' ? Number(o.soldFor) || 0 : own) * q;
   return { d: now - paid, p: paid ? ((now - paid) / paid) * 100 : null };
 }
 
@@ -32,7 +38,7 @@ export function plOf(d, o) {
 export function PL({ v, size = 12 }) {
   const c = useTheme(), d = useData();
   if (!v) return null;
-  return <T size={size} w="semi" style={{ color: v.d >= 0 ? c.up : c.down }}>{v.d >= 0 ? '▲ +' : '▼ -'}{d.aud(Math.abs(v.d))}{v.p != null ? ` (${Math.abs(v.p).toFixed(0)}%)` : ''}</T>;
+  return <Delta pct={v.d} size={size} text={`${d.aud(Math.abs(v.d))}${v.p != null ? ` (${Math.abs(v.p).toFixed(1)}%)` : ''}`} label={`${v.d >= 0 ? 'up' : 'down'} ${d.aud(Math.abs(v.d))}`} />;
 }
 
 // One owned item as a quiet list row: picture, name, number and set, value and weekly change.
@@ -66,7 +72,7 @@ export const OwnedRow = React.memo(function OwnedRow({ o, rank, swipe, actions, 
   }), [swipe, selecting]);
   const act = f => () => { close(); f(o); };
   const rv = !sold ? d.ownVal(o) : null;
-  const right = sold ? <T size={12} mute>Sold</T> : rv && rv.rawFor && !showPL ? <T size={11.5} style={{ color: c.gold }}>{rv.pending ? `raw · ${rv.rawFor} price coming` : `raw · no ${rv.rawFor} sales yet`}</T> : showPL ? (plOf(d, o) ? <PL v={plOf(d, o)} /> : <T size={12} mute>no price paid</T>) : <Change now={now} then={then} aud={d.aud} size={12} pctOnly />;
+  const right = sold ? <T size={12} mute>Sold</T> : rv && rv.rawFor && !showPL ? <T size={11.5} style={{ color: c.gold }}>{rv.pending ? `raw · ${rv.rawFor} price coming` : `raw · no ${rv.rawFor} sales yet`}</T> : showPL ? (plOf(d, o) ? <PL v={plOf(d, o)} /> : <T size={12} mute>{o.paid == null || o.paid === '' ? 'no price paid' : rv && rv.rawFor ? `no ${rv.rawFor} price yet` : 'no exact price yet'}</T>) : <Change now={now} then={then} aud={d.aud} size={12} pctOnly />;
   return (
     <View nativeID={'own-' + o.id} style={[{ overflow: 'hidden' }, line ? { borderTopWidth: 1, borderTopColor: c.line } : { borderRadius: 8 }]}>
       {swipe && !selecting && shown ? <View style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: W, flexDirection: 'row' }}>
@@ -75,7 +81,7 @@ export const OwnedRow = React.memo(function OwnedRow({ o, rank, swipe, actions, 
         {!sold ? <SwipeBtn icon="cash-outline" label="Sold" bg={c.accent} fg={c.onAccent} onPress={act(actions.sold)} /> : null}
       </View> : null}
       <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: tx }], backgroundColor: active ? c.soft : bg || c.bg, paddingHorizontal: active ? 8 : 0, touchAction: 'pan-y' }}>
-        <Pressable onPress={() => (open.current ? close() : selecting ? onSelect(o) : openItem(o))} onLongPress={onLong ? () => { haptic(); onLong(o); } : undefined} delayLongPress={380} dataSet={onLong ? { nozoom: '' } : undefined}
+        <Pressable onPress={e => (open.current ? close() : selecting ? onSelect(o) : openItem(o, e))} onLongPress={onLong ? () => { haptic(); onLong(o); } : undefined} delayLongPress={380} dataSet={onLong ? { nozoom: '' } : undefined}
           accessibilityRole="button" accessibilityLabel={`${clean(o.name)}${selecting ? (selected ? ', selected' : ', not selected') : ''}`}
           accessibilityActions={swipe ? [{ name: 'increment', label: 'Add one' }, { name: 'decrement', label: 'Remove one' }] : undefined}
           onAccessibilityAction={e => (e.nativeEvent.actionName === 'increment' ? actions.plus(o) : actions.minus(o))}
@@ -113,11 +119,11 @@ export const OwnedTile = React.memo(function OwnedTile({ o, width, selecting, se
   const d = useData(), c = useTheme();
   const card = d.card(o.card), q = Number(o.qty) || 1, now = d.unitAt(o, 0), then = d.unitAt(o, 7);
   return (
-    <Pressable onPress={() => (selecting ? onSelect(o) : openItem(o))} onLongPress={onLong ? () => { haptic(); onLong(o); } : undefined} delayLongPress={380} dataSet={onLong ? { nozoom: '' } : undefined}
-      nativeID={'own-' + o.id} accessibilityRole="button" style={({ pressed }) => ({ width, gap: 3, opacity: pressed ? 0.7 : 1 })}>
+    <Pressable onPress={e => (selecting ? onSelect(o) : openItem(o, e))} onLongPress={onLong ? () => { haptic(); onLong(o); } : undefined} delayLongPress={380} dataSet={onLong ? { nozoom: '' } : undefined}
+      nativeID={'own-' + o.id} accessibilityRole="button" style={({ pressed }) => ({ width, gap: 3, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       <View style={active ? { borderRadius: Math.max(4, width / 20) + 3, borderWidth: 3, borderColor: c.accent, margin: -3 } : null}>
         <OwnedArt o={o} d={d} card={card} k={o.card} photo={d.ownPhoto(o)} num={card?.num || o.num || (o.kind === 'Sealed' ? 'Sealed' : '')} width={width} qty={q} big />
-        {selecting ? <View style={{ position: 'absolute', top: 6, left: 6, borderRadius: 10, backgroundColor: 'rgba(10,13,11,0.7)' }}>
+        {selecting ? <View style={{ position: 'absolute', top: 6, left: 6, borderRadius: 8, backgroundColor: 'rgba(10,13,11,0.7)' }}>
           <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={selected ? c.accent : c.ink} /></View> : null}
       </View>
       <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 6 }}>{clean(o.name)}</T>
@@ -134,7 +140,7 @@ export function CardTile({ card, width = 120 }) {
   const [name, ver] = card.t === 'sealed' ? [clean(card.n), ''] : nameParts(clean(card.n));
   const mv = d.move(card), now = card.m, then = mv == null ? null : now / (1 + mv / 100);
   return (
-    <Pressable onPress={() => openCard(card.k)} accessibilityRole="button" accessibilityLabel={`${clean(card.n)}, ${card.num || ''}, ${d.money(card.m)}`} style={({ pressed }) => ({ width, gap: 3, opacity: pressed ? 0.7 : 1 })}>
+    <Pressable accessibilityRole="button" {...cardLink(card.k, e => openCard(card.k, e))} accessibilityLabel={`${clean(card.n)}, ${card.num || ''}, ${d.money(card.m)}`} style={({ pressed }) => ({ width, gap: 3, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={width} big />
       <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 6 }}>{name}</T>
       <T size={12} mute numberOfLines={1}>{card.jp ? `${card.num} · JP${card.ms === 'en' ? ' · EN guide' : ''}` : ver || card.num}</T>

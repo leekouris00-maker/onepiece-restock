@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from './data';
 import { useTheme } from './theme';
-import { CardArt, Chip, Empty, EmptyState, Info, Panel, T } from './ui';
+import { CardArt, Chip, Empty, EmptyState, Info, Loading, Panel, T } from './ui';
 import { ChipRow } from './screen';
 import { cardsFor, deckDecks, deckRows, deckWon, nameFor, placeText, retryMeta, useGame, watchedNum } from './game';
 import { Lead } from './lead';
@@ -38,7 +38,7 @@ export function DecksView({ cardFilter, clearCard, leadFilter }) {
   const pick = name => { setLead(name); setShow('top'); setMore(15); };
   const priced = useMemo(() => new Map(all.map(x => [x.id, deckRows(d, x)])), [all, d.cat, d.owned]);
 
-  if (!ready || (!all.length && checking)) return <T mute style={{ marginTop: 14 }}>Loading…</T>;
+  if (!ready || (!all.length && checking)) return <Loading rows={6} art style={{ marginTop: 14 }} />;
   if (!all.length) return (
     <View style={{ gap: 12, marginTop: 14 }}>
       {metaFailed ? <EmptyState icon="cloud-offline-outline" title="Decklists didn’t load" action="Try again" actionIcon="refresh" onAction={retryMeta}>Check your connection and try again.</EmptyState>
@@ -55,7 +55,7 @@ export function DecksView({ cardFilter, clearCard, leadFilter }) {
           : `You own ${best.have} of its ${best.count} cards. ${placeText(best.dk.place)} of ${best.dk.players} at ${eventName(best.dk.event)}, ${shortDate(best.dk.date)}.`}
         action="See the list" onPress={() => router.push({ pathname: '/topdeck/[id]', params: { id: best.dk.id } })} /> : null}
 
-      {cf ? <Pressable onPress={clearCard} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10, backgroundColor: c.soft }}>
+      {cf ? <Pressable onPress={clearCard} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 8, backgroundColor: c.soft }}>
         <CardArt k={cardsFor(d, cf)[0]?.k} num={cf} width={24} />
         <T size={13.5} style={{ flex: 1 }}>{`Decks playing ${nameFor(d, cf)} (${cf})`}</T>
         <Ionicons name="close" size={18} color={c.mute} />

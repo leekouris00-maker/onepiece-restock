@@ -8,7 +8,7 @@ import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, Empty, Field, Note, Panel, T } from '../src/ui';
+import { Button, Empty, Field, Loading, Note, Panel, T } from '../src/ui';
 import { Screen, Title } from '../src/screen';
 import { BetaTag } from '../src/beta';
 import { CAP, VT_STATUS, VT_STEPS, dollars, myVts, needPhotos, photosLeft, tradeFee, useDesk, vtAccept, vtCancel, vtChoose, vtGot, vtPayLink, vtPosted, vtSetCards, vtSides, vtStep, vtTotal } from '../src/desk';
@@ -39,7 +39,7 @@ export default function Verified() {
       <Title right={desk.open ? null : <BetaTag />} sub="Swap cards with someone you’ve never met. You both post to OneMate, we check every card, then send each side on.">Verified trades</Title>
       {!desk.open ? <DeskBeta what="Verified trades are" style={{ marginBottom: 12 }} /> : null}
       {err ? <Note tone="warn" title="Couldn’t load your trades" style={{ marginBottom: 12 }}>{err}</Note> : null}
-      {!list && !err ? <T mute>Loading…</T> : null}
+      {!list && !err ? <Loading rows={3} /> : null}
       <View style={{ gap: 14 }}>
         {live.map(v => <Trade key={v.id} v={v} desk={desk} onChange={load} />)}
       </View>

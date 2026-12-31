@@ -9,7 +9,7 @@ import { Field, Panel, T } from './ui';
 import { usePref } from './prefs';
 
 const n = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(x) ? null : x; };
-const fmt = a => (a < 0 ? '-' : '') + 'A$' + Math.abs(a).toLocaleString('en-AU', { maximumFractionDigits: Math.abs(a) >= 100 ? 0 : 2 });
+const fmt = a => (a < 0 ? '−' : '') + 'A$' + Math.abs(a).toLocaleString('en-AU', { maximumFractionDigits: Math.abs(a) >= 100 ? 0 : 2 });
 
 export function GradeCalc({ card, raw }) {
   const d = useData(), c = useTheme();
@@ -39,11 +39,11 @@ export function GradeCalc({ card, raw }) {
         <Field label="Postage + insurance (A$)" value={String(post)} onChangeText={setPost} keyboardType="decimal-pad" />
       </View>
       {ready ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <View style={{ flexGrow: 1, flexBasis: 140, borderRadius: 10, padding: 12, backgroundColor: gain > 0 ? c.accentDim : 'rgba(255,91,91,0.14)' }}>
+        <View style={{ flexGrow: 1, flexBasis: 140, borderRadius: 8, padding: 12, backgroundColor: gain > 0 ? c.accentDim : 'rgba(255,91,91,0.14)' }}>
           <T size={12} mute>On average, after costs</T>
           <T w="bold" size={19} style={{ color: gain > 0 ? c.up : c.down }}>{gain > 0 ? `+${fmt(gain)} grading` : `${fmt(gain)}: keep it raw`}</T>
         </View>
-        {even != null ? <View style={{ flexGrow: 1, flexBasis: 140, borderRadius: 10, padding: 12, backgroundColor: c.soft }}>
+        {even != null ? <View style={{ flexGrow: 1, flexBasis: 140, borderRadius: 8, padding: 12, backgroundColor: c.soft }}>
           <T size={12} mute>Breaks even if a PSA 10 sells for</T>
           <T w="bold" size={19}>{fmt(even)}</T>
         </View> : null}

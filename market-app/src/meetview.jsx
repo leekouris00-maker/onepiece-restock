@@ -73,7 +73,7 @@ function PlanSheet({ r, m, onClose, onSent }) {
 function Safe() {
   const c = useTheme();
   return (
-    <View style={{ gap: 6, padding: 12, borderRadius: 10, backgroundColor: c.soft }}>
+    <View style={{ gap: 6, padding: 12, borderRadius: 8, backgroundColor: c.soft }}>
       <T w="semi" size={13.5}>Meeting safely</T>
       {['Meet somewhere busy, in daylight. Never at a home.', 'Tell someone where you’re going, or bring a friend.', 'Under 18? Bring a parent or guardian.', 'If anything feels off, leave. You can report them afterwards.'].map(x => <View key={x} style={{ flexDirection: 'row', gap: 8 }}><T mute size={13}>•</T><T size={13} style={{ flex: 1 }}>{x}</T></View>)}
       <Pressable onPress={() => Linking.openURL(SAFER)} accessibilityRole="link" hitSlop={6} style={{ minHeight: 36, justifyContent: 'center' }}><T size={13} w="medium" style={{ textDecorationLine: 'underline' }}>In Victoria: police Safer Exchange Sites</T></Pressable>

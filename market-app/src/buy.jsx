@@ -113,7 +113,7 @@ export function ProNote({ children, style }) {
   const c = useTheme();
   return (
     <Pressable onPress={() => router.push('/pro')} accessibilityRole="button"
-      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 10, backgroundColor: c.accentDim, opacity: pressed ? 0.8 : 1 }, style]}>
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 8, backgroundColor: c.accentDim, opacity: pressed ? 0.8 : 1 }, style]}>
       <ProTag />
       <T size={13.5} style={{ flex: 1 }}>{children}</T>
       <Ionicons name="chevron-forward" size={16} color={c.accent} />

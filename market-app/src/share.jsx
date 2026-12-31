@@ -9,6 +9,7 @@ import { siteBase } from './ocr';
 import { toast } from './toast';
 import { haptic } from './haptic';
 import { copyText, isApp, shareLink } from './device';
+import { SetupNote } from './setupnote';
 
 // 12 Dec 2026: links you share carry your invite code (?ref=CODE), so a friend who joins from one counts as your referral
 // (src/referral.jsx keeps ?ref from any page of the site)
@@ -50,7 +51,7 @@ export function ShareSheet({ open, onClose }) {
   };
   return (
     <Sheet open={open} onClose={onClose} title="Share a group">
-      {err === 'NOT_SET_UP' ? <Note tone="warn" title="One database step first">Run supabase/2026-11-24.sql in Supabase (SQL Editor) to switch sharing on.</Note>
+      {err === 'NOT_SET_UP' ? <SetupNote file="2026-11-24.sql" what="Sharing" />
         : err ? <Note tone="warn">{err}</Note> : null}
       <T mute size={13.5}>Anyone with the link sees that group’s cards with today’s prices. Not what you paid, and not your notes.</T>
       {(shares || []).length ? <>

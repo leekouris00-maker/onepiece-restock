@@ -33,7 +33,7 @@ async def main():
             except Exception as e: check(False, f'{path} without signal: {e}')
             await pg.close()
         await ctx.set_offline(False)
-        for path, name in (('/pro', 'OneMate Pro'), ('/market', 'Market · OneMate'), ('/market?tab=decks', 'Market · OneMate'), ('/', 'OneMate')):
+        for path, name in (('/pro', 'OneMate Pro'), ('/market', 'Market · OneMate'), ('/market?tab=decks', 'Winning decks · OneMate'), ('/', 'OneMate')):   # 30 Dec 2026: Market's tabs name the page
             t, _, _ = await see(path, 2500); check(t == name, f'{path} is called {t!r}')
         t, x, _ = await see('/nope'); check('That page isn’t here' in x and 'Unmatched' not in x, 'a wrong address gets our own page')
         _, x, _ = await see('/_sitemap'); check('That page isn’t here' in x, 'the router’s own list of pages is off')

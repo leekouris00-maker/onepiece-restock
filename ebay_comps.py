@@ -351,7 +351,7 @@ DON_CHECK = 3             # entries["v"] for DON!! lookups made with this check
 DON_RX = re.compile(r"don\s*!!|don\s*card|\bdon\b|ドン", re.I)
 DON_CODE = re.compile(r"\b(OP|EB|ST|PRB)[\s-]?(\d{2})(?!\d)", re.I)
 DON_JUNK = re.compile(r"\b(lot|lots|bundle|bulk|playset|set of|\d+\s?(?:x|pcs|cards)|x\s?\d+|pre-?order|choose|you pick|custom|"
-                      r"orica|proxy|fan\s?art|sticker|sleeves?|playmat|damaged)\b|\+\s*\d+\s*don|\d+\s*枚", re.I)
+                      r"orica|fan\s?art|sticker|sleeves?|playmat|damaged)\b|prox(?:y|ies)|\+\s*\d+\s*don|\d+\s*枚", re.I)
 DON_SLAB = re.compile(r"\b(PSA|BGS|CGC|SGC|TAG|ARS)\b", re.I)
 DON_ALT = re.compile(r"\balt\b|alternate|parallel|パラレル", re.I)
 DON_BARE = re.compile(r"^DON!! Card((?: \((?:Alternate Art|Gold)\))*)$")

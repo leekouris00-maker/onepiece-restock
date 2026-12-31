@@ -157,7 +157,7 @@ export function HomeRewardsCard() {
       style={({ pressed, hovered }) => ({ marginTop: 14, gap: 10, padding: 12, paddingRight: 14, borderRadius: 12,
         backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: c.accentDim })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        {r && pts.checkedIn ? <RankBadge rank={r} size={36} /> : <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
+        {r && pts.checkedIn ? <RankBadge rank={r} size={36} /> : <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="newspaper-outline" size={19} color={c.accent} />
         </View>}
         <View style={{ flex: 1 }}>
@@ -203,7 +203,7 @@ export function WeeklyBounties({ pts, busy, run }) {
         const m = QUESTS[q.id] || { icon: 'flag-outline', go: '/rewards', sub: '' };
         return (
           <View key={q.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50 }}>
-            <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: q.claimed ? c.accentDim : c.soft, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 34, height: 34, borderRadius: 8, backgroundColor: q.claimed ? c.accentDim : c.soft, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={q.claimed ? 'checkmark' : m.icon} size={18} color={q.claimed || q.done ? c.accent : c.mute} />
             </View>
             <View style={{ flex: 1 }}>
@@ -543,7 +543,7 @@ export function DailyQuests({ pts, busy, run }) {
         const m = DAILY[q.id] || { icon: 'flag-outline', go: '/rewards', label: q.label }, done = q.have >= q.need;
         return (
           <View key={q.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54 }}>
-            <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: q.claimed ? c.accentDim : c.soft, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 34, height: 34, borderRadius: 8, backgroundColor: q.claimed ? c.accentDim : c.soft, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={q.claimed ? 'checkmark' : m.icon} size={18} color={q.claimed || done ? c.accent : c.mute} />
             </View>
             <View style={{ flex: 1, gap: 5 }}>
@@ -602,7 +602,7 @@ export function Crate({ pts, busy, run }) {
   });
   const nb = nextBonus(pts.streak);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: n ? c.brandHair : c.line, backgroundColor: n ? c.brandTint : 'transparent' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: n ? c.brandHair : c.line, backgroundColor: n ? c.brandTint : 'transparent' }}>
       <Ionicons name={n ? 'gift' : 'gift-outline'} size={22} color={n ? c.brand : c.mute} />
       <View style={{ flex: 1 }}>
         <T w="semi" size={14}>{n ? `${n === 1 ? 'A crate is' : `${n} crates are`} waiting` : 'Day 7 crate'}</T>
@@ -627,7 +627,7 @@ export function BinderMilestones({ pts, busy, run }) {
         const s = by.get(m.id), ready = s.done && !s.claimed;
         return (
           <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
-            <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: s.claimed ? c.accentDim : c.soft, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 34, height: 34, borderRadius: 8, backgroundColor: s.claimed ? c.accentDim : c.soft, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={s.claimed ? 'checkmark' : m.icon} size={18} color={s.claimed || ready ? c.accent : c.mute} />
             </View>
             <View style={{ flex: 1 }}>

@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './data';
 import { usePlan } from './earn';
+import { needs } from './setup';
 
 // ---------- the numbers (the same tables are in the SQL: _vt_fee, _consign_cut) ----------
 export const CAP = 1000;              // A$ a side per trade, and per consigned card
@@ -93,12 +94,12 @@ export function leavingWords(vts, cons) {
 }
 
 // ---------- the database ----------
-export const NEEDS = 'Needs one database step first: run supabase/2026-12-28-desk-gaps.sql';
+export const needsDesk = () => needs('2026-12-28-desk-gaps.sql', 'Verified trades');
 const missing = e => e && (e.code === 'PGRST202' || e.code === 'PGRST205' || e.code === '42P01' || e.code === '42883' || /could not find|does not exist|schema cache/i.test(e.message || ''));
 const call = async (fn, args) => {
   if (!supabase) throw new Error('Not available in this build.');
   const r = await supabase.rpc(fn, args);
-  if (r.error) throw new Error(missing(r.error) ? NEEDS : r.error.message);
+  if (r.error) throw new Error(missing(r.error) ? needsDesk() : r.error.message);
   return r.data;
 };
 export const WHY = { beta: 'Verified trades and consignment are being tested with a few accounts first.', them: 'The other trader isn’t part of the test yet, so this one can’t be verified.' };

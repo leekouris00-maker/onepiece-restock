@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from './data';
 import { useTheme } from './theme';
-import { Button, CardArt, Chip, Info, Panel, T } from './ui';
+import { Button, CardArt, Chip, Delta, Info, Loading, Panel, T } from './ui';
 import { ChipRow } from './screen';
 import { usePlan } from './earn';
 import { usePref } from './prefs';
@@ -55,7 +55,7 @@ export function MetaView({ part: partParam }) {
   return (
     <View style={{ gap: 14, marginTop: 14 }}>
       <ChipRow>{PARTS.map(([v, l]) => <Chip key={v} on={part === v} onPress={() => setPart(v)}>{l}</Chip>)}</ChipRow>
-      {!ready ? <T mute>Loading…</T> : null}
+      {!ready ? <Loading rows={5} /> : null}
       {part === 'you' && ready ? <ForYou d={d} meta={meta} moves={moves} own={own} onCard={num => sheet.card(num)} setPart={setPart} /> : null}
 
       {/* your active deck and the cards its leader's published lists run that it doesn't (src/yourdeck.jsx) */}
@@ -94,7 +94,7 @@ export function MetaView({ part: partParam }) {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>
               {(n.cards || []).map(num => (
                 <Pressable key={num} onPress={() => open(num)} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: c.soft }}>
-                  <T size={12.5}>{`${num} ${price(num)}`}{move(num) != null ? <T size={12} style={{ color: move(num) >= 0 ? c.up : c.down }}>{` ${move(num) >= 0 ? '▲' : '▼'}${Math.abs(move(num)).toFixed(0)}%`}</T> : null}</T>
+                  <T size={12.5}>{`${num} ${price(num)}`}{move(num) != null ? <T size={12} style={{ color: move(num) >= 0 ? c.up : c.down }}>{` ${move(num) >= 0 ? '+' : '−'}${Math.abs(move(num)).toFixed(0)}%`}</T> : null}</T>
                 </Pressable>
               ))}
             </View>
@@ -106,7 +106,7 @@ export function MetaView({ part: partParam }) {
 
       {/* meta */}
       {part === 'leaders' || (part !== 'bans' && ready && !meta) ? <Panel title="What’s winning" right={meta ? <Info title="What’s winning">{`How often each leader reached the top ${meta.top} of online tournaments in the last ${meta.window_days} days (${meta.finishes_now ?? meta.decks_now} finishes), and the change in points from the ${meta.window_days} days before. From Limitless TCG; official paper events aren’t included. Updated ${new Date(meta.updated).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}.`}</Info> : null}>
-        {!meta ? (checking ? <T mute size={13.5}>Loading…</T> : <>
+        {!meta ? (checking ? <Loading rows={5} /> : <>
           <T mute size={13.5}>{metaFailed ? 'Tournament results didn’t load. Check your connection and try again.' : 'Tournament results aren’t available right now. We check every morning.'}</T>
           {metaFailed ? <Button ghost icon="refresh" onPress={retryMeta}>Try again</Button> : null}
         </>) : <>
@@ -117,7 +117,7 @@ export function MetaView({ part: partParam }) {
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
                 <T size={13.5} style={{ flex: 1 }} numberOfLines={1}>{l.name}</T>
                 <T w="semi" size={13.5}>{pct(l.share)}</T>
-                <T size={12} style={{ width: 56, textAlign: 'right', color: l.share >= l.prev ? c.up : c.down }}>{`${l.share >= l.prev ? '▲' : '▼'}${Math.abs(Math.round((l.share - l.prev) * 100))}`}</T>
+                <T size={12} style={{ width: 56, textAlign: 'right', color: l.share >= l.prev ? c.up : c.down }}>{`${l.share >= l.prev ? '+' : '−'}${Math.abs(Math.round((l.share - l.prev) * 100))}`}</T>
                 <Ionicons name="chevron-forward" size={14} color={c.mute} />
               </View>
               <View style={{ height: 5, borderRadius: 3, backgroundColor: c.soft }}><View style={{ width: pct(l.share), height: 5, borderRadius: 3, backgroundColor: c.accent }} /></View>
@@ -166,7 +166,7 @@ export function MetaView({ part: partParam }) {
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <T size={13} w="semi">{price(r.num)}</T>
-                  {move(r.num) != null ? <T size={11.5} style={{ color: move(r.num) >= 0 ? c.up : c.down }}>{`${move(r.num) >= 0 ? '▲' : '▼'}${Math.abs(move(r.num)).toFixed(1)}% 7d`}</T> : null}
+                  {move(r.num) != null ? <Delta pct={move(r.num)} size={12} text={`${Math.abs(move(r.num)).toFixed(1)}% 7d`} /> : null}
                 </View>
               </Pressable>
             ))}
@@ -187,7 +187,7 @@ export function MetaView({ part: partParam }) {
             </View>
             <View style={{ alignItems: 'flex-end' }}>
               <T size={13} w="semi">{pct(r.rate)}</T>
-              {Math.abs(r.rate - r.prev) >= 0.01 ? <T size={11.5} style={{ color: r.rate >= r.prev ? c.up : c.down }}>{`${r.rate >= r.prev ? '▲' : '▼'}${Math.abs(Math.round((r.rate - r.prev) * 100))}`}</T> : <T mute size={11.5}>of decks</T>}
+              {Math.abs(r.rate - r.prev) >= 0.01 ? <T size={11.5} style={{ color: r.rate >= r.prev ? c.up : c.down }}>{`${r.rate >= r.prev ? '+' : '−'}${Math.abs(Math.round((r.rate - r.prev) * 100))}`}</T> : <T mute size={11.5}>of decks</T>}
             </View>
             <Ionicons name="chevron-forward" size={14} color={c.mute} />
           </Pressable>

@@ -6,7 +6,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from '../../src/data';
 import { useTheme } from '../../src/theme';
-import { Button, CardArt, Empty, Panel, T } from '../../src/ui';
+import { Button, CardArt, Delta, Empty, Loading, Panel, T } from '../../src/ui';
 import { Screen } from '../../src/screen';
 import { Progress } from '../../src/progress';
 import { setPref } from '../../src/prefs';
@@ -30,7 +30,7 @@ export default function TopDeck() {
   const [busy, setBusy] = useState(false);
   const ds = useDecks();
   const dk = deckDecks(meta).find(x => x.id === id);
-  if (!ready || !d.cat || (!dk && checking)) return <Screen><T mute>Loading…</T></Screen>;
+  if (!ready || !d.cat || (!dk && checking)) return <Screen><Loading rows={8} art /></Screen>;
   if (!dk) return <Screen><Empty>This decklist has rolled off the list (we keep the last four weeks).</Empty>
     <Button ghost icon="layers-outline" onPress={() => router.replace({ pathname: '/market', params: { tab: 'decks' } })} style={{ marginTop: 12 }}>See the current top decks</Button></Screen>;
 
@@ -105,7 +105,7 @@ export default function TopDeck() {
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <T w="bold" size={14}>{r.each == null ? '–' : d.money(r.each * r.n)}</T>
-                  {mv != null ? <T size={11.5} style={{ color: mv >= 0 ? c.up : c.down }}>{`${mv >= 0 ? '▲' : '▼'}${Math.abs(mv).toFixed(0)}% 7d`}</T> : null}
+                  {mv != null ? <Delta pct={mv} size={12} text={`${Math.abs(mv).toFixed(1)}% 7d`} /> : null}
                 </View>
               </Pressable>
               <Pressable onPress={() => toggle(r)} disabled={!r.card} hitSlop={6} accessibilityRole="button"

@@ -9,6 +9,7 @@
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { newId, supabase } from './data';
 import { binderPockets } from './binders';
+import { needs } from './setup';
 
 export const HUB_SQL = 'supabase/2026-12-18c-trades-hub.sql';
 export const MAX_WANTS = 12;
@@ -25,7 +26,7 @@ export async function loadHub(keys) {
 const call = async (fn, args) => {
   if (!supabase) throw new Error('Not available in this build.');
   const r = await supabase.rpc(fn, args);
-  if (r.error) throw new Error(missing(r.error) ? `Needs one database step first: run ${HUB_SQL}` : r.error.message);
+  if (r.error) throw new Error(missing(r.error) ? needs(HUB_SQL, 'The trades hub') : r.error.message);
   return r.data;
 };
 export const setWant = (card, on) => call('set_want', { p_card: card, p_on: on !== false }).then(x => x || []);
@@ -73,7 +74,7 @@ export async function sendProof(uri, session) {
   const body = await (await fetch(small.uri)).arrayBuffer();
   const path = `${session.user.id}/${newId()}.jpg`;
   const up = await supabase.storage.from('proofs').upload(path, body, { contentType: 'image/jpeg', upsert: false });
-  if (up.error) throw new Error(/bucket|not found/i.test(up.error.message || '') ? `Needs one database step first: run ${HUB_SQL}` : 'The photo didn’t upload. Check your connection and try again.');
+  if (up.error) throw new Error(/bucket|not found/i.test(up.error.message || '') ? needs(HUB_SQL, 'The trades hub') : 'The photo didn’t upload. Check your connection and try again.');
   return call('send_proof', { p_path: path });
 }
 export async function myProof() { try { return await call('my_proof', {}); } catch { return null; } }

@@ -260,7 +260,7 @@ export function BinderStudio({ open, onClose, b, update, pockets, pageCount, d, 
   ) : undefined;
 
   return (
-    <Sheet open={open} onClose={onClose} title="Customise binder" maxWidth={wide ? 940 : 560} header={wide ? tabs : <>{preview}{tabs}</>} footer={bar}>
+    <Sheet open={open} onClose={onClose} title="Customise binder" dock maxWidth={wide ? 940 : 560} header={wide ? tabs : <>{preview}{tabs}</>} footer={bar}>
       {wide ? <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>
         <View style={{ width: 320, ...(Platform.OS === 'web' ? { position: 'sticky', top: 0 } : null) }}>{preview}</View>
         <View style={{ flex: 1, minWidth: 0 }}>{controls}</View>

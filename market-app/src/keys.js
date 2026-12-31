@@ -16,8 +16,9 @@ import { BINDER_SCAN_LIVE, RESTOCKS_LIVE, SHOW_SOON } from './soon';
 export const web = Platform.OS === 'web' && typeof window !== 'undefined';
 export const mac = web && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 
-const tab = p => () => router.navigate(p);
-const page = p => () => router.push(p);
+// .to = the page's address, so a row that runs one of these can also be a real link on the website (src/link.js)
+const tab = p => Object.assign(() => router.navigate(p), { to: p });
+const page = p => Object.assign(() => router.push(p), { to: p });
 
 // group order on the All functions page
 export const GROUPS = ['Go to', 'Add cards', 'Your collection', 'Prices and alerts', 'Money tools', 'Store', 'Rewards', 'Settings', 'Help'];

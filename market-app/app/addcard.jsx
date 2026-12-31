@@ -12,7 +12,7 @@ export default function AddCard() {
   const [msg, setMsg] = useState('');
   const set = (k, v) => setF(x => ({ ...x, [k]: v }));
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 14, maxWidth: 820, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 8, gap: 14, maxWidth: 820, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
       <T mute>For Japanese cards and promos TCGplayer doesn’t list. Give it the set it belongs to and it shows up under My cards in Market.</T>
       {msg ? <T style={{ color: c.down }}>{msg}</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>

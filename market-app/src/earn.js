@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase, track } from './data';
+import { setOwnerCheck } from './setup';
 
 // ---------- settings (anyone can read them) ----------
 let settings = null, settingsAt = 0, settingsP = null;
@@ -71,6 +72,7 @@ export function openBuy(url, tag) {
 // ---------- Pro ----------
 let plan = null, planUid = null, planP = null;
 export const ownerNow = () => !!(plan && plan.owner);   // for menus that only the owner should see
+setOwnerCheck(ownerNow);            // src/setup.js: only the owner is told which database file to run
 // a free account while Pro is switched on (for code outside components, e.g. keyboard commands)
 export const lockedNow = () => !!getSettings().pro_live && !(plan && (plan.member || plan.owner));
 const planListeners = new Set();

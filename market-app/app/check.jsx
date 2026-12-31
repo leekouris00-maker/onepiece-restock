@@ -105,7 +105,7 @@ export function Result({ r, x, onLang, onPick, onPost, pic }) {
           {/* 16 Dec 2026 (Lee: "Got the card wrong"): the listing's photo beside our picture, so a wrong match is seen at once */}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             {x && x.image ? <View style={{ alignItems: 'center', gap: 3 }}>
-              <Image source={{ uri: String(x.image).replace('s-l225', 's-l500') }} style={{ width: 64, height: 89, borderRadius: 5, backgroundColor: c.raise }} contentFit="cover" accessibilityLabel="The listing’s photo" />
+              <Image source={{ uri: String(x.image).replace('s-l225', 's-l500') }} style={{ width: 64, height: 89, borderRadius: 4, backgroundColor: c.raise }} contentFit="cover" accessibilityLabel="The listing’s photo" />
               <T mute size={10.5}>Listing</T>
             </View> : null}
             {card.k && card.known ? <Pressable onPress={() => router.push({ pathname: '/card/[k]', params: { k: card.k } })} accessibilityRole="link" accessibilityLabel="Card prices" style={{ alignItems: 'center', gap: 3 }}>

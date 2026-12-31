@@ -17,7 +17,7 @@ import { supabase, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { useWide } from '../src/layout';
 import { Button, CardArt, Chip, Panel, Sheet, T } from '../src/ui';
-import { ChipRow } from '../src/screen';
+import { ChipRow, useBarTitle } from '../src/screen';
 import { BINDER_SLOT_NAME, BUNDLES, BUNDLE_PCT, bundlePrice, dayKey, featured, mondayOf, rarityOf, SHOP, PRICES_SET, isPass, passDays, repairable, SWAP_WAIT_DAYS, TIERS, audOf, nextBonus, niceDay, shopRulesLive, shopShows, shopTerms, swapOpens, tierOf, tierThings, usePoints, withPro } from '../src/points';
 import { slotLooks } from '../src/posterart';
 import { PosterCanvas, Swatch, ownsLook, usePoster } from '../src/posterview';
@@ -34,7 +34,7 @@ const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 
 const money = n => `A$${Number(n).toFixed(Number.isInteger(Number(n)) ? 0 : 2)}`;
 
 export default function Shop() {
-  const d = useData(), c = useTheme(), wide = useWide(), { width } = useWindowDimensions();
+  const d = useData(), c = useTheme(), wide = useWide(), { width } = useWindowDimensions(), bar = useBarTitle('Points shop');
   const pts = usePoints(), plan = usePlan(d.session), s = useSettings();
   useTrack('shop');
   useFocusEffect(useCallback(() => { pts.reload(); }, [pts.reload]));
@@ -208,7 +208,7 @@ export default function Shop() {
       <Pressable onPress={() => choose(x)} accessibilityRole="button" accessibilityLabel={`${x.label}, ${x.cost} points${block ? `, ${block}` : ''}`}
         style={({ pressed, hovered }) => ({ width: w, padding: 12, gap: 6, borderRadius: 12, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: ok ? c.accent : c.line, opacity: block ? 0.7 : 1 })}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 36, height: 36, borderRadius: 8, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name={x.icon} size={19} color={block ? c.mute : c.accent} />
           </View>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
@@ -230,7 +230,7 @@ export default function Shop() {
     const sw = lw - 18;
     return (
       <Pressable onPress={() => choose(x)} accessibilityRole="button" accessibilityLabel={`${look.label || x.label}, ${t.label}, ${x.cost} points${lock ? ', Pro' : ''}${got ? ', unlocked' : ''}`}
-        style={({ pressed, hovered }) => ({ width: lw, padding: 8, gap: 6, borderRadius: 14, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: got ? c.up + '88' : enough && !lock ? t.color : c.line })}>
+        style={({ pressed, hovered }) => ({ width: lw, padding: 8, gap: 6, borderRadius: 12, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: got ? c.up + '88' : enough && !lock ? t.color : c.line })}>
         <View>
           <Swatch slot={x.slot} id={x.val} width={sw} height={Math.round(sw * 0.708)} radius={9} color={t.color} />
           <View style={{ position: 'absolute', left: 6, top: 6, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.7)' }}>
@@ -266,7 +266,7 @@ export default function Shop() {
     const own = list.filter(x => have(x.id)).length, all = list.length, gotBonus = have(t.bonus.id), full = pts.looks;
     const left = list.filter(x => !have(x.id)).reduce((a, x) => a + x.cost, 0);
     return (
-      <View style={{ gap: 10, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: t.color + '55', backgroundColor: c.panel }}>
+      <View style={{ gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: t.color + '55', backgroundColor: c.panel }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: t.color, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color + '1f' }}>
             <T w="bold" size={t.n.length > 2 ? 13 : 15} style={{ color: t.color, fontFamily: Platform.OS === 'web' ? 'Georgia, serif' : undefined }}>{t.n}</T>
@@ -314,19 +314,19 @@ export default function Shop() {
   const within = items.filter(x => x.cost <= pts.pts && (x.kind === 'digital' || !opens) && !(x.once && have(x.id)) && !(x.pro && (x.kind === 'digital' ? !member : proLocked)) && !(x.again && againBlock(x))).length;
   const p = pick, pLock = p && p.pro && (p.kind === 'digital' ? !member : proLocked), pGot = p && p.once && have(p.id), pWait = p && p.kind !== 'digital' && opens;
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 60, gap: 16, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+    <ScrollView style={{ backgroundColor: c.bg }} scrollEventThrottle={32} onScroll={e => bar(e.nativeEvent.contentOffset.y)} contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, gap: 16, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
       {pts.mode === 'device' ? <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.soft }}>
         <T size={12} w="semi" style={{ color: c.accent }}>PREVIEW · points on this device only · nothing is sent</T>
       </View> : null}
       <View style={{ gap: 4 }}>
-        <T w="bold" size={30}>Points shop</T>
+        <T head size={28}>Points shop</T>
         <T mute size={14.5}>Swap the points you earn in Rewards. Points are earned, never bought.</T>
       </View>
 
       {/* balance */}
       <Panel>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 48, height: 48, borderRadius: 15, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="sparkles" size={24} color={c.accent} />
           </View>
           <View style={{ flex: 1 }}>

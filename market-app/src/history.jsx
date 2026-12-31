@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useData } from './data';
 import { useTheme } from './theme';
-import { Chip, Info, T } from './ui';
+import { Chip, Delta, Info, T } from './ui';
 import { ChipRow } from './screen';
 import { CardRow } from './rows';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -171,7 +171,7 @@ export function SignalsPanel({ style, max = 6 }) {
       {rows.map(({ card, sg, why }) => (
         <View key={card.k} style={{ marginHorizontal: -16 }}>
           <CardRow card={card} />
-          <T size={12} w="semi" style={{ marginTop: -6, marginBottom: 4, paddingLeft: 70, color: sg.tone === 'up' ? c.up : c.down }}>{sg.tone === 'up' ? '▲' : '▼'} {sg.text}{why ? ` · ${why}` : ''}</T>
+          <Delta pct={sg.tone === 'up' ? 1 : -1} size={12} text={`${sg.text}${why ? ` · ${why}` : ''}`} label={sg.text} style={{ marginTop: -6, marginBottom: 6, paddingLeft: 70, paddingRight: 18 }} />
         </View>
       ))}
     </View>

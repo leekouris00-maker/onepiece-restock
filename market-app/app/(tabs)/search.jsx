@@ -12,12 +12,14 @@ import { SetRow, useSetInfo } from '../../src/setlist';
 import { FilterButton, FilterPills, FilterSheet, NO_FILT, applyFilters, filtCount, metaInfo } from '../../src/searchfilters';
 import { useGame } from '../../src/game';
 import { useTraded } from '../../src/traders';
-import { CardArt, Chip, Empty, SearchBar, SkelRows, T } from '../../src/ui';
+import { CardArt, Chip, Empty, SearchBar, Skel, SkelRows, T } from '../../src/ui';
 import { BAR_SPACE, ChipRow, Heading, IconBtn, Title, useTop } from '../../src/screen';
 import { router } from 'expo-router';
 import { useWide } from '../../src/layout';
+import { morph } from '../../src/morph';
 import { useKeys, web } from '../../src/keys';
 import { CheckDealRow } from '../../src/checkrow';
+import { cardLink } from '../../src/link';
 
 const WIDE_CELL = { flex: 1, maxWidth: '50%' };
 const ORDER = ['all', 'booster', 'extra', 'premium', 'starter', 'promo', 'event', 'pre-release', 'other', 'jp', 'mine'];
@@ -130,13 +132,14 @@ function Search() {
             <Pressable onPress={() => setRecent([])} hitSlop={8}><T size={12.5} mute>Clear</T></Pressable>
           </View> : null}
         </View>
+        {idle && d.session && !d.favsReady && !watched.length ? <View style={{ paddingHorizontal: px, gap: 12, height: 86 }}><Skel w={130} h={17} /><View style={{ flexDirection: 'row', gap: 8, overflow: 'hidden' }}><Skel w={150} h={54} /><Skel w={150} h={54} /></View></View> : null}
         {watched.length ? <View style={{ gap: 8 }}>
           <View style={{ paddingHorizontal: px }}><Heading onMore={() => router.push('/watchlist')}>Your watchlist</Heading></View>
-          <ChipRow pad={px}>{watched.map(x => <MiniCard key={x.k} x={x} onOpen={() => router.push({ pathname: '/card/[k]', params: { k: x.k } })} />)}</ChipRow>
+          <ChipRow pad={px}>{watched.map(x => <MiniCard key={x.k} x={x} onOpen={e => morph(e, () => router.push({ pathname: '/card/[k]', params: { k: x.k } }))} />)}</ChipRow>
         </View> : null}
         {trending.length ? <View style={{ gap: 8 }}>
           <View style={{ paddingHorizontal: px }}><Heading onMore={() => router.push('/movers')} more="Movers">Trending this week</Heading></View>
-          <ChipRow pad={px}>{trending.map(x => <MiniCard key={x.k} x={x} up onOpen={() => router.push({ pathname: '/card/[k]', params: { k: x.k } })} />)}</ChipRow>
+          <ChipRow pad={px}>{trending.map(x => <MiniCard key={x.k} x={x} up onOpen={e => morph(e, () => router.push({ pathname: '/card/[k]', params: { k: x.k } }))} />)}</ChipRow>
         </View> : null}
         {d.cat ? <ChipRow pad={px}>
           <FilterButton f={filt} onPress={() => setFiltOpen(true)} />
@@ -147,7 +150,7 @@ function Search() {
         <T mute size={13} style={{ paddingHorizontal: px }}>
           {searching
             ? (!results.length ? 'No matches' : `${results.length >= 300 ? 'First 300' : results.length} ${browsing ? (results.length === 1 ? 'card' : 'cards') : results.length === 1 ? 'match' : 'matches'}${kind === 'all' ? '' : ' in ' + label}${results.length > 1 ? (filt.sort === 'low' ? ', cheapest first' : filt.sort === 'played' ? ', most played first' : filt.sort === 'high' || browsing ? ', priciest first' : ', best match first') : ''}${wide ? ' · ↓ ↑ and Enter to open' : ''}`)
-            : d.cat ? `${sets.length} sets${(d.favs || []).length ? ' · ★ = cards on your watchlist' : ''}` : ''}
+            : d.cat ? `${sets.length} sets${(d.favs || []).length ? ' · starred cards are on your watchlist' : ''}` : ''}
         </T>
         {filtCount(filt) || filt.sort !== 'best' ? <View style={{ paddingHorizontal: px }}><FilterPills f={filt} set={setFilt} /></View> : null}
         <FilterSheet open={filtOpen} onClose={() => setFiltOpen(false)} f={filt} set={setFilt} count={searching ? results.length : null} mi={mi} />
@@ -168,12 +171,12 @@ export default gated(Search);
 function MiniCard({ x, onOpen, up }) {
   const d = useData(), c = useTheme(), mv = d.move(x);
   return (
-    <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${x.n}, ${d.money(x.m)}`}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, paddingRight: 12, borderRadius: 12, backgroundColor: pressed ? c.raise : c.soft, maxWidth: 240 })}>
+    <Pressable accessibilityRole="button" {...cardLink(x.k, onOpen)} accessibilityLabel={`${x.n}, ${d.money(x.m)}`}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, paddingRight: 12, borderRadius: 8, backgroundColor: pressed ? c.raise : c.soft, maxWidth: 240 })}>
       <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={30} />
       <View style={{ flexShrink: 1 }}>
         <T size={12.5} w="semi" numberOfLines={1}>{nameParts(clean(x.n))[0]}</T>
-        <T size={12} mute numberOfLines={1}>{nameParts(clean(x.n))[1] ? nameParts(clean(x.n))[1] + ' · ' : ''}{d.money(x.m)}{up && mv != null ? <T size={12} style={{ color: c.up }}>{`  ▲${mv.toFixed(0)}%`}</T> : null}</T>
+        <T size={12} mute numberOfLines={1}>{nameParts(clean(x.n))[1] ? nameParts(clean(x.n))[1] + ' · ' : ''}{d.money(x.m)}{up && mv != null ? <T size={12} style={{ color: c.up }}>{`  +${mv.toFixed(0)}%`}</T> : null}</T>
       </View>
     </Pressable>
   );

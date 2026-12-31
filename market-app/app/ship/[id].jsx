@@ -157,7 +157,7 @@ function FitOut({ ship, reload }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {LOOKS.map(([k, label]) => (
           <Pressable key={k} disabled={busy} onPress={() => { haptic(); save(name, k, ids); }} accessibilityRole="radio" aria-checked={ship.look === k} accessibilityLabel={`${label} sails`} style={{ gap: 4, alignItems: 'center' }}>
-            <View style={{ borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: ship.look === k ? c.brand : c.edge }}><ShipPicture look={k} width={68} small /></View>
+            <View style={{ borderRadius: 8, overflow: 'hidden', borderWidth: 2, borderColor: ship.look === k ? c.brand : c.edge }}><ShipPicture look={k} width={68} small /></View>
             <T size={12} mute={ship.look !== k}>{label}</T>
           </Pressable>))}
       </View>

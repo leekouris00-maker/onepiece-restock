@@ -6,7 +6,7 @@ import { Image, Linking, Pressable, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { supabase, useData } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, Field, Panel, T } from '../src/ui';
+import { Button, Field, Loading, Panel, T } from '../src/ui';
 import { loadTester } from '../src/beta';
 import { toast } from '../src/toast';
 import { audOf } from '../src/points';
@@ -40,13 +40,13 @@ export default function Stats() {
 
   const s = st.s;
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingBottom: 60, gap: 14, width: '100%', maxWidth: 820, alignSelf: 'center' }}>
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, gap: 14, width: '100%', maxWidth: 820, alignSelf: 'center' }}>
       <View style={{ gap: 4 }}>
         <T w="bold" size={30}>Owner stats</T>
         <T mute size={14}>Is the app working? Only your account can see this.</T>
       </View>
 
-      {st.status === 'loading' ? <T mute>Loading…</T> : null}
+      {st.status === 'loading' ? <Loading rows={4} /> : null}
       {st.status === 'signedout' ? <Panel><T>Sign in with the owner account to see stats.</T><Button onPress={() => router.push({ pathname: '/account', params: { back: '1' } })}>Sign in</Button></Panel> : null}
       {st.status === 'missing' ? <Panel><T w="semi">One step first</T><T mute size={14}>Run supabase/2026-11-25-rewards.sql in Supabase → SQL Editor, then come back.</T><Button ghost onPress={load}>Check again</Button></Panel> : null}
       {st.status === 'error' ? <Panel><T w="semi">Couldn’t load stats</T><T mute size={13.5}>{st.error}</T><Button ghost onPress={load}>Try again</Button></Panel> : null}
@@ -157,7 +157,7 @@ function Errors() {
   const day = t => new Date(t).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   return (
     <Panel title="Errors people ran into">
-      {st.status === 'loading' ? <T mute size={13.5}>Loading…</T>
+      {st.status === 'loading' ? <Loading rows={2} />
         : st.status === 'missing' ? <T mute size={13.5}>Run supabase/2026-12-30-audit-fixes.sql in Supabase → SQL Editor to start keeping these.</T>
         : st.status === 'error' ? <T mute size={13.5}>{st.error}</T>
         : !st.list.length ? <T mute size={13.5}>None. When a page breaks for someone, it shows up here.</T> : <>

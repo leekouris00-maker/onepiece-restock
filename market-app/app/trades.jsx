@@ -7,7 +7,7 @@ import { Stack, router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
-import { Button, CardArt, Empty, Field, Note, Panel, T } from '../src/ui';
+import { Button, CardArt, Empty, Field, Loading, Note, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
 import { answerTrade, cancelTrade, myTrades, placeText, useBlocks } from '../src/traders';
 import { BlockedPeople, ReportLink } from '../src/tradesafety';
@@ -57,7 +57,7 @@ export default function Trades() {
         ))}
       </View>
       {err ? <Note tone="warn" title="Couldn’t load trade requests" style={{ marginTop: 14 }}>{err}</Note> : null}
-      {!data && !err ? <T mute style={{ marginTop: 14 }}>Loading…</T> : null}
+      {!data && !err ? <Loading rows={3} style={{ marginTop: 14 }} /> : null}
       {data && !list.length ? <View style={{ gap: 12, marginTop: 14 }}>
         <Empty>{tab === 'got' ? 'No trade requests yet. Turn on “Let people find my trade list” in My trade QR so people can find your cards.' : 'You haven’t asked anyone yet. Look up a card and check “Up for trade”, or browse Find traders.'}</Empty>
         <Button ghost icon={tab === 'got' ? 'qr-code-outline' : 'people-outline'} onPress={() => router.push(tab === 'got' ? '/tradeqr' : '/traders')}>{tab === 'got' ? 'My trade QR' : 'Find traders'}</Button>
@@ -111,10 +111,10 @@ function Request({ r, got, onChange, desk, vt }) {
         <T size={13}>{[swap ? sideText(d, offer) : 'No cards', r.cash_want ? `${got ? 'they’d like' : 'and you’d like'} A$${Number(r.cash_want).toLocaleString()} cash on top` : null].filter(Boolean).join(' · ')}</T>
       </View> : null}
       {theirGap && tester ? <T size={12.5} style={{ color: c.gold }} testID="no-photos">{`${theirGap} of their dearer cards ${theirGap === 1 ? 'has' : 'have'} no photos yet. You can’t plan to meet until ${theirGap === 1 ? 'it does' : 'they do'}.`}</T> : null}
-      {r.message ? <View style={{ padding: 10, borderRadius: 10, backgroundColor: c.soft }}><T size={13.5}>{r.message}</T></View> : null}
+      {r.message ? <View style={{ padding: 10, borderRadius: 8, backgroundColor: c.soft }}><T size={13.5}>{r.message}</T></View> : null}
       {got && r.their_list ? <Pressable onPress={() => router.push({ pathname: tester ? '/ship/[id]' : '/t/[id]', params: { id: r.their_list } })} accessibilityRole="link">
         <T size={13} w="semi" style={{ color: c.accent }}>{tester ? 'Step aboard their ship' : 'See their trade list'} ›</T></Pressable> : null}
-      {!got && r.reply ? <View style={{ padding: 10, borderRadius: 10, backgroundColor: c.accentDim }}><T size={12} mute>Their reply</T><T size={13.5}>{r.reply}</T></View> : null}
+      {!got && r.reply ? <View style={{ padding: 10, borderRadius: 8, backgroundColor: c.accentDim }}><T size={12} mute>Their reply</T><T size={13.5}>{r.reply}</T></View> : null}
       {got && r.status !== 'cancelled' && !r.countered && !done ? <>
         <Field label={r.status === 'new' ? 'Reply (optional): how to meet or post, or a counter-offer' : 'Your reply'} value={reply} onChangeText={setReply} multiline maxLength={600} style={{ flexBasis: 'auto' }} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -131,7 +131,7 @@ function Request({ r, got, onChange, desk, vt }) {
       {/* an accepted request can go through OneMate: both post to us, we check every card, then send each side on */}
       {r.status === 'accepted' && desk?.can && !done ? (vt
         ? <Pressable onPress={() => router.push({ pathname: '/verified', params: { open: vt.id } })} accessibilityRole="button"
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 10, backgroundColor: pressed ? c.raise : c.soft })}>
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 8, backgroundColor: pressed ? c.raise : c.soft })}>
             <Ionicons name="shield-checkmark-outline" size={18} color={c.brand} />
             <View style={{ flex: 1 }}><T w="semi" size={14}>{`Verified trade ${vt.id}`}</T><T mute size={12.5}>{VT_STATUS[vt.status] || vt.status}</T></View>
             <Ionicons name="chevron-forward" size={18} color={c.mute} />

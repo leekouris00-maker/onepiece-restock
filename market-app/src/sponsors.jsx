@@ -76,7 +76,7 @@ export function SponsorCard({ s, logo, onPress, style, c }) {
     <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={`Advertisement: ${s.name}${s.tagline ? `, ${s.tagline}` : ''}. Opens their website`}
       style={({ pressed, hovered }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: c.line,
         backgroundColor: pressed || hovered ? c.raise : c.panel }, style]}>
-      <View style={{ width: 48, height: 48, borderRadius: 10, overflow: 'hidden', backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 48, height: 48, borderRadius: 8, overflow: 'hidden', backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
         {logo ? <Image alt="" source={{ uri: logo }} style={{ width: 48, height: 48 }} contentFit="cover" /> : <T w="bold" size={20}>{s.name.slice(0, 1).toUpperCase()}</T>}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>

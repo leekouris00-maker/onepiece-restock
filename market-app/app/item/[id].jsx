@@ -4,7 +4,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { clean, newId, today, useData } from '../../src/data';
 import { useTheme } from '../../src/theme';
 import { pickPhoto } from '../../src/photo';
-import { Button, CardArt, Chip, Choice, Confidence, Empty, Field, Note, Sheet, T, ago } from '../../src/ui';
+import { Button, CardArt, Chip, Choice, Confidence, Empty, Field, Loading, Note, Sheet, T, ago } from '../../src/ui';
 import { getPref, setPref } from '../../src/prefs';
 import { useOwnedActions } from '../../src/ownact';
 import { SellCalc } from '../../src/money';
@@ -61,7 +61,7 @@ export default function ItemScreen() {
   const lastGrade = useRef('PSA 10');
   const [zoom, setZoom] = useState(false);
   useKeys([{ keys: ['mod+s', 'mod+enter'], label: 'Save', typing: true, when: () => !!saveRef.current, run: () => saveRef.current() }]);
-  if (id !== 'new' && !existing) return <Empty>{d.busy ? 'Loading…' : 'This item isn’t in your collection any more.'}</Empty>;
+  if (id !== 'new' && !existing) return d.busy ? <Loading rows={5} style={{ padding: 18 }} /> : <Empty>This item isn’t in your collection any more.</Empty>;
   const set = (k, v) => setF(x => ({ ...x, [k]: String(v) }));
   const hits = canPick && !picked && f.name.trim().length >= 2 && d.cat ? searchCards(d.index, f.name, 6) : [];
   const pick = x => {
@@ -94,13 +94,13 @@ export default function ItemScreen() {
   });
   saveRef.current = save;
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, maxWidth: 820, width: '100%', alignSelf: 'center', gap: 14 }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, maxWidth: 820, width: '100%', alignSelf: 'center', gap: 14 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: existing ? 'Edit item' : 'Add to collection' }} />
       <View style={{ flexDirection: 'row', gap: 18 }}>
         <View style={{ gap: 8, width: artW }}>
           <Pressable onPress={() => setZoom(true)} accessibilityRole="button" accessibilityLabel="See it bigger" style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
             <OwnedArt o={{ ...(existing || {}), name: f.name, kind: f.kind, lang: existing ? existing.lang : card?.lang || 'EN' }} cond={f.cond} d={d} card={card} k={card?.k} photo={photo}
-              num={card?.num || existing?.num || (f.kind === 'Sealed' ? 'Sealed' : '')} width={artW} fit={false} big />
+              num={card?.num || existing?.num || (f.kind === 'Sealed' ? 'Sealed' : '')} width={artW} fit={false} big hero />
           </Pressable>
           {existing || card ? <Chip onPress={() => pickPhoto(uri => run(() => d.addPhoto(card ? { card: card.k } : { owned: existing.id }, uri), 'Photo saved'))}>{photo ? 'Change photo' : 'Add photo'}</Chip>
             : <T mute size={12.5}>Save first, then add a photo</T>}

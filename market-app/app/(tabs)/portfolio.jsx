@@ -7,6 +7,7 @@ import { F, useTheme } from '../../src/theme';
 import { OwnedArt } from '../../src/slab';
 import { Button, CardArt, ChangePill, Change, Choice, Empty, Field, MenuItem, RoundAction, RoundRow, Note, Panel, SearchBar, Select, Sheet, SkelRows, Skel, T, Info } from '../../src/ui';
 import { IconBtn, Screen, Title } from '../../src/screen';
+import { onPaper } from '../../src/collectionInsights';
 import { OwnedRow, OwnedTile, PL, plOf } from '../../src/tiles';
 import { useLayout } from '../../src/layout';
 import { ItemMenu, MoveTo, SetPaid, useOwnedActions } from '../../src/ownact';
@@ -67,11 +68,7 @@ function Collection() {
   const sumAt = a => live.reduce((n, o) => n + (d.unitAt(o, a) || 0) * (Number(o.qty) || 1), 0);
   const worth = useMemo(() => [sumAt(0), sumAt(7)], [d.owned, d.cat, d.comps, d.sales, d.watch]);
   const units = live.reduce((n, o) => n + (Number(o.qty) || 1), 0);
-  const paidSum = useMemo(() => {
-    let paid = 0, now = 0;
-    for (const o of live) if (o.paid != null && o.paid !== '') { paid += Number(o.paid) * (Number(o.qty) || 1); now += tot(o); }
-    return { paid, d: now - paid, p: paid ? ((now - paid) / paid) * 100 : null };
-  }, [d.owned, d.cat, d.comps]);
+  const paidSum = useMemo(() => onPaper(d, live), [d.owned, d.cat, d.comps, d.sales, d.watch]);      // the same sum as Profit & loss
 
   // the list follows the search box as a low-priority update, so letters appear the moment you type them
   const dq = useDeferredValue(q);
@@ -158,7 +155,7 @@ function Collection() {
   ]);
 
   if (!d.configured || (d.authReady && !d.session)) return (
-    <Screen><Title>Collection</Title><View style={{ gap: 14, marginTop: 10 }}>
+    <Screen><Title>Collection</Title><View style={{ gap: 14, marginTop: 10, maxWidth: 520 }}>
       <T head size={22}>Track what you own</T>
       <T mute>{d.configured ? 'Sign in to save your cards. They follow you to your phone and computer. You can browse and scan prices without an account.' : 'Saving isn’t set up in this build yet.'}</T>
       {d.configured ? <Button onPress={() => router.push('/account')}>Sign in or create an account</Button> : null}
@@ -183,11 +180,7 @@ function Collection() {
     <Screen onRefresh={async () => { d.loadCatalog(true); await d.refresh(); }} refreshing={d.busy} after={bottom}>
       <Title right={<View style={{ flexDirection: 'row', gap: wide ? 8 : 6 }}>
         {wide ? <IconBtn icon="refresh" label="Reload" keys="r" onPress={() => { d.refresh(); d.loadCatalog(true); }} /> : null}
-        {wide ? <IconBtn icon="book-outline" label="Binders" keys="b" onPress={() => router.push('/binders')} /> : null}
-        {wide ? <IconBtn icon="layers-outline" label="Decks" onPress={() => router.push('/mydecks')} /> : null}
         <IconBtn icon={grid ? 'list' : 'grid-outline'} label={grid ? 'List view' : 'Grid view'} keys="v" onPress={() => setGrid(!grid)} />
-        {wide ? <IconBtn icon={sel ? 'close' : 'checkmark-circle-outline'} label={sel ? 'Stop selecting' : 'Select several'} keys="e" on={!!sel} onPress={() => (sel ? setSel(null) : startSel())} /> : null}
-        {wide ? <IconBtn icon="scan" label="Scan a card" keys="s" onPress={() => router.push('/scan')} /> : null}
         {wide ? <IconBtn icon="add" label="Add item" keys="n" onPress={() => router.push('/item/new')} /> : null}
         <IconBtn icon="ellipsis-horizontal" label="More" onPress={() => setMore(true)} />
       </View>}>Collection</Title>
@@ -328,7 +321,7 @@ function Fab({ icon, label, onPress, primary }) {
   const c = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, paddingHorizontal: 16, borderRadius: 10,
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, paddingHorizontal: 16, borderRadius: 8,
         backgroundColor: primary ? c.brand : c.panel, borderWidth: primary ? 0 : 1, borderColor: c.edge, opacity: pressed ? 0.85 : 1 })}>
       <Ionicons name={icon} size={19} color={primary ? c.onBrand : c.ink} />
       <T w="semi" size={15} style={{ color: primary ? c.onBrand : c.ink }}>{label}</T>

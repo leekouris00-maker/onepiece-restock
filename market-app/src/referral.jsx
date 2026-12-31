@@ -13,6 +13,7 @@ import { sendLink, ShareSheet } from './share';
 import { toast } from './toast';
 import { withPro } from './points';
 import { usePoints } from './points';
+import { forOwner } from './setup';
 
 export const REF_INVITER = 200, REF_FRIEND = 100, REF_DAYS = 3;
 export const refUrl = code => siteBase() + '?ref=' + code;
@@ -62,7 +63,7 @@ export function ShareAndRefer({ e = n => n }) {
         {/* 12 Dec 2026: clearer amounts. Each person is paid at their own plan's rate; the database caps you at 10 rewarded friends a month */}
         <T mute size={13.5}>{`Send your invite link (it’s also on posters and groups you share). When your friend makes an account and checks in on ${REF_DAYS} different days, you get +${e(REF_INVITER)} points${withPro(pts, REF_INVITER)} and they get ${REF_FRIEND} points at their plan’s rate. Free and Pro members can both invite, up to 10 friends a month.`}</T>
         {!d.session ? <T mute size={13}>Sign in to get your invite link.</T>
-          : err === 'NOT_SET_UP' ? <T mute size={13}>Invites switch on once supabase/2026-12-05-referrals.sql has been run.</T>
+          : err === 'NOT_SET_UP' ? <T mute size={13}>{forOwner('Invites switch on once supabase/2026-12-05-referrals.sql has been run.', 'Invites aren’t switched on yet. Check back soon.')}</T>
           : err ? <T size={13} style={{ color: c.down }}>{err}</T>
           : r ? <>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

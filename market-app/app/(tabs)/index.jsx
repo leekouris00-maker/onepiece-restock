@@ -13,6 +13,7 @@ import { useTiles } from '../../src/layout';
 import { CardTile, OwnedRow } from '../../src/tiles';
 import { CardRow } from '../../src/rows';
 import { emit } from '../../src/bus';
+import { onPaper } from '../../src/collectionInsights';
 import { TodayStrip } from '../../src/today';
 import { GetStarted } from '../../src/getstarted';
 import { PriceMethodNote } from '../../src/pricenote';
@@ -22,6 +23,7 @@ import { Logo } from '../../src/logo';
 import { TcgCredit } from '../../src/credit';
 import { useLater } from '../../src/later';
 import { FeaturedShop } from '../../src/sponsors';
+import { link } from '../../src/link';
 
 const CardRowLite = ({ card }) => <View style={{ marginHorizontal: -16 }}><CardRow card={card} /></View>;
 
@@ -57,9 +59,8 @@ function Home() {
   const values = useMemo(() => (d.cat ? d.series(days) : []), [d.owned, d.cat, d.comps, d.sales, d.watch, days]);
   const tot = o => (d.unitAt(o, 0) || 0) * (Number(o.qty) || 1);
   const stats = useMemo(() => {
-    let paid = 0, paidWorth = 0;
-    for (const o of live) if (o.paid != null && o.paid !== '') { paid += Number(o.paid) * (Number(o.qty) || 1); paidWorth += tot(o); }
-    return { paid, profit: paidWorth - paid };
+    const r = onPaper(d, live);              // the same sum as Profit & loss
+    return { paid: r.paid, profit: r.d, left: r.left };
   }, [d.owned, d.cat, d.comps, d.sales, d.watch]);
   const top = useMemo(() => [...live].sort((a, b) => tot(b) - tot(a)).slice(0, wide ? 5 : 4), [d.owned, d.cat, d.comps, d.sales, d.watch]);
   const movers = useMemo(() => live.map(o => ({ o, a: d.unitAt(o, 0), b: d.unitAt(o, 7) }))
@@ -97,15 +98,18 @@ function Home() {
         <View style={{ marginTop: 40, gap: 12, alignItems: 'center' }}>
           <T head size={30} style={{ textAlign: 'center' }}>Know what your cards are worth</T>
           <T mute style={{ textAlign: 'center' }}>Prices for every One Piece set and promo. No account needed to look around.</T>
-          <Button icon="scan" onPress={() => router.push('/scan')} style={{ alignSelf: 'stretch', marginTop: 8 }}>Scan a card</Button>
-          <Button ghost icon="search" onPress={() => router.push('/search')} style={{ alignSelf: 'stretch' }}>Search prices</Button>
-          {d.configured ? <T size={13.5} mute style={{ textAlign: 'center', marginTop: 6 }}>Want to track your own cards? <T size={13.5} w="semi" style={{ color: c.accent }} onPress={() => router.push('/account')}>Sign in or create an account</T></T> : null}
+          <View style={{ alignSelf: 'stretch', gap: 12, marginTop: 8, ...(wide ? { alignSelf: 'center', width: 420, maxWidth: '100%' } : null) }}>
+            <Button icon="scan" onPress={() => router.push('/scan')} style={{ alignSelf: 'stretch' }}>Scan a card</Button>
+            <Button ghost icon="search" onPress={() => router.push('/search')} style={{ alignSelf: 'stretch' }}>Search prices</Button>
+          </View>
+          {d.configured ? <T size={13.5} mute style={{ textAlign: 'center', marginTop: 6 }}>Want to track your own cards? <T size={13.5} w="semi" style={{ color: c.accent }} {...link('/account')}>Sign in or create an account</T></T> : null}
           {d.alerts.length ? <View style={{ alignSelf: 'stretch', marginTop: 12 }}><AlertList max={4} /></View> : null}
         </View>
       ) : !d.loaded && d.busy ? (
-        <View style={{ marginTop: 22, gap: 16, alignItems: 'center' }}>
-          <Skel w={110} h={30} r={15} /><Skel w={220} h={52} /><Skel w={90} h={22} r={11} />
-          <Skel h={200} r={16} />
+        <View style={{ marginTop: 22, gap: 12 }}>
+          <Skel w={56} h={16} /><Skel h={78} r={12} />
+          <Skel w={104} h={12} style={{ marginTop: 14 }} /><Skel w={190} h={42} /><Skel w={150} h={13} />
+          <Skel h={wide ? 240 : 120} r={8} style={{ marginTop: 6 }} />
           <View style={{ alignSelf: 'stretch' }}><SkelRows n={4} art={38} /></View>
         </View>
       ) : (
@@ -153,6 +157,7 @@ function Home() {
                 <T w="medium" size={15} style={{ marginTop: 3, color: stats.profit >= 0 ? c.up : c.down }}>{(stats.profit >= 0 ? '+' : '−') + d.aud(Math.abs(stats.profit))}</T>
               </View>
             </View> : null}
+            {stats.paid && stats.left ? <T size={12} mute style={{ marginTop: 8 }}>{`${stats.left} ${stats.left === 1 ? 'card is' : 'cards are'} left out: no price for that exact copy yet.`}</T> : null}
 
             <Button icon="add" onPress={() => router.push('/item/new')} style={{ marginTop: 20 }}>Add to collection</Button>
           </>}
@@ -166,7 +171,7 @@ function Home() {
           {wide ? null : <SignalsPanel max={3} style={{ marginTop: 24 }} />}
 
           {d.owned.length ? <View style={{ marginTop: wide ? 0 : 28, gap: 2 }}>
-            <Heading onMore={() => router.push('/portfolio')} style={{ marginBottom: 4 }}>Most valuable</Heading>
+            <Heading href="/portfolio" onMore={() => router.push('/portfolio')} style={{ marginBottom: 4 }}>Most valuable</Heading>
             {top.length ? top.map((o, i) => <OwnedRow key={o.id} o={o} rank={i + 1} />) : <View style={{ gap: 10, paddingVertical: 8 }}>
               <T mute size={14}>Nothing in your collection yet.</T>
               <Button icon="scan" onPress={() => router.push('/scan')}>Scan your first card</Button>
@@ -177,12 +182,12 @@ function Home() {
           {wide ? null : <Shortcuts />}
 
           {d.favs.length ? <View style={{ marginTop: 26, gap: 2 }}>
-            <Heading onMore={() => router.push('/watchlist')} style={{ marginBottom: 4 }}>Watchlist</Heading>
+            <Heading href="/watchlist" onMore={() => router.push('/watchlist')} style={{ marginBottom: 4 }}>Watchlist</Heading>
             {d.favs.map(f => d.card(f.card)).filter(Boolean).slice(0, wide ? 4 : 3).map(x => <CardRowLite key={x.k} card={x} />)}
           </View> : null}
 
           {movers.length ? <View style={{ marginTop: 26, gap: 2 }}>
-            <Heading onMore={() => router.push('/movers')} style={{ marginBottom: 4 }}>Moved this week</Heading>
+            <Heading href="/movers" onMore={() => router.push('/movers')} style={{ marginBottom: 4 }}>Moved this week</Heading>
             {movers.map(o => <OwnedRow key={o.id} o={o} />)}
           </View> : null}
           </View> : null}
@@ -196,7 +201,7 @@ function Home() {
 
       {/* the wider market is Market's job: Home shows it only until you have cards of your own (30 Dec 2026) */}
       {later && hot.length && !d.owned.length ? <>
-        <Heading style={{ marginTop: 26 }} onMore={() => router.push('/market')} more="Market">Rising this week</Heading>
+        <Heading style={{ marginTop: 26 }} href="/market" onMore={() => router.push('/market')} more="Market">Rising this week</Heading>
         <TileRail>
           {(wide ? hot.slice(0, tiles.cols * Math.max(1, Math.floor(hot.length / tiles.cols))) : hot).map(x => <CardTile key={x.k} card={x} width={tiles.width} />)}
         </TileRail>

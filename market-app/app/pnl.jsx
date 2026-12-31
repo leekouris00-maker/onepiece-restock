@@ -24,9 +24,9 @@ export default function PnL() {
   const selected = r.months.find(m => m.key === month && m.n) || r.months.filter(m => m.n).pop();
 
   if (!d.session) return <Screen><Empty>Sign in and add what you paid for your cards to see your profit and loss.</Empty></Screen>;
-  const sign = v => (v >= 0 ? '+' : '-') + d.aud(Math.abs(v));
+  const sign = v => (v >= 0 ? '+' : '−') + d.aud(Math.abs(v));
   const tone = v => (v >= 0 ? c.up : c.down);
-  const pct = (v, base) => (base ? ` (${v >= 0 ? '+' : '-'}${Math.abs((v / base) * 100).toFixed(0)}%)` : '');
+  const pct = (v, base) => (base ? ` (${v >= 0 ? '+' : '−'}${Math.abs((v / base) * 100).toFixed(0)}%)` : '');
   const maxBar = Math.max(1, ...r.months.map(m => Math.abs(m.v)));
 
   return (
