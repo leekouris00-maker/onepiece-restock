@@ -1,0 +1,9 @@
+// What each counted action is called on the owner's pages (Owner stats and the Owner dashboard). The keys are the
+// names track() records (src/data.js); a new one shows under its own key until it is named here.
+export const FEATURE = { open: 'Opened the app', checkin: 'Daily check-in', search: 'Searched', card_add: 'Added to collection', scan_add: 'Scanned and added', trade_qr: 'Opened trade QR', trade_list: 'Viewed a trade list', alert_set: 'Set a price alert',
+  import: 'Imported a CSV', export: 'Exported a CSV', trade: 'Trade calculator', deck: 'Deck price', sets: 'Set progress', sales: 'Sales report', watchlist: 'Watchlist',
+  rewards: 'Rewards page', shop: 'Points shop', share: 'Shared a group', meta: 'Ban & Meta Radar', promos: 'Promos & prize events', binders: 'Binders',
+  movers: 'Market movers', poster: 'Bounty poster', restocks: 'Restocks', buy_tcg: 'Tapped a TCGplayer link', buy_ebay: 'Tapped an eBay link', store: 'Our store', listing: 'Opened a store listing', store_ask: 'Asked to buy', store_pay: 'Went to pay in the store', pro: 'Pro page', pro_start: 'Went to pay for Pro',
+  decks: 'Decks', topdeck: 'A winning deck', deck_view: 'One of their decks', trades: 'Trade requests', traders: 'Find traders', verified: 'Verified trades', consign: 'Sell through our store', report: 'Weekly report', pnl: 'Profit & loss', ebay_row: 'eBay shop list',
+  binderscan: 'Scan a binder page', scan_photo: 'Photo mode', scan_photo_read: 'Photo mode, cards read', pick: 'Deals page', pick_open: 'Opened the top pick', pick_locked: 'Tapped a locked top pick', pick_ourprice: 'Checked our price from a deal', solid_open: 'Opened a solid value deal',
+  board_locked: 'Tapped the locked deals board', suggest_open: 'Opened the suggested pick', suggest_locked: 'Tapped a locked suggested pick', signals_locked: 'Tapped locked market signals', help: 'How to spot a fake', sponsors: 'Featured shops page' };
