@@ -1,0 +1,18 @@
+{"v": 1, "built": "2027-01-01", "fx": 1.5427, "items": {
+ "j:OP03-112_p4": {"p":50.0,"b":"sales","c":"limited","src":[["sold",50.0,50.0,1.0]],"sold":[3,36],"f":["sales_old"]},
+ "j:OP08-052_p1": {"p":6.4,"b":"sales","c":"limited","src":[["sold",6.4,6.4,1.0]],"sold":[2,35],"f":["sales_old"]},
+ "j:OP08-057_p1": {"p":9.99,"b":"sales","c":"limited","src":[["sold",9.99,9.99,1.0]],"sold":[1,79],"f":["sales_old"]},
+ "j:OP08-058_p1": {"p":27.42,"b":"sales","c":"limited","src":[["sold",27.42,27.42,1.0]],"sold":[4,28]},
+ "j:OP08-067_p1": {"p":3.0,"b":"sales","c":"limited","src":[["sold",3.0,3.0,1.0]],"sold":[1,64],"f":["sales_old"]},
+ "j:OP08-098_p1": {"p":6.68,"b":"sales","c":"limited","src":[["sold",6.68,6.68,1.0]],"sold":[3,9]},
+ "j:OP08-105_p1": {"p":7.16,"b":"sales","c":"limited","src":[["sold",7.16,7.16,1.0]],"sold":[6,14]},
+ "j:OP08-106_p1": {"p":14.96,"b":"sales","c":"limited","src":[["sold",14.96,14.96,1.0]],"sold":[3,34],"f":["sales_old"]},
+ "j:OP08-112_p1": {"p":9.89,"b":"sales","c":"limited","src":[["sold",9.89,9.89,1.0]],"sold":[4,24]},
+ "j:OP08-118_p1": {"p":11.97,"b":"sales","c":"limited","src":[["sold",11.97,11.97,1.0]],"sold":[4,14]},
+ "j:OP08-118_p2": {"p":386.75,"b":"sales","c":"limited","src":[["sold",386.75,386.75,1.0]],"sold":[3,20]},
+ "j:OP08-119_p1": {"p":5.5,"b":"sales","c":"limited","src":[["sold",5.5,5.5,1.0]],"sold":[3,23]},
+ "j:ST02-007_p3": {"p":97.7,"b":"sales","c":"limited","src":[["sold",97.7,97.7,1.0]],"sold":[2,20]},
+ "j:ST03-004_p2": {"p":32.8,"b":"sales","c":"limited","src":[["sold",32.8,32.8,1.0]],"sold":[6,16]},
+ "j:ST04-005_p3": {"p":32.0,"b":"sales","c":"limited","src":[["sold",32.0,32.0,1.0]],"sold":[4,28]},
+ "j:ST06-006_p2": {"p":45.0,"b":"sales","c":"limited","src":[["sold",45.0,45.0,1.0]],"sold":[5,23]}
+}}

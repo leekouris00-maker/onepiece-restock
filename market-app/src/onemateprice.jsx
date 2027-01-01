@@ -1,0 +1,135 @@
+// The OneMate price on a card page and its record on the owner page (1 Jan 2027).
+// onemate_price.py works it out (every rule is at the top of that file); src/ompview.js decides the wording.
+// Testers only while PRICE_LIVE is false (src/beta.jsx): it sits beside what the page shows today and replaces nothing.
+import React, { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { useData } from './data';
+import { useTheme } from './theme';
+import { Panel, Skel, T } from './ui';
+import { BetaNote, BetaTag, useTester } from './beta';
+import { aud, bucketOf } from './marketintel';
+import { PRICE_LIVE, priceView, sourceReport } from './ompview';
+import { getFile } from './files';
+
+const hour = () => Math.floor(Date.now() / 36e5);
+const files = {};
+function loadBucket(b) {
+  if (!files[b]) files[b] = getFile(`onemate_price/${b}.json?h=` + hour()).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  return files[b];
+}
+// { state: 'loading' | 'ready', e: the card's entry or null, head: the set file }
+export function useOneMatePrice(card, on = true) {
+  const b = on ? bucketOf(card) : null;
+  const [s, setS] = useState({ state: b ? 'loading' : 'ready', e: null, head: null });
+  useEffect(() => {
+    let alive = true;
+    setS({ state: b ? 'loading' : 'ready', e: null, head: null });
+    if (b) loadBucket(b).then(j => { if (alive) setS({ state: 'ready', e: (j && j.items && j.items[card.k]) || null, head: j }); });
+    return () => { alive = false; };
+  }, [b, card?.k]);
+  return s;
+}
+
+export function OneMatePrice({ card }) {
+  const d = useData(), c = useTheme(), tester = useTester(d.session);
+  const show = (PRICE_LIVE || tester) && !!card && card.t === 'card' && !card.mine;
+  const s = useOneMatePrice(card, show);
+  if (!show) return null;
+  const right = PRICE_LIVE ? null : <BetaTag />;
+  if (s.state === 'loading') {
+    return <Panel title="OneMate price" right={right} style={{ marginTop: 14 }}>
+      <View testID="omp-loading" accessibilityLabel="Loading the OneMate price" style={{ gap: 10 }}><Skel h={22} w="50%" /><Skel w="80%" /></View>
+    </Panel>;
+  }
+  // printing safety: a card whose sold prices are on hold gets no blended price either
+  const held = !!(d.withheld && d.withheld.has(card.k));
+  const fx = (s.head && s.head.fx) || d.fx || 1.5;
+  const v = held ? null : priceView(s.e, { money: usd => aud(usd * fx) });
+  if (!v) {
+    return <Panel title="OneMate price" right={right} style={{ marginTop: 14 }}>
+      <T testID="omp-none" mute size={13}>{held ? 'This card’s sales are on hold until each one is checked as this exact printing, so it has no OneMate price.'
+        : 'No OneMate price for this card yet: its sources are missing or too far apart to combine. The page shows what it always has.'}</T>
+      {PRICE_LIVE ? null : <BetaNote what="The OneMate price" />}
+    </Panel>;
+  }
+  const tone = v.confidence && v.confidence.tone === 'up' ? c.up : v.confidence && v.confidence.tone === 'warn' ? c.gold : c.ink;
+  return (
+    <Panel title={v.title} right={right} style={{ marginTop: 14 }}>
+      <View testID="omp" style={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10 }}>
+          <T w="bold" size={24} testID="omp-price">{v.price}</T>
+          <T mute size={13}>{`${v.from} · A$, card only, before postage`}</T>
+        </View>
+        {v.confidence ? <T size={13} testID="omp-confidence"><T mute size={13}>Confidence </T><T w="semi" size={13} style={{ color: tone }}>{v.confidence.label}</T></T> : null}
+        <View style={{ gap: 6 }}>
+          {v.sources.map(x => (
+            <View key={x.key} testID={`omp-src-${x.key}`} style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+              <View style={{ flex: 1 }}><T w="semi" size={14}>{x.label}</T><T mute size={12}>{x.where}</T></View>
+              <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
+                <T w="semi" size={14}>{x.own}</T>
+                <T mute size={12} style={{ textAlign: 'right' }}>{[x.moved ? `counted as ${x.moved}` : null, x.share ? `${x.share} of the price` : null].filter(Boolean).join(' · ')}</T>
+              </View>
+            </View>
+          ))}
+        </View>
+        {v.notes.map(n => <T key={n} mute size={12.5}>{n}</T>)}
+      </View>
+      <T mute size={11.5}>A price guide from another market is moved to what cards at that price sell for on eBay before it is counted, and each source counts by how well it has tracked later sales. Never built from another printing’s sales. Not financial advice.</T>
+      {PRICE_LIVE ? null : <BetaNote what="The OneMate price" />}
+    </Panel>
+  );
+}
+
+let modelP = null;
+// owner page: the record behind the price (onemate_price_model.json)
+export function PriceSources() {
+  const c = useTheme();
+  const [m, setM] = useState(undefined);
+  useEffect(() => {
+    let alive = true;
+    if (!modelP) modelP = getFile('onemate_price_model.json?h=' + hour()).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    modelP.then(j => { if (alive) setM(j); });
+    return () => { alive = false; };
+  }, []);
+  if (m === undefined) return <Panel title="Price sources"><Skel /><Skel w="70%" /></Panel>;
+  const rep = sourceReport(m);
+  if (!rep) return <Panel title="Price sources"><T mute size={13} testID="owner-sources-empty">The OneMate price hasn’t been built yet. It is built by the daily price job once this update is on master.</T></Panel>;
+  const Line = ({ r }) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 30 }}>
+      <T size={14} style={{ flex: 1 }}>{r.label}</T>
+      <View style={{ alignItems: 'flex-end' }}>
+        <T w="bold" size={15}>{`${r.miss}% off`}</T>
+        <T mute size={11.5} style={{ textAlign: 'right' }}>{`runs ${r.runs > 0 ? '+' : ''}${r.runs}% · ${r.within20}% within 20% · ${r.n.toLocaleString('en-AU')} checks`}</T>
+      </View>
+    </View>
+  );
+  return (<>
+    <Panel title="Price sources">
+      <T mute size={13} testID="owner-sources">{`Built ${rep.built}. Each source is checked against what the same exact printing sold for on eBay over the next ${rep.horizon} days, using only what was known on the day. “Off” is the typical miss (the middle one, either direction); “runs” is the direction, plus meaning too high.`}</T>
+    </Panel>
+    {rep.langs.map(l => (
+      <Panel key={l.lang} title={`${l.label} cards`}>
+        <T size={13.5}><T w="semi" size={13.5}>In the price now: </T>{l.inUse.length ? l.inUse.join(', ') : 'nothing yet'}</T>
+        {l.waiting.map(w => <T key={w.source} size={13} style={{ color: c.gold }}>{`${w.source} is measured but not used yet: ${w.why}.`}</T>)}
+        <T mute size={13}>{`Cards with a price today: ${l.priced.sales.toLocaleString('en-AU')} from their own sales, ${l.priced.estimate.toLocaleString('en-AU')} estimates. Left without one: ${l.priced.disagree.toLocaleString('en-AU')} whose sources disagree, ${l.priced.none.toLocaleString('en-AU')} with no source in use.`}</T>
+        {l.blocks.length ? l.blocks.map(b => (
+          <View key={b.title} style={{ gap: 2, marginTop: 6 }}>
+            <T w="semi" size={13.5}>{b.title}</T>
+            {b.rows.map(r => <Line key={r.key} r={r} />)}
+          </View>
+        )) : <T mute size={13}>{`Not enough history to check anything yet (${l.checkpoints} checkpoints).`}</T>}
+        {l.cardmarket ? <View style={{ gap: 2, marginTop: 6 }}>
+          <T w="semi" size={13.5}>Does Cardmarket help?</T>
+          {l.cardmarket.rows.length ? <>
+            {l.cardmarket.rows.map(r => <Line key={r.key} r={r} />)}
+            <T mute size={12}>{`From ${l.cardmarket.n} cards on its logged days, checked over ${l.cardmarket.horizon} days, across cards the model had not seen. Its log is too young for a check through time.`}</T>
+          </> : <T mute size={13}>{`Only ${l.cardmarket.n} cards have both a Cardmarket reading and later sales: too few to say.`}</T>}
+        </View> : null}
+        {l.confidence.length ? <T mute size={12}>{`Confidence words are set from measured misses: ${l.confidence.map(x => `${x.label} ${x.miss}%`).join(', ')} (tightest group first).`}</T> : null}
+      </Panel>
+    ))}
+    <Panel>
+      <T mute size={12}>The checks replay history by sale date, so they assume a sale was known the day it happened; in practice a card is looked up every few weeks. Cards with sales are the ones people trade most, so an estimate for a card with none is likely to miss by more than these figures.</T>
+    </Panel>
+  </>);
+}

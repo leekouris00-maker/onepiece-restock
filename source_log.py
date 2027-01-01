@@ -15,6 +15,8 @@ Sources logged (SOURCES): the two Cardmarket files. Each source gets one file a 
   cent, so a quiet card costs one line a month. A card's reading on a day is its last entry on or before that day;
   None, None = the source stopped listing it.
   The day is the source file's own date, and a day already logged is never written twice.
+  "rates": {day: EUR -> US$} rides along (from the source file's meta), so a reading can be turned into US$ as of its
+  own day. snapshots() puts each day back together for onemate_price.py.
 source_log/status.json says, per source, when collecting began, how many days there are, and the day it has been
 collected for WAIT_DAYS (30): before then it must not count towards a OneMate price.
 """
@@ -108,6 +110,36 @@ def all_days(folder):
     return sorted(set(out))
 
 
+def snapshots(root, name, out="source_log"):
+    """Every logged day of a source, oldest first: [(day, {card key: (trend, avg30)}, EUR -> US$ rate or None)].
+    The month files hold changes only; this puts each day back together (a card the source dropped is left out)."""
+    folder = os.path.join(root, out, name)
+    res = []
+    for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if not f.endswith(".json"):
+            continue
+        log = load(os.path.join(folder, f), {}) or {}
+        days, rates = log.get("days") or [], log.get("rates") or {}
+        at = [dict() for _ in days]
+        for k, entries in (log.get("items") or {}).items():
+            j = 0
+            cur = None
+            for i in range(len(days)):
+                while j < len(entries) and entries[j][0] <= i:
+                    cur = (entries[j][1], entries[j][2])
+                    j += 1
+                if cur and cur != (None, None):
+                    at[i][k] = cur
+        res += [(d, at[i], rates.get(d)) for i, d in enumerate(days)]
+    return sorted(res, key=lambda t: t[0])
+
+
+def status(root, name, today=None, out="source_log"):
+    """A source's standing today: {"days", "first", "ready_on", "ready"} (see status_of)."""
+    today = today or dt.date.today().isoformat()
+    return status_of(all_days(os.path.join(root, out, name)), 0, str(today)[:10])
+
+
 def status_of(days, items, today):
     if not days:
         return {"days": 0, "ready": False}
@@ -130,8 +162,13 @@ def run(root=".", out="source_log", today=None):
                 log = load(path) or {"source": name, "month": day[:7], "currency": (src.get("meta") or {}).get("currency", ""),
                                      "fields": ["trend", "avg30"], "days": [], "items": {}}
                 n = add_day(log, day, {k: (v[ti], v[ai]) for k, v in src["items"].items()})
+                rate = (src.get("meta") or {}).get("eur_usd")
+                if day in log["days"] and rate and day not in log.setdefault("rates", {}):
+                    log["rates"][day] = rate                 # EUR -> US$ on the day, for onemate_price.py
+                    n = n or -1
                 if n:
                     save(path, log)
+                n = max(n, 0)
                 notes.append(f"{name}: {day}, {n} entries written ({len(src['items'])} cards)" if n else f"{name}: {day} already logged")
             else:
                 notes.append(f"{name}: {fname} has no date; not logged")

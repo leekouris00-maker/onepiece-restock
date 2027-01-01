@@ -1,0 +1,310 @@
+"""onemate_price.py (1 Jan 2027): one price per exact printing from several sources, weighted by their record.
+source_log.py: the dated record a new source needs before it counts."""
+import datetime as dt
+import json
+import math
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import onemate_price as op  # noqa: E402
+import source_log  # noqa: E402
+
+CFG = dict(op.DEFAULTS, min_rows=5, min_train=5, knot_rows=5, knots=3)
+D0 = dt.date(2026, 12, 1).toordinal()
+
+
+def sold(v, days=5, age=2):
+    return {"v": v, "days": days, "age": age}
+
+
+class SalesTest(unittest.TestCase):
+    def test_the_figure_is_the_middle_of_the_last_five_sale_days(self):
+        sales = [(D0 - 20, 500.0)] + [(D0 - i, p) for i, p in zip(range(5, 0, -1), [10, 11, 12, 13, 14])]
+        v = op.sold_view(sales, D0, CFG)
+        self.assertEqual((v["v"], v["days"], v["age"]), (12, 6, 1))            # the old 500 is outside the last five days
+
+    def test_two_sales_on_one_day_are_one_sale_day(self):
+        v = op.sold_view([(D0 - 3, 10.0), (D0 - 3, 30.0), (D0 - 1, 40.0)], D0, CFG)
+        self.assertEqual((v["v"], v["days"]), (30.0, 2))                      # under three days: the middle of all of them
+
+    def test_nothing_after_the_day_or_older_than_the_window_is_seen(self):
+        sales = [(D0 - 200, 1.0), (D0 + 1, 999.0)]
+        self.assertIsNone(op.sold_view(sales, D0, CFG))
+        self.assertEqual(op.sold_view(sales, D0 + 1, CFG)["v"], 999.0)
+
+    def test_an_outcome_needs_enough_later_sales_inside_the_horizon(self):
+        self.assertIsNone(op.outcome([(D0 + 1, 10.0)], D0, CFG))
+        self.assertIsNone(op.outcome([(D0, 10.0), (D0 - 1, 10.0)], D0, CFG))                       # not later
+        self.assertIsNone(op.outcome([(D0 + 15, 10.0), (D0 + 16, 10.0)], D0, CFG))                 # past the horizon
+        self.assertEqual(op.outcome([(D0 + 1, 10.0), (D0 + 2, 20.0)], D0, CFG), 15.0)
+
+    def test_a_history_is_read_as_of_the_day(self):
+        h = [[10, 1.0], [20, 2.0]]
+        self.assertEqual([op.at(h, 9), op.at(h, 10), op.at(h, 19), op.at(h, 25)], [None, 1.0, 1.0, 2.0])
+
+
+class LevelTest(unittest.TestCase):
+    def setUp(self):
+        # a guide that reads double eBay for dear cards and level with it for cheap ones
+        pairs = [(10.0 + i, 10.0 + i) for i in range(5)] + [(100.0 + i, 50.0 + i / 2) for i in range(5)] + \
+                [(1000.0 + i, 500.0 + i / 2) for i in range(5)]
+        self.curve = op.level_curve(pairs, CFG)
+
+    def test_the_curve_follows_price(self):
+        self.assertEqual(len(self.curve), 4)                                            # the cheapest card seen, then three runs
+        self.assertAlmostEqual(op.level(self.curve, 12.0, CFG), 1.0, places=2)
+        self.assertAlmostEqual(op.level(self.curve, 102.0, CFG), 0.5, places=2)
+        self.assertTrue(0.5 < op.level(self.curve, 40.0, CFG) < 1.0)                  # between two points: in between
+
+    def test_outside_what_it_has_seen(self):
+        self.assertEqual(op.level(self.curve, 5.0, CFG), 1.0)                         # cheaper than any card seen: as is
+        self.assertEqual(op.level(self.curve, 1.0, CFG), 1.0)                         # bulk: never moved
+        self.assertAlmostEqual(op.level(self.curve, 50000.0, CFG), 0.5, places=2)     # dearer: the dearest point's level
+        self.assertEqual(op.level(None, 100.0, CFG), 1.0)
+
+    def test_too_few_cards_is_no_curve(self):
+        self.assertIsNone(op.level_curve([(10.0, 9.0)] * 4, CFG))
+
+
+def history(n=12):
+    """Cards whose guide reads double eBay; own sales land on the later sales, the levelled guide near them."""
+    levels, rows = [], []
+    for i in range(n):
+        v = 40.0 + i
+        base = {"key": f"t:{i}", "lang": "en", "day": D0 - 30 + (i % 3) * 7}
+        levels.append(dict(base, sold=sold(v), tcg={"v": 2 * v}))
+        rows.append(dict(base, sold=sold(v * (1.02 if i % 2 else 0.98)), tcg={"v": 2 * v * (1.2 if i % 2 else 0.8)}, actual=v))
+    return levels, rows
+
+
+class BlendTest(unittest.TestCase):
+    def setUp(self):
+        self.levels, self.rows = history()
+        self.model = op.fit(self.levels, self.rows, CFG)
+
+    def test_own_sales_are_never_scaled_and_a_guide_is_moved_to_their_level(self):
+        got = op.predict({"sold": sold(50.0), "tcg": {"v": 100.0}}, "en", self.model, CFG)
+        parts = {p[0]: p for p in got["parts"]}
+        self.assertEqual(parts["sold"][1:3], [50.0, 50.0])
+        self.assertAlmostEqual(parts["tcg"][2], 50.0, delta=0.5)
+        self.assertAlmostEqual(got["p"], 50.0, delta=0.5)
+        self.assertEqual(got["basis"], "sales")
+
+    def test_the_source_with_the_better_record_counts_for_more(self):
+        got = op.predict({"sold": sold(50.0), "tcg": {"v": 120.0}}, "en", self.model, CFG)
+        parts = {p[0]: p for p in got["parts"]}
+        self.assertGreater(parts["sold"][3], parts["tcg"][3])
+        self.assertAlmostEqual(parts["sold"][3] + parts["tcg"][3], 1.0, places=2)
+        self.assertTrue(50.0 < got["p"] < 52.0)                                        # pulled a little towards the guide's 60
+
+    def test_with_no_sales_of_its_own_it_is_an_estimate(self):
+        got = op.predict({"tcg": {"v": 100.0}}, "en", self.model, CFG)
+        self.assertEqual(got["basis"], "estimate")
+        self.assertAlmostEqual(got["p"], 50.0, delta=0.5)
+
+    def test_sources_far_apart_are_not_blended(self):
+        thin = op.predict({"sold": sold(10.0, days=1), "tcg": {"v": 100.0}}, "en", self.model, CFG)
+        self.assertIsNone(thin["p"])
+        self.assertEqual(thin["flags"], ["sources_disagree"])
+        solid = op.predict({"sold": sold(10.0, days=4), "tcg": {"v": 100.0}}, "en", self.model, CFG)
+        self.assertEqual(solid["p"], 10.0)                                             # its own sales stand alone
+        self.assertEqual([p[0] for p in solid["parts"]], ["sold"])
+        self.assertIn("guides_far_from_sales", solid["flags"])
+
+    def test_a_source_is_used_only_when_allowed_and_when_history_vouches_for_it(self):
+        comps = {"sold": sold(50.0), "tcg": {"v": 100.0}, "cm": {"v": 45.0}}
+        self.assertEqual([p[0] for p in op.predict(comps, "en", self.model, CFG)["parts"]], ["sold", "tcg"])   # no Cardmarket history
+        self.assertEqual([p[0] for p in op.predict(comps, "en", self.model, CFG, allowed=("sold",))["parts"]], ["sold"])
+        self.assertIsNone(op.predict({"cm": {"v": 45.0}}, "en", self.model, CFG))
+        self.assertIsNone(op.predict(comps, "ja", self.model, CFG))                    # another language's record is not borrowed
+
+    def test_old_sales_are_flagged(self):
+        got = op.predict({"sold": sold(50.0, age=45), "tcg": {"v": 100.0}}, "en", self.model, CFG)
+        self.assertIn("sales_old", got["flags"])
+
+    def test_bulk_is_never_moved_towards_ebay(self):
+        levels = [{"key": f"t:{i}", "lang": "en", "day": D0, "sold": sold(3.0), "tcg": {"v": 1.0 + i / 100}} for i in range(12)]
+        rows = [dict(r, actual=3.0) for r in levels]
+        model = op.fit(levels, rows, CFG)
+        self.assertEqual(op.predict({"tcg": {"v": 1.0}}, "en", model, CFG)["p"], 1.0)
+
+
+class WalkForwardTest(unittest.TestCase):
+    def test_a_day_is_scored_only_with_what_was_known_that_day(self):
+        levels, rows = history()
+        late = D0 + 60
+        rows.append({"key": "t:late", "lang": "en", "day": late, "sold": sold(50.0), "tcg": {"v": 100.0}, "actual": 50.0})
+        seen = []
+        real = op.fit
+
+        def spy(lv, tr, cfg):
+            seen.append((max((r["day"] for r in lv), default=None), max(r["day"] + cfg["horizon_days"] for r in tr)))
+            return real(lv, tr, cfg)
+        op.fit = spy
+        try:
+            out = op.walk_forward(levels + [dict(rows[-1])], rows, CFG)
+        finally:
+            op.fit = real
+        self.assertEqual([x["row"]["key"] for x in out], ["t:late"])                   # earlier days had too little behind them
+        self.assertLessEqual(seen[-1][0], late)
+        self.assertLessEqual(seen[-1][1], late)
+        self.assertAlmostEqual(out[0]["blend"]["p"], 50.0, delta=1.0)
+
+    def test_scores(self):
+        s = op.score([(110.0, 100.0), (95.0, 100.0), (100.0, 100.0), (150.0, 100.0)])
+        self.assertEqual((s["n"], s["mae"], s["bias"], s["w10"], s["w20"]), (4, 7.5, 5.0, 75, 75))
+        self.assertEqual(op.score([]), {"n": 0})
+
+    def test_todays_display(self):
+        self.assertEqual(op.todays_display({"sold": sold(50.0), "tcg": {"v": 60.0}}, "en", CFG), 50.0)
+        self.assertEqual(op.todays_display({"sold": sold(50.0, days=2), "tcg": {"v": 60.0}}, "en", CFG), 60.0)
+        self.assertEqual(op.todays_display({"sold": sold(50.0, age=40), "tcg": {"v": 60.0}}, "en", CFG), 60.0)
+        self.assertEqual(op.todays_display({"sold": sold(5.0), "tcg": {"v": 60.0}}, "en", CFG), 60.0)     # 4x away
+
+
+class ConfidenceTest(unittest.TestCase):
+    def test_labels_come_from_measured_error_and_never_improve_as_the_blend_loosens(self):
+        res = []
+        for i in range(300):
+            s = 0.1 + i / 1000
+            off = 1.05 if i < 100 else (1.5 if i < 200 else 1.15)                      # the loosest third happens to do better
+            res.append({"row": {"lang": "en", "actual": 100.0}, "blend": {"p": 100.0 * off, "s": s}})
+        cuts = op.calibrate(res, CFG)["en"]
+        labels = [c[1] for c in cuts]
+        self.assertEqual(labels[0], "high")
+        self.assertEqual(labels[-1], "low")                                            # not "moderate": a tighter group did worse
+        self.assertEqual(op.confidence(0.1, cuts), "high")
+        self.assertEqual(op.confidence(9.9, cuts), "low")
+        self.assertIsNone(op.confidence(0.1, None))
+
+    def test_too_few_checkpoints_is_no_label(self):
+        self.assertEqual(op.calibrate([], CFG), {})
+
+
+def fake_data(here, today):
+    d = object.__new__(op.Data)
+    d.here, d.today = here, today
+    t = today.toordinal()
+    d.cat = {"meta": {"fx": 1.5}, "cards": []}
+    d.jp = {}
+    d.sales, d.tcg, d.buckets = {}, {}, {}
+    for i in range(30):                                            # thirty cards selling every other day near half their guide
+        key = f"t:{i}"
+        v = 40.0 + i
+        d.sales[key] = sorted((t - n, v * (1.03 if (n + i) % 4 else 0.97)) for n in range(0, 80, 2))
+        d.tcg[key] = [[t - 90, 2 * v]]
+        d.buckets[key] = "100"
+    d.tcg["t:none"] = [[t - 90, 200.0]]                            # a card with no sales: an estimate
+    d.buckets["t:none"] = "100"
+    d.tcg["t:gone"] = [[t - 90, 200.0]]                            # not in the catalogue any more: left out
+    d.sales["t:odd"] = [(t - 1, 5.0)]                              # one sale far from its guide: no price
+    d.tcg["t:odd"] = [[t - 90, 200.0]]
+    d.buckets["t:odd"] = "200"
+    d.cm, d.cmq, d.cm_now = [], {}, {"t:none": 90.0}
+    waiting = {"ready": False, "days": 1, "first": "2026-12-11", "ready_on": "2027-01-10"}
+    d.cm_status = {"en": dict(waiting), "ja": {"days": 0, "ready": False}}
+    return d
+
+
+class BuildTest(unittest.TestCase):
+    def test_files_and_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            today = dt.date(2027, 1, 1)
+            with open(os.path.join(tmp, "market_config.json"), "w") as f:
+                json.dump({"onemate_price": {"min_rows": 5, "min_train": 20, "knot_rows": 10}}, f)
+            rep = op.build(tmp, today, write=True, log=lambda *a: None, data=fake_data(tmp, today))
+            self.assertEqual(rep["in_use"]["en"], ["sold", "tcg"])
+            self.assertNotIn("cm", rep["in_use"]["en"])                                # whatever it measures, it waits for its log
+            with open(os.path.join(tmp, "onemate_price", "100.json")) as f:
+                out = json.load(f)
+            self.assertEqual((out["v"], out["built"], out["fx"]), (1, "2027-01-01", 1.5))
+            a = out["items"]["t:0"]
+            self.assertEqual(a["b"], "sales")
+            self.assertAlmostEqual(a["p"], 40.0, delta=2.0)
+            self.assertEqual([p[0] for p in a["src"]], ["sold", "tcg"])
+            self.assertEqual(a["sold"][0] >= 3, True)
+            est = out["items"]["t:none"]
+            self.assertEqual((est["b"], est["c"]), ("estimate", None))                 # an estimate carries no confidence word
+            self.assertAlmostEqual(est["p"], 100.0, delta=8.0)                         # the guide's 200 at eBay's level
+            self.assertEqual([p[0] for p in est["src"]], ["tcg"])                      # Cardmarket is waiting: not used
+            self.assertNotIn("t:gone", out["items"])
+            self.assertFalse(os.path.exists(os.path.join(tmp, "onemate_price", "200.json")))   # its one card had no price
+            self.assertEqual(rep["counts"]["en:sources_disagree"], 1)
+            with open(os.path.join(tmp, "onemate_price_model.json")) as f:
+                model = json.load(f)
+            self.assertGreater(model["walk_forward"]["en"]["checkpoints"], 0)
+            self.assertLess(model["walk_forward"]["en"]["all"]["onemate"]["mae"], 10)
+
+    def test_nothing_is_written_on_a_dry_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            today = dt.date(2027, 1, 1)
+            op.build(tmp, today, write=False, log=lambda *a: None, data=fake_data(tmp, today))
+            self.assertEqual(os.listdir(tmp), [])
+
+
+class SourceLogTest(unittest.TestCase):
+    """What the engine reads from source_log.py (the logging itself is tests/test_source_log.py)."""
+
+    @staticmethod
+    def src(day, items, rate=1.05):
+        return {"meta": {"file_date": day + "T03:00:00+0100", "currency": "EUR", "eur_usd": rate},
+                "items": {k: [a, t, None, None, 1, 1] for k, (t, a) in items.items()}}
+
+    def log_days(self, tmp, days):
+        for day, items, rate in days:
+            with open(os.path.join(tmp, "en_cardmarket.json"), "w") as f:
+                json.dump(self.src(day, items, rate), f)
+            source_log.run(tmp, today=day)
+
+    def test_each_day_is_put_back_together_from_the_changes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.log_days(tmp, [("2026-12-30", {"t:1": (1.0, 1.1), "t:2": (50.0, 52.0)}, 1.05),
+                                ("2026-12-31", {"t:1": (1.0, 1.1), "t:2": (60.0, 52.0)}, 1.06),       # only t:2 moved
+                                ("2027-01-02", {"t:1": (1.0, 1.1)}, 1.07)])                          # a new month; t:2 dropped
+            snaps = source_log.snapshots(tmp, "cardmarket-en")
+            self.assertEqual([x[0] for x in snaps], ["2026-12-30", "2026-12-31", "2027-01-02"])
+            self.assertEqual(snaps[0][1], {"t:1": (1.0, 1.1), "t:2": (50.0, 52.0)})
+            self.assertEqual(snaps[1][1], {"t:1": (1.0, 1.1), "t:2": (60.0, 52.0)})                  # the unmoved card is still there
+            self.assertEqual(snaps[2][1], {"t:1": (1.0, 1.1)})
+            self.assertEqual([x[2] for x in snaps], [1.05, 1.06, 1.07])                              # each day's own exchange rate
+            self.assertEqual(source_log.snapshots(tmp, "cardmarket-jp"), [])
+
+    def test_a_day_logged_before_rates_were_kept_gains_its_rate_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.log_days(tmp, [("2027-01-02", {"t:1": (1.0, 1.1)}, 1.05)])
+            path = os.path.join(tmp, "source_log", "cardmarket-en", "2027-01.json")
+            with open(path) as f:
+                log = json.load(f)
+            del log["rates"]
+            source_log.save(path, log)
+            self.log_days(tmp, [("2027-01-02", {"t:1": (1.0, 1.1)}, 1.05)])
+            with open(path) as f:
+                log = json.load(f)
+            self.assertEqual((log["rates"], log["days"], log["items"]["t:1"]), ({"2027-01-02": 1.05}, ["2027-01-02"], [[0, 1.0, 1.1]]))
+
+    def test_the_engine_turns_a_reading_into_dollars_at_its_own_days_rate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.log_days(tmp, [("2026-12-11", {"t:1": (10.0, 20.0), "t:2": (5.0, None)}, 1.10)])
+            d = object.__new__(op.Data)
+            d.here = tmp
+            cm, _q = d._cm()
+            self.assertEqual(cm, [(dt.date(2026, 12, 11).toordinal(), {"t:1": 22.0, "t:2": 5.5})])    # 30-day average, else trend
+
+    def test_a_source_waits_for_its_month(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(source_log.status(tmp, "cardmarket-en", "2027-01-01"), {"days": 0, "ready": False})
+            self.log_days(tmp, [("2026-12-11", {"t:1": (1.0, 1.1)}, 1.05)])
+            st = source_log.status(tmp, "cardmarket-en", "2027-02-01")
+            self.assertEqual((st["first"], st["ready_on"], st["ready"]), ("2026-12-11", "2027-01-10", False))   # a month on, but one day logged
+
+    def test_the_log_in_the_repo_opens(self):
+        for name in op.CM_LOGS.values():
+            for day, vals, rate in source_log.snapshots(os.path.join(os.path.dirname(__file__), ".."), name):
+                self.assertTrue(vals and rate, f"{name} {day}")
+
+
+if __name__ == "__main__":
+    unittest.main()

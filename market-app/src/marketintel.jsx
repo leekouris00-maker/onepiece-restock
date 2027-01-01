@@ -24,7 +24,7 @@ import { getFile } from './files';
 
 const hour = () => Math.floor(Date.now() / 36e5);
 const files = {};
-const bucketOf = card => (card && card.g != null && !card.mine ? (card.jp ? 'jp-' : '') + String(card.g).replace(/[^A-Za-z0-9_-]/g, '_') : null);
+export const bucketOf = card => (card && card.g != null && !card.mine ? (card.jp ? 'jp-' : '') + String(card.g).replace(/[^A-Za-z0-9_-]/g, '_') : null);
 function loadBucket(b) {
   if (!files[b]) files[b] = getFile(`market_intel/${b}.json?h=` + hour()).then(r => (r.ok ? r.json() : null)).catch(() => null);
   return files[b];

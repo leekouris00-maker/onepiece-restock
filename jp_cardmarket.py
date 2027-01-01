@@ -57,8 +57,9 @@ def load_local(path):
         return json.load(f)
 
 
-def get_files(folder=None):
-    """{'singles': [...], 'sealed': [...], 'prices': [...], 'created': '...'} from Cardmarket (or a folder of saved copies)."""
+def get_files(folder=None, keep=None):
+    """{'singles': [...], 'sealed': [...], 'prices': [...], 'created': '...'} from Cardmarket (or a folder of saved copies).
+    keep: a folder to leave the downloaded files in, so en_cardmarket.py reads the same copies instead of asking again."""
     out = {}
     for k, rel in FILES.items():
         name = os.path.basename(rel)
@@ -67,6 +68,10 @@ def get_files(folder=None):
             j = load_local(p if os.path.exists(p) else p + ".gz")
         else:
             j = fetch_json(f"{BASE}/{rel}")
+            if keep:
+                os.makedirs(keep, exist_ok=True)
+                with open(os.path.join(keep, name), "w", encoding="utf-8") as f:
+                    json.dump(j, f)
         out[k] = j.get("priceGuides") if k == "prices" else j.get("products")
         if k == "singles":
             out["created"] = j.get("createdAt", "")
@@ -165,6 +170,7 @@ def main():
     a.add_argument("jp", nargs="?", default="jp_catalog.json")
     a.add_argument("out", nargs="?", default="jp_cardmarket.json")
     a.add_argument("--files", help="folder with saved Cardmarket files (test runs)")
+    a.add_argument("--keep", help="folder to leave the downloaded files in for en_cardmarket.py")
     a = a.parse_args()
     old = {}
     if os.path.exists(a.out):
@@ -173,7 +179,7 @@ def main():
         except (OSError, ValueError):
             old = {}
     try:
-        files = get_files(a.files)
+        files = get_files(a.files, a.keep)
     except Exception as e:  # noqa: BLE001
         print(f"::warning::Cardmarket files didn't download ({e}); kept the old {a.out}")
         return 0

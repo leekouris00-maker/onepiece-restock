@@ -19,6 +19,12 @@
     "break_even_from": 0.95,
     "discount_kept_share": 0.5
   },
+  "onemate_price": {
+    "note": "The OneMate price (onemate_price.py, 1 Jan 2027). Only the figures someone might want to change are here; every other setting and what each one does is in DEFAULTS at the top of that file. The weights are not here: they are measured from history on every run.",
+    "horizon_days": 14,
+    "bulk": 2.0,
+    "disagree": 2.5
+  },
   "deal_hunter": {
     "note": "Deal Hunter (upgrade 7) starting values: hypotheses to test against results, not proven settings. Weights are relative (they need not add to 100). Read by deal_hunter.py; anything left out falls back to DEFAULTS there.",
     "weights": {"financial": 30, "relevance": 25, "evidence": 15, "activity": 10, "seller": 10, "freshness": 5, "completion": 5},

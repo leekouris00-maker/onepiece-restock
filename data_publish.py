@@ -24,8 +24,8 @@ import card_images
 PREFIX = "data/"
 FILES = ["market_catalog.json", "ebay_comps.json", "jp_catalog.json", "ebay_checked_sold.json", "jp_cardmarket.json", "card_images.json",
          "game.json", "meta.json", "price_signals.json", "shop_prices.json", "card_demand.json", "market_config.json", "deal_check.json",
-         "push_public_key.txt"]
-FOLDERS = ["ebay_sold", "price_history", "card_signals", "market_intel"]
+         "push_public_key.txt", "onemate_price_model.json"]
+FOLDERS = ["ebay_sold", "price_history", "card_signals", "market_intel", "onemate_price"]
 CACHE = "public, max-age=300"
 
 

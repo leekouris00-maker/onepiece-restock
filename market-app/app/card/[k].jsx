@@ -38,6 +38,7 @@ import { useSold } from '../../src/soldlazy';
 import { alertsBonus, usePoints } from '../../src/points';
 import { CardSignals } from '../../src/signals';
 import { MarketIntel } from '../../src/marketintel';
+import { OneMatePrice } from '../../src/onemateprice';
 import { priceAge, priceDay } from '../../src/pricedate';
 import { nameParts } from '../../src/insight';
 import { farOff, newestSale, soldBands, soldFresh, soldNow } from '../../src/recent';
@@ -213,6 +214,7 @@ export default function CardScreen() {
         onTrack={() => run(() => d.setTrack(card.k, { q: (w?.q || q).trim(), lang: w ? w.lang || null : lang || null, graded: w ? w.graded ?? null : graded === 'any' ? null : graded === 'true' }))} />
       {wide ? null : chart(Math.min(width, 820) - 40)}
       {/* 20 Dec 2026: value, confidence, activity and a buying guide from completed sales of this exact printing */}
+      <OneMatePrice card={card} />
       <MarketIntel card={card} />
       {!card.mine && !card.x ? <CardSignals card={card} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 12 }}>

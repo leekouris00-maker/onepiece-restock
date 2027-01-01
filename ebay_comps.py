@@ -159,6 +159,28 @@ def pro_members(url, key):
 AUTO_MAX = 600       # owned cards looked up automatically (most valuable first; a small plan's budget simply reaches fewer)
 EN_SWEEP_MIN = 20    # US$: English cards and sealed worth this or more get a regular lookup on a paid plan
 EN_SWEEP_DAYS = 28
+# 1 Jan 2027: where the sweep's lookups go. In December 35% of the cards swept came back with no sale kept, and a card
+# that returned nothing four weeks ago rarely has sales now; meanwhile the cards that sell every few days were being
+# read as seldom as the ones that never sell, so their prices were two weeks old on average in a falling market.
+NONE_BACKOFF = 3     # a sweep card whose last lookup kept no sale waits this many times its usual interval ...
+NONE_MAX_DAYS = 120  # ... but never longer than this
+BUSY_COUNT = 20      # a sweep card with this many sales in 90 days ...
+BUSY_DAYS = 14       # ... is looked up this often
+
+
+def sweep_refresh(w, e):
+    """Days before a card is due again. Tracked and owned cards, cards never looked up and cards on hold keep their
+    interval; the rules above only move sweep cards. (A changed search, a newer version check or "Refresh" pressed in
+    the app still make a card due at once: that is decided by its age, not here.)"""
+    base = w.get("refresh", REFRESH_DAYS)
+    if not w.get("sweep") or not e or not e.get("at") or e.get("held"):
+        return base
+    n = e.get("count") or 0
+    if n == 0 and e.get("none"):
+        return max(base, min(base * NONE_BACKOFF, NONE_MAX_DAYS))
+    if n >= BUSY_COUNT:
+        return min(base, BUSY_DAYS)
+    return base
 
 
 def supabase_owned():
@@ -1064,7 +1086,7 @@ def main():
 
     def on_hold(w):                              # a price was taken down: put it back (properly) before anything new
         return (items.get(w["id"]) or {}).get("held") in (pid.HELD_TWINS, pid.HELD_SHARED, pid.HELD_WORDS)
-    due = sorted((w for w in watch if w.get("id") and w.get("q") and age(w) >= w.get("refresh", REFRESH_DAYS)),
+    due = sorted((w for w in watch if w.get("id") and w.get("q") and age(w) >= sweep_refresh(w, items.get(w["id"]))),
                  key=lambda w: (not no_slab_price(w), not on_hold(w), not w.get("pro"), w.get("tier", 1 if w.get("auto") else 0), -min(age(w), 10 ** 5), -w.get("value", 0)))
     n_sweep = sum(1 for w in watch if w.get("sweep"))
     n_auto = sum(1 for w in watch if w.get("auto")) - n_sweep
