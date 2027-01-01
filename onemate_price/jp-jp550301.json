@@ -1,0 +1,6 @@
+{"v": 1, "built": "2027-01-01", "fx": 1.5427, "items": {
+ "j:OP01-121_p3": {"p":10.79,"b":"sales","c":"limited","src":[["sold",10.79,10.79,1.0]],"sold":[1,17]},
+ "j:P-014_r1": {"p":1.25,"b":"sales","c":"limited","src":[["sold",1.25,1.25,1.0]],"sold":[1,70],"f":["sales_old"]},
+ "j:P-053_r1": {"p":1.25,"b":"sales","c":"limited","src":[["sold",1.25,1.25,1.0]],"sold":[3,49],"f":["sales_old"]},
+ "j:P-055_r1": {"p":2.26,"b":"sales","c":"limited","src":[["sold",2.26,2.26,1.0]],"sold":[4,34],"f":["sales_old"]}
+}}

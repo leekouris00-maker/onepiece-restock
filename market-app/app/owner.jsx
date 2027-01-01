@@ -13,6 +13,7 @@ import { supabase, useData } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Button, Chip, Choice, Field, Loading, Panel, Sheet, T } from '../src/ui';
 import { toast } from '../src/toast';
+import { PriceSources } from '../src/onemateprice';
 import { FUNNEL_ACCEPTED, FUNNEL_REASONS, HORIZONS, SAFETY, SMALL_SAMPLE, horizonLabel, rate, summary } from '../src/pickstats';
 import { BUDGET_STEPS, CONFLICT_KINDS, CONFLICT_STATUS, PIPELINES, PRESETS, USAGE, auTime, conflictOrder, conflictSum, history, impactOf, isOpen, newRows, rangeOf, runSum,
   usageSum, versionsNow, within } from '../src/ownerintel';
@@ -21,7 +22,7 @@ const SQL_FILE = 'supabase/2026-12-20b-owner-intelligence.sql';
 const REC_COLS = 'id,kind,listing_id,printing_key,num,lang,published_at,title,url,total,worth,savings,confidence,algo,algo_versions,approval,card_name,set_code,conflict_keys';
 const RUN_COLS = 'run_at,populations,stages,first_stop,accepted,usage,seconds';
 const RUN_LIMIT = 4500, PAGE = 25;
-const SECTIONS = [['overview', 'Overview'], ['picks', 'Top Pick performance'], ['funnel', 'Deal rejections'], ['pricing', 'Pricing accuracy'], ['conflicts', 'Printing conflicts'],
+const SECTIONS = [['overview', 'Overview'], ['picks', 'Top Pick performance'], ['funnel', 'Deal rejections'], ['pricing', 'Pricing accuracy'], ['sources', 'Price sources'], ['conflicts', 'Printing conflicts'],
   ['usage', 'API usage'], ['history', 'History'], ['later', 'Not built yet']];
 const A = v => { if (v == null) return '–'; const dp = Math.abs(v) >= 100 ? 0 : 2; return (v < 0 ? '−' : '') + 'A$' + Math.abs(Number(v)).toLocaleString('en-AU', { maximumFractionDigits: dp, minimumFractionDigits: dp }); };
 const N = v => (v == null ? '–' : Number(v).toLocaleString('en-AU'));
@@ -107,6 +108,7 @@ export default function Owner() {
         {section === 'picks' ? <Picks m={m} horizon={horizon} setHorizon={setHorizon} /> : null}
         {section === 'funnel' ? <Funnel m={m} st={st} /> : null}
         {section === 'pricing' ? <Pricing m={m} horizon={horizon} setHorizon={setHorizon} /> : null}
+        {section === 'sources' ? <PriceSources /> : null}
         {section === 'conflicts' ? <Conflicts m={m} st={st} more={more} reload={load} /> : null}
         {section === 'usage' ? <Usage m={m} st={st} /> : null}
         {section === 'history' ? <History m={m} horizon={horizon} setHorizon={setHorizon} /> : null}

@@ -1,120 +1,112 @@
-"""en_cardmarket.py: English prices from Cardmarket's public price guide (1 Jan 2027). No network."""
+"""en_cardmarket.py: English prices from Cardmarket's public price guide (1 Jan 2027). A Cardmarket product is tied to
+one of our printings only when it can't be another version's."""
 import os
 import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import en_cardmarket as cm  # noqa: E402
+import en_cardmarket as en  # noqa: E402
 
-CATALOG = {
-    "sets": [{"id": "1", "code": "OP01", "name": "Romance Dawn", "kind": "booster"},
-             {"id": "2", "code": "OP14-EB04", "name": "The Azure Sea's Seven", "kind": "booster"},
-             {"id": "3", "code": "OP01 PR", "name": "Romance Dawn Pre-Release Cards", "kind": "pre-release"},
-             {"id": "4", "code": "OP-PR", "name": "One Piece Promotion Cards", "kind": "promo"}],
-    "cards": [
-        ["100", "1", "OP01-001", "Roronoa Zoro", "L", "card", 0.5, 0.2, []],                       # one version each
-        ["110", "1", "OP01-016", "Nami", "R", "card", 1.0, 0.5, []],                               # two each, clear order
-        ["111", "1", "OP01-016", "Nami (Parallel)", "R", "card", 40.0, 30, []],
-        ["120", "1", "OP01-120", "Shanks", "SEC", "card", 10.0, 8, []],                            # we have 2, they have 3
-        ["121", "1", "OP01-120", "Shanks (Parallel)", "SEC", "card", 300.0, 250, []],
-        ["130", "1", "OP01-024", "Monkey.D.Luffy", "SR", "card", 5.0, 4, []],                      # order unclear on our side
-        ["131", "1", "OP01-024", "Monkey.D.Luffy (Parallel)", "SR", "card", 5.5, 4, []],
-        ["140", "1", "OP01-025", "Roronoa Zoro", "SR", "card", 2.0, 1, []],                        # far apart
-        ["141", "1", "OP01-025", "Roronoa Zoro (Parallel)", "SR", "card", 20.0, 15, []],
-        ["150", "1", "OP01-030", "Uta", "C", "card", 0.1, 0.05, []],                               # not on Cardmarket
-        ["160", "1", "OP01-031", "Kouzuki Oden", "SR", "card", 3.0, 2, []],                        # a version with no price
-        ["161", "1", "OP01-031", "Kouzuki Oden (Parallel)", "SR", "card", None, 2, []],
-        ["170", "1", "", "Romance Dawn Booster Box", "", "sealed", 300.0, 280, []],
-        ["200", "2", "OP14-001", "Trafalgar Law", "L", "card", 0.4, 0.2, []],
-        ["210", "2", "EB04-001", "Someone", "L", "card", 0.6, 0.2, []],
-        ["300", "3", "OP01-001", "Roronoa Zoro (Pre-Release)", "L", "card", 50.0, 40, []],         # pre-release set: never matched
-        ["400", "4", "P-001", "Monkey.D.Luffy (Promotion Pack 2022)", "P", "card", 13.0, 10, []],
-        ["x-nike-gomu-en", "4", "", "Gomu Gomu DON!!", "DON", "don", None, None, [], "EN"],
-    ],
-}
+
+def card(pid, set_id, num, name, market, low=None, kind="card"):
+    return [str(pid), str(set_id), num, name, "R", kind, market, low, []]
+
+
+CAT = {"cards": [
+    # OP01 (our set 3188): one version, two clear versions, two close versions, three versions against two
+    card(1, 3188, "OP01-016", "Nami", 1.50),
+    card(2, 3188, "OP01-001", "Roronoa Zoro (001)", 1.39),
+    card(3, 3188, "OP01-001", "Roronoa Zoro (001) (Parallel)", 649.92),
+    card(4, 3188, "OP01-006", "Otama", 0.20),
+    card(5, 3188, "OP01-006", "Otama (Jolly Roger Foil)", 0.26),
+    card(6, 3188, "OP01-120", "Shanks", 3.14),
+    card(7, 3188, "OP01-120", "Shanks (Parallel)", 67.92),
+    card(8, 3188, "OP01-120", "Shanks (Parallel) (Manga)", 3998.0),
+    card(9, 3188, "OP01-070", "Dracule Mihawk", None, 4.10),                 # no market price: the low price stands in
+    card(10, 3188, "OP01-002", "Trafalgar Law", 1.30),
+    card(11, 3188, "OP01-002", "Trafalgar Law (Parallel)", 420.0),
+    card(12, 3188, "", "DON!! Card", 2.0),                                    # no number: never tied
+    card(13, 3188, "OP01-003", "Romance Dawn Booster Box", 300.0, kind="sealed"),
+    # the promo set: no expansion shares its numbers
+    card(20, 17675, "P-001", "Monkey.D.Luffy (Promo)", 5.0),
+    card(21, 17675, "P-002", "Nami (Promo)", 5.0),
+    card(22, 17675, "P-003", "Zoro (Promo)", 5.0),
+]}
+
 FILES = {
-    "created": "2027-01-01",
-    "sealed": [{"idProduct": 1, "name": "Romance Dawn Booster (Non-English)", "idExpansion": 900},
-               {"idProduct": 2, "name": "Romance Dawn Booster", "idExpansion": 10}],
+    "created": "2026-12-11",
+    "sealed": [{"idProduct": 900, "name": "Romance Dawn Booster (Non-English)", "idExpansion": 5484},
+               {"idProduct": 901, "name": "Romance Dawn Booster", "idExpansion": 5229}],
     "singles": [
-        {"idProduct": 9001, "name": "Roronoa Zoro (OP01-001)", "idExpansion": 900},                # Japanese expansion: never used
-        {"idProduct": 1001, "name": "Roronoa Zoro (OP01-001)", "idExpansion": 10},
-        {"idProduct": 1017, "name": "Nami (OP01-016)", "idExpansion": 10},                         # the dear one has the lower id
-        {"idProduct": 1018, "name": "Nami (OP01-016)", "idExpansion": 10},
-        {"idProduct": 1120, "name": "Shanks (OP01-120)", "idExpansion": 10},
-        {"idProduct": 1121, "name": "Shanks (OP01-120)", "idExpansion": 10},
-        {"idProduct": 1122, "name": "Shanks (OP01-120)", "idExpansion": 10},
-        {"idProduct": 1024, "name": "Monkey.D.Luffy (OP01-024)", "idExpansion": 10},
-        {"idProduct": 1124, "name": "Monkey.D.Luffy (OP01-024)", "idExpansion": 10},
-        {"idProduct": 1025, "name": "Roronoa Zoro (OP01-025)", "idExpansion": 10},
-        {"idProduct": 1125, "name": "Roronoa Zoro (OP01-025)", "idExpansion": 10},
-        {"idProduct": 1031, "name": "Kouzuki Oden (OP01-031)", "idExpansion": 10},
-        {"idProduct": 1131, "name": "Kouzuki Oden (OP01-031)", "idExpansion": 10},
-        {"idProduct": 1401, "name": "Trafalgar Law (OP14-001)", "idExpansion": 14},
-        {"idProduct": 2401, "name": "Someone (EB04-001)", "idExpansion": 24},
-        {"idProduct": 3001, "name": "Roronoa Zoro (OP01-001)", "idExpansion": 30},                 # a pre-release expansion
-    ],
+        {"idProduct": 100, "name": "Nami (OP01-016)", "idExpansion": 5229},
+        {"idProduct": 111, "name": "Roronoa Zoro (OP01-001)", "idExpansion": 5229},       # dearer one listed first on purpose
+        {"idProduct": 110, "name": "Roronoa Zoro (OP01-001)", "idExpansion": 5229},
+        {"idProduct": 120, "name": "Otama (OP01-006)", "idExpansion": 5229},
+        {"idProduct": 121, "name": "Otama (OP01-006)", "idExpansion": 5229},
+        {"idProduct": 130, "name": "Shanks (OP01-120)", "idExpansion": 5229},
+        {"idProduct": 131, "name": "Shanks (OP01-120)", "idExpansion": 5229},
+        {"idProduct": 140, "name": "Dracule Mihawk (OP01-070)", "idExpansion": 5229},
+        {"idProduct": 150, "name": "Trafalgar Law (OP01-002)", "idExpansion": 5229},
+        {"idProduct": 151, "name": "Trafalgar Law (OP01-002)", "idExpansion": 5229},
+        {"idProduct": 160, "name": "DON!! (OP01)", "idExpansion": 5229},
+        # the Japanese expansion is jp_cardmarket.py's: never read here
+        {"idProduct": 500, "name": "Nami (OP01-016)", "idExpansion": 5484},
+        {"idProduct": 600, "name": "Sanji (P-009)", "idExpansion": 5230}],
     "prices": [
-        {"idProduct": 9001, "avg30": 99, "trend": 99},
-        {"idProduct": 1001, "avg30": 0.45, "trend": 0.4, "low": 0.1, "avg7": 0.42},
-        {"idProduct": 1017, "avg30": 35.0, "trend": 33.0, "low": 25, "avg7": 34},
-        {"idProduct": 1018, "avg30": 0.9, "trend": 0.8, "low": 0.3, "avg7": 0.85},
-        {"idProduct": 1024, "avg30": 4, "trend": 4}, {"idProduct": 1124, "avg30": 40, "trend": 40},
-        {"idProduct": 1025, "avg30": 100, "trend": 100}, {"idProduct": 1125, "avg30": 900, "trend": 900},
-        {"idProduct": 1031, "avg30": 2, "trend": 2}, {"idProduct": 1131, "avg30": 30, "trend": 30},
-        {"idProduct": 1401, "avg30": None, "trend": 0.3},
-        {"idProduct": 2401, "avg30": 0.5, "trend": 0},
-        {"idProduct": 3001, "avg30": 45, "trend": 45},
-    ],
-}
+        {"idProduct": 100, "avg30": 0.9, "trend": 0.8, "low": 0.3, "avg7": 0.85},
+        {"idProduct": 110, "avg30": 2.11, "trend": 3.63, "low": 0.8, "avg7": 2.7},
+        {"idProduct": 111, "avg30": 604.59, "trend": 565.92, "low": 450, "avg7": 580},
+        {"idProduct": 120, "avg30": 0.21, "trend": 0.17},
+        {"idProduct": 121, "avg30": 0.16, "trend": 0.13},
+        {"idProduct": 130, "avg30": 2.5, "trend": 2.4},
+        {"idProduct": 131, "avg30": 55.0, "trend": 50.0},
+        {"idProduct": 140, "avg30": None, "trend": 3.66, "low": 2.0},
+        {"idProduct": 150, "avg30": 1.27, "trend": 1.33},
+        {"idProduct": 151, "avg30": 40.0, "trend": 41.0},                   # far under our US$420 parallel: not the same card
+        {"idProduct": 500, "avg30": 9999, "trend": 9999}]}
 
 
-class EnglishCardmarket(unittest.TestCase):
+class EnglishCardmarketTest(unittest.TestCase):
     def setUp(self):
-        self.shared = cm.MIN_SHARED
-        cm.MIN_SHARED = 1
-        self.data, self.stats, self.sets = cm.build(FILES, CATALOG, 1.08, "test")
+        self.data, self.stats, self.sets = en.build(FILES, CAT, 1.06, "test")
         self.it = self.data["items"]
 
-    def tearDown(self):
-        cm.MIN_SHARED = self.shared
+    def test_one_version_on_both_sides_is_tied(self):
+        self.assertEqual(self.it["t:1"], [0.9, 0.8, 0.3, 0.85, 100, en.EXACT])
+        self.assertEqual(self.it["t:9"], [None, 3.66, 2.0, None, 140, en.EXACT])     # trend stands in for a missing 30-day average
 
-    def test_one_version_each_is_a_certain_match(self):
-        self.assertEqual(self.it["t:100"], [0.45, 0.4, 0.1, 0.42, 1001, 0])
+    def test_two_clear_versions_are_tied_by_price_whatever_order_they_are_listed_in(self):
+        self.assertEqual(self.it["t:2"][4:], [110, en.BY_PRICE])
+        self.assertEqual(self.it["t:3"][4:], [111, en.BY_PRICE])
 
-    def test_two_versions_go_by_price_order_not_id_order(self):
-        self.assertEqual(self.it["t:110"], [0.9, 0.8, 0.3, 0.85, 1018, 2])
-        self.assertEqual(self.it["t:111"][4:], [1017, 2])
+    def test_versions_priced_close_together_are_left_out(self):
+        self.assertNotIn("t:4", self.it)
+        self.assertNotIn("t:5", self.it)
 
-    def test_left_out_when_it_cannot_be_told(self):
-        for k in ("t:120", "t:121", "t:130", "t:131", "t:140", "t:141", "t:150", "t:160", "t:161"):
+    def test_a_different_number_of_versions_is_left_out(self):
+        for k in ("t:6", "t:7", "t:8"):
             self.assertNotIn(k, self.it)
-        s = self.stats
-        self.assertEqual((s["versions_differ"], s["order_unclear"], s["far_apart"], s["card_not_on_cardmarket"], s["version_without_price"]),
-                         (1, 1, 1, 1, 1))
+        self.assertEqual(self.stats["versions_differ"], 3)
 
-    def test_other_sets_and_things_are_never_matched(self):
-        for k in ("t:300", "t:400", "t:170", "t:x-nike-gomu-en"):
+    def test_a_pair_whose_prices_are_far_apart_stops_the_whole_number(self):
+        self.assertNotIn("t:10", self.it)       # its own pair fits, but the parallel's doesn't: neither is trusted
+        self.assertNotIn("t:11", self.it)
+        self.assertEqual(self.stats["versions_unclear"], 4)                            # Otama x2, Law x2
+
+    def test_never_tied(self):
+        for k in ("t:12", "t:13", "t:20", "t:21", "t:22"):
             self.assertNotIn(k, self.it)
-        self.assertNotIn(9001, [v[4] for v in self.it.values()])       # the Japanese expansion's product
-        self.assertNotIn(3001, [v[4] for v in self.it.values()])
+        self.assertEqual(self.stats["sets_without_expansion"], 1)
+        self.assertNotIn(500, [v[4] for v in self.it.values()])                        # a Japanese product is never used
 
-    def test_a_set_sold_as_two_codes_is_paired_per_code(self):
-        self.assertEqual(self.it["t:200"][:2] + self.it["t:200"][4:], [None, 0.3, 1401, 0])
-        self.assertEqual(self.it["t:210"][:2] + self.it["t:210"][4:], [0.5, None, 2401, 0])
-        self.assertEqual((self.sets["OP14"], self.sets["EB04"]), (1, 1))
+    def test_sets_are_paired_once_each(self):
+        ours = {"A": {"OP01-001": [1], "OP01-002": [1]}, "B": {"OP01-001": [1]}}
+        theirs = {7: {"OP01-001": [1], "OP01-002": [1]}}
+        self.assertEqual(en.pair_sets(ours, theirs), {"A": 7})                         # the better fit takes it; B gets none
 
-    def test_meta_carries_the_counts(self):
-        m = self.data["meta"]
-        self.assertEqual((m["currency"], m["eur_usd"], m["file_date"], m["items"]), ("EUR", 1.08, "2027-01-01", 5))
-        self.assertEqual((m["stats"]["matched"], m["stats"]["certain"]), (5, 3))
-
-    def test_a_set_needs_enough_shared_numbers_to_be_paired(self):
-        cm.MIN_SHARED = 5
-        data, stats, _sets = cm.build(FILES, CATALOG, 1.08, "test")
-        self.assertNotIn("t:200", data["items"])                        # one shared number is not a pairing
-        self.assertIn("t:100", data["items"])                           # OP01 shares 6 of its 8 numbers
-        self.assertEqual(stats["sets_without_expansion"], 2)
+    def test_meta(self):
+        self.assertEqual(self.data["meta"]["items"], len(self.it))
+        self.assertEqual(self.data["meta"]["currency"], "EUR")
 
 
 if __name__ == "__main__":

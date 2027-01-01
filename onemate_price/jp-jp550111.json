@@ -1,0 +1,21 @@
+{"v": 1, "built": "2027-01-01", "fx": 1.5427, "items": {
+ "j:EB01-057_p2": {"p":62.37,"b":"sales","c":"limited","src":[["sold",62.37,62.37,1.0]],"sold":[4,35],"f":["sales_old"]},
+ "j:OP06-119_p2": {"p":81.71,"b":"sales","c":"limited","src":[["sold",81.71,81.71,1.0]],"sold":[4,34],"f":["sales_old"]},
+ "j:OP07-085_p2": {"p":95.87,"b":"sales","c":"limited","src":[["sold",95.87,95.87,1.0]],"sold":[4,35],"f":["sales_old"]},
+ "j:OP11-004_p1": {"p":7.91,"b":"sales","c":"limited","src":[["sold",7.91,7.91,1.0]],"sold":[1,3]},
+ "j:OP11-008_p1": {"p":7.04,"b":"sales","c":"limited","src":[["sold",7.04,7.04,1.0]],"sold":[3,25]},
+ "j:OP11-010_p1": {"p":4.42,"b":"sales","c":"limited","src":[["sold",4.42,4.42,1.0]],"sold":[2,7]},
+ "j:OP11-018_p1": {"p":43.99,"b":"sales","c":"limited","src":[["sold",43.99,43.99,1.0]],"sold":[1,66],"f":["sales_old"]},
+ "j:OP11-022_p1": {"p":16.55,"b":"sales","c":"limited","src":[["sold",16.55,16.55,1.0]],"sold":[3,37],"f":["sales_old"]},
+ "j:OP11-040_p1": {"p":32.9,"b":"sales","c":"limited","src":[["sold",32.9,32.9,1.0]],"sold":[1,36],"f":["sales_old"]},
+ "j:OP11-047_p1": {"p":5.47,"b":"sales","c":"limited","src":[["sold",5.47,5.47,1.0]],"sold":[5,6]},
+ "j:OP11-051_p1": {"p":7.82,"b":"sales","c":"limited","src":[["sold",7.82,7.82,1.0]],"sold":[4,10]},
+ "j:OP11-054_p1": {"p":27.79,"b":"sales","c":"limited","src":[["sold",27.79,27.79,1.0]],"sold":[1,38],"f":["sales_old"]},
+ "j:OP11-067_p1": {"p":8.18,"b":"sales","c":"limited","src":[["sold",8.18,8.18,1.0]],"sold":[1,25]},
+ "j:OP11-095_p1": {"p":9.99,"b":"sales","c":"limited","src":[["sold",9.99,9.99,1.0]],"sold":[1,84],"f":["sales_old"]},
+ "j:OP11-106_p1": {"p":26.59,"b":"sales","c":"limited","src":[["sold",26.59,26.59,1.0]],"sold":[2,20]},
+ "j:OP11-118_p1": {"p":16.44,"b":"sales","c":"limited","src":[["sold",16.44,16.44,1.0]],"sold":[1,36],"f":["sales_old"]},
+ "j:OP11-119_p1": {"p":7.55,"b":"sales","c":"limited","src":[["sold",7.55,7.55,1.0]],"sold":[2,40],"f":["sales_old"]},
+ "j:ST16-004_p1": {"p":101.31,"b":"sales","c":"limited","src":[["sold",101.31,101.31,1.0]],"sold":[4,24]},
+ "j:ST18-005_p1": {"p":127.66,"b":"sales","c":"limited","src":[["sold",127.66,127.66,1.0]],"sold":[2,35],"f":["sales_old"]}
+}}

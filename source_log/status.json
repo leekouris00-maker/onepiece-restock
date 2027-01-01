@@ -1,0 +1,22 @@
+{
+ "sources": {
+  "cardmarket-en": {
+   "days": 1,
+   "first": "2026-12-11",
+   "items": 5361,
+   "last": "2026-12-11",
+   "ready": false,
+   "ready_on": "2027-01-10"
+  },
+  "cardmarket-jp": {
+   "days": 1,
+   "first": "2026-12-11",
+   "items": 3399,
+   "last": "2026-12-11",
+   "ready": false,
+   "ready_on": "2027-01-10"
+  }
+ },
+ "updated": "2027-01-01",
+ "wait_days": 30
+}
