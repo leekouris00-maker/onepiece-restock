@@ -150,7 +150,7 @@ class Version(unittest.TestCase):
             out = json.load(open("ebay_comps.json"))["items"]
             self.assertEqual((out["t:672767"]["count"], out["t:672767"]["median"], out["t:672767"]["v"]), (3, 14.0, 2))
             self.assertEqual(out["t:900"]["v"], e.VERSION_CHECK)
-            self.assertEqual((out["t:900"]["sv"], out["t:900"]["none"], out["t:900"]["median"]), (1, True, None))
+            self.assertEqual((out["t:900"]["sv"], out["t:900"]["none"], out["t:900"]["median"]), (2, True, None))
         finally:
             os.chdir(cwd)
 

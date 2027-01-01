@@ -97,6 +97,29 @@ CASES = [
         ("One Piece EB-05 Heroines Edition Vol.2 Sleeved Booster Pack Set of 4 English", 60, None),
         ("One Piece EB-05 Heroines Edition Vol.2 Sleeved Booster Pack English", 14, "lot"),
     ]),
+    # 2 Jan 2027, from the first real run: a set written with two codes is its first one; the second is shared
+    ("The Azure Sea's Seven Booster Box Case", [
+        ("One Piece OP-14 The Azure Sea's Seven Booster Box Case 12 Boxes Sealed", 2500, None),
+        ("One Piece OP14-EB04 The Azure Sea's Seven Booster Case", 2500, None),
+        ("One Piece The Azure Sea’s Seven Booster Box Case English", 2500, None),          # curly apostrophe
+        ("One Piece Azure Seas Seven Sealed Case", 2500, None),
+        ("One Piece OP15-EB04 Adventure on Kami's Island Booster Box Case", 2500, "set"),    # the shared EB04 is not a match
+        ("One Piece EB-04 Booster Box Case", 2500, "set"),
+    ]),
+    ("Adventure on Kami's Island Booster Box", [
+        ("One Piece OP-15 Adventure on Kami's Island Booster Box English Sealed", 240, None),
+        ("One Piece OP15 English Booster Box", 240, None),
+        ("One Piece Adventure on Kamis Island Booster Box", 240, None),
+        ("One Piece OP14-EB04 The Azure Sea's Seven Booster Box", 240, "set"),
+    ]),
+    ("One Piece Mini Case Set Vol. 3 Display Case", [
+        ("One Piece Mini Case Set Vol 3 Display Case of 4 Sealed", 1250, None),
+        ("One Piece Card Game Mini Case Set Vol. 3 Display Sealed", 310, "kind"),            # one display is not the case
+    ]),
+    ("One Piece Mini Case Set Vol. 3 Display", [
+        ("One Piece Card Game Mini Case Set Vol. 3 Display Sealed", 310, None),
+        ("One Piece Mini Case Set Vol 3 Display Case Sealed", 1250, "kind"),
+    ]),
     ("Gift Collection 2023", [
         ("One Piece Card Game Gift Collection 2023 GC-01 English Sealed", 400, None),
         ("One Piece Gift Collection 2023 Display", 400, "kind"),

@@ -22,7 +22,10 @@ product from sales (deal_check_data.py) asks for that mark, so the old unfiltere
 """
 import re
 
-CHECK = 1                     # entries["sv"]: sales read by this file. Raise it when the rules change (forces a re-lookup)
+# entries["sv"]: sales read by this file. Raise it when the rules change (forces a re-lookup).
+# 2 (2 Jan 2027, after the first real run): a set with two codes ("OP14-EB04", "OP15-EB04") is its FIRST code, the
+#   second is shared between sets; "Mini Case Set ... Display Case" is a case of displays, not one display.
+CHECK = 2
 PRICE_BAND = (0.2, 5.0)       # a sale this far from TCGplayer's price is another product
 
 KINDS = ("case", "display", "box", "sleeved", "double", "pack", "deck", "other")
@@ -67,7 +70,7 @@ _GENERIC = frozenset("""one piece card cards game tcg ccg bandai the of a an in 
 
 
 def _plain(s):
-    return " " + re.sub(r"[^a-z0-9]+", " ", str(s or "").lower().replace("'", "")).strip() + " "
+    return " " + re.sub(r"[^a-z0-9]+", " ", re.sub("['\u2019\u2018\u02bc`]", "", str(s or "").lower())).strip() + " "
 
 
 def _words(s):
@@ -75,9 +78,19 @@ def _words(s):
     return [str(int(w)) if w.isdigit() else w for w in _plain(s).split() if w not in _GENERIC]
 
 
+def _code_list(text):
+    """Set codes in the order they are written: "OP14-EB04" -> ['op14', 'eb04']."""
+    out = []
+    for m in _CODE.finditer(str(text or "")):
+        c = f"{m.group(1).lower()}{int(m.group(2)):02d}"
+        if c not in out:
+            out.append(c)
+    return out
+
+
 def _codes(text):
     """Set codes written in a text, as 'op05': 'OP-05', 'OP05', 'op 5', and 'Starter Deck 24' -> 'st24'."""
-    out = {f"{m.group(1).lower()}{int(m.group(2)):02d}" for m in _CODE.finditer(str(text or ""))}
+    out = set(_code_list(text))
     for m in re.finditer(r"\bstarter\s*deck\s*(\d{1,2})\b", str(text or ""), re.I):
         out.add(f"st{int(m.group(1)):02d}")
     return out
@@ -86,7 +99,7 @@ def _codes(text):
 def kind_of(name):
     """What a catalogue product is, from its name."""
     n = _plain(name)
-    if " case " in n and " mini case " not in n:
+    if " case " in n.replace(" mini case ", " mini "):      # "Mini Case Set Vol. 3 Display Case" is a case; "... Display" is not
         return "case"
     if " display " in n:
         return "display"
@@ -111,8 +124,11 @@ def target(row, sets):
     name = re.sub(r"\s*\((?:\d{3})\)", "", str(row[3] or ""))
     st = sets.get(str(row[1])) or {}
     kind = kind_of(name)
-    code = next(iter(sorted(_codes(st.get("code")))), "")       # "" for promos ("OP-PR") and other odd sets
-    set_name = re.sub(r"^[A-Z]+-?\d+\s*:\s*", "", str(st.get("name") or ""))
+    # "" for promos ("OP-PR") and other odd sets. A set written with two codes ("OP14-EB04: The Azure Sea's Seven") is
+    # its first; the second is shared with another set ("OP15-EB04"), so it says nothing about which one a title is.
+    written = _code_list(st.get("code")) or _code_list(str(st.get("name") or "").split(":")[0])
+    code, also = (written[0] if written else ""), set(written[1:])
+    set_name = re.sub(r"^[A-Z0-9 -]+:\s*", "", str(st.get("name") or ""))
     vol = _VOL.search(name) or _VOL.search(set_name)
     wave = re.search(r"\(wave\s*(\d)\s*-\s*(\w+)\)", name, re.I)
     # What picks this product out. A booster box, pack or deck is its SET (the code or the set's name). Anything else
@@ -124,7 +140,7 @@ def target(row, sets):
     n = _plain(name)
     by_set = bool(code) and (kind in ("box", "pack", "sleeved", "deck") or (kind in ("case", "display") and (" booster " in n or " starter deck " in n)))
     market = row[6] if isinstance(row[6], (int, float)) and not isinstance(row[6], bool) and row[6] > 0 else None
-    return {"kind": kind, "code": code, "name": name, "own": _plain(name + " " + set_name), "words": own, "set_words": set_words, "by_set": by_set, "own_kinds": _title_kinds(n),
+    return {"kind": kind, "code": code, "name": name, "also": sorted(also), "own": _plain(name + " " + set_name), "words": own, "set_words": set_words, "by_set": by_set, "own_kinds": _title_kinds(n),
             "vol": int(vol.group(1)) if vol else None,
             "wave": (wave.group(1), wave.group(2).lower()) if wave else None, "market": market}
 
@@ -222,7 +238,7 @@ def sale_why(title, price, t):
     if why:
         return why
     # which set / product
-    said, has = _codes(raw), set(_words(raw))
+    said, has = _codes(raw) - set(t.get("also") or ()), set(_words(raw))
     v = _VOL.search(p)
     tv = int(v.group(1)) if v else None
     if t["by_set"]:
