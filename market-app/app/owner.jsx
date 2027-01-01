@@ -4,6 +4,9 @@
 // this page is not what protects it. The one write here, recording a conflict's resolution, goes through
 // resolve_conflict(), which checks the owner again on the server.
 // Every figure is counted from recorded rows. Where nothing has been recorded the page says so; it never fills in.
+// 1 Jan 2027: the page opens on "At a glance" (src/glanceview.jsx): people, Pro, what gets used and the deals, in plain
+// words with a chart each. Its people and Pro numbers come from owner_overview() (supabase/2027-01-01b-owner-overview.sql);
+// the sections that were here before are the detail behind it, under plainer names.
 // The maths is src/ownerintel.js and src/pickstats.js (tests/owner-intel.mjs, tests/pick-stats.mjs).
 import React, { useCallback, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
@@ -14,6 +17,8 @@ import { useTheme } from '../src/theme';
 import { Button, Chip, Choice, Field, Loading, Panel, Sheet, T } from '../src/ui';
 import { toast } from '../src/toast';
 import { PriceSources } from '../src/onemateprice';
+import Glance from '../src/glanceview';
+import { dayRange } from '../src/ownerglance';
 import { FUNNEL_ACCEPTED, FUNNEL_REASONS, HORIZONS, SAFETY, SMALL_SAMPLE, horizonLabel, rate, summary } from '../src/pickstats';
 import { BUDGET_STEPS, CONFLICT_KINDS, CONFLICT_STATUS, PIPELINES, PRESETS, USAGE, auTime, conflictOrder, conflictSum, history, impactOf, isOpen, newRows, rangeOf, runSum,
   usageSum, versionsNow, within } from '../src/ownerintel';
@@ -22,8 +27,8 @@ const SQL_FILE = 'supabase/2026-12-20b-owner-intelligence.sql';
 const REC_COLS = 'id,kind,listing_id,printing_key,num,lang,published_at,title,url,total,worth,savings,confidence,algo,algo_versions,approval,card_name,set_code,conflict_keys';
 const RUN_COLS = 'run_at,populations,stages,first_stop,accepted,usage,seconds';
 const RUN_LIMIT = 4500, PAGE = 25;
-const SECTIONS = [['overview', 'Overview'], ['picks', 'Top Pick performance'], ['funnel', 'Deal rejections'], ['pricing', 'Pricing accuracy'], ['sources', 'Price sources'], ['conflicts', 'Printing conflicts'],
-  ['usage', 'API usage'], ['history', 'History'], ['later', 'Not built yet']];
+const SECTIONS = [['glance', 'At a glance'], ['picks', 'Did our picks pay off?'], ['funnel', 'Why listings aren’t deals'], ['pricing', 'How accurate our prices are'], ['sources', 'Price sources'], ['conflicts', 'Price mix-ups'],
+  ['usage', 'What the jobs use'], ['history', 'Month by month'], ['later', 'Not built yet']];
 const A = v => { if (v == null) return '–'; const dp = Math.abs(v) >= 100 ? 0 : 2; return (v < 0 ? '−' : '') + 'A$' + Math.abs(Number(v)).toLocaleString('en-AU', { maximumFractionDigits: dp, minimumFractionDigits: dp }); };
 const N = v => (v == null ? '–' : Number(v).toLocaleString('en-AU'));
 const share = r => (r.of ? `${r.pct}%` : '–');
@@ -36,7 +41,7 @@ export default function Owner() {
   const d = useData(), c = useTheme();
   const [st, setSt] = useState({ status: 'loading' });
   const [preset, setPreset] = useState('30'), [custom, setCustom] = useState({ from: '', to: '' });
-  const [section, setSection] = useState('overview'), [horizon, setHorizon] = useState(30);
+  const [section, setSection] = useState('glance'), [horizon, setHorizon] = useState(7);      // 7 days: the first point a deal can be judged with a few later sales
   const now = Date.now();
   const range = useMemo(() => rangeOf(preset, custom, now), [preset, custom.from, custom.to]);
 
@@ -50,7 +55,8 @@ export default function Owner() {
     let runs = supabase.from('pipeline_runs').select(RUN_COLS).order('run_at', { ascending: false }).limit(RUN_LIMIT);
     if (range.from != null) runs = runs.gte('run_at', iso(range.from));
     if (range.to != null) runs = runs.lt('run_at', iso(range.to));
-    const [rec, fu, fl, rn, eg, cf, av, lc] = await Promise.all([
+    const days = dayRange(preset, custom, Date.now());
+    const [rec, fu, fl, rn, eg, cf, av, lc, ovw] = await Promise.all([
       supabase.from('pick_records').select(REC_COLS).order('published_at', { ascending: false }).limit(5000),
       supabase.from('pick_followups').select('*').limit(30000),
       supabase.from('pick_flags').select('*').order('flagged_at', { ascending: true }).limit(5000),
@@ -59,12 +65,15 @@ export default function Owner() {
       supabase.from('printing_conflicts').select('*', { count: 'exact' }).order('status', { ascending: true }).order('last_seen', { ascending: false }).range(0, PAGE - 1),
       supabase.from('algorithm_versions').select('*').limit(500),
       supabase.rpc('owner_listing_counts', { p_from: range.from != null ? iso(range.from) : null, p_to: range.to != null ? iso(range.to) : null }),
+      supabase.rpc('owner_overview', { p_from: days.from || null, p_to: days.to || null }),
     ]);
+    // the people and Pro numbers have their own SQL file: without it the deal sections still load
+    const overview = ovw.error ? { status: missing(ovw.error) ? 'missing' : 'error', error: ovw.error.message } : ovw.data && ovw.data.people ? { status: 'ok', data: ovw.data } : { status: 'missing' };
     const err = [rec, fu, fl, rn, eg, cf, av, lc].find(r => r.error);
     if (err) { setSt({ status: missing(err.error) ? 'missing' : 'error', error: err.error.message }); return; }
     setSt({ status: 'ok', records: rec.data || [], followups: fu.data || [], flags: fl.data || [], runs: rn.data || [], examples: (eg.data && eg.data[0]) || null,
-      conflicts: cf.data || [], conflictTotal: cf.count == null ? (cf.data || []).length : cf.count, versions: av.data || [], listings: lc.data || null });
-  }, [d.session, range.from, range.to, range.error]);
+      conflicts: cf.data || [], conflictTotal: cf.count == null ? (cf.data || []).length : cf.count, versions: av.data || [], listings: lc.data || null, overview });
+  }, [d.session, preset, range.from, range.to, range.error]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const more = async () => {
@@ -85,7 +94,7 @@ export default function Owner() {
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, gap: 14, width: '100%', maxWidth: 980, alignSelf: 'center' }}>
       <View style={{ gap: 4 }}>
         <T w="bold" size={28}>Owner dashboard</T>
-        <T mute size={14}>How the recommendations, the deal pipeline and the prices behind them are doing. Only your account can see this. Times are Melbourne time.</T>
+        <T mute size={14}>How OneMate is doing: who’s using it, who pays, and whether the deals are any good. Only your account can see this. Days are Melbourne days.</T>
       </View>
       {st.status === 'loading' ? <Loading rows={5} /> : null}
       {st.status === 'signedout' ? <Panel><T>Sign in with the owner account to see this.</T><Button onPress={() => router.push({ pathname: '/account', params: { back: '1' } })}>Sign in</Button></Panel> : null}
@@ -100,11 +109,11 @@ export default function Owner() {
           <Field label="To (YYYY-MM-DD)" value={custom.to} onChangeText={v => setCustom(x => ({ ...x, to: v.trim() }))} placeholder="2026-12-20" autoCapitalize="none" />
         </View> : null}
         {range.error ? <T size={13} testID="owner-range-error" style={{ color: c.gold }}>{range.error}</T> : null}
-        <Choice style={{ flexBasis: 'auto' }} label="Section" value={section} onChange={setSection} options={SECTIONS} />
+        {section !== 'glance' ? <Choice style={{ flexBasis: 'auto' }} label="Show" value={section} onChange={setSection} options={SECTIONS} /> : null}
       </Panel> : null}
 
       {m ? <>
-        {section === 'overview' ? <Overview m={m} st={st} go={setSection} /> : null}
+        {section === 'glance' ? <Glance ov={st.overview} m={m} st={st} preset={preset} custom={custom} horizon={horizon} setHorizon={setHorizon} go={setSection} reload={load} /> : null}
         {section === 'picks' ? <Picks m={m} horizon={horizon} setHorizon={setHorizon} /> : null}
         {section === 'funnel' ? <Funnel m={m} st={st} /> : null}
         {section === 'pricing' ? <Pricing m={m} horizon={horizon} setHorizon={setHorizon} /> : null}
@@ -113,6 +122,13 @@ export default function Owner() {
         {section === 'usage' ? <Usage m={m} st={st} /> : null}
         {section === 'history' ? <History m={m} horizon={horizon} setHorizon={setHorizon} /> : null}
         {section === 'later' ? <Later /> : null}
+        {/* At a glance opens on the numbers, so the way into the detail sits under them; every other section keeps the chooser on top */}
+        {section === 'glance' ? <Panel title="The detail behind these">
+          <T mute size={13}>Every figure above, listing by listing and deal by deal.</T>
+          <View testID="owner-more" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {SECTIONS.filter(x => x[0] !== 'glance').map(([k, label]) => <Chip key={k} onPress={() => setSection(k)}>{label}</Chip>)}
+          </View>
+        </Panel> : null}
       </> : null}
     </ScrollView>
   );
@@ -140,29 +156,6 @@ function Small({ s }) {
   return s.smallSample ? <T size={12.5} testID="owner-small-sample" style={{ color: c.gold }}>{`Small sample: only ${s.assessed} assessed. Rates from fewer than ${SMALL_SAMPLE} can swing on one or two results; don’t read them as a track record yet.`}</T> : null;
 }
 const HorizonPick = ({ horizon, setHorizon }) => <Choice style={{ flexBasis: 'auto' }} label="Measured after" value={horizon} onChange={setHorizon} options={HORIZONS.map(h => [h, horizonLabel(h)])} />;
-
-function Overview({ m, st, go }) {
-  const c = useTheme(), r = m.runs, a = m.all;
-  const newest = st.runs[0];
-  return (<>
-    <View testID="owner-overview" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-      <Big id="ov-published" label="Recommendations published" value={N(a.total)} sub={`${N(m.top.total)} Top Pick · ${N(a.total - m.top.total)} Solid value`} />
-      <Big id="ov-assessed" label="Assessed" value={N(a.assessed)} sub={`of ${N(a.total)} published · ${N(a.awaiting)} awaiting · ${N(a.insufficient)} too few later sales`} />
-      <Big id="ov-new" label="New eBay listings looked at" value={N(r.fresh)} sub={r.fresh == null ? 'not recorded in this period' : `from ${N(r.runsWithNew)} run${r.runsWithNew === 1 ? '' : 's'} · ${N(r.results)} search results in all`} />
-      <Big id="ov-conflicts" label="Open printing conflicts" value={N(m.conflicts.open)} tone={m.conflicts.live ? c.down : null}
-        sub={m.conflicts.open ? `${N(m.conflicts.live)} still counted in a card page price · ${N(m.conflicts.held)} already on hold` : 'none on record'} />
-    </View>
-    <Panel title="Now">
-      <Row label="Last deal run" value={newest ? auTime(newest.run_at) : '–'} sub={newest ? `${N(newest.populations && newest.populations.unique)} listings looked at · ${newest.seconds == null ? '–' : Math.round(newest.seconds) + ' s'}` : 'no run recorded in this period'} />
-      <Row label="Live after that run" value={Object.keys(r.accepted).length ? Object.entries(r.accepted).map(([k, n]) => `${n} ${String(FUNNEL_ACCEPTED[k] || k).replace('Accepted as ', '').toLowerCase()}`).join(' · ') : '–'} />
-      <Row label="Confirmed incorrect matches" value={N(a.printingErrors.n)} sub={`of ${N(a.total)} published`} tone={a.printingErrors.n ? c.down : null} />
-      {a.wrongHighConfidence ? <T size={12.5} style={{ color: c.down }}>{`${a.wrongHighConfidence} high-confidence recommendation${a.wrongHighConfidence === 1 ? ' was' : 's were'} confirmed wrong.`}</T> : null}
-    </Panel>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      <Chip onPress={() => go('funnel')}>Why listings don’t become deals</Chip><Chip onPress={() => go('conflicts')}>Printing conflicts</Chip><Chip onPress={() => router.push('/picks')}>Every recommendation, one by one</Chip>
-    </View>
-  </>);
-}
 
 function Picks({ m, horizon, setHorizon }) {
   const c = useTheme(), s = m.top, all = m.all;

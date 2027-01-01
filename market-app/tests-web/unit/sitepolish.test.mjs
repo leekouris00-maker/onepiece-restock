@@ -89,7 +89,8 @@ test('toasts and errors: the file name for the owner, plain words for a member',
 test('no page tells a member to run a database file', () => {
   // Owner-only pages may name the file outright. Everywhere else a line that names one must go through src/setup.js
   // (needs / forOwner / SetupNote) or sit behind an owner check on the same line.
-  const OWNER = new Set(['app/stats.jsx', 'app/picks.jsx', 'app/sponsors.jsx', 'app/earn.jsx', 'app/owner.jsx', 'app/selling.jsx', 'src/setup.js']);
+  const OWNER = new Set(['app/stats.jsx', 'app/picks.jsx', 'app/sponsors.jsx', 'app/earn.jsx', 'app/owner.jsx', 'app/selling.jsx', 'src/setup.js',
+    'src/glanceview.jsx']);      // the Owner dashboard's first section: only app/owner.jsx draws it, after the owner check
   const root = new URL('../../', import.meta.url), bad = [];
   for (const dir of ['app', 'app/(tabs)', 'app/card', 'app/set', 'src']) for (const f of fs.readdirSync(new URL(dir + '/', root))) {
     if (!/\.jsx?$/.test(f) || OWNER.has(dir + '/' + f)) continue;
