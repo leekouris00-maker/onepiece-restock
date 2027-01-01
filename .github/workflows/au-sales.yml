@@ -1,0 +1,47 @@
+# eBay Australia labels (au_sales.py, 1 Jan 2027). Run by hand only: it asks CompsAPI for each chosen card's sales on
+# eBay Australia alone and marks the sales the ledger ALREADY holds with those item numbers as Australian. It never adds
+# a sale or changes a price. One lookup a card; it will not start with fewer than 500 lookups left in the month.
+name: eBay Australia labels
+
+on:
+  workflow_dispatch:
+    inputs:
+      max:
+        description: "Cards to ask about this run (one lookup each)"
+        default: "100"
+
+permissions:
+  contents: write
+
+# the same group as the sold-price job: the two never write the ledger at the same time
+concurrency:
+  group: ebay-comps
+  cancel-in-progress: false
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Ask CompsAPI about eBay Australia
+        env:
+          COMPSAPI_KEY: ${{ secrets.COMPSAPI_KEY || secrets.COMPSAPI_API }}   # either name works
+          MAX: ${{ inputs.max }}
+        run: python au_sales.py --max "$MAX"
+      - name: Save
+        run: |
+          git config user.name "market-data"
+          git config user.email "restock-bot@users.noreply.github.com"
+          [ -d market_ledger ] && git add -A market_ledger
+          [ -f au_lookups.json ] && git add au_lookups.json
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "eBay Australia labels"
+          for i in 1 2 3 4 5; do
+            git pull --rebase && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

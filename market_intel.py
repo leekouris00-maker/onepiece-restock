@@ -265,6 +265,29 @@ class Ledger:
             kept.append(r)
         return kept, len(rows) - len(kept)
 
+    def tag(self, base, ids, region):
+        """Say where sales already in the ledger were made (au_sales.py): every row of this printing (raw and each
+        grade) whose eBay item number is in `ids` gets the region. Never adds a sale and never touches a price, so a
+        lookup used only for this can't put another printing's sale here. Returns how many rows changed."""
+        if region not in mv.REGIONS:
+            return 0
+        ids, n = {str(i) for i in ids}, 0
+        base = str(base).split("|")[0]
+        for key, c in self._file(self.bucket(base))["cards"].items():
+            if key.split("|")[0] != base:
+                continue
+            for i in ids & c["s"].keys():
+                row = c["s"][i]
+                if len(row) > 6 and row[6] == region:
+                    continue
+                while len(row) < 6:
+                    row.append("RAW")
+                row[6:] = [region]
+                n += 1
+        if n:
+            self.dirty.add(self.bucket(base))
+        return n
+
     def save(self):
         os.makedirs(self.dir, exist_ok=True)
         for b in sorted(self.dirty):
