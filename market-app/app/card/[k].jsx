@@ -52,6 +52,9 @@ export default function CardScreen() {
   const { width } = useWindowDimensions();
   const wide = width >= 1000;
   const card = d.card(k);
+  // a hand-added card the official lists have caught up with (src/extras.js): its page is the official card's
+  const nowKey = card && card.gone && d.card(card.gone) ? card.gone : null;
+  useEffect(() => { if (nowKey) router.replace({ pathname: '/card/[k]', params: { k: nowKey } }); }, [nowKey]);
   usePageTitle(k ? cardHref(k) : null, card ? nameCard(clean(card.n), card.num, card.mine ? null : d.money(card.m)) : null);
   const [msg, setMsg] = useState('');
   const w = d.watchOf(k), sold = useSold(card, d.comps[k]);
@@ -103,7 +106,7 @@ export default function CardScreen() {
   const mv = d.move(card), artW = wide ? 300 : Math.min(170, width * 0.36);
   // Title size: long names get smaller, and the longest word ("Rocks.D.Xebec") must fit on one line
   // the version has its own line under the name, so the title doesn't repeat it (30 Dec 2026)
-  const title = card.mine || card.jp || card.x || card.t === 'sealed' ? clean(card.n) : nameParts(clean(card.n))[0], textW = wide ? Math.min(width - 228, 1180) - 36 - L - 32 : Math.min(width, 820) - 36 - artW - 18;
+  const title = card.mine || card.jp || (card.x && card.t !== 'card') || card.t === 'sealed' ? clean(card.n) : nameParts(clean(card.n))[0], textW = wide ? Math.min(width - 228, 1180) - 36 - L - 32 : Math.min(width, 820) - 36 - artW - 18;
   const longest = Math.max(...title.split(/[\s.]+/).map(w => w.length + 1));
   const tSize = Math.max(17, Math.min(title.length > 38 ? 20 : 24, Math.floor(textW / (longest * 0.62))));
   const search = encodeURIComponent(`one piece ${card.num} ${clean(card.n).replace(/\[.*?\]/g, '')} ${card.lang === 'JP' ? 'japanese' : ''}`.replace(/\s+/g, ' ').trim());
@@ -225,8 +228,8 @@ export default function CardScreen() {
       <Section title="My collection">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {mine.map(o => <Chip key={o.id} onPress={() => router.push({ pathname: '/item/[id]', params: { id: o.id } })}>{(o.group || 'Other') + ' ×' + (o.qty || 1) + ' · ' + (o.lang || 'EN')}</Chip>)}
-          {card.mine || card.jp
-            ? <Chip on onPress={() => router.push({ pathname: '/item/[id]', params: { id: 'new', card: card.k, ...(card.jp ? { lang: 'JP' } : {}) } })}>{(n ? 'Add more' : 'Add to my collection') + (card.jp && wide ? '  · A' : '')}</Chip>
+          {card.mine || card.jp || card.x      /* a hand-added card is one language's card: the other language has its own */
+            ? <Chip on onPress={() => router.push({ pathname: '/item/[id]', params: { id: 'new', card: card.k, ...(card.jp ? { lang: 'JP' } : card.x ? { lang: card.lang } : {}) } })}>{(n ? 'Add more' : 'Add to my collection') + (card.jp && wide ? '  · A' : '')}</Chip>
             : [['EN', 'English'], ['JP', 'Japanese']].map(([v, l]) => (
               <Chip key={v} on onPress={() => router.push({ pathname: '/item/[id]', params: { id: 'new', card: card.k, lang: v } })}>{`Add ${l} copy${wide ? (v === 'EN' ? '  · A' : '  · J') : ''}`}</Chip>))}
         </View>

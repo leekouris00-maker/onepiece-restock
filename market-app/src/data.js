@@ -11,6 +11,7 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { buildIndex } from './find';
 import { checkOwn, getFile } from './files';
 import { donName } from './don';
+import { current, extraCard, listed } from './extras';
 import { GUEST_KEY, GUEST_MAX, copies, guestFull, guestLeft, guestRoom, guestToMove, readGuestText } from './guest';
 
 const SB_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -129,7 +130,7 @@ function pricedExtras(b, comps) {
     const e = comps[x.k];
     return collectionEvidence(e) ? { ...x, m: soldNow(e), ms: 'ebay', n90: e.count } : { ...x, m: null, ms: null };
   });
-  return { ...b, list, byKey: Object.fromEntries(list.map(x => [x.k, x])) };
+  return { ...b, list, byKey: { ...b.byKey, ...Object.fromEntries(list.map(x => [x.k, x])) } };   // b.byKey: retired extras stay findable
 }
 export const gradeKey = cond => {
   const m = /^\s*(PSA|BGS|BECKETT|CGC|TAG|SGC)\s*(\d+(?:\.\d)?)/i.exec(cond || '');
@@ -282,14 +283,16 @@ export function DataProvider({ children }) {
   const applyCat = useCallback(c => {
     // 'x-…' ids: cards TCGplayer doesn't sell (extra_cards.json, the Nike DON!! cards); priced from eBay sold below
     const setOf = Object.fromEntries(c.sets.map(s => [s.id, s]));
-    const list = c.cards.map(([id, g, num, n, r, t, m, l, h, lang]) => {
+    const all = c.cards.map(([id, g, num, n, r, t, m, l, h, lang, now, xnum]) => {
       const x = String(id).startsWith('x-');
       // a set's own DON!! cards all share one bare name: say which set (src/don.js). n0 = the name before that.
       if (t === 'don' && !x) { const full = donName(n, setOf[g]); if (full !== n) return { k: 't:' + id, g, num, n: full, n0: n, r, t, m, l, h: h || [] }; }
-      return x ? { k: 't:' + id, g, num, n, r, t, m: null, l: null, h: [], x: true, lang: lang || 'EN' } : { k: 't:' + id, g, num, n, r, t, m, l, h: h || [] };
+      return x ? extraCard(id, g, num, n, r, t, lang, now, xnum) : { k: 't:' + id, g, num, n, r, t, m, l, h: h || [] };
     });
+    // 1 Jan 2027: a hand-added card the official lists have caught up with leaves the lists but keeps its key (src/extras.js)
+    const list = listed(all);
     buildArtFallback(list, c.sets);
-    setCat({ meta: c.meta, sets: c.sets, byId: Object.fromEntries(c.sets.map(s => [s.id, s])), list, byKey: Object.fromEntries(list.map(x => [x.k, x])) });
+    setCat({ meta: c.meta, sets: c.sets, byId: Object.fromEntries(c.sets.map(s => [s.id, s])), list, byKey: Object.fromEntries(all.map(x => [x.k, x])) });
   }, []);
   // the text of each price file the app is showing: a reload that brings the same file changes nothing, so the
   // whole app isn't redrawn for it (Reload buttons, coming back online)
@@ -800,7 +803,7 @@ export function DataProvider({ children }) {
     return r.a == null ? r : { ...r, src: `raw price (${r.src}), no ${g} sales found yet`, rawFor: g, pending: !cg };   // pending: not looked up on eBay yet
   };
   const rawVal = o => {
-    const c = card(o.card); if (!c) return { a: null, src: 'no price yet' };
+    const c = current(card(o.card), cat?.byKey); if (!c) return { a: null, src: 'no price yet' };   // a retired hand-added card: the official card's price
     if (c.x) return c.m != null ? { a: c.m * fx, src: 'eBay recent sales', was: b => soldBefore(comps[c.k], b) } : { a: null, src: 'no eBay sales yet' };
     if (c.jp) {
       const raw = salesOf(c.k).filter(s => (s.grade || 'Raw') === 'Raw').map(s => toUsd(s.price, s.cur));

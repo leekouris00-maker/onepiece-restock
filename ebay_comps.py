@@ -29,6 +29,9 @@ eBay sold prices (comps) for the cards Lee tracks on the OneMate app, from Comps
   can overrule the title: an "Alt Art" title with the plain card in the photo is left out, and an alt art sold with no
   version words is counted. Results are saved by eBay item number in ebay_sold_checks.json. Entries gain
   "pc": [photo matched, photo out, photo in, fields out] and matched sales "ph": 1. SOLD_CHECKS=off: titles only.
+- 1 Jan 2027: hand-added cards with a number (extra_cards.json "num": P-163 Mihawk, P-158 and the Promotion Pack
+  Vol. 10 versions, the Nike P-099 Luffy) get their own title check (extra_sale_why: number, "must" words, language),
+  and one the official lists have caught up with (market_catalog.retire) is no longer looked up.
 """
 import argparse
 import datetime as dt
@@ -490,14 +493,37 @@ EXTRA_EN = re.compile(r"\b(english|eng|en)\b", re.I)
 EXTRA_SKIP = {"x", "one", "piece", "english", "japanese", "card", "cards", "don", "the", "and"}
 
 
-def extra_targets(catalog):
-    """lookup key -> target for the catalogue's own extra cards (no card number, id "x-...")."""
-    rows = []
+def extra_retired(catalog):
+    """The ids ("x-...") of hand-added cards the official lists have caught up with (market_catalog.retire): no longer
+    looked up, and given no target."""
+    return {str(c[0]) for c in catalog.get("cards") or [] if str(c[0]).startswith("x-") and len(c) > 10 and c[10]}
+
+
+def extra_targets(catalog, extra=None):
+    """lookup key -> target for the catalogue's own extra cards (id "x-...").
+    1 Jan 2027: numbered ones too (P-163 Mihawk, the Promotion Pack Vol. 10 versions, the Nike P-099 Luffy). Their
+    number is the row's 12th field (the number field itself stays empty, so targets() and every other by-number job
+    leave them alone); "must" and "say_lang" come from extra_cards.json. See extra_sale_why."""
+    if extra is None:
+        extra = load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra_cards.json"), {})
+    info = {str(x.get("id")): x for x in (extra or {}).get("cards") or []}
+    rows, numbered = [], {}
     for c in catalog.get("cards") or []:
         pid, g, num, name = (list(c) + [None] * 4)[:4]
-        if not str(pid).startswith("x-") or num:
+        if not str(pid).startswith("x-") or num or (len(c) > 10 and c[10]):
             continue
         name = str(name or "")
+        if len(c) > 11 and c[11]:
+            x = info.get(str(pid)) or {}
+            lang = "ja" if str(c[9] or "").upper() == "JP" else "en"
+            numbered["t:" + str(pid)] = {
+                "num": "", "tags": frozenset(), "ref": name, "lang": lang, "market": None, "others": [],
+                "extra": {"num": str(c[11]).upper(), "must": [str(m).lower() for m in x.get("must") or []], "lang": lang,
+                          # a Japanese copy has to say so (a title with no language reads as English everywhere else);
+                          # an English one only where the other language's copies are the common ones ("say_lang")
+                          "say": lang == "ja" or bool(x.get("say_lang")), "don": False, "own": [], "coll": [], "mates": []},
+                "jv": EXTRA_CHECK}
+            continue
         inside = re.findall(r"\(([^)]*)\)", name)
         toks = lambda text: [w for w in re.findall(r"[a-z0-9]+", str(text).lower()) if w not in EXTRA_SKIP]   # noqa: E731
         lang = "ja" if any(x.strip().lower() == "japanese" for x in inside) else "en" if any(x.strip().lower() == "english" for x in inside) else ""
@@ -511,6 +537,7 @@ def extra_targets(catalog):
         out[r["k"]] = {"num": "", "tags": frozenset(), "ref": r["name"], "lang": r["lang"] or "en", "market": None, "others": [],
                        "extra": {"own": r["own"], "coll": r["coll"], "mates": sorted(mates), "lang": r["lang"], "don": r["don"]},
                        "jv": EXTRA_CHECK}
+    out.update(numbered)
     return out
 
 
@@ -520,6 +547,23 @@ def extra_sale_why(title, t, graded=False):
     s = str(title or "")
     low = s.lower()
     words = set(re.findall(r"[a-z0-9]+", low))
+    if e.get("num"):
+        # a numbered extra card: one raw card of exactly this number, every "must" word there ("promotion|promo" =
+        # either; they are what sets this printing apart from the number's others), and the language
+        df = tp.df
+        nums = df.card_numbers(s)
+        if e["num"] not in nums or len(nums) > 1:
+            return "number"
+        if any(not set(m.split("|")) & words for m in e["must"]):
+            return "version"
+        if any(rx.search(tp.plain(s)) for rx in (df.LOTS, df.FAKES, df.DAMAGED)):
+            return "junk"
+        if not graded and (DON_SLAB.search(s) or tp.red_flag(s)):
+            return "flag"
+        en, ja = bool(EXTRA_EN.search(low)), bool(tp.JA_HINT.search(low))
+        if (en and ja) or (e["lang"] == "en" and ja) or (e["lang"] == "ja" and en) or (e["say"] and not (ja if e["lang"] == "ja" else en)):
+            return "language"
+        return None
     if e["don"] and not DON_RX.search(s):
         return "number"
     if not set(e["own"]) <= words or (e["coll"] and not set(e["coll"]) & words):
@@ -972,12 +1016,14 @@ def main():
     key = os.environ.get("COMPSAPI_KEY", "").strip()
     watch = load(WATCH, [])
     # catalogue cards TCGplayer doesn't sell (extra_cards.json): always looked up, for everyone
-    have = {w.get("id") for w in watch}
-    watch += [{"id": "t:" + x["id"], "q": x["q"], "lang": x.get("ebay_lang"), "graded": False, "always": True}
-              for x in load("extra_cards.json", {}).get("cards") or [] if x.get("q") and "t:" + x["id"] not in have]
-    seen = {w.get("id") for w in watch}
-    watch += [w for w in supabase_watch() if w["id"] not in seen]   # the app's tracked cards
     catalog = load("market_catalog.json", {})
+    have = {w.get("id") for w in watch}
+    retired = extra_retired(catalog)          # the official lists have these now: the official card is looked up instead
+    watch += [{"id": "t:" + x["id"], "q": x["q"], "lang": x.get("ebay_lang"), "graded": False, "always": True}
+              for x in load("extra_cards.json", {}).get("cards") or []
+              if x.get("q") and "t:" + x["id"] not in have and x["id"] not in retired]
+    seen = {w.get("id") for w in watch}
+    watch += [w for w in supabase_watch() if w["id"] not in seen and str(w["id"]).split("|")[0][2:] not in retired]   # the app's tracked cards
     jpc = jp_cards(load("jp_catalog.json", {}), catalog)
     owned = supabase_owned()
     watch += auto_watch(owned, catalog, {w["id"] for w in watch}, jpc)
