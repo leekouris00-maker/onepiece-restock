@@ -55,14 +55,16 @@ def rows_for(store, names=None, refused=(), now=None):
             last = it["p"][-1]
             if len(last) < 3 or not last[2]:
                 continue                                    # sold out at the last reading
-            items.append([handle, str(it.get("n") or "")[:160], last[1], it.get("v")])
+            row = [handle, str(it.get("n") or "")[:160], last[1], it.get("v")]
+            items.append(row + [it["c"]] if it.get("c") else row)       # v2.35: 5th = the condition, when it isn't near mint
         if items:
             out.append((name, base, read, sorted(items)[:MAX_ROWS]))
     return out
 
 
-def send(cfg, store, names=None, refused=(), opener=None, now=None):
-    """Send the fresh readings. Returns how many shops were sent, or None if switched off / not set up."""
+def send(cfg, store, names=None, refused=(), opener=None, now=None, done=None):
+    """Send the fresh readings. Returns how many shops were sent, or None if switched off / not set up. done: a dict
+    that gets {shop: reading time} for each one the database took."""
     cfg = cfg or {}
     token = cfg.get("app_feed_token") or os.environ.get("APP_FEED_TOKEN") or ""
     key = cfg.get("app_anon_key") or os.environ.get("APP_ANON_KEY") or ""
@@ -78,9 +80,35 @@ def send(cfg, store, names=None, refused=(), opener=None, now=None):
             with (opener or urllib.request.urlopen)(req, timeout=30) as r:
                 r.read()
             sent += 1
+            if done is not None:
+                done[name] = read
         except Exception as e:  # noqa: BLE001 - the app must never break the bot's own checks
             print(f"shop prices: {name} not sent:", str(e)[:160])
     return sent
+
+
+def send_due(cfg, store, status, guard=None, now=None, opener=None):
+    """v2.35: called by the bot after each catalogue read, and again every check until it has worked. Sends each shop's
+    newest COMPLETE reading once. Only shops that have said yes to OneMate using their prices
+    (python retailer_guard.py --permission <host> granted), unless config.json says "shop_upload_without_permission": true.
+    -> True when nothing is left to send."""
+    cfg = cfg or {}
+    sent = status.setdefault("shop_sent", {})
+    left = []
+    for name, base, read, _items in rows_for(store, None, now=now):
+        host = (urllib.parse.urlsplit(base).hostname or "").lower()
+        if sent.get(name) == read:
+            continue
+        if cfg.get("shop_upload_without_permission") is not True and not (guard and guard.permitted(host)):
+            continue
+        left.append(name)
+    if not left:
+        return True
+    done = {}
+    if send(cfg, store, left, opener=opener, now=now, done=done) is None:
+        return True                         # not set up, or switched off: nothing to retry
+    sent.update(done)
+    return len(done) == len(left)
 
 
 def main():

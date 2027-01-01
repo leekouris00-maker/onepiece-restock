@@ -27,7 +27,9 @@
     "sources_note": "Which sources may be in the price, per language: sold = the card's own confirmed sales, tcg = TCGplayer's market price, cm = Cardmarket's 30-day average. Take one out of a list to switch it off; onemate_price_model.json > without says what that does to accuracy and to how many cards get a price.",
     "sources": {"en": ["sold", "tcg", "cm"], "ja": ["sold", "cm"]},
     "count_offers_note": "Accepted Best Offers counted in a card's own sales figure (1 Jan 2027, Lee: yes, for the OneMate price only). Only beside firm sales, and every figure is still scored against firm sales alone. false = firm sales only, as before.",
-    "count_offers": true
+    "count_offers": true,
+    "outage_guard_note": "When a source goes quiet (2 Jan 2027): drop figures over a week old, carry the price on like for like instead of letting it jump, and lower the confidence. false = as before. Backtest: python omp_outage_test.py",
+    "outage_guard": false
   },
   "deal_hunter": {
     "note": "Deal Hunter (upgrade 7) starting values: hypotheses to test against results, not proven settings. Weights are relative (they need not add to 100). Read by deal_hunter.py; anything left out falls back to DEFAULTS there.",

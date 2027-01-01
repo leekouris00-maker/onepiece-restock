@@ -280,6 +280,80 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(os.listdir(tmp), [])
 
 
+class OutageTest(unittest.TestCase):
+    """A source going quiet must not look like a market move, and nothing old may pass as today's (2 Jan 2027)."""
+    DAY = dt.date(2027, 1, 1)
+
+    def data(self, here, today, tcg_read, tcg=True, drift=1.0):
+        d = fake_data(here, today)
+        t = today.toordinal()
+        d.read_day = {("tcg", "en"): tcg_read.toordinal()}
+        d.tcg = {k: [[t - 90, v[0][1]], [tcg_read.toordinal(), v[0][1] * drift]] for k, v in d.tcg.items()} if tcg else {}
+        return d
+
+    def build(self, here, today, guard=True, **kw):
+        with open(os.path.join(here, "market_config.json"), "w") as f:
+            json.dump({"onemate_price": {"min_rows": 5, "min_train": 20, "knot_rows": 10, "outage_guard": guard}}, f)
+        rep = op.build(here, today, write=True, log=lambda *a: None, data=self.data(here, today, **{"tcg_read": today, **kw}))
+        with open(os.path.join(here, "onemate_price", "100.json")) as f:
+            return json.load(f)["items"], rep
+
+    def test_off_by_default(self):
+        self.assertFalse(op.DEFAULTS["outage_guard"])
+        self.assertFalse(op.config()["outage_guard"])
+
+    def test_a_guide_over_a_week_old_is_not_todays_price(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            old = self.DAY - dt.timedelta(days=8)
+            off, _ = self.build(tmp, self.DAY, guard=False, tcg_read=old)
+            self.assertIn("t:none", off)                                           # before: carried on without a word
+            on, _ = self.build(tmp, self.DAY, tcg_read=old)
+            self.assertNotIn("t:none", on)                                         # no fresh source: no price, never an invented one
+            self.assertEqual([p[0] for p in on["t:0"]["src"]], ["sold"])
+
+    def test_no_step_when_a_source_disappears(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.build(tmp, self.DAY)
+            path = os.path.join(tmp, "onemate_price", "100.json")
+            with open(path) as f:
+                whole = json.load(f)
+            e = whole["items"]["t:0"]
+            own = next(p[2] for p in e["src"] if p[0] == "sold")
+            e["p"] = round(own * 1.2, 2)                                           # yesterday's blend sat 20% above its own sales
+            with open(path, "w") as f:
+                json.dump(whole, f)
+            prices, seen = [e["p"]], None
+            for n in range(1, 17):
+                day = self.DAY + dt.timedelta(days=n)
+                items, rep = self.build(tmp, day, tcg_read=self.DAY - dt.timedelta(days=30))
+                x = items["t:0"]
+                prices.append(x["p"])
+                if n == 1:
+                    seen = (x["f"], x["ln"]["gone"], rep["counts"]["en:source_missing"] > 0)
+            self.assertEqual(seen, (["source_missing"], ["tcg"], True))
+            self.assertAlmostEqual(prices[1] / prices[0], 1, delta=0.05)           # not the 17% drop it would have been
+            self.assertTrue(all(abs(b / a - 1) < 0.06 for a, b in zip(prices, prices[1:])))
+            self.assertAlmostEqual(prices[-1], own, delta=own * 0.05)              # let out over two weeks: then it's just its own sales
+            self.assertNotIn("ln", items["t:0"])
+
+    def test_it_is_never_as_sure_as_before(self):
+        self.assertEqual([op.STEP_DOWN[c] for c in ("high", "moderate", "limited", "low")], ["moderate", "limited", "low", "low"])
+
+    def test_bridge(self):
+        cfg, day = CFG, self.DAY
+        before = {"p": 12.0, "src": [["sold", 10, 10.0, 0.5], ["tcg", 14, 14.4, 0.5]]}
+        got = {"p": 11.0, "parts": [["sold", 11, 11.0, 1.0]]}                       # own sales rose 10%: so does the price
+        ln = op.bridge(got, before, day - dt.timedelta(days=1), day, cfg)
+        self.assertEqual((got["p"], ln["gone"]), (13.2, ["tcg"]))
+        got = {"p": 11.0, "parts": [["sold", 11, 11.0, 1.0]]}
+        self.assertIsNone(op.bridge(got, before, day - dt.timedelta(days=9), day, cfg))     # too long ago to carry on from
+        self.assertEqual(got["p"], 11.0)
+        got = {"p": 20.0, "parts": [["sold", 11, 11.0, 0.5], ["tcg", 30, 29.0, 0.5]]}       # back again: the blend itself
+        held = {"p": 13.2, "src": [["sold", 11, 11.0, 1.0]], "ln": {"gone": ["tcg"], "k": 0.18, "on": day.isoformat()}}
+        self.assertIsNone(op.bridge(got, held, day, day + dt.timedelta(days=1), cfg))
+        self.assertEqual(got["p"], 20.0)
+
+
 class OffersTest(unittest.TestCase):
     """Accepted offers in a card's own figure (count_offers): beside firm sales only, and never in what it is scored on."""
     def data(self, offers):

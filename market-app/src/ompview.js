@@ -27,6 +27,7 @@ export const TONE = { high: 'up', moderate: null, limited: 'warn', low: 'warn' }
 const FLAG = {
   sales_old: 'Its own sales are over 30 days old, so the price guides count for more here.',
   guides_far_from_sales: 'The price guides are far from what this card has sold for, so only its own sales are used.',
+  source_missing: 'One of the sources this price usually uses has gone quiet, so it rests on the others and is less certain.',
 };
 const days = n => (n === 1 ? '1 sale day' : `${n} sale days`);
 const ago = n => (n === 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`);

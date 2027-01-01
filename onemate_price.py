@@ -86,6 +86,15 @@ DEFAULTS = {
     # firm sale in the window has no sales figure. What a figure is scored against is always firm sales alone.
     # Off here; market_config.json switches it on. Top Pick evidence and Market intelligence never count offers.
     "count_offers": False,
+    # When a source goes quiet (2 Jan 2027). Off here and in market_config.json until Lee says so. Backtest (2,093 checkpoints,
+    # omp_outage_test.py): with TCGplayer gone, the price moved 8.5% in a week for no market reason (4.1% is usual);
+    # carried over like for like it moves 5.0%, and lands as close to the next sales (14.0% off against 14.3%).
+    "outage_guard": False,
+    "guide_max_age": 7,        # days: a guide whose own last reading is older than this isn't used at all (a TCGplayer
+                               # figure used 14 days late missed by 24% instead of 19%)
+    "guide_card_max_age": 14,  # ... nor is its figure for a card it stopped pricing this long ago
+    "bridge_days": 14,         # the step a missing source would leave is let out over this many days
+    "bridge_max_gap": 3,       # ... and only from a price built at most this many days before
     "bulk": 2.0,               # US$: under this a guide is not corrected towards eBay
     "disagree": 2.5,           # corrected sources further apart than this (dearest / cheapest) are not blended
     "scatter_floor": 0.06,     # no source is treated as tighter than this (log units, about 6%)
@@ -346,6 +355,11 @@ class Data:
                     if more:
                         self.seen[key] = sorted(good + more)
                         self.offer_count += len(more)
+        self.read_day = {}                           # (source, language) -> the day the source itself was last read
+        try:
+            self.read_day[("tcg", "en")] = dt.date.fromisoformat(str((self.cat.get("meta") or {}).get("updated"))[:10]).toordinal()
+        except ValueError:
+            pass
         self.tcg = self._tcg()
         self.cm, self.cmq = self._cm()
         self.cm_status = {lang: source_log.status(here, name, self.today.isoformat()) for lang, name in CM_LOGS.items()}
@@ -389,6 +403,11 @@ class Data:
                     now[k] = round(eur * rate, 2)
                 if name.startswith("en") and len(v) > 5:
                     q[k] = v[5]
+            try:                                     # the day Cardmarket itself was last read (fresh_guides)
+                day = dt.date.fromisoformat(str((f.get("meta") or {}).get("updated"))[:10]).toordinal()
+                self.read_day[("cm", "en" if name.startswith("en") else "ja")] = day
+            except ValueError:
+                pass
         self.cm_now = now
         by_day = {}
         for name in CM_LOGS.values():
@@ -483,6 +502,64 @@ class Data:
 
 
 CFG = dict(DEFAULTS)
+STEP_DOWN = {"high": "moderate", "moderate": "limited", "limited": "low", "low": "low"}
+
+
+def fresh_guides(comps, data, key, cfg):
+    """comps without guides that have gone quiet: the whole source (its own last reading), or its figure for this card.
+    Nothing old is ever passed off as today's."""
+    out, t = dict(comps), data.today.toordinal()
+    for src in ("tcg", "cm"):
+        if src not in out:
+            continue
+        read = data.read_day.get((src, lang_of(key)))
+        if read is None or t - read > cfg["guide_max_age"]:
+            del out[src]
+        elif src == "tcg" and data.tcg.get(key) and t - data.tcg[key][-1][0] > cfg["guide_card_max_age"]:
+            del out[src]
+    return out
+
+
+def bridge(got, before, built, today, cfg):
+    """A source that was in yesterday's price and isn't in today's leaves a step that is not a market move. The price
+    carries on from yesterday's by how much the REMAINING sources moved (like for like), and that step is let out evenly
+    over bridge_days. No figure of the missing source is used again. before: the last published entry.
+    Returns the entry's "ln" ({"gone", "k": ln of the step, "on": since when}) or None, and changes got["p"]."""
+    if not before or not before.get("p") or (today - built).days > cfg["bridge_max_gap"]:
+        return None
+    now = {p[0] for p in got["parts"] if p[3]}
+    was = [p for p in before.get("src") or [] if p[3] and p[2]]
+    old = before.get("ln") or {}
+    left = 0.0
+    if old.get("on") and not now & set(old["gone"]):
+        left = old["k"] * max(0.0, 1 - (today - dt.date.fromisoformat(old["on"])).days / cfg["bridge_days"])
+    gone = sorted({p[0] for p in was} - now)
+    kept = [p for p in was if p[0] in now]
+    if gone and kept and now == {p[0] for p in kept}:
+        w = sum(p[3] for p in kept)
+        k = math.log(before["p"]) - sum(math.log(p[2]) * p[3] for p in kept) / w
+        ln = {"gone": sorted(set(gone) | (set(old.get("gone") or []) if left else set())), "k": round(k, 4), "on": today.isoformat()}
+        left = k
+    elif abs(left) > 0.001:
+        ln = old
+    else:
+        return None
+    got["p"] = round(got["p"] * math.exp(left), 2)
+    return ln
+
+
+def published(here):
+    """The last built price files: ({key: entry}, the day they were built)."""
+    out, built = {}, None
+    for path in glob.glob(os.path.join(here, OUT_DIR, "*.json")):
+        f = _load(path, {}) or {}
+        try:
+            day = dt.date.fromisoformat(str(f.get("built")))
+        except ValueError:
+            continue
+        built = max(built, day) if built else day
+        out.update(f.get("items") or {})
+    return out, built
 
 
 # ------------------------------------------------------------------------------------------------------------- the tests
@@ -719,11 +796,17 @@ def build(here=HERE, today=None, write=True, log=print, data=None):
     without = without_each(data, model, levels, rows, results, use, asof, cfg)
     keys = set(data.tcg) | set(data.cm_now) | set(data.sales)
     files, counts = collections.defaultdict(dict), collections.Counter()
+    guard = bool(cfg.get("outage_guard"))
+    before, built = published(here) if guard else ({}, None)
+    if built == data.today:                           # a second build today carries on from what the first one did
+        before = {k: v for k, v in before.items() if v.get("ln")}
     for key in sorted(keys):
         lang = lang_of(key)
         if lang is None or key not in data.buckets:
             continue
         comps = data.comps(key, asof)
+        if guard:
+            comps = fresh_guides(comps, data, key, cfg)
         if not comps:
             continue
         got = predict(comps, lang, model, cfg, allowed=use.get(lang, ()))
@@ -734,12 +817,19 @@ def build(here=HERE, today=None, write=True, log=print, data=None):
             counts[f"{lang}:sources_disagree"] += 1
             continue
         conf = confidence(got["s"], cuts.get(lang)) if got["basis"] == "sales" else None
+        ln = bridge(got, before.get(key), built, data.today, cfg) if guard and built else None
+        if ln:
+            got["flags"].append("source_missing")
+            conf = STEP_DOWN.get(conf, conf)          # fewer sources than it had: never as sure as it was
+            counts[f"{lang}:source_missing"] += 1
         sold = comps.get("sold") or {}
         entry = {"p": got["p"], "b": got["basis"], "c": conf, "src": got["parts"]}
         if sold:
             entry["sold"] = [sold["days"], sold["age"]]
         if got["flags"]:
             entry["f"] = got["flags"]
+        if ln:
+            entry["ln"] = ln
         files[data.buckets[key]][key] = entry
         counts[f"{lang}:{got['basis']}"] += 1
     report = {"v": VERSION, "built": data.today.isoformat(), "config": {k: cfg[k] for k in ("horizon_days", "bulk", "disagree", "min_rows")},

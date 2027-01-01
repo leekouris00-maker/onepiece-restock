@@ -199,6 +199,25 @@ class Reading(unittest.TestCase):
         self.assertNotIn(BOX18, ls)
 
 
+class OneDeadLink(unittest.TestCase):
+    """20 Nov 2026: OP-18's pre-order page answered 404 and the other two pages loaded, and Kaika was marked down."""
+
+    def test_the_shop_is_up(self):
+        def fetch(url, tries=1):
+            if url == OP18:
+                raise tb.HttpError(404, "Not Found")
+            sleeves = card("One Piece Card Game Sleeves", "https://www.kaika.com.au/sleeves", 15, "cart")
+            return category(sleeves).encode() if url == CAT else product("One Piece Card Game Booster Box OP-19", 214.99, "out_of_stock", "Sold Out").encode()
+        status = {}
+        with mock.patch.object(tb.HTTP, "fetch", side_effect=fetch), mock.patch.object(ns, "_sleep"), \
+                mock.patch.object(tb, "_host_results", {}), mock.patch.object(tb, "store_locked", return_value=False), mock.patch("builtins.print"):
+            for _ in range(5):
+                rows, ok, _asked = ns.read_shop(tb, ns.SHOPS[0])
+                tb.shop_health({"sealed": {}, "singles": {"shops": {}}, "extra_shops": True}, status)
+        self.assertEqual((len(rows), ok), (2, 2))
+        self.assertNotIn("www.kaika.com.au", status.get("shop_down", []))
+
+
 class InTheCheck(unittest.TestCase):
     CFG = {"sealed": {"max_price": 260}, "extra_shops": True, "sweep": False, "chain_shops": False}
 
