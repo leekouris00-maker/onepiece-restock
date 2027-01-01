@@ -206,14 +206,15 @@ class OneDeadLink(unittest.TestCase):
         def fetch(url, tries=1):
             if url == OP18:
                 raise tb.HttpError(404, "Not Found")
-            return category().encode() if url == CAT else product("One Piece Card Game Booster Box OP-19", 214.99, "out_of_stock", "Sold Out").encode()
+            sleeves = card("One Piece Card Game Sleeves", "https://www.kaika.com.au/sleeves", 15, "cart")
+            return category(sleeves).encode() if url == CAT else product("One Piece Card Game Booster Box OP-19", 214.99, "out_of_stock", "Sold Out").encode()
         status = {}
         with mock.patch.object(tb.HTTP, "fetch", side_effect=fetch), mock.patch.object(ns, "_sleep"), \
                 mock.patch.object(tb, "_host_results", {}), mock.patch.object(tb, "store_locked", return_value=False), mock.patch("builtins.print"):
             for _ in range(5):
                 rows, ok, _asked = ns.read_shop(tb, ns.SHOPS[0])
                 tb.shop_health({"sealed": {}, "singles": {"shops": {}}, "extra_shops": True}, status)
-        self.assertEqual((len(rows), ok), (1, 2))
+        self.assertEqual((len(rows), ok), (2, 2))
         self.assertNotIn("www.kaika.com.au", status.get("shop_down", []))
 
 
