@@ -171,3 +171,11 @@ Card photos and trading in person (28 Dec 2026, testers only)
   rows are links that open inside the app; Ctrl-click opens a new tab; card, set and Market-tab names; Deal alerts, Points
   history and Set progress say what they're for with a sign-in button; one side menu beside every page on a computer
   (not the scanner, sign-up or reset), and it survives narrowing the window.
+
+## Cards saved before signing up (1 Jan 2027)
+
+- `unit/guest.test.mjs`: the 10-card limit (cards, not entries), edits and Undo on a full list, moving into an account once.
+- `guest_test.py`: the built site in Chrome with a stand-in database that keeps `owned` rows (`RAW` = the repo root). A
+  visitor adds cards with no account (nothing is sent, no points or scan counts), the 11th asks for an account, signing up
+  moves them, an account that already has cards is asked first (Add them / Remove them), a move that already happened or
+  failed, and computer width.

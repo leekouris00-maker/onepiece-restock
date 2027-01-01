@@ -11,6 +11,7 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { buildIndex } from './find';
 import { checkOwn, getFile } from './files';
 import { donName } from './don';
+import { GUEST_KEY, GUEST_MAX, copies, guestFull, guestLeft, guestRoom, guestToMove, readGuestText } from './guest';
 
 const SB_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const SB_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -417,6 +418,25 @@ export function DataProvider({ children }) {
   const [loaded, setLoaded] = useState(false);        // first load of this account done (saved copy or fresh)
   const uid = session?.user?.id;
   const cacheKey = uid ? 'mine:' + uid : null;
+  // Cards saved before signing up (1 Jan 2027, src/guest.js). Signed out, the collection is a list kept on this device
+  // (10 cards at most); it moves into the account at sign-up or sign-in. No points, scans or tracking for it.
+  const guest = !!supabase && authReady && !session;
+  const guestRows = useRef([]);                           // the device's list
+  const guestOn = useRef(false);                          // `owned` is showing the device's list
+  const [guestWaiting, setGuestWaiting] = useState([]);   // signed in to an account that already has cards: asked before these are added
+  const [guestMoved, setGuestMoved] = useState(0);        // how many just moved into the account (said once, src/guestui.jsx)
+  const readGuest = () => AsyncStorage.getItem(GUEST_KEY).then(readGuestText, () => []);
+  // into the account under their own ids (moving twice changes nothing), then the device's list is emptied
+  const moveGuestRows = async rows => {
+    if (!rows.length) return;
+    const out = rows.map(toOwned);
+    for (let i = 0; i < out.length; i += 200) { const r = await supabase.from('owned').upsert(out.slice(i, i + 200)); if (r.error) throw new Error(r.error.message); }
+    await AsyncStorage.removeItem(GUEST_KEY).catch(() => {});
+    guestRows.current = [];
+    const ids = new Set(out.map(r => r.id));
+    setOwned(a => [...a.filter(x => !ids.has(x.id)), ...out.map(fromOwned)]);
+    setGuestWaiting([]); setGuestMoved(copies(rows));
+  };
   const favStale = useRef(false);                      // the last watchlist load failed
   const loadFavs = useCallback(async () => {
     // guests keep theirs on the device; "local" for a member only means the table isn't in the database yet (28 Dec 2026:
@@ -465,6 +485,14 @@ export function DataProvider({ children }) {
       AsyncStorage.setItem(cacheKey, JSON.stringify({ at: new Date().toISOString(), o: o.data || [], s: s.data || [], c: c.data || [], w: w.data || [], p: p.data || [] })).catch(() => {});
       await signUrls([...Object.values(pm), ...ow.map(x => x.photo)]);
       loadFavs();
+      // cards added on this device before signing in: an empty (new) account takes them straight away, an account
+      // that already has cards is asked first. A failed move is tried again at the next load.
+      try {
+        const kept = await readGuest(), waiting = guestToMove(ow, kept);
+        if (kept.length && !waiting.length) { AsyncStorage.removeItem(GUEST_KEY).catch(() => {}); guestRows.current = []; }
+        if (waiting.length && !ow.length) await moveGuestRows(waiting);
+        else setGuestWaiting(cur => (same(cur, waiting) ? cur : waiting));
+      } catch { /* next load */ }
     } catch (e) {
       const msg = e.message || String(e);
       if (msg === 'offline' || /fetch|network/i.test(msg)) { setOffline(!isOnline() || offline); setLoadError(''); }
@@ -506,7 +534,17 @@ export function DataProvider({ children }) {
   }, [cacheKey]);
   useEffect(() => { if (uid) track('open'); }, [uid]);
   // a new person signed in (or out): load their things. A renewed token for the same person doesn't reload.
-  useEffect(() => { if (uid) refreshRef.current(); else { setOwned([]); setSales([]); setCards([]); setWatch([]); setPhotos({}); setLoadError(''); setLoaded(false); loadFavs(); } }, [uid]);
+  useEffect(() => {
+    if (uid) { if (guestOn.current) { guestOn.current = false; setOwned([]); setLoaded(false); } refreshRef.current(); }
+    else { setOwned([]); setSales([]); setCards([]); setWatch([]); setPhotos({}); setLoadError(''); setLoaded(false); setGuestWaiting([]); setGuestMoved(0); loadFavs(); }
+  }, [uid]);
+  // signed out: the cards kept on this device are the collection
+  useEffect(() => {
+    if (!supabase || !authReady || uid) return undefined;
+    let on = true;
+    readGuest().then(rows => { if (!on) return; guestRows.current = rows; guestOn.current = true; setOwned(rows); setLoaded(true); });
+    return () => { on = false; };
+  }, [authReady, uid]);
   // reload whenever the app comes back to the front (pull-to-refresh doesn't exist in the web version)
   useEffect(() => {
     const sub = AppState.addEventListener('change', st => { if (st === 'active') track('open'); if (st === 'active' && Date.now() - lastLoad.current > 5000) startLoadRef.current(); });
@@ -521,12 +559,22 @@ export function DataProvider({ children }) {
   const saveCache = (o) => cacheKey && AsyncStorage.getItem(cacheKey).then(t => { const m = t ? JSON.parse(t) : {}; m.o = o.map(toOwned); return AsyncStorage.setItem(cacheKey, JSON.stringify(m)); }).catch(() => {});
   useEffect(() => { if (loaded && cacheKey && !busy) saveCache(owned); }, [owned]);
   const check = r => { if (r.error) throw new Error(r.error.message); return r; };
+  // signed out: the same saves and removes, written to this device instead (src/guest.js)
+  const guestPut = async next => { await AsyncStorage.setItem(GUEST_KEY, JSON.stringify(next)); guestRows.current = next; guestOn.current = true; setOwned(next); };
+  const guestSave = async list => {
+    const rows = list.map(o => fromOwned(toOwned(o))), ids = new Set(rows.map(r => r.id)), was = guestRows.current;
+    const next = [...was.filter(x => !ids.has(x.id)), ...rows];
+    if (!guestRoom(was, next)) throw guestFull();
+    await guestPut(next);
+  };
+  const guestRemove = async ids => { const s = new Set(ids); await guestPut(guestRows.current.filter(x => !s.has(x.id))); };
 
   const api = {
     ownedNow() { return ownedRef.current; },
-    async saveOwned(o) { need(); const row = toOwned(o); const isNew = !owned.some(x => x.id === o.id); check(await supabase.from('owned').upsert(row)); if (isNew) track('card_add'); setOwned(a => [...a.filter(x => x.id !== o.id), fromOwned(row)]); },
+    async saveOwned(o) { if (guest) return guestSave([o]); need(); const row = toOwned(o); const isNew = !owned.some(x => x.id === o.id); check(await supabase.from('owned').upsert(row)); if (isNew) track('card_add'); setOwned(a => [...a.filter(x => x.id !== o.id), fromOwned(row)]); },
     // several at once (bulk edits, scanned stacks, imports): one request
     async saveMany(list) {
+      if (guest) { if (list.length) await guestSave(list); return; }
       need(); if (!list.length) return;
       const rows = list.map(toOwned);
       for (let i = 0; i < rows.length; i += 200) check(await supabase.from('owned').upsert(rows.slice(i, i + 200)));
@@ -534,8 +582,12 @@ export function DataProvider({ children }) {
       const ids = new Set(rows.map(r => r.id));
       setOwned(a => [...a.filter(x => !ids.has(x.id)), ...rows.map(fromOwned)]);
     },
-    async removeOwned(id) { need(); check(await supabase.from('owned').delete().eq('id', id)); setOwned(a => a.filter(x => x.id !== id)); },
-    async removeMany(ids) { need(); if (!ids.length) return; check(await supabase.from('owned').delete().in('id', ids)); const s = new Set(ids); setOwned(a => a.filter(x => !s.has(x.id))); },
+    async removeOwned(id) { if (guest) return guestRemove([id]); need(); check(await supabase.from('owned').delete().eq('id', id)); setOwned(a => a.filter(x => x.id !== id)); },
+    async removeMany(ids) { if (guest) return guestRemove(ids); need(); if (!ids.length) return; check(await supabase.from('owned').delete().in('id', ids)); const s = new Set(ids); setOwned(a => a.filter(x => !s.has(x.id))); },
+    // cards added on this device before signing in to an account that already had cards (asked in src/guestui.jsx)
+    async moveGuest() { need(); await moveGuestRows(guestWaiting); },
+    async dropGuest() { await AsyncStorage.removeItem(GUEST_KEY).catch(() => {}); guestRows.current = []; setGuestWaiting([]); },
+    clearGuestMoved() { setGuestMoved(0); },
     // watchlist + price alerts (A$). Kept in the database when supabase/watchlist.sql has been run, else on this device.
     async setFav(card, f) {
       // fields left out keep their current value; pass null to clear one
@@ -839,6 +891,7 @@ export function DataProvider({ children }) {
 
   const value = {
     cat, catError, comps, withheld, held, coverage: () => coverage(owned.filter(o => o.status !== 'sold').map(o => ({ a: ownVal(o).a, held: !!(o.card && (held[o.card] || withheld.has(o.card))) }))), loadCatalog, cur, setCur, rate, currencies: available(fx, rates), whole: usd => showWhole(usd, cur, rate), rateLine: rateLine(cur, fx, rates), session, authReady, configured: !!supabase, busy, refresh, refreshSoft, loadError, loaded,
+    guest, guestMax: GUEST_MAX, guestLeft: guest ? guestLeft(owned0) : null, guestWaiting, guestMoved,
     stale, offline, cachedAt, favs, favsReady, favLocal, isFav, alerts, refPrice, valCount,
     owned, sales, cards, watch, custom, card, fx, ownCount, watchOf, compOf, salesOf, toUsd, photoOf, ownPhoto, ownVal, money, aud, move, priceAt, unitAt, series, ...api,
   };

@@ -12,6 +12,7 @@ import { PL, plOf } from '../../src/tiles';
 import { haptic } from '../../src/haptic';
 import { tiltDrag } from '../../src/fx';
 import { toast } from '../../src/toast';
+import { toSignup } from '../../src/guestui';
 import { searchCards, versionTag } from '../../src/find';
 import { useKeys, mac } from '../../src/keys';
 import { usePlan } from '../../src/earn';
@@ -102,7 +103,7 @@ export default function ItemScreen() {
             <OwnedArt o={{ ...(existing || {}), name: f.name, kind: f.kind, lang: existing ? existing.lang : card?.lang || 'EN' }} cond={f.cond} d={d} card={card} k={card?.k} photo={photo}
               num={card?.num || existing?.num || (f.kind === 'Sealed' ? 'Sealed' : '')} width={artW} fit={false} big hero />
           </Pressable>
-          {existing || card ? <Chip onPress={() => pickPhoto(uri => run(() => d.addPhoto(card ? { card: card.k } : { owned: existing.id }, uri), 'Photo saved'))}>{photo ? 'Change photo' : 'Add photo'}</Chip>
+          {d.guest ? null : existing || card ? <Chip onPress={() => pickPhoto(uri => run(() => d.addPhoto(card ? { card: card.k } : { owned: existing.id }, uri), 'Photo saved'))}>{photo ? 'Change photo' : 'Add photo'}</Chip>
             : <T mute size={12.5}>Save first, then add a photo</T>}
         </View>
         <View style={{ flex: 1, gap: 6 }}>
@@ -166,9 +167,11 @@ export default function ItemScreen() {
         <Choice label="Status" value={f.status} onChange={x => set('status', x)} options={[['owned', 'Own it'], ['sold', 'Sold']]} />
         {f.status === 'sold' ? <Field label="Sold for each (A$)" value={String(f.soldFor)} onChangeText={x => set('soldFor', x)} keyboardType="decimal-pad" /> : null}
       </View>
-      {d.configured && d.authReady && !d.session
-        ? <Note tone="info" title="Sign in to save this" action="Sign in" onAction={() => router.push({ pathname: '/account', params: { back: '1' } })}>Your collection is saved to your account so it’s on your phone and computer. Your details here stay filled in.</Note>
+      {/* 1 Jan 2027: signed out, the first 10 cards are kept on this device (src/guest.js); the 11th asks for an account */}
+      {d.guest && !existing && d.guestLeft === 0
+        ? <View testID="guest-full"><Note tone="info" title={`You’ve saved ${d.guestMax} cards on this device`} action="Create account" onAction={toSignup}>Create a free account to keep them and add this one. Your cards move into it, and your details here stay filled in.</Note></View>
         : <Button onPress={save}>{(existing ? 'Save' : 'Add to my collection') + (width >= 1000 ? (mac ? '  ⌘S' : '  Ctrl S') : '')}</Button>}
+      {d.guest && !(!existing && d.guestLeft === 0) ? <T mute size={12.5} testID="guest-line">{`Saved on this device only (${d.guestMax} cards at most) until you create a free account.`}</T> : null}
       {existing && existing.status !== 'sold' && existing.card && /^[tj]:/.test(existing.card) ? <PosterToggle id={existing.id} /> : null}
       {existing && existing.status !== 'sold' && plan.owner ? (listed
         ? <Note tone="info" title={`${listed.status === 'live' ? 'On sale' : 'Draft'} in your store · ${listingPrice(listed.price)}`} action="Edit" onAction={() => router.push({ pathname: '/sell', params: { id: listed.id } })} />

@@ -25,7 +25,7 @@ fails = []
 def check(ok, what):
     print('  ok  ' if ok else '  FAIL', what)
     if not ok: fails.append(what)
-today = datetime.date.today()
+today = datetime.date(2026, 12, 20)   # a set day, in the browser too (below): on the real date the year totals changed at New Year
 iso = lambda d: d.isoformat()
 k = lambda c: 't:' + str(c[0])
 aud = lambda c: round(c[6] * FX, 2)
@@ -69,6 +69,7 @@ async def run(case, steps, signed=True, data=None, width=390, cur=None):
         if cur: init += f"localStorage.setItem('cur', '{cur}');"
         if signed: init += f"localStorage.setItem('sb-drcrswtieglukyfgotgj-auth-token', {json.dumps(json.dumps(sess))});"
         await ctx.add_init_script(init)
+        await ctx.clock.set_fixed_time(datetime.datetime(today.year, today.month, today.day, 12))
         owned = rows() if data is None else data
         async def sb(route):
             u = route.request.url
