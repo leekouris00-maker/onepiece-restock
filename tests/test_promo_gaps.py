@@ -121,7 +121,7 @@ class NikeLuffy(unittest.TestCase):
             self.assertTrue(by[k]["q"])
             self.assertIn("t:" + k, self.tg)
         self.assertEqual(by["x-nike-luffy-ja"]["ebay_lang"], "ja")
-        self.assertEqual(len({x["id"] for x in self.extra["cards"]}), 8)
+        self.assertEqual(len({x["id"] for x in self.extra["cards"]}), len(self.extra["cards"]))   # no id twice (was a count of 8 until the English P-163 was added)
 
     def test_its_own_sales_count(self):
         self.assertIsNone(self.why("t:x-nike-luffy-ja", "ONE PIECE Card Game Nike Monkey D Luffy P-099 Japanese Promo"))

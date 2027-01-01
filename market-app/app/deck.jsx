@@ -13,6 +13,7 @@ import { toast } from '../src/toast';
 import { Progress } from '../src/progress';
 
 import { parseDeck } from '../src/deckparse';
+import { jpHand } from '../src/extras';
 import { TcgCredit } from '../src/credit';
 import { DeckShops } from '../src/deckshops';
 export { parseDeck };
@@ -23,7 +24,7 @@ export default function Deck() {
   const [text, setText] = usePref('deckText', '');
   const lines = useMemo(() => parseDeck(text), [text]);
   const rows = useMemo(() => lines.map(({ num, n }) => {
-    const vs = (d.byNum.get(num) || []).filter(x => !x.mine && x.t === 'card');
+    const vs = (d.byNum.get(num) || []).filter(x => !x.mine && x.t === 'card' && !jpHand(x));
     const priced = vs.filter(x => x.m != null).sort((a, b) => a.m - b.m);
     const cheap = priced[0] || vs[0] || null;
     const have = d.owned.filter(o => o.status !== 'sold' && o.card && String(d.card(o.card)?.num || '').toUpperCase() === num).reduce((s, o) => s + (Number(o.qty) || 1), 0);
