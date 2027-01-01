@@ -532,6 +532,11 @@ def build_status(cfg):
     fields.append({"name": "Discord posts", "value": "\n".join(
         f"⚠️ {tb.hook_label(k)}: failing for {h['fails']} check(s), first {ago(h.get('since'))} · {h.get('error', '')[:120]}"
         for k, h in bad)[:1000] if bad else "All channels taking the bot's posts ✅"})
+    try:                                      # v2.31: the shops' own back-in-stock emails
+        import inbox_watch
+        fields.append({"name": "📧 Inbox watch", "value": inbox_watch.status_line(cfg)[:1000]})
+    except Exception:  # noqa: BLE001
+        pass
     try:                                      # v2.22: both copies' health in one place
         fields.append({"name": "Both copies (last 24 h)", "value": "\n".join(tb.copies_health(cfg))[:1000]})
     except Exception:  # noqa: BLE001
@@ -539,6 +544,43 @@ def build_status(cfg):
     if tb.CONFIG_WARNINGS:
         fields.append({"name": "⚠️ config.json", "value": "\n".join("• " + w for w in tb.CONFIG_WARNINGS)[:1000]})
     return embed(f"🩺 Bot status (PC, v{tb.VERSION})", fields, GREY)
+
+
+def _refused_retry_text(cfg):
+    """How often refusing shops are tried again, from the restock bot's own setting (v2.30)."""
+    try:
+        secs = tb.refused_retry_secs(cfg)
+    except Exception:  # noqa: BLE001
+        return "the bot keeps retrying each shop"
+    every = tb.retry_text(secs) if hasattr(tb, "retry_text") else f"{secs / 3600:g} h"
+    if secs >= 86400:
+        return f"refusing 2+ h: left alone {every}, then 1 test; newer ones every 2-30 min"
+    return f"refusing 2+ h: tried every {every}; newer ones every 2-30 min"
+
+
+def build_refused(cfg):
+    """/refused: how many shops are refusing the bot right now ("slow down" or a bot check on every try),
+    from the restock bot's status.json (`shop_refused`: host -> when the refusing started)."""
+    st = tb.load_status()
+    names = tb.shop_names(cfg)
+    since = {h: float(t) for h, t in (st.get("shop_refused") or {}).items() if h in names}
+    locked = set(st.get("shop_locked") or [])
+    down = [h for h in (st.get("shop_down") or []) if h in names and h not in since]
+    total = len(names)
+    rows = sorted(since, key=lambda h: since[h])
+    lines = [f"🚧 **{names[h]}** · refusing since {datetime.fromtimestamp(since[h]):%a %d %b %I:%M %p} ({ago(since[h])})"
+             + (" · store locked" if h in locked else "") for h in rows]
+    reading = total - len(since) - len(down)
+    head = (f"**{len(since)} of {total} shops are refusing the bot** as of the last check"
+            f" ({st.get('last_check') or 'none yet'}). {reading} are reading normally"
+            + (f", {len(down)} aren't loading (`/status`)" if down else "") + ".") if since else \
+           f"**No shops are refusing the bot** as of the last check ({st.get('last_check') or 'none yet'}). ✅"
+    fields = []
+    for i in range(0, len(lines), 8):          # 8 a field keeps each under Discord's 1024 characters
+        fields.append({"name": "Refusing now (longest first)" if i == 0 else "\u200b", "value": "\n".join(lines[i:i + 8])})
+    return embed("🚧 Shops refusing the bot", fields, ORANGE if since else TEAL, description=head,
+                 footer=f"Checked {datetime.now():%a %d %b, %I:%M %p} · {_refused_retry_text(cfg)} · "
+                        f"#bot-status says when one reads again")
 
 
 SPARK = "▁▂▃▄▅▆▇█"
@@ -614,6 +656,7 @@ HELP = (
     "`/drops` releases and drop windows coming up\n"
     "`/recap` the daily recap, right now\n"
     "`/status` last check, speed, shops not loading, drop mode\n"
+    "`/refused` how many shops are refusing the bot right now, and since when\n"
     "`/missed <link>` someone posted it before the bot? paste the link: the bot says what happened\n"
     "`/misses` what kind of misses happen most, over the last 30 days\n"
     "📊 `/scorecard show` is the bot good enough to charge for? Graded against every alert in the feed channel "
@@ -1308,6 +1351,14 @@ if sc:
             await fail(inter, e)
 
     bot.tree.add_command(scorecard_group)
+
+
+@bot.tree.command(name="refused", description="How many shops are refusing the bot right now, and since when")
+async def refused_cmd(inter: discord.Interaction):
+    try:
+        await inter.response.send_message(embed=build_refused(cfg_now()))
+    except Exception as e:  # noqa: BLE001
+        await fail(inter, e)
 
 
 @bot.tree.command(name="help", description="What the restock bot's commands do")

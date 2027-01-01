@@ -150,6 +150,10 @@ try:
 except ImportError:            # ebay_watch.py not next to the bot: eBay is skipped, everything else as normal
     ebay_watch = None
 try:
+    import feed_post           # v2.33: shop restocks to the One Piece Market app's Restocks feed; optional
+except ImportError:
+    feed_post = None
+try:
     import link_watch          # any product link you /watch (watches.json); optional
 except ImportError:
     link_watch = None
@@ -186,6 +190,10 @@ try:
 except ImportError:
     auto_buy = None
 try:
+    import inbox_watch         # v2.31: the shops' own back-in-stock emails, read from a mailbox (PC copy); optional
+except ImportError:
+    inbox_watch = None
+try:
     import deal_finder         # v2.12: eBay singles under TCGplayer's market, to the private channel (PC copy)
 except ImportError:
     deal_finder = None
@@ -202,9 +210,8 @@ try:
 except ImportError:
     netguard = None
 
-# The PC copy runs 2.28 to 2.34, which were never pushed here. This is 2.27 plus the shop changes marked "v2.35" below, so it
-# must not look newer than the PC's: copying it over the PC's tcg_bot.py would lose those versions.
-VERSION = "2.27.1"
+# 2.28 to 2.33 were written on the PC and never pushed; 2.35 is those plus the shop changes marked "v2.35".
+VERSION = "2.35.0"
 POKE = "pokemon"
 ONE_PIECE = "onepiece"
 
@@ -250,6 +257,16 @@ _host_lock = threading.Lock()
 # recently. 429s don't count as "down" (the shop is up), so on their own they never told you anything.
 _host_refused = set()
 REFUSED_NOTICE_HOURS = 2        # a shop refusing the bot on every try for this long gets a #bot-status post
+# v2.30: once a shop has refused every try for REFUSED_NOTICE_HOURS, it's asked once an hour, not every 30 minutes,
+# and the time of its next try is kept in status.json, so a restart doesn't start again at 2 minutes. On
+# 17 Nov 2026 about 25 shops that had refused for days still got ~1,400 tries by 2pm (22-94 each).
+# config.json "refused_retry_minutes" changes it (30 = how it was before).
+REFUSED_RETRY_MIN = 60
+# v2.32: a QUIET PERIOD instead. A shop refusing for REFUSED_NOTICE_HOURS gets one more try, then nothing at all
+# for this many days, then one test request: answered -> back to normal, refused -> another quiet period. The
+# refusals didn't lift with an hourly knock; flags like this often fade once an address goes quiet.
+# config.json "refused_quiet_days" (0 = no quiet period: the hourly retry above, "refused_retry_minutes").
+REFUSED_QUIET_DAYS = 3
 PC_GAP_NOTICE_MIN = 15          # the PC copy starting this long after its last check says it was off
 
 # environment variable -> key in config.json "alerts"
@@ -505,6 +522,14 @@ SHOPIFY_SLOW_MAX = 4            # after 429s the pace halves, down to a quarter
 SHOPIFY_STRIKE_GAP = 30         # 429s within this many seconds count as one
 SHOPIFY_BG_HOLD = 5 * 60        # after a 429, background requests give up at once for this long
 SHOPIFY_RECOVER = 10 * 60       # the pace steps back up after this long without a 429
+# v2.28: when Shopify refuses this connection at every shop at once, asking again every few minutes keeps the
+# refusal going. So every Shopify shop is rested together, then one test request decides what happens next.
+SHOPIFY_REST_HOSTS = 6          # this many different Shopify shops saying 429...
+SHOPIFY_REST_WINDOW = 15 * 60   # ...within this long, with fewer than a third as many answering, starts a rest
+SHOPIFY_REST_MIN = 60 * 60      # first rest: 1 hour, doubling each time the test request is refused...
+SHOPIFY_REST_MAX = 6 * 3600     # ...up to 6 hours
+SHOPIFY_REST_FORGET = 3 * 3600  # this long reading normally and the next rest starts at 1 hour again
+SHOPIFY_PROBE_WAIT = 60         # a test request with no answer after this long lets another one go
 SHOPIFY_PATH_RE = re.compile(r"(?:^|/)(?:products\.json|search/suggest\.json|products/[^/?#]+\.js(?:on)?"
                              r"|collections/[^/?#]+/products\.json)(?:$|[?#])", re.I)
 SHOPIFY_HEADERS = ("x-shopid", "x-sorting-hat-shopid")
@@ -672,6 +697,8 @@ class _Http:
         self.cond_bytes = 0
         self.refused = {}                   # (host, first path part) -> (until, HttpError)
         self.cool = {}                    # host -> [until, strikes]: shops that said 429, left alone
+        self.long_refused = set()         # v2.30: shops refusing every try for hours: a longer wait between tries
+        self.long_wait = REFUSED_RETRY_MIN * 60
         self.next_at = {}                 # host -> earliest time for its next request (HOST_GAP)
         self.skip_hosts = set()
         self.robots = {}                    # host -> {"t": fetched at, "rules": [[allow, pattern], ...]}
@@ -679,6 +706,8 @@ class _Http:
         self.user_agent = UA
         self.gzip_urls = set()              # addresses (no ?query) also asked for gzip in classic mode: the big singles lists
         self.classic = True                 # send requests the v1 way (see _exchange_classic)
+        self.reuse = False                  # v2.29: classic requests keep their connection open for the next one
+        self.no_reuse = set()               # v2.29: shops that said 403 to a reused connection: one per request again
         self.ua_by_host = dict(UA_BY_HOST)
         self.timeout = HTTP_TIMEOUT
         self._ctx = None
@@ -699,6 +728,16 @@ class _Http:
         self.resume = 0                     # v2.35: pages of a big list read since then are used as they are (a half-read list)
         self.signatures = {}                # v2.35: host -> the access signature that shop made for us (see signed())
         self.market = {}                    # v2.35: host -> the currency its last answer was for ("" = didn't say)
+        self.sp_rest_on = True              # v2.28: rest every Shopify shop when they all refuse (see _sp_note)
+        self.sp_rest_until = 0.0            # no Shopify request before this
+        self.sp_rest_n = 0                  # rests in a row (each one twice as long)
+        self.sp_rest_since = 0.0            # when this run of rests began
+        self.sp_probing = False             # a rest just ended: one test request at a time until one is answered
+        self.sp_probe_at = 0.0              # when the test request in flight was sent (0 = none)
+        self.sp_bad = {}                    # Shopify host -> time of its last 429
+        self.sp_good = {}                   # Shopify host -> time of its last good answer
+        self.sp_events = []                 # ("rest", seconds) / ("back", seconds rested): read by shopify_rest_posts
+        self.sp_why = {}                    # what the last 429 looked like (headers worth knowing)
         self.reset_metrics()
 
     # ------------------------------------------------------------ bookkeeping
@@ -813,58 +852,54 @@ class _Http:
         with self._sem(host):
             if method == "GET":
                 self._pace(host)
-            for fresh in (False, True):
-                conn, reused = self._checkout(key)
-                t0 = time.perf_counter()
-                try:
-                    conn.request(method, target, body=body, headers=h)
-                    resp = conn.getresponse()
-                    raw = resp.read()
-                except (http.client.RemoteDisconnected, http.client.CannotSendRequest, http.client.BadStatusLine,
-                        ConnectionResetError, BrokenPipeError, ssl.SSLEOFError):
-                    conn.close()
-                    if reused and not fresh:
-                        self._drop_idle(key)     # the idle connection had gone stale; so have its siblings
-                        continue
-                    raise
-                except BaseException:
-                    conn.close()
-                    raise
-                ms = (time.perf_counter() - t0) * 1000
-                hdrs = _headers(resp.getheaders())
-                self._learn_platform(host, hdrs)
-                if resp.will_close:
-                    conn.close()
-                else:
-                    self._checkin(key, conn)
-                enc = hdrs.get("content-encoding", "").lower()
-                data = raw
-                if raw and enc == "gzip":
-                    data = gzip.decompress(raw)
-                elif raw and enc == "deflate":
-                    try:
-                        data = zlib.decompress(raw)
-                    except zlib.error:
-                        data = zlib.decompress(raw, -zlib.MAX_WBITS)
-                with self.lock:
-                    self.m["requests"] += 1
-                    self.m["bytes_wire"] += len(raw)
-                    self.m["bytes"] += len(data)
-                    self.lat[host].append(ms)
-                return resp.status, hdrs, data
+            status, hdrs, raw, ms = self._round_trip(key, method, target, body, h)
+            return self._finish(host, status, hdrs, raw, ms)
+
+    def _round_trip(self, key, method, target, body, h):
+        """One request on a pooled connection -> (status, headers, raw body, ms). If a kept-alive connection
+        turns out to have been closed by the shop while idle, the request is resent once on a new one."""
+        for fresh in (False, True):
+            conn, reused = self._checkout(key)
+            t0 = time.perf_counter()
+            try:
+                conn.request(method, target, body=body, headers=h)
+                resp = conn.getresponse()
+                raw = resp.read()
+            except (http.client.RemoteDisconnected, http.client.CannotSendRequest, http.client.BadStatusLine,
+                    ConnectionResetError, BrokenPipeError, ssl.SSLEOFError):
+                conn.close()
+                if reused and not fresh:
+                    self._drop_idle(key)     # the idle connection had gone stale; so have its siblings
+                    continue
+                raise
+            except BaseException:
+                conn.close()
+                raise
+            ms = (time.perf_counter() - t0) * 1000
+            hdrs = _headers(resp.getheaders())
+            if resp.will_close:
+                conn.close()
+            else:
+                self._checkin(key, conn)
+            return resp.status, hdrs, raw, ms
         raise http.client.HTTPException("unreachable")  # pragma: no cover
 
     def _exchange_classic(self, url, host, headers=None):
         """One GET sent exactly the way v1 sent it (urllib: same headers, one connection per request).
         The shops' bot protection refused v2's own request style with 403 on 14-15 Oct 2026 while the
         same PC loaded the same pages fine in a browser and v1 had been fine, so this is the default.
-        Set "classic_requests": false in config.json to go back to v2's pooled connections."""
+        Set "classic_requests": false in config.json to go back to v2's pooled connections.
+        v2.29: with "reuse_connections": true the same request (same headers) goes on a kept-open connection
+        instead of a new one each time. A shop that answers that with 403 goes back to one connection per
+        request for the rest of the run."""
         ua = self.ua_by_host.get(host) or self.ua_by_host.get(host.removeprefix("www.")) or self.user_agent
         h = {"User-Agent": ua, "Accept": "application/json"}
         h.update(headers or {})
         self._group_gate(host, urllib.parse.urlsplit(url).path)
         with self._sem(host):
             self._pace(host)
+            if self.reuse and host not in self.no_reuse:        # one hop at a time, so the signature stays with its shop
+                return self._classic_reused(url, host, {**h, **self.signed(host)})
             t0 = time.perf_counter()
             req = urllib.request.Request(url, headers=h)
             for k, v in self.signed(host).items():
@@ -884,23 +919,44 @@ class _Http:
                 reason = e.reason
                 raise reason if isinstance(reason, OSError) else OSError(str(reason))
             ms = (time.perf_counter() - t0) * 1000
-            self._learn_platform(host, hdrs)
-            data = raw
-            enc = hdrs.get("content-encoding", "").lower()
-            if raw and enc == "gzip":         # only when asked for (see gzip_urls); urllib doesn't unpack it itself
-                data = gzip.decompress(raw)
-            elif raw and enc == "deflate":
-                try:
-                    data = zlib.decompress(raw)
-                except zlib.error:
-                    data = zlib.decompress(raw, -zlib.MAX_WBITS)
             with self.lock:
-                self.m["requests"] += 1
                 self.m["connections"] += 1
-                self.m["bytes_wire"] += len(raw)
-                self.m["bytes"] += len(data)
-                self.lat[host].append(ms)
-            return status, hdrs, data
+            return self._finish(host, status, hdrs, raw, ms)
+
+    def _classic_reused(self, url, host, h):
+        """v2.29: the classic request on a kept-open connection. http.client adds the same Host and
+        "Accept-Encoding: identity" lines urllib does; only urllib's "Connection: close" is left out."""
+        u = urllib.parse.urlsplit(url)
+        scheme = (u.scheme or "https").lower()
+        key = (scheme, host, u.port or (443 if scheme == "https" else 80))
+        target = (u.path or "/") + (("?" + u.query) if u.query else "")
+        status, hdrs, raw, ms = self._round_trip(key, "GET", target, None, h)
+        if status == 403:
+            with self.lock:
+                first = host not in self.no_reuse
+                self.no_reuse.add(host)
+            self._drop_idle(key)
+            if first:
+                print(f"   ~ {host} said 403 to a reused connection: one connection per request again for this shop")
+        return self._finish(host, status, hdrs, raw, ms)
+
+    def _finish(self, host, status, hdrs, raw, ms):
+        self._learn_platform(host, hdrs)
+        data = raw
+        enc = hdrs.get("content-encoding", "").lower()
+        if raw and enc == "gzip":         # only when asked for (see gzip_urls); urllib doesn't unpack it itself
+            data = gzip.decompress(raw)
+        elif raw and enc == "deflate":
+            try:
+                data = zlib.decompress(raw)
+            except zlib.error:
+                data = zlib.decompress(raw, -zlib.MAX_WBITS)
+        with self.lock:
+            self.m["requests"] += 1
+            self.m["bytes_wire"] += len(raw)
+            self.m["bytes"] += len(data)
+            self.lat[host].append(ms)
+        return status, hdrs, data
 
     def signed(self, host):
         """v2.35: the access signature a shop has made for us (Shopify admin > Online Store > Preferences > Crawler
@@ -956,13 +1012,8 @@ class _Http:
         u = urllib.parse.urlsplit(url)
         host = (u.hostname or "").lower()
         rkey = (host, (u.path.split("/") + [""])[1])
-        with self.lock:
-            cool = self.cool.get(host)
-        if cool and cool[0] > time.time():
-            with self.lock:
-                self.m["cooling_skips"] += 1
-            raise HttpError(429, f"Too Many Requests - shop asked us to slow down, trying again in "
-                                 f"{int(cool[0] - time.time()) // 60 + 1} min", cool[0] - time.time())
+        self._resting(host, u.path)             # v2.28: every Shopify shop is being rested
+        self._cooling(host)
         with self.lock:
             hit = self.refused.get(rkey)
         if hit and hit[0] > time.time():
@@ -997,7 +1048,14 @@ class _Http:
                 self._ask_guard(guard, host, u.path, shopify)
             try:
                 _lane.final = ""
-                status, h, data = self._get_following(url, hdrs)
+                try:
+                    status, h, data = self._get_following(url, hdrs)
+                except HttpError:
+                    raise                       # refused in the queue (rest or cool-down): nothing was sent
+                except BaseException:
+                    self._sp_note(host, u.path, None)
+                    raise
+                self._sp_note(host, u.path, status, h)      # v2.28
                 if status == 429 and self.is_shopify(host, u.path):
                     self._shopify_strike()      # v2.19.4: one shop's 429 slows every Shopify shop
                 self.market[host] = catalogue.market(h)
@@ -1060,9 +1118,10 @@ class _Http:
         """v2.35: may this shop be asked now? Raises what fetch() callers already understand: a 429 while it's resting,
         SkipHost when it's suspended or has had its share for today."""
         no = guard.take(host, path, shopify, "low" if can_wait() else "lists" if in_background() else "front")
-        if not no:
-            return
-        why, left = no
+        if no:
+            self._guard_says(host, *no)
+
+    def _guard_says(self, host, why, left):
         with self.lock:
             self.m["guard_" + why] += 1
         if why in ("suspended", "denied", "day_budget"):
@@ -1077,6 +1136,17 @@ class _Http:
         err.own = why.startswith("platform")
         raise err
 
+    def _cooling(self, host):
+        """Raise if this shop said 429 a moment ago and is being left alone."""
+        with self.lock:
+            cool = self.cool.get(host)
+            left = cool[0] - time.time() if cool else 0
+            if left > 0:
+                self.m["cooling_skips"] += 1
+        if left > 0:
+            raise HttpError(429, f"Too Many Requests - shop asked us to slow down, trying again in "
+                                 f"{int(left) // 60 + 1} min", left)
+
     def _cool_down(self, host, retry_after):
         """The shop said 429: stop asking it anything (every page) until it's had a rest.
         Honours Retry-After; otherwise 2, 4, 8 ... up to 30 minutes for repeat 429s. v2.35: the 30 minutes caps our own
@@ -1084,6 +1154,8 @@ class _Http:
         with self.lock:
             until, strikes = self.cool.get(host, [0, 0])
             wait = retailer_guard.rest_for(retry_after, strikes, COOL_MIN, COOL_MAX, rng=lambda: 0.0)
+            if host in self.long_refused:           # v2.30: it has said no for hours; ask much less often
+                wait = max(wait, self.long_wait)
             self.cool[host] = [max(until, time.time() + wait), strikes + 1]
             self.m["rate_limited"] += 1
         return wait
@@ -1132,12 +1204,104 @@ class _Http:
             self.sm["slowed"] += 1
         return True
 
+    # ------------------------------------------------------------ v2.28: resting every Shopify shop at once
+    def _resting(self, host, path, claim=False):
+        """Raise while Shopify shops are being rested. Straight after a rest only one test request goes out
+        at a time (claim=True takes that turn); the rest wait until it has been answered."""
+        if not (self.sp_on and self.sp_rest_on) or not self.is_shopify(host, path):
+            return
+        with self.lock:
+            now = time.time()
+            left = self.sp_rest_until - now
+            if left > 0:
+                self.sm["rested"] += 1
+                msg = (f"Too Many Requests - Shopify is refusing this connection at every shop, so all Shopify "
+                       f"shops are being rested for another {int(left) // 60 + 1} min")
+            elif self.sp_probing and self.sp_probe_at and now - self.sp_probe_at < SHOPIFY_PROBE_WAIT:
+                self.sm["rested"] += 1
+                left, msg = 60, "Too Many Requests - rest over, waiting for one test request to be answered first"
+            else:
+                if self.sp_probing and claim:
+                    self.sp_probe_at = now
+                return
+        raise HttpError(429, msg, left)
+
+    def _sp_note(self, host, path, status, headers=None):
+        """Every answer from a Shopify shop: decides when to rest them all, and when the rest is over."""
+        if not (self.sp_on and self.sp_rest_on) or not self.is_shopify(host, path):
+            return
+        now = time.time()
+        with self.lock:
+            probing, self.sp_probe_at = self.sp_probing, 0.0
+            if status is None or self.sp_rest_until > now:  # no answer, or a late answer to something sent
+                return                                      # before the rest began: says nothing either way
+            if status == 429:
+                h = headers or {}
+                self.sp_why = {k: str(h[k])[:60] for k in ("server", "retry-after", "cf-mitigated") if h.get(k)}
+                self.sp_bad[host] = now
+                self.sp_good.pop(host, None)
+                bad = [x for x, t in self.sp_bad.items() if now - t <= SHOPIFY_REST_WINDOW]
+                good = [x for x, t in self.sp_good.items() if now - t <= SHOPIFY_REST_WINDOW]
+                if probing or (len(bad) >= SHOPIFY_REST_HOSTS and 3 * len(good) < len(bad)):
+                    if self.sp_rest_n and now - self.sp_rest_until > SHOPIFY_REST_FORGET:
+                        self.sp_rest_n = 0
+                    if not self.sp_rest_n:
+                        self.sp_rest_since = now
+                    wait = min(SHOPIFY_REST_MAX, max(SHOPIFY_REST_MIN * 2 ** self.sp_rest_n,
+                                                     float(_retry_after(h) or 0)))
+                    self.sp_rest_until, self.sp_rest_n = now + wait, self.sp_rest_n + 1
+                    self.sp_probing = True                  # when it ends, one test request goes first
+                    self.sp_bad.clear()
+                    self.sp_good.clear()
+                    if self.sp_rest_n == 1:
+                        self.sp_events.append(("rest", wait))
+            elif 200 <= status < 400:
+                self.sp_good[host] = now
+                self.sp_bad.pop(host, None)
+                if probing:                                 # the test request was answered: start again, gently
+                    self.sp_probing = False
+                    self.sp_slow, self.sp_step = SHOPIFY_SLOW_MAX, now
+                    self.cool = {h_: c for h_, c in self.cool.items() if h_ not in self.shopify_hosts}
+                    self.sp_events.append(("back", now - self.sp_rest_since))
+
+    def rest_state(self):
+        """What to remember across a restart (status.json "shopify_rest"), or None when there's nothing."""
+        with self.lock:
+            if not self.sp_rest_n and not self.sp_probing:
+                return None
+            return {"until": round(self.sp_rest_until), "n": self.sp_rest_n, "since": round(self.sp_rest_since),
+                    "probing": self.sp_probing, "why": dict(self.sp_why)}
+
+    def load_rest(self, saved):
+        """Pick a rest back up after a restart, unless this process already knows better."""
+        if not isinstance(saved, dict):
+            return
+        with self.lock:
+            if self.sp_rest_n or self.sp_probing or self.sp_rest_until:
+                return
+            self.sp_rest_until = float(_num(saved.get("until")) or 0)
+            self.sp_rest_n = int(_num(saved.get("n")) or 0)
+            self.sp_rest_since = float(_num(saved.get("since")) or 0)
+            self.sp_probing = bool(saved.get("probing"))
+
     def _group_gate(self, host, path):
         """Wait for this request's turn in the shared Shopify pace (before the shop's own slot)."""
         if not self.sp_on or not self.is_shopify(host, path):
             return
         if in_background():
-            return self._bg_gate()
+            self._bg_gate()
+        else:
+            self._front_gate()
+        # v2.28: requests queue here for minutes. If the shop (or Shopify as a whole) said 429 while this one
+        # waited, don't send it: before this, ~5 queued requests per shop still went out after its 429.
+        # v2.35: the same for what the guard has learned meanwhile (its allowance was already taken before the queue).
+        self._cooling(host)
+        self._resting(host, path, claim=True)
+        no = self.guard.blocked(host, path, True) if self.guard else None
+        if no and no[0] not in ("platform_budget", "day_budget"):
+            self._guard_says(host, *no)
+
+    def _front_gate(self):
         with self.lock:
             now = time.time()
             self._sp_recover(now)
@@ -1179,6 +1343,7 @@ class _Http:
             m = self.sm
             return {"on": self.sp_on, "front": m["front"], "background": m["background"],
                     "waited_s": round(m["waited"], 1), "held": m["held"], "slowed": m["slowed"],
+                    "rested": m["rested"], "rest_left": max(0, round(self.sp_rest_until - time.time())),
                     "pace": round(self.sp_rate / self.sp_slow, 2)}
 
     def _pace(self, host):
@@ -1231,6 +1396,11 @@ class _Http:
         if u.path == "/robots.txt":
             return True
         host = (u.hostname or "").lower()
+        if self.sp_on and host not in self.shopify_hosts and self.is_shopify(host, u.path):
+            # v2.35: its robots.txt comes first and has no Shopify address, so after a day off ~33 of them went out in
+            # the same second with no pacing at all (28 Nov, 8 Dec and 2 Jan: 32-33 shops refused within 4 seconds).
+            with self.lock:
+                self.shopify_hosts.add(host)
         e = self._robots_entry((u.scheme or "https").lower(), host, u.port)
         return robots_allows(e.get("rules") or [], (u.path or "/") + (("?" + u.query) if u.query else ""))
 
@@ -1323,6 +1493,7 @@ def begin_check(cfg, status=None, drop=None, skip_down=True):
                        jp=bool((cfg or {}).get("japanese_alerts", True)))
     HTTP.user_agent = (cfg or {}).get("user_agent") or UA
     HTTP.classic = bool((cfg or {}).get("classic_requests", True))
+    HTTP.reuse = bool((cfg or {}).get("reuse_connections", False))     # v2.29
     HTTP.ua_by_host = {**UA_BY_HOST, **{str(k).lower(): v for k, v in
                                         ((cfg or {}).get("user_agent_by_shop") or {}).items() if v}}
     HTTP.robots_on = bool((cfg or {}).get("respect_robots", True))
@@ -1331,6 +1502,10 @@ def begin_check(cfg, status=None, drop=None, skip_down=True):
     sp = sp if isinstance(sp, dict) else {}
     HTTP.sp_rate = max(0.5, float(_num(sp.get("per_second")) or SHOPIFY_PER_SEC))
     HTTP.sp_bg_rate = max(0.25, float(_num(sp.get("background_per_second")) or SHOPIFY_BG_PER_SEC))
+    # v2.28: the cloud copy is refused for its address (GitHub's), which no rest changes, and the few Shopify
+    # shops that do answer it are worth keeping, so the rest is for the PC copy unless asked for.
+    # v2.35: the guard's own rest (retailer_guard.py) replaces it, unless "rest": true asks for both.
+    HTTP.sp_rest_on = bool(sp.get("rest", not os.environ.get("GITHUB_ACTIONS") and not HTTP.guard))
     HTTP.signatures = {str(k).lower(): v for k, v in ((cfg or {}).get("crawler_signatures") or {}).items() if isinstance(v, dict)}
     if HTTP.guard:                      # v2.35: what every copy and every earlier run knows about the shops
         HTTP.guard.window_max = int(_num(sp.get("per_5_minutes")) or retailer_guard.WINDOW_MAX) * (SHOPIFY_WINDOW_DROP if drop else 1)
@@ -1344,10 +1519,12 @@ def begin_check(cfg, status=None, drop=None, skip_down=True):
                 if float(e.get("cooldown") or 0) > max(now, HTTP.cool.get(h, [0, 0])[0]):
                     HTTP.cool[h] = [float(e["cooldown"]), int(e.get("strikes") or 1)]
     status = load_status() if status is None else status
+    HTTP.load_rest(status.get("shopify_rest"))
     for host, e in (status.get("robots") or {}).items():
         if isinstance(e, dict) and e.get("t", 0) > HTTP.robots.get(host, {}).get("t", 0):
             HTTP.robots[host] = e
     now = time.time()
+    apply_long_refused(cfg, status, now)                # v2.30
     retry = status.get("shop_retry") or {}
     HTTP.skip_hosts = set() if (drop or not skip_down) else {h for h, t in retry.items() if float(t) > now}
     hints = status.get("page_hints")
@@ -1545,10 +1722,11 @@ def _num(x):
 KNOWN_SETTINGS = {"_help", "drop_rehearsal", "flip", "neto_shops", "restock_alerts", "alerts", "sealed", "singles", "sealed_watch", "releases", "drop_windows", "new_listings",
                   "extra_shops", "value_picks", "value_picks_per_check", "repo_raw_url", "ledger_url", "singles_every_minutes",
                   "down_retry_minutes", "respect_robots", "user_agent", "auto_drop_windows", "history",
-                  "classic_requests", "user_agent_by_shop", "pokemon", "price_drops",
+                  "classic_requests", "reuse_connections", "user_agent_by_shop", "pokemon", "price_drops",
                   "new_sealed", "new_sealed_packs", "sweep", "sweep_every_minutes", "sweep_queries", "sweep_per_run",
                   "fast_lane", "tcgplayer", "instore", "pause_shops", "auto_buy", "deal_finder", "chain_shops", "security", "scorecard",
-                  "shopify_pace", "retailer_guard", "retailer_sync", "requests_per_shop_per_day", "crawler_signatures", "shop_upload",
+                  "shopify_pace", "refused_retry_minutes", "inbox_watch", "refused_quiet_days", "app_feed",
+                  "retailer_guard", "retailer_sync", "requests_per_shop_per_day", "crawler_signatures", "shop_upload",
                   "shop_upload_without_permission", "app_feed_token", "app_anon_key", "app_url"}
 DISCORD_HOOK_RE = re.compile(r"https://(?:\w+\.)?discord(?:app)?\.com/api/webhooks/\d+/")
 CONFIG_WARNINGS = []
@@ -3763,6 +3941,55 @@ def shop_health(cfg, status):
     return posts
 
 
+def refused_retry_secs(cfg):
+    """How long a shop that has refused for hours is left between tries: v2.32's quiet period (config
+    "refused_quiet_days", up to 14), or with that at 0, v2.30's "refused_retry_minutes" (30 min to 24 h)."""
+    days = _num((cfg or {}).get("refused_quiet_days"))
+    days = REFUSED_QUIET_DAYS if days is None else days
+    if days > 0:
+        return max(COOL_MAX, min(14 * 86400, float(days) * 86400))
+    mins = _num((cfg or {}).get("refused_retry_minutes"))
+    mins = REFUSED_RETRY_MIN if mins is None else mins
+    return max(COOL_MAX, min(24 * 3600, float(mins) * 60))
+
+
+def apply_long_refused(cfg, status, now=None):
+    """v2.30, at the start of a check: the shops that have refused every try for REFUSED_NOTICE_HOURS get the
+    long wait from here on, and a next-try time remembered in status.json ("shop_refused_next") is put back,
+    so a restart (or the commands bot's own fresh check) doesn't ask them again straight away."""
+    now = now or time.time()
+    since = (status or {}).get("shop_refused") or {}
+    nxt = (status or {}).get("shop_refused_next") or {}
+    gap = REFUSED_NOTICE_HOURS * 3600
+    wait = refused_retry_secs(cfg)
+    long_ = set()
+    for h, t in since.items():
+        try:
+            if now - float(t) >= gap:
+                long_.add(h)
+        except (TypeError, ValueError):
+            pass
+    with HTTP.lock:
+        HTTP.long_refused, HTTP.long_wait = long_, wait
+        for h in long_:
+            try:
+                until = min(float(nxt.get(h) or 0), now + wait)      # never longer than the setting says now
+            except (TypeError, ValueError):
+                continue
+            if until > now and HTTP.cool.get(h, [0, 0])[0] < until:
+                HTTP.cool[h] = [until, max(5, HTTP.cool.get(h, [0, 0])[1])]
+
+
+def retry_text(secs):
+    """3 days / 2 h / 45 minutes."""
+    secs = float(secs)
+    if secs >= 86400:
+        return f"{secs / 86400:g} day" + ("" if secs == 86400 else "s")
+    if secs >= 3600:
+        return f"{secs / 3600:g} h"
+    return f"{secs / 60:.0f} minutes"
+
+
 def refused_shops(cfg, status, now=None):
     """v2.27: shops that refused the bot (429 "slow down" or a bot check) on every try for REFUSED_NOTICE_HOURS.
     A 429 never counted as "down" (the shop is up, it just wants fewer requests), so from 14 Nov 2026, when
@@ -3796,13 +4023,52 @@ def refused_shops(cfg, status, now=None):
         shops = ", ".join(names.get(h, h) for h in long_)
         posts.append((f"🚧 **{len(long_)} shop{'s' if len(long_) != 1 else ''} keep refusing the bot**: {shops}. "
                       f"For {REFUSED_NOTICE_HOURS}+ hours every try was answered with \"slow down\" or a bot check, so "
-                      f"**their stock isn't being watched from this copy.** The bot keeps trying politely (about every "
-                      f"30 minutes) and posts when each one answers again. It doesn't try to get round a shop's block.",
+                      f"**their stock isn't being watched from this copy.** "
+                      + (f"The bot now leaves them completely alone for **{retry_text(refused_retry_secs(cfg))}**, then sends "
+                         f"each one test request: if it answers, it's back to normal; if not, another quiet period. "
+                         if _num(cfg.get("refused_quiet_days")) != 0 else
+                         f"The bot keeps trying politely (about every {retry_text(refused_retry_secs(cfg))}) ")
+                      + "and posts when each one answers again. It doesn't try to get round a shop's block.",
                       AMBER))
         said |= set(long_)
     if back:
         posts.append((f"✅ **Reading again** after refusing the bot: {', '.join(sorted(back))}.", GREEN))
     status["shop_refused_said"] = sorted(said)
+    left = HTTP.cooling()                  # v2.30: when each refusing shop is next asked, kept across a restart
+    status["shop_refused_next"] = {h: round(now + left[h]) for h in since if left.get(h, 0) > 0}
+    return posts
+
+
+def _span(secs):
+    return f"{secs / 60:.0f} minutes" if secs < 5400 else f"{secs / 3600:.1f} hours".replace(".0 ", " ")
+
+
+def shopify_rest_posts(status, http=None):
+    """v2.28: #bot-status posts when every Shopify shop starts being rested and when they read again, and the
+    rest written into status.json so a restart doesn't cut it short. -> [(text, color)]"""
+    http = http or HTTP
+    with http.lock:
+        events, http.sp_events = http.sp_events, []
+        why = dict(http.sp_why)
+    posts = []
+    for kind, secs in events:
+        if kind == "rest":
+            until = datetime.fromtimestamp(time.time() + secs)
+            posts.append((f"😴 **Resting every Shopify shop until about {until:%I:%M %p}.** Shopify is answering "
+                          f"\"too many requests\" at every shop at once, which means it has limited this internet "
+                          f"connection, not one shop. Asking again every few minutes keeps that limit going, so the "
+                          f"bot is sending Shopify shops nothing for {_span(secs)}, then one test request. If that's "
+                          f"refused it rests twice as long (up to {SHOPIFY_REST_MAX // 3600} hours). **Shopify shops "
+                          f"aren't watched from this copy meanwhile**; other shops, eBay and prices carry on."
+                          + (f" ({', '.join(f'{k}: {v}' for k, v in sorted(why.items()))})" if why else ""), AMBER))
+        else:
+            posts.append((f"✅ **Shopify shops are answering again** after {_span(secs)} of rest. The bot is "
+                          f"starting back at a quarter of its usual pace and stepping up slowly.", GREEN))
+    state = http.rest_state()
+    if state:
+        status["shopify_rest"] = state
+    else:
+        status.pop("shopify_rest", None)
     return posts
 
 
@@ -4987,6 +5253,7 @@ def run_once(cfg, args, drop=None):
             status["pc_version"] = PC_HEALTH["version"]
     posts = shop_health(cfg, status)
     posts += refused_shops(cfg, status)                 # v2.27
+    posts += shopify_rest_posts(status)                 # v2.28
     if role == "listen":
         behind = pc_behind_post(status, pc_on)          # v2.27
         if behind:
@@ -5103,6 +5370,19 @@ def run_once(cfg, args, drop=None):
                      "copy": "cloud" if role == "listen" else "pc"}
                     for f in deliver if f["id"] not in undelivered and f.get("url")])
         remember_alerts(recent, [f for f in deliver if f["id"] not in undelivered])
+        if feed_post and role != "listen" and not DRY_RUN[0]:
+            # v2.33: shop stock anyone can buy also goes to the app's public Restocks feed (boxes, sealed, buyable
+            # new listings; One Piece only; never shops that are refusing the bot). In the background, so a slow
+            # answer from the app never holds up the next check. feed_post never raises.
+            refused_hosts = set((status.get("shop_refused") or {}).keys())
+            outgoing = [f for f in deliver if f["id"] not in undelivered and f.get("game") != POKE
+                        and urllib.parse.urlsplit(str(f.get("url") or "")).hostname not in refused_hosts]
+            if outgoing:
+                def _to_app(items=outgoing):
+                    n = feed_post.post(cfg, items, ())
+                    if n:
+                        print(f"   app feed: {n} restock(s) posted")
+                threading.Thread(target=_to_app, daemon=True).start()
     if role == "send":
         send_heartbeat(cfg, force=(bool(deliver) and not undelivered) or bool(poke_posted) or bool(op_posted),
                        status=status)
@@ -5152,13 +5432,17 @@ def run_once(cfg, args, drop=None):
             if hist_src:
                 record_history(hist_src)
     print(f"   (checked in {metrics['secs']:.1f}s · {metrics['requests']} requests, "
-          f"{metrics['new_connections']} new connections, {metrics['kb_wire']} KB"
+          f"{metrics['new_connections']} new connections"
+          + (f" ({metrics['reused']} reused)" if metrics.get("reused") else "") + f", {metrics['kb_wire']} KB"
           + (f", skipped {len(metrics['skipped_hosts'])} down shop(s)" if metrics["skipped_hosts"] else "") + ")")
     sp = metrics.get("shopify") or {}
     if sp.get("on") and (sp.get("front") or sp.get("background")):
         print(f"   Shopify shops: {sp['front']} front + {sp['background']} background requests, waited "
               f"{sp['waited_s']:.0f}s in all, {sp['held']} singles held, slowed {sp['slowed']}x "
               f"(pace now {sp['pace']}/s)")
+    if sp.get("rest_left"):
+        print(f"   Shopify shops are being rested for another {sp['rest_left'] // 60 + 1} min "
+              f"({sp.get('rested', 0)} requests not sent)")
 
 
 def finds_title(finds):
@@ -5581,6 +5865,11 @@ def main():
             security_panel.start(sys.modules[__name__], cfg)
         except Exception as e:  # noqa: BLE001
             print(f"   ! security page skipped ({redact(e)})")
+    if inbox_watch and not IN_ACTIONS:      # v2.31: shop back-in-stock emails, read in the background
+        try:
+            inbox_watch.start(sys.modules[__name__], cfg)
+        except Exception as e:  # noqa: BLE001
+            print(f"   ! inbox watch skipped ({redact(e)})")
     while True:
         try:
             if netguard and netguard.stopped(sys.modules[__name__]):

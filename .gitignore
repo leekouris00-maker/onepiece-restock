@@ -35,3 +35,5 @@ pick_notify.json
 # v2.35: how every shop has answered, and copies of their lists. Private: this repo is public
 retailer_state.json*
 catalogue_cache/
+# v2.31 inbox watch: which emails it has already looked at (PC only)
+inbox_watch.json*

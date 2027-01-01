@@ -16,7 +16,9 @@ And for Shopify as a whole, because Shopify limits one internet address across e
   breaker    TRIP_SHOPS shops that were answering fine all refusing within TRIP_WINDOW is the platform talking, not the
              shops: every Shopify request rests for REST_FIRST, doubling to REST_MAX. Shops that have been refusing
              for a long time don't count towards it (on 16 Nov 2026 a rest that counted them also stopped the ten
-             shops that were answering, and had to be switched off).
+             shops that were answering, and had to be switched off). After a day or more off nothing is known about any
+             shop, so there the first TRIP_SHOPS refusals with no good answer from any Shopify shop start the rest too
+             (on 2 Jan 2027, after 20 days off, all 33 were asked and refused before anything stopped).
 Leases stop two workers reading the same catalogue at once.
 
 sync() shares cooldowns, suspensions and health with the other copy through the database (bot_retailer_sync, see
@@ -253,8 +255,11 @@ class Guard:
                 e.pop("denied_since", None)
                 (e.get("denied_paths") or {}).pop("/" + (str(path or "").split("/") + ["", ""])[1], None)
                 e["since"] = e.get("since") if was and e.get("since") else round(now)
+                if shopify:
+                    d["platforms"].setdefault("shopify", {})["good"] = round(now, 1)
                 return 0.0
             healthy = now - float(e.get("ok") or 0) < HEALTHY_WITHIN and not e.get("fails")
+            unknown = not healthy and now - max(float(e.get("ok") or 0), float(e.get("bad") or 0)) >= HEALTHY_WITHIN
             e["fails"] = int(e.get("fails") or 0) + 1
             e["bad"] = round(now)
             e.pop("since", None)
@@ -268,7 +273,7 @@ class Guard:
                 if (retry_after or 0) > LONG_WAIT:
                     e["review"] = "asked us to wait over a week"
                 if shopify:
-                    self._platform(d, host, now, healthy, retry_after)
+                    self._platform(d, host, now, healthy, retry_after, unknown)
             elif status in (401, 403, 451):
                 e["problem"] = "password" if problem == "password" or status == 401 else "denied"
                 e["denials"] = int(e.get("denials") or 0) + 1
@@ -293,10 +298,10 @@ class Guard:
         if until > float(e.get("cooldown") or 0):
             e.update(cooldown=round(until, 1), why=why, set_at=round(now, 1))
 
-    def _platform(self, d, host, now, healthy, retry_after):
+    def _platform(self, d, host, now, healthy, retry_after, unknown=False):
         p = d["platforms"].setdefault("shopify", {})
         hits = {h: t for h, t in (p.get("hits") or {}).items() if now - t < TRIP_WINDOW}
-        if healthy:
+        if healthy or (unknown and now - float(p.get("good") or 0) >= TRIP_WINDOW):
             hits[host] = round(now, 1)
         p["hits"] = hits
         if len(hits) >= TRIP_SHOPS and float(p.get("rest") or 0) <= now:

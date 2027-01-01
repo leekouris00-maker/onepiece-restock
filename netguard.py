@@ -199,8 +199,8 @@ def _watch_sig(tb):
 def _watch_state(tb):
     """The pauses kept while security is off. Read again whenever the file changed, because the restock bot
     and the commands bot (/captcha resume) are separate programs sharing it."""
-    sig = _watch_sig(tb)
     with _lock:
+        sig = _watch_sig(tb)            # v2.35: looked at inside the lock, or another thread's save looked like a change
         if RT["wstate"] is None or sig != RT["wsig"]:
             st = tb.read_json(sig[0], {}) if sig[1] is not None else {}
             RT["wstate"], RT["wsig"] = (st if isinstance(st, dict) else {}), sig
@@ -362,14 +362,21 @@ def on_response(url, status, headers, body):
     kind = captcha_watch.detect(status, headers, body)
     host = _host_of(url)
     tb, cfg = RT["tb"], RT["cfg"]
-    st = _cap_state(tb)
     if not kind:
-        if host in captcha_watch.paused(st) and 200 <= int(status or 0) < 300:     # a recheck that went through
-            captcha_watch.resume(st, host)
-            _cap_save(tb)
+        with _lock:
+            st = _cap_state(tb)
+            back = host in captcha_watch.paused(st) and 200 <= int(status or 0) < 300     # a recheck that went through
+            if back:
+                captcha_watch.resume(st, host)
+                _cap_save(tb)
+        if back:
             _log("captcha_resumed", host=host, how="the shop answered normally")
         return False
     with _lock:
+        # v2.35: read inside the lock. Read before it, a reply could note its pause in a copy another reply had just
+        # replaced: on 2 Jan 2027 33 shops refused in three seconds and 16 of the pauses were lost, so those shops
+        # were asked again five minutes later.
+        st = _cap_state(tb)
         if captcha_watch.same_burst(st, host):
             return True                             # already paused by another reply from this same check
         cloud = bool(getattr(tb, "IN_ACTIONS", False))
@@ -493,10 +500,12 @@ def resume_matching(tb, query, cfg=None):
     rows = watch_list(tb, cfg)
     hit = rows if q == "all" else [r for r in rows if q == r["host"] or q == str(r["name"]).lower()] \
         or [r for r in rows if q in r["host"] or q in str(r["name"]).lower()]
-    st = _cap_state(tb)
-    done = [r["name"] for r in hit if captcha_watch.resume(st, r["host"])]
+    with _lock:
+        st = _cap_state(tb)
+        done = [r["name"] for r in hit if captcha_watch.resume(st, r["host"])]
+        if done:
+            _cap_save(tb)
     if done:
-        _cap_save(tb)
         for r in hit:
             _log("captcha_resumed", host=r["host"], how="you said Resume in Discord")
     return done
@@ -777,10 +786,11 @@ def set_rotation(tb, minutes):
 
 
 def resume_captcha(tb, host):
-    st = _cap_state(tb)
-    if not captcha_watch.resume(st, host):
-        raise ValueError("that shop isn't paused")
-    _cap_save(tb)
+    with _lock:
+        st = _cap_state(tb)
+        if not captcha_watch.resume(st, host):
+            raise ValueError("that shop isn't paused")
+        _cap_save(tb)
     _log("captcha_resumed", host=host, how="you pressed Resume")
 
 

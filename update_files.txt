@@ -28,6 +28,8 @@ scorecard.py
 retailer_guard.py
 catalogue.py
 shop_upload.py
+feed_post.py
+inbox_watch.py
 netguard.py
 captcha_watch.py
 fileguard.py
@@ -50,6 +52,7 @@ open_autobuy.bat
 add_channels.bat
 add_pokemon_channels.bat
 restart_bot.bat
+stop_bot.bat
 update_bot.bat
 update_files.txt
 HOW TO RUN.txt
