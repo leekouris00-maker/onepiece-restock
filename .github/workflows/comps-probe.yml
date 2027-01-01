@@ -1,0 +1,39 @@
+# CompsAPI source test (comps_probe.py, 1 Jan 2027). Run by hand only: it asks CompsAPI about a handful of cards
+# through each of its other options (eBay Australia, other marketplaces, a year of history, live listings, real
+# accepted-offer prices) and prints what came back. At most 45 lookups a run. Nothing in the app reads its output
+# and nothing is saved to the repo.
+name: CompsAPI source test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: comps-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Ask CompsAPI
+        env:
+          COMPSAPI_KEY: ${{ secrets.COMPSAPI_KEY || secrets.COMPSAPI_API }}   # either name works
+        run: python comps_probe.py
+      - name: The full answers
+        if: always()
+        run: |
+          if [ -f comps_probe.json ]; then cat comps_probe.json; else echo "no report was written"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comps-probe
+          path: comps_probe.json
+          if-no-files-found: ignore
