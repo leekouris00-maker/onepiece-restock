@@ -85,7 +85,9 @@ def norm_grade(g):
 
 def norm_sale(s, src="compsapi"):
     """One sale row from ebay_comps (url, price, sold, offer, grade, ph) -> the engine's row, or None when it has no
-    usable price. Fields: id, price, day (date or None), offer, grade, ph, src."""
+    usable price. Fields: id, price, day (date or None), offer, grade, ph, src, region.
+    region (1 Jan 2027): "US" or "INT" when the provider said whether the sale was on eBay's US site, "AU" when a
+    lookup of eBay Australia alone returned it, else None. A place, never a price: nothing is valued from it yet."""
     if not isinstance(s, dict):
         return None
     p = s.get("price")
@@ -99,7 +101,18 @@ def norm_sale(s, src="compsapi"):
         return None
     return {"id": s.get("id") or item_id(s.get("url")), "price": round(p, 2), "day": day_of(s.get("day") or s.get("sold")),
             "offer": bool(s.get("offer")), "grade": norm_grade(s.get("grade")), "ph": bool(s.get("ph")),
-            "src": s.get("src") or src}
+            "src": s.get("src") or src, "region": region_of(s)}
+
+
+REGIONS = ("US", "INT", "AU")
+
+
+def region_of(s):
+    r = s.get("region")
+    if r in REGIONS:
+        return r
+    us = s.get("us")
+    return None if us is None or isinstance(us, str) else ("US" if us else "INT")
 
 
 def dedupe(sales):
