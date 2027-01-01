@@ -223,7 +223,7 @@ async def nocfg(t):
     t['check']('couldn’t load the fee presets, so no fee is assumed' in w and 'eBay Pro Starter' not in w, 'no presets: no fee is assumed, and it says so')
 
 async def checker(t):
-    await t['pg'].goto('http://localhost:8765/check'); await t['pg'].wait_for_timeout(5000)
+    await t['pg'].goto('http://localhost:8765/check?mode=paste'); await t['pg'].wait_for_timeout(5000)
     await t['pg'].get_by_test_id('check-input').fill('https://www.ebay.com.au/itm/999999999999')
     await t['tap']('Check this deal', 2500, exact=True); w = await t['txt']()
     # printing safety: no photo to compare, so the checker asks first, and there is no guide while it does

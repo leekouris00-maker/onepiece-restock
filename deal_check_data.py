@@ -18,6 +18,14 @@ maths runs in the app. To keep ONE set of rules, this file hands the app the rul
               set name], ...] (the other printings with the same number and version words), set = the row's own set.
               market  English: TCGplayer market. Japanese: median delivered price of the other Japanese listings.
 
+    sealed  "t:<id>" -> [app key, name, market A$, sold, kind, set]   (1 Jan 2027; Lee: "It should also include boxes.
+            Any sealed products"). Every sealed product in the catalogue, for the checker's "pick the item" step.
+              sold    as above, but ONLY from a lookup whose sales were read title by title (sealed_sales.py, the
+                      entry's "sv"). The older figures took the search as it came (packs, Japanese boxes and cases
+                      in a box's price), so they are never used: until a product is looked up again it has no sold
+                      price and the app says "Can't tell".
+              kind    box / pack / sleeved / double / deck / display / case / other
+
 Which sales count for which card is decided here, in Python, by the same functions the board uses. The app only
 looks a row up.
 
@@ -237,6 +245,24 @@ def table(cat, comps, checks, feed, names, now, *, jp=None):
     return out
 
 
+def sealed_table(cat, items, now):
+    """"t:<id>" -> [app key, name, market A$, sold, kind, set name] for every sealed product in the catalogue."""
+    import sealed_sales as ss
+    fx = float((cat.get("meta") or {}).get("fx") or 1.5)
+    sets = {str(x.get("id")): x for x in (cat.get("sets") or []) if isinstance(x, dict)}
+    out = {}
+    for c in cat.get("cards") or []:
+        t = ss.target(c, sets)
+        if not t:
+            continue
+        k = "t:" + str(c[0])
+        e = (items or {}).get(k)
+        st = sets.get(str(c[1])) or {}
+        out[k] = [k, t["name"], round(t["market"] * fx, 2) if t["market"] else None,
+                  _sweep_sold(e, fx, now) if ss.checked(e) else None, t["kind"], str(st.get("name") or st.get("code") or "")]
+    return out
+
+
 def build(here=HERE, now=None):
     now = now or time.time()
 
@@ -247,8 +273,10 @@ def build(here=HERE, now=None):
             return {}
     cat, feed = load("market_catalog.json"), load("ebay_value.json")
     fx = float((cat.get("meta") or {}).get("fx") or 1.5)
-    cards = table(cat, tp.load_comps(here), tp.load_checks(here), feed, ev.jp_names(os.path.join(here, "jp_catalog.json")), now, jp=load("jp_catalog.json"))
-    return {"printingSchema": 2, "algo": pid.ALGO, "updated": int(now), "feed": feed.get("updated"), "rules": rules(fx), "cards": cards}
+    comps = tp.load_comps(here)
+    cards = table(cat, comps, tp.load_checks(here), feed, ev.jp_names(os.path.join(here, "jp_catalog.json")), now, jp=load("jp_catalog.json"))
+    return {"printingSchema": 2, "algo": pid.ALGO, "updated": int(now), "feed": feed.get("updated"), "rules": rules(fx), "cards": cards,
+            "sealed": sealed_table(cat, comps.get("items") or {}, now)}
 
 
 def main():
@@ -261,7 +289,9 @@ def main():
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     sold = sum(1 for r in out["cards"].values() if r[3])
     ask = sum(1 for r in out["cards"].values() if r[4])
+    sealed = out.get("sealed") or {}
     print(f"Deal Checker: {n} cards ({sold} with recent sales of the exact card, {ask} with other sellers' prices), "
+          f"{len(sealed)} sealed products ({sum(1 for r in sealed.values() if r[3])} with checked sales), "
           f"{os.path.getsize(OUT) // 1024} KB")
     return 0
 

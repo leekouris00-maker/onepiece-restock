@@ -12,7 +12,7 @@ import { BetaTag, useTester } from './beta';
 export { checkText } from './buy';
 
 export const openCheck = q => router.push(q ? { pathname: '/check', params: { q } } : '/check');
-export function CheckDealRow({ q, title = 'Found a listing? Check the price', sub = 'Paste an eBay link, or a title and price from anywhere', boxed = true, style }) {
+export function CheckDealRow({ q, title = 'Found a listing? Check the price', sub = 'Pick the card or sealed box and type the price, or paste an eBay link', boxed = true, style }) {
   const d = useData(), c = useTheme(), tester = useTester(d.session);
   if (!tester) return null;      // 17 Dec 2026: being tested, see src/beta.jsx
   return (

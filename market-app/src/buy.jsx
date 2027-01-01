@@ -54,7 +54,9 @@ export function BuyBox({ card, search }) {
         onPress={() => openBuy(tcg)} /> : null}
       <BuyRow icon="pricetag-outline" label="eBay Australia" sub="Buy It Now, cheapest first" onPress={() => openBuy(ebaySearch(q), card.k)} />
       {/* 16 Dec 2026: found one? the Deal Checker starts with this card filled in (app/check.jsx) */}
-      {card.num && tester ? <BuyRow icon="shield-checkmark-outline" label="Found one? Check the price" sub="Good buy, fair or overpriced, delivered to Australia"
+      {/* 1 Jan 2027: it opens on this exact card or sealed product (?k=), so only the price is left to type */}
+      {(card.num || card.t === 'sealed') && /^[tj]:/.test(String(card.k || '')) && tester ? <BuyRow icon="shield-checkmark-outline" label="Found one? Check the price" sub="Good buy, fair or overpriced, delivered to Australia"
+        onPress={() => router.push({ pathname: '/check', params: { k: card.k } })} /> : card.num && tester ? <BuyRow icon="shield-checkmark-outline" label="Found one? Check the price" sub="Good buy, fair or overpriced, delivered to Australia"
         onPress={() => router.push({ pathname: '/check', params: { q: checkText(card) } })} /> : null}
       {earns(s) ? <T mute size={11.5} style={{ paddingVertical: 8 }}>Buying through these links can earn OneMate a small commission, at no extra cost to you.</T> : null}
     </View>
