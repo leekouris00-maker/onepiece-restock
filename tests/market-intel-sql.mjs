@@ -25,7 +25,8 @@ async function fresh() {
     grant usage on schema auth to anon, authenticated, service_role;
     grant usage on schema public to anon, authenticated, service_role;
     create function public._is_owner(u uuid) returns boolean language sql stable as $$ select u = '${OWNER}'::uuid $$;
-    create function public._me_owner() returns boolean language sql stable as $$ select public._is_owner(auth.uid()) $$;
+    revoke all on function public._is_owner(uuid) from public, anon, authenticated;   -- as in the real database (2026-11-25-rewards.sql)
+    create function public._me_owner() returns boolean language sql stable security definer as $$ select public._is_owner(auth.uid()) $$;
   `);
   await db.exec(sql);
   return db;

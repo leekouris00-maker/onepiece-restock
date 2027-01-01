@@ -31,7 +31,8 @@ async function fresh({ live = false } = {}) {
     grant all on public.app_settings to service_role;
     create function public._setting(k text) returns jsonb language sql stable security definer as $$ select value from public.app_settings where key = k $$;
     create function public._is_owner(u uuid) returns boolean language sql stable as $$ select u = '${OWNER}'::uuid $$;
-    create function public._me_owner() returns boolean language sql stable as $$ select public._is_owner(auth.uid()) $$;
+    revoke all on function public._is_owner(uuid) from public, anon, authenticated;   -- as in the real database (2026-11-25-rewards.sql)
+    create function public._me_owner() returns boolean language sql stable security definer as $$ select public._is_owner(auth.uid()) $$;
     create function public._has_pro(u uuid) returns boolean language sql stable as $$ select u in ('${OWNER}'::uuid, '${PRO}'::uuid) $$;
     create function public._is_tester(u uuid) returns boolean language sql stable as $$ select u is not null and u <> '${OUT}'::uuid $$;
   `);

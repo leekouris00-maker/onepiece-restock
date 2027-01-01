@@ -23,7 +23,7 @@ grant all on public.pick_reviews to service_role;
 
 drop policy if exists "owners read pick reviews" on public.pick_reviews;
 create policy "owners read pick reviews" on public.pick_reviews for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 grant select on public.pick_reviews to authenticated;
 
 create or replace function public.review_pick(p_id text, p_decision text, p_seller text default null,
