@@ -1,0 +1,12 @@
+{
+ "_about": "Japanese cards Bandai's card list (read through punk-records) doesn't have yet, added to jp_catalog.json by jp_catalog.py. Keyed by the id Bandai's list will give them, so nothing changes for anyone who owns one when the list catches up: the list's own entry then replaces ours and the job says this one can be removed. \"guess\": true = the id is our best guess (the next free _p of that number, the way Bandai numbered Promotion Pack Vol.9); the job warns if the list brings a different card under it. source_ja = Bandai's own wording where it has one (translated like the rest); source = our own English wording where it doesn't. No picture is borrowed: the card shows its number tile until Bandai publishes its picture at the usual address. Checked 1 Jan 2027 against Bandai's event pages and promotion card list.",
+ "cards": [
+  {"id": "P-160", "pack": "550901", "name": "ネフェルタリ・ビビ", "en_name": "Nefeltari Vivi", "rarity": "Promo", "source_ja": "交流会 2026年11月開催記念品"},
+  {"id": "P-163", "pack": "550901", "name": "ジュラキュール・ミホーク", "en_name": "Dracule Mihawk", "rarity": "Promo", "source": "Meetup event Dec 2026 and Jan 2027 prize"},
+  {"id": "P-158", "pack": "550901", "name": "ミノタウロス", "en_name": "Minotaurus", "rarity": "Promo", "source_ja": "プロモーションパックVol.10"},
+  {"id": "OP09-102_p1", "pack": "550901", "name": "クローバー博士", "rarity": "Rare", "source_ja": "プロモーションパックVol.10", "guess": true},
+  {"id": "OP14-010_p1", "pack": "550901", "name": "バジル・ホーキンス", "rarity": "Uncommon", "source_ja": "プロモーションパックVol.10", "guess": true},
+  {"id": "OP16-081_p1", "pack": "550901", "name": "お玉", "rarity": "Common", "source_ja": "プロモーションパックVol.10", "guess": true},
+  {"id": "EB04-011_p1", "pack": "550901", "name": "ウロコ", "rarity": "Common", "source_ja": "プロモーションパックVol.10", "guess": true}
+ ]
+}

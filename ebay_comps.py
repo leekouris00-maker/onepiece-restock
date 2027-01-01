@@ -522,6 +522,8 @@ def extra_sale_why(title, t, graded=False):
     words = set(re.findall(r"[a-z0-9]+", low))
     if e["don"] and not DON_RX.search(s):
         return "number"
+    if not e["don"] and DON_RX.search(s):
+        return "version"                      # a character card of the collaboration: a DON!! card's sale is never its sale
     if not set(e["own"]) <= words or (e["coll"] and not set(e["coll"]) & words):
         return "version"
     if DON_JUNK.search(low) or set(e["mates"]) & words:      # a lot, a damaged card, or several cards of the set at once
@@ -901,6 +903,32 @@ def en_sweep(catalog, skip):
     return out
 
 
+PROMO_KINDS = ("promo", "event", "pre-release")
+PROMO_SWEEP_DAYS = 28
+
+
+def promo_sweep(catalog, skip, tg=None):
+    """English promo and prize cards TCGplayer has no market price for (1 Jan 2027: 83 of them, and they are the dearest:
+    serial-numbered cards, Championship, Treasure Cup and Top Player Pack prizes). en_sweep goes by market price, so it
+    never reached them and their pages said "no price yet". Looked up every PROMO_SWEEP_DAYS like the sweep.
+    Only where the title check can tell the card from every other printing of its number: it needs version words of its
+    own, and no other printing may carry the same ones (the two "Finalist" regional cards of one number can't be told
+    apart by title, so neither is looked up: no price is better than the other card's price)."""
+    sets, out, codes = set_names(catalog), [], set_codes(catalog)
+    kinds = {str(s.get("id")): s.get("kind") for s in catalog.get("sets") or [] if isinstance(s, dict)}
+    tg = targets(catalog, {}) if tg is None else tg
+    for c in catalog.get("cards") or []:
+        k = "t:" + str(c[0])
+        if k in skip or str(c[0]).startswith("x-") or c[5] != "card" or c[6] is not None or kinds.get(str(c[1])) not in PROMO_KINDS:
+            continue
+        t = tg.get(k)
+        if not t or not t["tags"] or any(o[0] == t["tags"] for o in t["others"]):
+            continue
+        out.append({"id": k, "q": en_query(c, sets, codes), "lang": None, "graded": False, "auto": True,
+                    "sweep": True, "refresh": PROMO_SWEEP_DAYS, "tier": 2, "value": c[7] or 0})
+    return out
+
+
 def auto_watch(owned, catalog, skip, jpc=None):
     """[{id, q, lang, graded, auto}] for the most valuable owned cards nobody tracks yet."""
     jpc = jpc or {}
@@ -984,6 +1012,7 @@ def main():
     watch += graded_watch(owned, catalog, {w["id"] for w in watch}, jpc)
     watch += grading_watch(catalog, {w["id"] for w in watch})
     watch += en_sweep(catalog, {w["id"] for w in watch})
+    watch += promo_sweep(catalog, {w["id"] for w in watch})
     watch += jp_sweep(jpc, {w["id"] for w in watch})
     out = load(OUT, {"items": {}})
     items = out.setdefault("items", {})

@@ -165,7 +165,7 @@ class Extra(unittest.TestCase):
     def test_real_file_has_a_picture_for_every_nike_card(self):
         root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
         src = ci.extra_sources(json.load(open(os.path.join(root, "extra_cards.json"), encoding="utf-8")))
-        self.assertEqual(len([k for k in src if k.startswith("en/x-nike-")]), 6)
+        self.assertEqual(len([k for k in src if k.startswith("en/x-nike-")]), 8)      # six DON!! cards and Monkey.D.Luffy in two languages (1 Jan 2027)
 
 
 class Middle(unittest.TestCase):
