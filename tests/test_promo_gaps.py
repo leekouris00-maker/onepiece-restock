@@ -165,7 +165,7 @@ class PromoSweep(unittest.TestCase):
         got = {w["id"]: w for w in ec.promo_sweep(PROMO_CAT, set())}
         self.assertEqual(sorted(got), ["t:12"])
         w = got["t:12"]
-        self.assertEqual((w["sweep"], w["tier"], w["refresh"], w["graded"]), (True, 2, ec.PROMO_SWEEP_DAYS, False))
+        self.assertEqual((w["sweep"], w["tier"], w["refresh"], w["graded"]), (True, ec.EN_TIER, ec.PROMO_SWEEP_DAYS, False))
         self.assertIn("OP01-121", w["q"])
         self.assertIn("Treasure Cup", w["q"])
 

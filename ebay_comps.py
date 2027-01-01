@@ -29,6 +29,12 @@ eBay sold prices (comps) for the cards Lee tracks on the OneMate app, from Comps
   can overrule the title: an "Alt Art" title with the plain card in the photo is left out, and an alt art sold with no
   version words is counted. Results are saved by eBay item number in ebay_sold_checks.json. Entries gain
   "pc": [photo matched, photo out, photo in, fields out] and matched sales "ph": 1. SOLD_CHECKS=off: titles only.
+- 1 Jan 2027, English first (Lee: "with the lookups we should prioritise English cards"). The English sweep now goes
+  before the valuable Japanese cards (EN_TIER 1.5, JP_TIER 2: the 13 Dec order the other way round) and reaches
+  English cards worth EN_SWEEP_MIN US$10+ (was 20). A sweep card is looked up again by what its last lookup found
+  (sweep_refresh): an English card with SELLING or more sales every EN_SELLING_DAYS, so "selling for now" stays
+  current; a card whose lookup kept no sale waits NONE_DAYS (English 56, Japanese 84) instead of 28, because in
+  December 1,070 of the 1,830 Japanese cards looked up kept none and were due again four weeks later.
 """
 import argparse
 import datetime as dt
@@ -57,7 +63,11 @@ AUTO_DAILY_MAX = 250        # 13 Dec 2026: was 160, which left ~600 of the month
 JP_VALUABLE = 13          # US$ (about A$20): Japanese cards whose English guide price is this or more
 JP_VALUABLE_DAYS = 28      # 9 Dec 2026: was 18; with the English sweep both run on a 4-week cycle
 JP_CHEAP_DAYS = 90
-JP_TIER = 1.5             # valuable Japanese sweep cards: after owned cards, before the English sweep (tier 2)
+JP_TIER = 2               # valuable Japanese sweep cards: after the English sweep (1 Jan 2027; was 1.5, before it)
+EN_TIER = 1.5             # the English sweep (cards, sealed, unpriced prize cards): after owned cards, before Japanese
+EN_SELLING_DAYS = 21      # an English sweep card with SELLING+ sales at its last lookup: looked up again this soon
+SELLING = 3
+NONE_DAYS = {"en": 56, "ja": 84}   # a sweep card whose last lookup kept no sale waits this long
 JP_VERSION_CHECK = 3      # entries["v"] for Japanese lookups made with the English printing's version words
 JP_WORDS_CHECK = 4        # ...and for a card whose words changed with the shared reading of 20 Dec 2026 (see targets())
 SWEEP_SALES = 5           # sales kept for sweep lookups (keeps ebay_comps.json small enough for phones)
@@ -157,7 +167,7 @@ def pro_members(url, key):
 
 
 AUTO_MAX = 600       # owned cards looked up automatically (most valuable first; a small plan's budget simply reaches fewer)
-EN_SWEEP_MIN = 20    # US$: English cards and sealed worth this or more get a regular lookup on a paid plan
+EN_SWEEP_MIN = 10    # US$: English cards and sealed worth this or more get a regular lookup on a paid plan (1 Jan 2027: was 20)
 EN_SWEEP_DAYS = 28
 
 
@@ -899,7 +909,7 @@ def en_sweep(catalog, skip):
         if k in skip or str(c[0]).startswith("x-") or (m or 0) < EN_SWEEP_MIN:
             continue
         out.append({"id": k, "q": en_query(c, sets, codes), "lang": None, "graded": None if kind == "sealed" else False, "auto": True,
-                    "sweep": True, "refresh": EN_SWEEP_DAYS, "tier": 2, "value": m})
+                    "sweep": True, "refresh": EN_SWEEP_DAYS, "tier": EN_TIER, "value": m})
     return out
 
 
@@ -925,7 +935,7 @@ def promo_sweep(catalog, skip, tg=None):
         if not t or not t["tags"] or any(o[0] == t["tags"] for o in t["others"]):
             continue
         out.append({"id": k, "q": en_query(c, sets, codes), "lang": None, "graded": False, "auto": True,
-                    "sweep": True, "refresh": PROMO_SWEEP_DAYS, "tier": 2, "value": c[7] or 0})
+                    "sweep": True, "refresh": PROMO_SWEEP_DAYS, "tier": EN_TIER, "value": c[7] or 0})
     return out
 
 
@@ -971,6 +981,22 @@ def auto_watch(owned, catalog, skip, jpc=None):
         out.append({"id": k, "q": re.sub(r"\s+", " ", q).strip(), "lang": "ja" if jp else None,
                     "graded": None if kind == "sealed" else False, "auto": True, "value": (m or 0) * e["qty"]})
     return sorted(out, key=lambda w: -w["value"])[:AUTO_MAX]
+
+
+def sweep_refresh(w, e):
+    """Days before a watched card is looked up again. Tracked and owned cards: their own figure, as before. A sweep
+    card goes by what its last lookup found: no sale kept -> NONE_DAYS for its language (never sooner than its own
+    figure); an English card that sells -> EN_SELLING_DAYS. A card on hold or cleaned is never made to wait."""
+    base = w.get("refresh", REFRESH_DAYS)
+    if not w.get("sweep") or not e or not e.get("at") or e.get("held") or e.get("cleaned"):
+        return base
+    ja = str(w.get("id", "")).startswith("j:")
+    n = e.get("count") or 0
+    if not n:
+        return max(base, NONE_DAYS["ja" if ja else "en"])
+    if not ja and n >= SELLING:
+        return min(base, EN_SELLING_DAYS)
+    return base
 
 
 def auto_budget(left, now):
@@ -1064,12 +1090,14 @@ def main():
 
     def on_hold(w):                              # a price was taken down: put it back (properly) before anything new
         return (items.get(w["id"]) or {}).get("held") in (pid.HELD_TWINS, pid.HELD_SHARED, pid.HELD_WORDS)
-    due = sorted((w for w in watch if w.get("id") and w.get("q") and age(w) >= w.get("refresh", REFRESH_DAYS)),
+    due = sorted((w for w in watch if w.get("id") and w.get("q") and age(w) >= sweep_refresh(w, items.get(w["id"]))),
                  key=lambda w: (not no_slab_price(w), not on_hold(w), not w.get("pro"), w.get("tier", 1 if w.get("auto") else 0), -min(age(w), 10 ** 5), -w.get("value", 0)))
     n_sweep = sum(1 for w in watch if w.get("sweep"))
     n_auto = sum(1 for w in watch if w.get("auto")) - n_sweep
     print(f"{len(ids)} card(s): {len(ids) - n_auto - n_sweep} tracked + {n_auto} owned (automatic) + {n_sweep} sweep cards (valuable English + Japanese); "
-          f"{len(due)} due for a refresh ({sum(1 for w in due if w.get('sweep'))} of them sweep cards)")
+          f"{len(due)} due for a refresh ({sum(1 for w in due if w.get('sweep'))} of them sweep cards: "
+          f"{sum(1 for w in due if w.get('sweep') and not str(w['id']).startswith('j:'))} English, "
+          f"{sum(1 for w in due if w.get('sweep') and str(w['id']).startswith('j:'))} Japanese)")
     def save_held():
         """Nothing is being looked up this run, but entries were put on hold above: save that, so the files and the
         quarantine never disagree."""
