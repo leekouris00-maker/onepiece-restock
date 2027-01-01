@@ -45,6 +45,18 @@ jobs:
         continue-on-error: true
         run: python jp_cardmarket.py jp_catalog.json jp_cardmarket.json
 
+      # 1 Jan 2027: the English side of the same Cardmarket files, a second guide price for the OneMate price. Nothing
+      # in the app reads it yet. Never fails the job.
+      - name: Build en_cardmarket.json (English prices from Cardmarket)
+        continue-on-error: true
+        run: python en_cardmarket.py market_catalog.json en_cardmarket.json
+
+      # Keeps each day's Cardmarket reading (the file itself is replaced daily), so a new source can be checked
+      # against later sales before it counts. Never fails the job.
+      - name: Log today's source readings (source_log/)
+        continue-on-error: true
+        run: python source_log.py
+
       # OneMate set bounties check claims against these (supabase/2026-12-13-set-bounties.sql). Never fails the job.
       - name: Send set facts to OneMate (sizes, Leaders, Secret Rares, release dates)
         continue-on-error: true
@@ -58,6 +70,8 @@ jobs:
           git config user.name "market-data"
           git config user.email "restock-bot@users.noreply.github.com"
           git add tcgplayer_prices.json market_catalog.json jp_catalog.json jp_cardmarket.json jp_promo_sources.json
+          if [ -f en_cardmarket.json ]; then git add en_cardmarket.json; fi
+          if [ -d source_log ]; then git add source_log; fi
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git commit -m "Update market data prices"
           for i in 1 2 3 4 5; do
