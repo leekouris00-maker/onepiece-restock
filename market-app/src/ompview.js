@@ -14,6 +14,14 @@ export const PRICE_LIVE = false;      // false = testers only (src/beta.jsx)
 export const ESTIMATE_LEADS = true;
 export const SOURCE = { sold: 'eBay sold', tcg: 'TCGplayer', cm: 'Cardmarket' };
 export const WHERE = { sold: 'this exact printing, last 90 days', tcg: 'US market price', cm: 'Europe, 30-day average' };
+// 1 Jan 2027 (Lee): the OneMate price doesn't name where its figures come from. A card page says what KIND of figure
+// each one is (sales of the card itself, a price guide and its market) and nothing more. The names above are for the
+// owner: the Owner dashboard's Price sources, and the owner's own view of a card page (named: true).
+// This is only about the OneMate price. The page's other sections keep their own credits (the TCGplayer credit line,
+// the "Last sold on eBay" box with its links): those show that source's own data and say so.
+export const PLAIN = { sold: 'Recent sales', tcg: 'US price guide', cm: 'Europe price guide' };
+export const PLAIN_WHERE = { sold: 'this exact printing, last 90 days', tcg: 'market price', cm: '30-day average' };
+const kinds = src => { const s = src.some(x => x[0] === 'sold'), g = src.some(x => x[0] !== 'sold'); return s && g ? 'from recent sales and price guides' : s ? 'from recent sales' : 'from price guides'; };
 export const CONFIDENCE = { high: 'High', moderate: 'Moderate', limited: 'Limited', low: 'Low' };
 export const TONE = { high: 'up', moderate: null, limited: 'warn', low: 'warn' };
 const FLAG = {
@@ -23,15 +31,15 @@ const FLAG = {
 const days = n => (n === 1 ? '1 sale day' : `${n} sale days`);
 const ago = n => (n === 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`);
 
-// e: the card's entry or null; money: US$ -> display text
-export function priceView(e, { money }) {
+// e: the card's entry or null; money: US$ -> display text; named: say which source each figure is (the owner only)
+export function priceView(e, { money, named = false }) {
   if (!e || !(e.p > 0) || !Array.isArray(e.src) || !e.src.length) return null;
   const estimate = e.b !== 'sales';
   // shares as whole percentages that add up to 100: the last one takes what the others leave
   const whole = e.src.map(x => Math.round(x[3] * 100));
   if (whole.length > 1) whole[whole.length - 1] = 100 - whole.slice(0, -1).reduce((a, b) => a + b, 0);
   const sources = e.src.map(([key, own, level], i) => ({
-    key, label: SOURCE[key] || key, where: WHERE[key] || '', own: money(own),
+    key, label: (named ? SOURCE : PLAIN)[key] || (named ? key : 'Price guide'), where: (named ? WHERE : PLAIN_WHERE)[key] || '', own: money(own),
     moved: key !== 'sold' && Math.abs(level - own) >= 0.005 ? money(level) : null,        // a card's own sales are never moved
     share: e.src.length > 1 ? `${whole[i]}%` : null,
   }));
@@ -41,7 +49,7 @@ export function priceView(e, { money }) {
   (e.f || []).forEach(f => { if (FLAG[f]) notes.push(FLAG[f]); });
   return {
     title: estimate ? 'OneMate estimate' : 'OneMate price', estimate, price: money(e.p),
-    from: `from ${e.src.length} source${e.src.length === 1 ? '' : 's'}`,
+    from: named ? `from ${e.src.length} source${e.src.length === 1 ? '' : 's'}` : kinds(e.src), named,
     confidence: !estimate && e.c && CONFIDENCE[e.c] ? { label: CONFIDENCE[e.c], tone: TONE[e.c] } : null,
     sources, notes,
   };
@@ -57,15 +65,15 @@ export const canLead = card => !!card && card.t === 'card' && !card.mine && !car
 
 // The figure that leads the page, or null: then the page leads with what it always has.
 // e: the card's entry. held: its sold prices are on hold. us / lowest: TCGplayer's market price and cheapest listing (US$).
-export function headline(e, { money, held = false, us = null, lowest = null } = {}) {
+export function headline(e, { money, held = false, us = null, lowest = null, named = false } = {}) {
   if (held) return null;
-  const v = priceView(e, { money });
+  const v = priceView(e, { money, named });
   if (!v || (v.estimate && !ESTIMATE_LEADS)) return null;
   // the strip under the figure: each source's own figure first, then the page's other facts up to three cells
   const cells = v.sources.map(s => ({ key: s.key, label: s.label, value: s.own, sub: s.share ? `${s.share} of the price` : null }));
-  if (us != null && !v.sources.some(s => s.key === 'tcg')) cells.push({ key: 'us', label: 'TCGplayer', value: money(us), sub: 'not counted' });
+  if (us != null && !v.sources.some(s => s.key === 'tcg')) cells.push({ key: 'us', label: named ? SOURCE.tcg : PLAIN.tcg, value: money(us), sub: 'not counted' });
   if (cells.length < 3) cells.push(e.sold ? { key: 'days', label: 'Days with a sale', value: String(e.sold[0]), sub: `newest ${ago(e.sold[1])}` }
-    : { key: 'days', label: 'eBay sales', value: 'None yet' });
+    : { key: 'days', label: named ? 'eBay sales' : 'Sales on record', value: 'None yet' });
   if (cells.length < 3 && lowest != null) cells.push({ key: 'low', label: 'Lowest in the US', value: money(lowest) });
   return {
     usd: e.p, estimate: v.estimate, price: v.price, title: v.title, confidence: v.confidence, cells,
