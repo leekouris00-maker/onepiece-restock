@@ -157,6 +157,8 @@ class WalkForwardTest(unittest.TestCase):
         s = op.score([(110.0, 100.0), (95.0, 100.0), (100.0, 100.0), (150.0, 100.0)])
         self.assertEqual((s["n"], s["mae"], s["bias"], s["w10"], s["w20"]), (4, 7.5, 5.0, 75, 75))
         self.assertEqual(op.score([]), {"n": 0})
+        self.assertEqual((s["w5"], s["over"]), (50, 50))                               # misses of 10, 5, 0 and 50: two within 5, two too high
+        self.assertAlmostEqual(s["mean"], 16.25, delta=0.06)                           # their average (16.25, shown to one decimal)
 
     def test_todays_display(self):
         self.assertEqual(op.todays_display({"sold": sold(50.0), "tcg": {"v": 60.0}}, "en", CFG), 50.0)
@@ -237,6 +239,39 @@ class BuildTest(unittest.TestCase):
                 model = json.load(f)
             self.assertGreater(model["walk_forward"]["en"]["checkpoints"], 0)
             self.assertLess(model["walk_forward"]["en"]["all"]["onemate"]["mae"], 10)
+
+    def test_a_source_can_be_switched_off_and_is_then_out_of_the_price_and_the_test(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            today = dt.date(2027, 1, 1)
+            with open(os.path.join(tmp, "market_config.json"), "w") as f:
+                json.dump({"onemate_price": {"min_rows": 5, "min_train": 20, "knot_rows": 10, "sources": {"en": ["sold", "cm"], "ja": ["sold", "cm"]}}}, f)
+            rep = op.build(tmp, today, write=True, log=lambda *a: None, data=fake_data(tmp, today))
+            self.assertEqual(rep["in_use"]["en"], ["sold"])
+            self.assertEqual(rep["not_in_use"]["en:tcg"], "switched off in market_config.json")
+            with open(os.path.join(tmp, "onemate_price", "100.json")) as f:
+                items = json.load(f)["items"]
+            self.assertEqual([p[0] for p in items["t:0"]["src"]], ["sold"])            # no guide in it
+            self.assertNotIn("t:none", items)                                            # a card with no sales gets no price: nothing is made up
+            self.assertNotIn("en:estimate", rep["counts"])
+            self.assertEqual(rep["without"], {})                                         # no guide in use, so nothing to take out
+            blk = rep["walk_forward"]["en"]["all"]
+            self.assertEqual(blk["onemate"], blk["sold_alone"])                          # the test scores the price as it is built
+
+    def test_the_model_says_what_each_guide_is_worth_without_changing_anything(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            today = dt.date(2027, 1, 1)
+            with open(os.path.join(tmp, "market_config.json"), "w") as f:
+                json.dump({"onemate_price": {"min_rows": 5, "min_train": 20, "knot_rows": 10}}, f)
+            rep = op.build(tmp, today, write=True, log=lambda *a: None, data=fake_data(tmp, today))
+            w = rep["without"]["en:tcg"]
+            self.assertEqual(list(rep["without"]), ["en:tcg"])                           # only a guide that is in use
+            self.assertGreater(w["walk"]["checkpoints"], 0)
+            self.assertEqual(w["walk"]["as_it_is"]["n"], w["walk"]["without"]["n"])      # scored on the same checkpoints
+            self.assertEqual(w["priced"].get("estimate", 0), 0)
+            self.assertGreaterEqual(w["lost"], 1)                                        # t:none has only its guide
+            self.assertEqual(w["priced"]["sales"] + w["lost"], rep["counts"]["en:sales"] + rep["counts"]["en:estimate"] + rep["counts"]["en:sources_disagree"])
+            with open(os.path.join(tmp, "onemate_price", "100.json")) as f:
+                self.assertEqual([p[0] for p in json.load(f)["items"]["t:0"]["src"]], ["sold", "tcg"])     # the price itself is as it was
 
     def test_nothing_is_written_on_a_dry_run(self):
         with tempfile.TemporaryDirectory() as tmp:

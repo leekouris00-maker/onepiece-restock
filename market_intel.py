@@ -91,7 +91,8 @@ def trusted(key, entry, don=False):
 
 
 class Ledger:
-    """market_ledger/: {"v": 1, "cards": {key: {"s": {item id: [day, price, offer, photo, first seen, grade]},
+    """market_ledger/: {"v": 1, "cards": {key: {"s": {item id: [day, price, offer, photo, first seen, grade, region]},
+    (region, 1 Jan 2027: "US", "INT" = another eBay site, "AU" = eBay Australia; rows saved before that have six fields)
     "d": {day: that day's median}, "at": last lookup, "n90": the provider's 90-day count at that lookup}}}"""
 
     def __init__(self, here=HERE, cat=None, jp=None, today=None):
@@ -146,9 +147,15 @@ class Ledger:
                 if s["ph"] and not row[3]:
                     row[3] = 1
                     self.dirty.add(self.bucket(key))
+                # where it was sold is filled in when a later lookup says so; "AU" is the more exact answer and is kept
+                if s.get("region") and (len(row) < 7 or (row[6] != s["region"] and row[6] != "AU")):
+                    while len(row) < 6:
+                        row.append("RAW")
+                    row[6:] = [s["region"]]
+                    self.dirty.add(self.bucket(key))
                 continue
             c["s"][s["id"]] = [s["day"].isoformat() if s["day"] else "", s["price"], int(s["offer"]), int(s["ph"]),
-                               self.today.isoformat(), s["grade"]]
+                               self.today.isoformat(), s["grade"]] + ([s["region"]] if s.get("region") else [])
             new += 1
         d = (days or {})
         first = mv.day_of(d.get("from"))
@@ -230,7 +237,8 @@ class Ledger:
         """A card's sales as engine rows."""
         c = self.card(key) or {"s": {}}
         return [{"id": i, "price": r[1], "day": mv.day_of(r[0]), "offer": bool(r[2]), "ph": bool(r[3]),
-                 "grade": r[5] if len(r) > 5 else "RAW", "seen": r[4], "src": "compsapi"} for i, r in c["s"].items()]
+                 "grade": r[5] if len(r) > 5 else "RAW", "seen": r[4], "src": "compsapi",
+                 "region": r[6] if len(r) > 6 else None} for i, r in c["s"].items()]
 
     def eligible_rows(self, key):
         """Preserve the raw ledger. A generic photo match can include shared artwork."""

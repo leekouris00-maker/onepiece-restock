@@ -23,7 +23,9 @@
     "note": "The OneMate price (onemate_price.py, 1 Jan 2027). Only the figures someone might want to change are here; every other setting and what each one does is in DEFAULTS at the top of that file. The weights are not here: they are measured from history on every run.",
     "horizon_days": 14,
     "bulk": 2.0,
-    "disagree": 2.5
+    "disagree": 2.5,
+    "sources_note": "Which sources may be in the price, per language: sold = the card's own confirmed sales, tcg = TCGplayer's market price, cm = Cardmarket's 30-day average. Take one out of a list to switch it off; onemate_price_model.json > without says what that does to accuracy and to how many cards get a price.",
+    "sources": {"en": ["sold", "tcg", "cm"], "ja": ["sold", "cm"]}
   },
   "deal_hunter": {
     "note": "Deal Hunter (upgrade 7) starting values: hypotheses to test against results, not proven settings. Weights are relative (they need not add to 100). Read by deal_hunter.py; anything left out falls back to DEFAULTS there.",
