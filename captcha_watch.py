@@ -131,6 +131,8 @@ def is_paused(state, host, cfg=None, now=None, hours=None):
     if not e:
         return False
     now = now or time.time()
+    if now < float(e.get("not_before") or 0):
+        return True                     # v2.35: the shop named a time; none of the bot's own tries come before it
     if e.get("until"):
         return now < float(e["until"])
     if e.get("try_at") and now >= float(e["try_at"]):
@@ -143,7 +145,7 @@ def is_paused(state, host, cfg=None, now=None, hours=None):
     return True
 
 
-def pause(state, host, kind, url, now=None, status=None, notify_gap=None, auto_tries=(), leave_after=None):
+def pause(state, host, kind, url, now=None, status=None, notify_gap=None, auto_tries=(), leave_after=None, retry_after=None):
     """Record the challenge. Returns True if you should be told.
 
     A challenge sent with HTTP 429 is the shop's way of saying "slow down" (Shopify shops behind Cloudflare
@@ -154,7 +156,9 @@ def pause(state, host, kind, url, now=None, status=None, notify_gap=None, auto_t
 
     v2.20: "auto_tries" (PC copy) = seconds until each of the bot's own tries at a shop that's waiting for
     you; when they're used up it just waits. "leave_after" (cloud copy) = a shop challenged this long
-    without a break is marked "left" (to the PC copy): told once more, then never again."""
+    without a break is marked "left" (to the PC copy): told once more, then never again.
+
+    v2.35: "retry_after" (seconds the shop asked for) is never cut short, whatever the pauses above would be."""
     now = now or time.time()
     c = state.setdefault("captcha", {})
     e = c.get(host) or {}
@@ -165,8 +169,10 @@ def pause(state, host, kind, url, now=None, status=None, notify_gap=None, auto_t
     temporary = int(status or 0) == 429 and not e.get("needs_you") and now - first < STUCK_AFTER
     entry = {"kind": kind, "since": round(now), "first": round(first), "url": str(url)[:300], "count": count,
              "status": int(status or 0), "told": e.get("told")}
+    if retry_after:
+        entry["not_before"] = round(now + float(retry_after))
     if temporary:
-        entry["until"] = round(now + min(BACKOFF_MAX, BACKOFF_FIRST * 2 ** (count - 1)))
+        entry["until"] = round(now + max(min(BACKOFF_MAX, BACKOFF_FIRST * 2 ** (count - 1)), float(retry_after or 0)))
         c[host] = entry
         return False
     entry["needs_you"] = True

@@ -217,6 +217,19 @@ New in v2.15: SECURITY (all off until you switch it on - nothing changes for the
   - Without Docker you can still switch the checks on with "security": {"enabled": true} in config.json.
   Everything is explained in SECURITY.md.
 
+Shop changes, 2 Jan 2027 ("v2.35" in the code): SLOWER AND STEADIER, AND IT REMEMBERS. DON'T run update_bot.bat for these until
+the PC's own newer tcg_bot.py is on GitHub: the copy there is older and would replace it.
+  - When a shop says "come back in two hours", nobody asks it again for two hours: not after a restart, not in a drop
+    window, not from the other copy. It used to be 30 minutes at most, and a restart forgot it.
+  - All Shopify shops together get at most 90 requests in 5 minutes. Boxes go first, then singles, then Pokemon and the sweep.
+  - A singles list that comes back empty or half read no longer marks cards as sold, or old prices as new.
+  - The bot says what it is (it used to call itself Chrome).
+  See every shop's state:       py -3 retailer_guard.py
+  Try a shop again now:         py -3 retailer_guard.py --clear www.example.com.au
+  A shop said yes to OneMate:   py -3 retailer_guard.py --permission www.example.com.au granted
+  A shop made us a signature (Shopify admin > Online Store > Preferences > Crawler access): put it in secrets.json
+    "crawler_signatures": {"www.example.com.au": {"Signature-Input": "...", "Signature": "...", "Signature-Agent": "..."}}
+
 New in v2.14: JB HI-FI. The bot now watches JB Hi-Fi's One Piece card products: new ones as JB lists them, and stock
 and price for each (JB's own stock and its marketplace sellers). It reads JB every 10 minutes (every 2 in a drop window)
 and takes about 9 hours after the first run to work through JB's back catalogue; older products it finds that way only

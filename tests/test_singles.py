@@ -426,7 +426,14 @@ class Posting(Quiet):
     def at(self, day_hour, minute=5):
         return datetime(2026, 10, 21, 0, 0).timestamp() + day_hour * 3600 + minute * 60
 
+    def test_reads_every_six_hours_by_default(self):       # v2.35: was hourly
+        st = {}
+        for h in (1, 2, 3, 4, 5):
+            tb.run_price_drops(self.cfg, st, now=self.at(h, 10))
+        self.assertEqual(len(self.reads), 1)
+
     def test_reads_hourly_and_posts_once_a_slot(self):
+        self.cfg["price_drops"] = {"scan_every_minutes": 60}
         st = {}
         self.assertIsNone(tb.run_price_drops(self.cfg, st, now=self.at(1)))   # 1am: first read, no post yet
         self.assertEqual((len(self.reads), self.sent), (1, []))
@@ -490,6 +497,7 @@ class Posting(Quiet):
         self.assertEqual(len(self.sent), 1)                                    # the PC's been off: cloud posts
 
     def test_show_all_returns_drops_without_posting(self):
+        self.cfg["price_drops"] = {"scan_every_minutes": 60}
         st = {}
         tb.run_price_drops(self.cfg, st, now=self.at(1))
         self.prices["zoro"] = 10.0

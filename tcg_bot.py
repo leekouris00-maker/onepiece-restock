@@ -124,6 +124,7 @@ import base64
 import gzip
 import html
 import http.client
+import importlib
 import json
 import os
 import random
@@ -140,6 +141,9 @@ import zlib
 from collections import Counter, OrderedDict, defaultdict, deque
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timedelta
+
+import catalogue               # v2.35: shop singles lists: conditions, complete or partial, what hasn't changed
+import retailer_guard          # v2.35: one memory of how each shop has answered, kept across restarts and copies
 
 try:
     import ebay_watch          # eBay watch list (ebay_watch.json); optional
@@ -190,11 +194,17 @@ try:
 except ImportError:
     chain_shops = None
 try:
+    import shop_upload         # v2.35: sends a shop's prices to the OneMate database once the shop has said yes; optional
+except ImportError:
+    shop_upload = None
+try:
     import netguard            # v2.15: security (network guard, CAPTCHA pause, file checks, log); off unless switched on
 except ImportError:
     netguard = None
 
-VERSION = "2.27.0"
+# The PC copy runs 2.28 to 2.34, which were never pushed here. This is 2.27 plus the shop changes marked "v2.35" below, so it
+# must not look newer than the PC's: copying it over the PC's tcg_bot.py would lose those versions.
+VERSION = "2.27.1"
 POKE = "pokemon"
 ONE_PIECE = "onepiece"
 
@@ -221,8 +231,10 @@ _remote_cache = {}
 LOG_PATH = os.path.join(HERE, "finds.log")
 LOG_MAX_BYTES = 1_000_000       # finds.log rolls over to finds.log.1 past this size
 
-UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-      "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+# v2.35 (2 Jan 2027): the bot says what it is at every shop. It used to call itself Chrome on Windows, which Shopify's
+# May 2026 notice asks bots not to do. Your own "user_agent" in config.json still wins.
+ROBOT_TOKEN = "onepiecerestockbot"
+UA = f"Mozilla/5.0 (compatible; {ROBOT_TOKEN}/2.0; +https://onemate.au; hello@onemate.au)"
 
 MIN_DROP_SECONDS = 30
 SHOP_DOWN_AFTER = 3             # a shop that fails this many checks in a row gets a "can't reach" status post
@@ -449,7 +461,7 @@ SWEEP_GENERAL = ["one piece pre-order", "one piece preorder"]
 # part of the Shopify load; from 14 Nov 2026 16 Shopify shops answered the PC copy "slow down" on nearly
 # every try. Every code is still searched about every 45 minutes (12 searches, 4 a sweep, every 15 min).
 # config.json "sweep_per_run": 0 asks all of them every sweep (the old way).
-SWEEP_PER_RUN = 4
+SWEEP_PER_RUN = 2               # v2.35: 4 -> 2. Each one is a search at every Shopify shop, all in the same minute
 _SWEEP_ROUND = [0]
 SWEEP_CODE_RE = re.compile(r"\b(OP|EB|PRB|PEB|ST|DP|IB|TS)-?(\d{1,2})\b", re.I)
 
@@ -467,6 +479,8 @@ ALERT_LOG_SINCE = datetime(2026, 10, 23).timestamp()   # v2.4.1: alert times are
 HTTP_TIMEOUT = 15               # seconds to connect / for each read (v1: 25)
 HTTP_TRIES = 2                  # attempts per GET (a retry only for timeouts, 5xx, 408, 425, 429)
 PER_HOST = 2                    # most requests in flight to one shop at once (v1 reached 4-5 at Good Games)
+SHOPIFY_PER_HOST = 1            # v2.35: ...one at a time at a Shopify shop
+SHOPIFY_HOST_GAP = 2.0          # v2.35: ...and at least this many seconds apart
 HOST_GAP = 0.5                  # at least this many seconds between two requests to the same shop
 COOL_MIN = 120                  # a shop that answers 429 is left alone for at least 2 minutes...
 COOL_MAX = 30 * 60              # ...doubling each time it happens again, up to 30 minutes
@@ -477,15 +491,15 @@ MEMO_TTL = 15                   # identical GETs within 15 s share one request (
 REFUSED_TTL = 60                # after a 401/403, the same shop+path isn't asked again for a minute
 COND_CACHE_BYTES = 24 * 1024 * 1024   # bodies kept for If-None-Match / If-Modified-Since in --loop
 ROBOTS_TTL = 24 * 3600          # RFC 9309: don't trust a cached robots.txt for more than 24 hours
-ROBOT_TOKEN = "onepiecerestockbot"
-# Shops whose bot protection refuses a browser-looking User-Agent from a script, but whose robots.txt
-# welcomes bots: tell them honestly what we are. Add more in config.json "user_agent_by_shop".
-BOT_UA = f"Mozilla/5.0 (compatible; {ROBOT_TOKEN}/2.0; personal stock checker, a few requests every 5 min)"
-UA_BY_HOST = {"www.jtoys.com.au": BOT_UA}
+BOT_UA = UA
+UA_BY_HOST = {}                 # config.json "user_agent_by_shop" adds to this
 # ---- v2.19.4: one pace for every Shopify shop. Shopify counts requests per internet address across every
 # store it hosts, so ~20 Shopify shops paced one by one still add up to a burst Shopify answers with 429.
-SHOPIFY_PER_SEC = 8             # front lane (boxes, sealed, sweep, Pokémon, links, fast lane): across all Shopify shops
-SHOPIFY_BG_PER_SEC = 4          # background lane (singles, price-drop lists): only when nothing in front is waiting
+# v2.35 (2 Jan 2027): 8 and 4 a second -> 2 and 0.5. On 20 Nov 2026 the cloud copy sent 218 requests to Shopify shops in
+# one 48 s check: shops answered normally for the first 19 s, then 25 of them refused within the next 15 s.
+SHOPIFY_PER_SEC = 2             # front lane (boxes, sealed, sweep, Pokémon, links, fast lane): across all Shopify shops
+SHOPIFY_BG_PER_SEC = 0.5        # background lane (singles, price-drop lists): only when nothing in front is waiting
+SHOPIFY_WINDOW_DROP = 2         # a drop window may use this many times the usual 5-minute allowance
 BG_MAX_WAIT = 90                # a background request never waits longer than this for a gap
 SHOPIFY_SLOW_MAX = 4            # after 429s the pace halves, down to a quarter
 SHOPIFY_STRIKE_GAP = 30         # 429s within this many seconds count as one
@@ -504,6 +518,7 @@ class HttpError(Exception):
     def __init__(self, status, reason="", retry_after=None):
         super().__init__(status, reason)
         self.status, self.reason, self.retry_after = status, reason, retry_after
+        self.own = False                # v2.35: True when it's the bot holding back, not the shop refusing
 
     def __str__(self):
         return f"HTTP Error {self.status}: {self.reason}" if self.reason else f"HTTP Error {self.status}"
@@ -523,17 +538,9 @@ class RobotsDisallowed(Exception):
 
 def _retry_after(headers, body=b""):
     """Seconds a server asked us to wait (Retry-After header, or Discord's JSON retry_after)."""
-    v = (headers or {}).get("retry-after")
-    if v:
-        try:
-            return max(0.0, float(v))
-        except ValueError:
-            try:
-                from email.utils import parsedate_to_datetime
-                when = parsedate_to_datetime(v)
-                return max(0.0, (when - datetime.now(when.tzinfo)).total_seconds())
-            except Exception:  # noqa: BLE001
-                pass
+    secs = retailer_guard.retry_after_seconds((headers or {}).get("retry-after"))    # a number or a date (v2.35)
+    if secs is not None:
+        return secs
     try:
         ra = json.loads(body or b"{}").get("retry_after")
         if ra is not None:
@@ -608,6 +615,21 @@ def in_background():
     return bool(getattr(_lane, "bg", False))
 
 
+def can_wait():
+    """v2.35: True on a thread doing searches that can wait for the next check (Pokémon, the release-code sweep)."""
+    return bool(getattr(_lane, "low", False))
+
+
+def _low(fn, *a, **kw):
+    """fn(*a, **kw) marked as work that can wait, on whatever thread runs it. pmap carries the mark along."""
+    old = can_wait()
+    _lane.low = True
+    try:
+        return fn(*a, **kw)
+    finally:
+        _lane.low = old
+
+
 class background:
     """with background(): ... - requests made inside go in the Shopify background lane."""
 
@@ -629,6 +651,15 @@ def _in_lane(bg, fn, *a, **kw):
         return fn(*a, **kw)
     finally:
         _lane.bg = old
+
+
+def _headers(pairs):
+    """A reply's headers in lower case. Repeated ones (Set-Cookie) are joined, not overwritten."""
+    out = {}
+    for k, v in pairs or ():
+        k = str(k).lower()
+        out[k] = f"{out[k]}; {v}" if k in out else v
+    return out
 
 
 class _Http:
@@ -662,6 +693,12 @@ class _Http:
         self.sp_strike = 0.0                # last 429 from a Shopify shop
         self.sp_step = 0.0                  # last time the pace changed
         self.sp_hold = 0.0                  # background requests give up until then
+        self.sp_host_gap = SHOPIFY_HOST_GAP
+        self.guard = None                   # v2.35: retailer_guard.Guard, set by attach_guard() when the bot runs
+        self.pages = None                   # v2.35: catalogue.PageCache (big lists that haven't changed)
+        self.resume = 0                     # v2.35: pages of a big list read since then are used as they are (a half-read list)
+        self.signatures = {}                # v2.35: host -> the access signature that shop made for us (see signed())
+        self.market = {}                    # v2.35: host -> the currency its last answer was for ("" = didn't say)
         self.reset_metrics()
 
     # ------------------------------------------------------------ bookkeeping
@@ -682,7 +719,8 @@ class _Http:
         with self.lock:
             s = self.sems.get(host)
             if s is None:
-                s = self.sems[host] = threading.BoundedSemaphore(PER_HOST)
+                s = self.sems[host] = threading.BoundedSemaphore(
+                    SHOPIFY_PER_HOST if host in self.shopify_hosts else PER_HOST)
             return s
 
     # ------------------------------------------------------------ connections
@@ -767,6 +805,8 @@ class _Http:
         h = {"User-Agent": self.user_agent, "Accept-Encoding": "gzip, deflate",
              "Accept": "application/json, text/plain, */*"}
         h.update(headers or {})
+        if method == "GET":
+            h.update(self.signed(host))
         key = (scheme, host, port)
         if method == "GET":
             self._group_gate(host, u.path)
@@ -791,7 +831,7 @@ class _Http:
                     conn.close()
                     raise
                 ms = (time.perf_counter() - t0) * 1000
-                hdrs = {k.lower(): v for k, v in resp.getheaders()}
+                hdrs = _headers(resp.getheaders())
                 self._learn_platform(host, hdrs)
                 if resp.will_close:
                     conn.close()
@@ -827,11 +867,15 @@ class _Http:
             self._pace(host)
             t0 = time.perf_counter()
             req = urllib.request.Request(url, headers=h)
+            for k, v in self.signed(host).items():
+                req.add_unredirected_header(k, v)           # that shop's permission never follows a redirect elsewhere
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout, context=self.ctx) as r:
-                    status, hdrs, raw = r.status, {k.lower(): v for k, v in r.getheaders()}, r.read()
+                    status, hdrs, raw = r.status, _headers(r.getheaders()), r.read()
+                    final = getattr(r, "geturl", str)()     # where urllib's redirects ended up
+                    _lane.final = final if isinstance(final, str) else ""
             except urllib.error.HTTPError as e:
-                status, hdrs = e.code, {k.lower(): v for k, v in (e.headers or {}).items()}
+                status, hdrs = e.code, _headers((e.headers or {}).items())
                 try:
                     raw = e.read()
                 except Exception:  # noqa: BLE001
@@ -857,6 +901,19 @@ class _Http:
                 self.m["bytes"] += len(data)
                 self.lat[host].append(ms)
             return status, hdrs, data
+
+    def signed(self, host):
+        """v2.35: the access signature a shop has made for us (Shopify admin > Online Store > Preferences > Crawler
+        access), sent with our own name. It is that shop's permission, for that address only; an expired one isn't sent."""
+        s = self.signatures.get(host) or {}
+        sig = {k: str(s[k]) for k in ("Signature-Input", "Signature", "Signature-Agent") if s.get(k)}
+        if len(sig) < 2:
+            return {}
+        m = re.search(r"expires=(\d+)", sig.get("Signature-Input", ""))
+        if m and int(m.group(1)) <= time.time():
+            _say_once(("signature", host), f"   ! {host}: the access signature the shop made has expired; ask for a new one")
+            return {}
+        return {**sig, "User-Agent": BOT_UA}
 
     # ------------------------------------------------------------ GET with the works
     def fetch(self, url, tries=HTTP_TRIES, conditional=True, robots=True, memo=True):
@@ -912,8 +969,15 @@ class _Http:
             raise hit[1]               # the shop said no to this a moment ago - don't ask again
         last = None
         zipped = url.split("?", 1)[0] in self.gzip_urls
+        keep = self.pages if zipped else None    # v2.35: big lists are kept on disk, so "has it changed?" works after a restart
         if zipped:
-            conditional = False              # big lists that change all the time: not worth keeping a copy of
+            conditional = False
+        if keep and self.resume:
+            body = keep.since(url, self.resume)
+            if body is not None:
+                return body
+        guard = self.guard if self.guard and retailer_guard.is_shop(host) else None
+        shopify = self.is_shopify(host, u.path)
         for attempt in range(max(1, tries)):
             hdrs, cached = ({"Accept-Encoding": "gzip"} if zipped else {}), None
             if conditional:
@@ -924,26 +988,51 @@ class _Http:
                         hdrs["If-None-Match"] = cached[0]["etag"]
                     if cached[0].get("last-modified"):
                         hdrs["If-Modified-Since"] = cached[0]["last-modified"]
+            elif keep:
+                cached = keep.get(url)
+                if cached:
+                    hdrs.update({h: cached[0][k] for k, h in (("etag", "If-None-Match"),
+                                                              ("last-modified", "If-Modified-Since")) if cached[0].get(k)})
+            if guard:
+                self._ask_guard(guard, host, u.path, shopify)
             try:
+                _lane.final = ""
                 status, h, data = self._get_following(url, hdrs)
                 if status == 429 and self.is_shopify(host, u.path):
                     self._shopify_strike()      # v2.19.4: one shop's 429 slows every Shopify shop
+                self.market[host] = catalogue.market(h)
                 if netguard and netguard.on_response(url, status, h, data):
+                    if guard:
+                        guard.answered(host, status, _retry_after(h), challenge="challenge", path=u.path, shopify=shopify)
                     raise SkipHost(host)            # a CAPTCHA page: the shop is paused until you say so
             except (OSError, http.client.HTTPException, ssl.SSLError) as e:
                 last = e
+                if guard:
+                    guard.answered(host, None, path=u.path, problem=_net_problem(e))
                 with self.lock:
                     self.m["net_errors"] += 1
                 if attempt + 1 < tries:
                     self._backoff(attempt, None)
                     continue
                 raise
+            final = urllib.parse.urlsplit(str(getattr(_lane, "final", "") or url))
+            locked = 200 <= status < 300 and final.path.rstrip("/") == "/password"
+            if guard:
+                guard.answered(host, 401 if locked else status, _retry_after(h), path=u.path, shopify=shopify,
+                               problem="password" if locked else None)
+            if locked:                       # Shopify sends every address of a closed store to /password
+                raise HttpError(401, "the whole store is behind a password page")
             if 200 <= status < 300:
                 self._calm(host)
                 if conditional:
                     self._remember(url, h, data)
+                elif keep:
+                    keep.put(url, h, data)
                 return data
             if status == 304 and cached:
+                self._calm(host)
+                if keep:
+                    keep.touch(url)
                 with self.lock:
                     self.m["not_modified"] += 1
                     if url in self.cond:
@@ -953,6 +1042,9 @@ class _Http:
             if status == 429:
                 wait = self._cool_down(host, ra)
                 raise HttpError(429, f"Too Many Requests - leaving this shop alone for {int(wait) // 60 + (wait % 60 > 0)} min", wait)
+            if status == 503 and (ra or 0) > MAX_RETRY_AFTER:      # v2.35: "busy, come back in an hour" means an hour
+                wait = self._cool_down(host, ra)
+                raise HttpError(503, f"Service Unavailable - the shop asked for {int(wait) // 60 + (wait % 60 > 0)} min", wait)
             err = HttpError(status, http.client.responses.get(status, ""), ra)
             if status in RETRY_STATUSES and attempt + 1 < tries and (ra is None or ra <= MAX_RETRY_AFTER):
                 last = err
@@ -964,13 +1056,35 @@ class _Http:
             raise err
         raise last  # pragma: no cover
 
+    def _ask_guard(self, guard, host, path, shopify):
+        """v2.35: may this shop be asked now? Raises what fetch() callers already understand: a 429 while it's resting,
+        SkipHost when it's suspended or has had its share for today."""
+        no = guard.take(host, path, shopify, "low" if can_wait() else "lists" if in_background() else "front")
+        if not no:
+            return
+        why, left = no
+        with self.lock:
+            self.m["guard_" + why] += 1
+        if why in ("suspended", "denied", "day_budget"):
+            words = {"suspended": "suspended: it has refused access; a person has to lift it (python retailer_guard.py)",
+                     "denied": "that part of the shop refused access; not asked again for an hour",
+                     "day_budget": "has had its requests for today"}[why]
+            _say_once((host, why), f"   ~ {host}: {words}")
+            raise SkipHost(host)
+        words = {"platform_rest": "Shopify is resting after several shops refused at once",
+                 "platform_budget": "Shopify's 5-minute allowance is used"}.get(why, "shop asked us to slow down")
+        err = HttpError(429, f"Too Many Requests - {words}, trying again in {int(left) // 60 + 1} min", left)
+        err.own = why.startswith("platform")
+        raise err
+
     def _cool_down(self, host, retry_after):
         """The shop said 429: stop asking it anything (every page) until it's had a rest.
-        Honours Retry-After; otherwise 2, 4, 8 ... up to 30 minutes for repeat 429s."""
+        Honours Retry-After; otherwise 2, 4, 8 ... up to 30 minutes for repeat 429s. v2.35: the 30 minutes caps our own
+        guess only. Before, a shop asking for two hours was asked again after 30 minutes."""
         with self.lock:
             until, strikes = self.cool.get(host, [0, 0])
-            wait = min(COOL_MAX, max(float(retry_after or 0), COOL_MIN * (2 ** strikes)))
-            self.cool[host] = [time.time() + wait, strikes + 1]
+            wait = retailer_guard.rest_for(retry_after, strikes, COOL_MIN, COOL_MAX, rng=lambda: 0.0)
+            self.cool[host] = [max(until, time.time() + wait), strikes + 1]
             self.m["rate_limited"] += 1
         return wait
 
@@ -1072,7 +1186,7 @@ class _Http:
         with self.lock:
             now = time.time()
             at = max(now, self.next_at.get(host, 0))
-            self.next_at[host] = at + HOST_GAP
+            self.next_at[host] = at + (max(HOST_GAP, self.sp_host_gap) if self.sp_on and host in self.shopify_hosts else HOST_GAP)
         if at > now:
             time.sleep(at - now)
 
@@ -1081,7 +1195,7 @@ class _Http:
             status, h, data = self._exchange("GET", url, headers=hdrs)
             loc = h.get("location")
             if status in (301, 302, 303, 307, 308) and loc:
-                url = urllib.parse.urljoin(url, loc)
+                url = _lane.final = urllib.parse.urljoin(url, loc)
                 hdrs = {k: v for k, v in hdrs.items() if not k.startswith("If-")}
                 continue
             return status, h, data
@@ -1131,6 +1245,8 @@ class _Http:
             text = self.fetch(url, tries=1, conditional=False, robots=False).decode("utf-8", "replace")
             e = {"t": now, "rules": parse_robots(text)}
         except HttpError as err:
+            if err.status == 429:
+                raise                            # v2.35: "slow down" is not "no rules": it used to open the whole shop for a day
             if 400 <= err.status < 500:
                 e = {"t": now, "rules": []}      # no robots.txt: everything is allowed (RFC 9309 2.3.1.3)
             else:
@@ -1149,6 +1265,16 @@ class _Http:
             return dict(old, t=now - ROBOTS_TTL + 3600)
         # never read it: RFC 9309 says assume "disallow all"; look again in 10 minutes
         return {"t": now - ROBOTS_TTL + 600, "rules": [[0, "/"]], "unreachable": True}
+
+
+def _net_problem(e):
+    """"dns", "tls", "timeout" or "connect" for an error that stopped a request getting an answer."""
+    import socket
+    if isinstance(e, socket.gaierror):
+        return "dns"
+    if isinstance(e, ssl.SSLError):
+        return "tls"
+    return "timeout" if isinstance(e, TimeoutError) else "connect"
 
 
 HTTP = _Http()
@@ -1173,6 +1299,9 @@ def pmap(fn, items, leaf=True):
     items = list(items)
     if len(items) <= 1:
         return [fn(x) for x in items]
+    if can_wait():                      # v2.35: ...and work that can wait stays marked as such
+        inner = fn
+        fn = lambda x: _low(inner, x)  # noqa: E731
     if in_background():                 # v2.19.4: background work has its own threads and keeps its lane
         pool = _pool("bg-leaf" if leaf else "bg-jobs", 8 if leaf else 6)
         return list(pool.map(lambda x: _in_lane(True, fn, x), items))
@@ -1202,6 +1331,18 @@ def begin_check(cfg, status=None, drop=None, skip_down=True):
     sp = sp if isinstance(sp, dict) else {}
     HTTP.sp_rate = max(0.5, float(_num(sp.get("per_second")) or SHOPIFY_PER_SEC))
     HTTP.sp_bg_rate = max(0.25, float(_num(sp.get("background_per_second")) or SHOPIFY_BG_PER_SEC))
+    HTTP.signatures = {str(k).lower(): v for k, v in ((cfg or {}).get("crawler_signatures") or {}).items() if isinstance(v, dict)}
+    if HTTP.guard:                      # v2.35: what every copy and every earlier run knows about the shops
+        HTTP.guard.window_max = int(_num(sp.get("per_5_minutes")) or retailer_guard.WINDOW_MAX) * (SHOPIFY_WINDOW_DROP if drop else 1)
+        HTTP.guard.day_max = int(_num((cfg or {}).get("requests_per_shop_per_day")) or retailer_guard.DAY_MAX)
+        HTTP.guard.sync(cfg)
+        now = time.time()
+        with HTTP.lock:
+            for h, e in HTTP.guard.state()["hosts"].items():
+                if e.get("platform") == "shopify":
+                    HTTP.shopify_hosts.add(h)
+                if float(e.get("cooldown") or 0) > max(now, HTTP.cool.get(h, [0, 0])[0]):
+                    HTTP.cool[h] = [float(e["cooldown"]), int(e.get("strikes") or 1)]
     status = load_status() if status is None else status
     for host, e in (status.get("robots") or {}).items():
         if isinstance(e, dict) and e.get("t", 0) > HTTP.robots.get(host, {}).get("t", 0):
@@ -1221,6 +1362,17 @@ def begin_check(cfg, status=None, drop=None, skip_down=True):
                       f"{' ...' if len(waiting) > 25 else ''}  (/captcha in Discord)")
     _run_t0[0] = time.perf_counter()
     return status
+
+
+def attach_guard(cfg=None):
+    """v2.35: switch on the shared memory of how shops have answered (retailer_guard.py) and the disk copies of big
+    lists. Called when the bot or the commands bot starts; tests and one-off scripts run without it."""
+    if (cfg or {}).get("retailer_guard", True) is False or DRY_RUN[0]:
+        HTTP.guard = HTTP.pages = None
+        return None
+    HTTP.guard = retailer_guard.Guard(os.path.join(HERE, retailer_guard.STATE_NAME))
+    HTTP.pages = catalogue.PageCache(os.path.join(HERE, "catalogue_cache"))
+    return HTTP.guard
 
 
 def run_metrics():
@@ -1396,7 +1548,8 @@ KNOWN_SETTINGS = {"_help", "drop_rehearsal", "flip", "neto_shops", "restock_aler
                   "classic_requests", "user_agent_by_shop", "pokemon", "price_drops",
                   "new_sealed", "new_sealed_packs", "sweep", "sweep_every_minutes", "sweep_queries", "sweep_per_run",
                   "fast_lane", "tcgplayer", "instore", "pause_shops", "auto_buy", "deal_finder", "chain_shops", "security", "scorecard",
-                  "shopify_pace"}
+                  "shopify_pace", "retailer_guard", "retailer_sync", "requests_per_shop_per_day", "crawler_signatures", "shop_upload",
+                  "shop_upload_without_permission", "app_feed_token", "app_anon_key", "app_url"}
 DISCORD_HOOK_RE = re.compile(r"https://(?:\w+\.)?discord(?:app)?\.com/api/webhooks/\d+/")
 CONFIG_WARNINGS = []
 
@@ -1611,12 +1764,52 @@ def load_secrets():
     return data
 
 
+# v2.35: shops that changed address. Good Games' singles list at tcg. has answered with no products since 10 Nov 2026, and
+# shop. only sends every request on to www. (two requests for each one). config.json on the PC is never overwritten by
+# an update, so the old addresses are read as the new ones here.
+MOVED_SHOPS = {"tcg.goodgames.com.au": "www.goodgames.com.au", "shop.goodgames.com.au": "www.goodgames.com.au"}
+
+
+def moved_url(url):
+    u = urllib.parse.urlsplit(str(url or ""))
+    new = MOVED_SHOPS.get((u.hostname or "").lower())
+    return urllib.parse.urlunsplit((u.scheme, new, u.path, u.query, u.fragment)) if new else url
+
+
+def follow_moves(cfg):
+    """Old shop addresses in the settings -> where the shop is now. Product links saved for the old address are dropped
+    for that shop (the new site has its own), so those cards are found by name and number again."""
+    shops = (cfg.get("singles") or {}).get("shops")
+    moved = set()
+    if isinstance(shops, dict):
+        for name, base in list(shops.items()):
+            new = moved_url(base)
+            if new != base:
+                shops[name] = new
+                moved.add(name)
+    for c in (cfg.get("singles") or {}).get("cards") or []:
+        if isinstance(c, dict) and isinstance(c.get("handles"), dict):
+            for name in moved:
+                c["handles"].pop(name, None)
+    sealed = cfg.get("sealed")
+    for group in ("shopify_collections", "shopify_products") if isinstance(sealed, dict) else ():
+        for s in sealed.get(group) or []:
+            if isinstance(s, dict) and s.get("url"):
+                s["url"] = moved_url(s["url"])
+    return cfg
+
+
 def load_config():
     """Read config.json (+ secrets.json), then let environment variables override the alert settings."""
     with open(CONFIG_PATH, encoding="utf-8-sig") as f:
         cfg = json.load(f)
+    follow_moves(cfg)
     alerts = cfg.setdefault("alerts", {})
     secrets = load_secrets()
+    if isinstance(secrets, dict):           # v2.35: access signatures and the app's key live in secrets.json, never in config.json
+        for k in ("crawler_signatures", "app_feed_token", "app_anon_key"):
+            if secrets.get(k):
+                cfg[k] = secrets[k]
     for k, v in (secrets.get("alerts", secrets) if isinstance(secrets, dict) else {}).items():
         if v and not str(k).startswith("_"):
             alerts[k] = v
@@ -1642,6 +1835,8 @@ def fetch_json(url, tries=HTTP_TRIES):
         return None
     except (HttpError, OSError, http.client.HTTPException, ssl.SSLError, ValueError, EOFError, zlib.error) as e:
         _fail(url, e)
+        if HTTP.guard and isinstance(e, ValueError) and not isinstance(e, OSError):
+            HTTP.guard.answered(urllib.parse.urlsplit(url).hostname or "", None, problem="parse")     # answered, but not with data
         return None
     _note_host(url, True)
     return data
@@ -1660,6 +1855,9 @@ def _say_once(key, text):
 def _fail(url, err):
     host = urllib.parse.urlparse(url).netloc
     if isinstance(err, HttpError) and err.status == 429:
+        if err.own:
+            _say_once(("own", str(err).split(" - ")[-1].split(",")[0]), f"   ~ holding back: {redact(err)}")
+            return
         # Rate-limited: the shop is up, it just wants fewer requests. Say so once per check and don't
         # count it as the shop being down (no "hasn't loaded" posts, no "can't reach the shops" alarm).
         _say_once((host, 429), f"   ~ {host} asked the bot to slow down ({redact(err)})")
@@ -2270,13 +2468,16 @@ def check_sealed(cfg, sweep=False):
         except Exception:  # noqa: BLE001
             window = None
         jobs += sweep_jobs(cfg, mx, watch, window)
-    results = pmap(lambda j: (j, j[0](*j[1:])), jobs, leaf=False)
+    later = (sweep_shopify, sweep_woo) if sweep and not window else ()        # v2.35: the sweep can wait, boxes can't
+    results = pmap(lambda j: (j, _low(*j) if j[0] in later else j[0](*j[1:])), jobs, leaf=False)
     finds, by_shop = [], {}
     for job, (f, listings) in results:
         finds += f
         if job[0] is shopify_product_box:
             continue
         name = job[1]
+        if listings is None and job[0] in later and name in by_shop:
+            continue                        # v2.35: the sweep had to wait; what the box check read still counts
         if listings is None:
             by_shop[name] = None            # failed: don't touch what we know about this shop
         elif by_shop.get(name, []) is not None:
@@ -2541,8 +2742,7 @@ CONDITIONS = (("near mint", "NM"), ("lightly played", "LP"), ("moderately played
 
 def condition(variant_title):
     """'Lightly Played Foil' -> 'LP'; '' when the variant isn't a condition (e.g. 'Default Title')."""
-    t = str(variant_title or "").lower()
-    return next((short for word, short in CONDITIONS if word in t), "")
+    return catalogue.condition(variant_title)      # v2.35: "NM", "NM/M", "LP" too, not only the full words
 
 
 def nm_copy(variants, cents):
@@ -2551,7 +2751,7 @@ def nm_copy(variants, cents):
     avail = [v for v in variants or [] if v.get("available") and _num(v.get("price"))]
     if not avail:
         return None, None, ""
-    nm = [v for v in avail if "near mint" in str(v.get("title") or "").lower()]
+    nm = [v for v in avail if condition(v.get("title")) == "NM"]
     v = min(nm or avail, key=lambda v: _num(v["price"]))
     price = _num(v["price"])
     return (price / 100 if cents else price), v.get("id"), condition(v.get("title"))
@@ -2693,7 +2893,8 @@ def value_pick_card(pick):
     card = {"name": pick.get("name", p.get("title", "Value pick")), "num": "", "qty": 1, "max": float(pick["max"]),
             "deck": "value pick", "priority": False}
     host = urllib.parse.urlparse(url).netloc
-    shop = {"elementalarcade.com.au": "Elemental Arcade", "tcg.goodgames.com.au": "Good Games"}.get(
+    shop = {"elementalarcade.com.au": "Elemental Arcade", "tcg.goodgames.com.au": "Good Games",
+            "www.goodgames.com.au": "Good Games"}.get(
         host, "Mayhem" if "mayhem" in host else host)
     f = single_find(card, shop, price, url, p.get("title", ""), shopify_cart_link(url, vid), cond)
     f["id"] = f"card|pick|{url}"
@@ -2742,17 +2943,21 @@ def check_singles(cfg):
 # "rank_by": "dollars" puts the biggest saving first; "price_drops": false switches it off. Posts go to
 # "discord_webhook_drops" if set (DISCORD_WEBHOOK_DROPS in the cloud), otherwise the singles channel.
 DROPS_PATH = os.path.join(HERE, "singles_prices.json")
-CATALOGS = {        # each singles shop's whole One Piece list (Mayhem's store is behind a password, so not Mayhem)
+CATALOGS = {        # each singles shop's whole One Piece list
     "Elemental Arcade": "/collections/one-piece-singles/products.json?limit=250",
-    "Good Games": "/collections/one-piece-card-game-singles-in-stock/products.json?limit=250",
+    "Good Games": "/collections/one-piece-card-game-all-singles-in-stock/products.json?limit=250",      # v2.35: new address
+    "Mayhem": "/collections/one-piece-singles/products.json?limit=250",       # v2.35: its store is open again
 }
+CATALOGS_ASK_FIRST = {"Mayhem"}     # never read before: only once the shop has said yes (retailer_guard.py --permission)
 DROPS_DEFAULTS = {"enabled": True, "every_hours": 6, "top": 10, "min_pct": 10.0, "min_drop": 1.0,
-                  "rank_by": "percent", "scan_every_minutes": 60, "shops": None}
+                  "rank_by": "percent", "scan_every_minutes": 360, "shops": None}     # v2.35: hourly -> every 6 hours
 DROPS_HOURS = (1, 2, 3, 4, 6, 8, 12, 24)    # posts start on the hour from midnight, so it has to divide 24
 CATALOG_MAX_PAGES = 30          # 250 a page, so up to 7,500 singles per shop
 DROPS_KEEP_HOURS = 8 * 24       # price changes older than this are let go (the last one before stays as "before");
                                 # 8 days so /value always has a full week (v2.7, was 48 hours)
 DROPS_FORGET_DAYS = 14          # a single that's been off its shop's list this long is forgotten
+DROPS_RESUME = 45 * 60          # v2.35: a list read half way carries on from there for this long, then starts again
+DROPS_FAILED_GAP = 30 * 60      # v2.35: a list that couldn't be read is tried again after this, not every check
 DROPS_FRESH = 15 * 60           # just before a post, a shop list read longer ago than this is read again
 CARD_NUM_RE = re.compile(r"\b(?:(?:OP|EB|ST|PRB)\d{2}|P)-\d{3}\b", re.I)
 
@@ -2806,7 +3011,9 @@ def drops_settings(cfg):
         s.update({k: v for k, v in user.items() if k in DROPS_DEFAULTS})
     if s["shops"] is None:
         mine = ((cfg or {}).get("singles") or {}).get("shops") or {}
-        s["shops"] = [{"name": n, "url": str(b).rstrip("/") + CATALOGS[n]} for n, b in mine.items() if n in CATALOGS]
+        s["shops"] = [{"name": n, "url": str(b).rstrip("/") + CATALOGS[n]} for n, b in mine.items() if n in CATALOGS
+                      and (n not in CATALOGS_ASK_FIRST
+                           or bool(HTTP.guard and HTTP.guard.permitted(urllib.parse.urlsplit(str(b)).hostname)))]
     s["every_hours"] = int(s["every_hours"]) if s["every_hours"] in DROPS_HOURS else 6
     return s
 
@@ -2814,7 +3021,7 @@ def drops_settings(cfg):
 def read_catalog(url, max_pages=CATALOG_MAX_PAGES):
     """Every product in a shop's (big) collection, 250 a page -> (products, complete), or (None, False)
     if the first page couldn't be read. complete is False if a later page failed or the list ran past
-    max_pages (products is then what was read). The number of pages from last time is asked for at once."""
+    max_pages (products is then what was read)."""
     q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
     try:
         limit = max(1, int(q.get("limit", 30)))
@@ -2825,21 +3032,22 @@ def read_catalog(url, max_pages=CATALOG_MAX_PAGES):
         return url if n == 1 else url + ("&" if "?" in url else "?") + f"page={n}"
 
     HTTP.gzip_urls.add(url.split("?", 1)[0])          # a page of 250 singles is ~1 MB, ~10x less zipped
-    try:
-        hint = max(1, min(max_pages, int(PAGE_HINTS.get(url, 1))))
-    except (TypeError, ValueError):
-        hint = 1
-    pages = pmap(lambda n: fetch_json(page_url(n)), range(1, hint + 1))
-    if not isinstance(pages[0], dict):
-        return None, False
+    host = (urllib.parse.urlsplit(url).hostname or "").lower()
     products, handles, complete, n = [], set(), True, 0
-    while True:
+    while True:                                        # v2.35: one page after another, never several at once
         if n >= max_pages:
             complete = False                           # longer than max_pages: what's been read will do
             break
-        data = pages[n] if n < len(pages) else fetch_json(page_url(n + 1))
+        data = fetch_json(page_url(n + 1))
         n += 1
+        if n == 1:
+            money_ = HTTP.market.get(host) or "AUD"
+            if isinstance(data, dict) and money_ != "AUD":
+                _say_once((host, "currency"), f"   ! {host} answered with {money_} prices, not Australian dollars: not read")
+                return None, False
         if not isinstance(data, dict):
+            if n == 1:
+                return None, False
             complete = False                           # this page failed, so the rest is unknown
             break
         batch = data.get("products") or []
@@ -2859,14 +3067,28 @@ def catalog_entry(p):
     variants = [v for v in p.get("variants") or [] if (_num(v.get("price")) or 0) > 0]
     if not variants:
         return None
-    nm = [v for v in variants if "near mint" in str(v.get("title") or "").lower()]
+    nm = [v for v in variants if condition(v.get("title")) == "NM"]
     v = nm[0] if nm else min(variants, key=lambda v: _num(v["price"]))
+    cond = condition(v.get("title"))
     name = re.sub(r"\s+", " ", str(p.get("title") or p.get("handle") or "")).strip()
     if not CARD_NUM_RE.search(name):                   # Good Games leaves the card number out of the title
         m = CARD_NUM_RE.search(re.sub(r"<[^>]+>", " ", str(p.get("body_html") or "")))
         if m:
             name += f" ({m.group(0).upper()})"
-    return {"name": name, "price": round(_num(v["price"]), 2), "avail": bool(v.get("available")), "vid": v.get("id")}
+    out = {"name": name, "price": round(_num(v["price"]), 2), "avail": bool(v.get("available")), "vid": v.get("id")}
+    if cond not in ("", "NM"):
+        out["cond"] = cond                             # v2.35: there is no near-mint copy to follow: say what this price is for
+    return out
+
+
+def exact_printings(products):
+    """v2.35: how many of a shop's singles are one exact catalogue printing (shop_identity.py), for the health report.
+    None where the card catalogue isn't next to the bot (the PC copy): shop_prices.py counts them there instead."""
+    try:
+        ids = importlib.import_module("shop_identity").load(CODE_DIR)     # not one of the PC copy's files
+    except Exception:  # noqa: BLE001 - a report figure must never stop a read
+        return None
+    return sum(1 for p in products if ids.resolve((catalog_entry(p) or {}).get("name"))[0])
 
 
 def load_drops_store():
@@ -2892,8 +3114,20 @@ def record_catalog(store, shop, base, products, complete, now=None):
     now = int(now or time.time())
     items = store.setdefault("items", {})
     sh = store.setdefault("shops", {}).setdefault(shop, {})
+    if sh.get("base") and sh["base"] != base:
+        for k in ("full_n", "low", "moved"):           # the shop moved: nothing to compare its first list with
+            sh.pop(k, None)
+    status, why = catalogue.verdict(sh, len(products), complete, now)
+    sh["last"] = {"t": now, "s": status, "n": len(products), **({"why": why} if why else {})}
+    if status == catalogue.EMPTY:
+        return 0                                       # v2.35: an empty list changes nothing (Good Games, 10 Nov 2026)
+    complete = status == catalogue.COMPLETE
     sh.update(base=base, n=len(products))
-    sh["scans"] = [t for t in sh.get("scans", []) if now - t < DROPS_KEEP_HOURS * 3600] + [now]
+    sh["scans"] = [t for t in sh.get("scans", []) if now - t < DROPS_KEEP_HOURS * 3600]
+    if complete:                                       # v2.35: only a complete read stamps the shop as read
+        sh["scans"].append(now)
+        sh.update(full=now, full_n=len(products))
+        sh.pop("low", None)
     changes, seen = 0, set()
     for p in products:
         e = catalog_entry(p) if p.get("handle") else None
@@ -2904,16 +3138,21 @@ def record_catalog(store, shop, base, products, complete, now=None):
         point = [now, e["price"], 1 if e["avail"] else 0]
         it = items.get(key)
         if it is None:
-            items[key] = {"n": e["name"], "v": e["vid"], "p": [point]}
+            it = items[key] = {"n": e["name"], "v": e["vid"], "p": [point]}
+            if e.get("cond"):
+                it["c"] = e["cond"]
             changes += 1
             continue
         pts = it.setdefault("p", [])
         if not pts or abs(pts[-1][1] - point[1]) >= 0.005 or pts[-1][2] != point[2]:
             pts.append(point)
             changes += 1
-        for k, val in (("n", e["name"]), ("v", e["vid"])):
+        for k, val in (("n", e["name"]), ("v", e["vid"]), ("c", e.get("cond"))):
             if it.get(k) != val:
-                it[k] = val
+                if val is None:
+                    it.pop(k, None)
+                else:
+                    it[k] = val
                 changes += 1
         if it.pop("gone", None) is not None:
             changes += 1
@@ -2926,6 +3165,7 @@ def record_catalog(store, shop, base, products, complete, now=None):
                 if "gone" not in it:
                     it["gone"] = now
                     changes += 1
+        sh["moved"] = round(changes / max(1, len(products)), 4)       # how much changed: sets how soon it's read again
     return changes + prune_drops(store, now)
 
 
@@ -3070,24 +3310,60 @@ def run_price_drops(cfg, status, show_all=False, role=None, pc_on=False, now=Non
 
     scans = status.setdefault("drops_scan", {})
     gap = (DROPS_FRESH if post_due else float(s["scan_every_minutes"]) * 60) - 30
-    due = [sh for sh in s["shops"] if now - float(scans.get(sh["name"], 0) or 0) >= gap]
-    store = None
+    own = isinstance((cfg or {}).get("price_drops"), dict) and "scan_every_minutes" in cfg["price_drops"]
+    later = status.setdefault("drops_next", {})      # v2.35: a list that hardly changes is read less often
+    due = [sh for sh in s["shops"] if now - float(scans.get(sh["name"], 0) or 0) >= gap
+           and (post_due or own or now >= float(later.get(sh["name"], 0) or 0) - 30)]
+    store, guard = None, HTTP.guard
     if due:
         store = load_drops_store()
         read = False
-        with background():           # v2.19.4: price-drop lists wait behind the box check at Shopify shops
-            got = pmap(lambda sh: (sh, read_catalog(sh["url"])), due, leaf=False)
-        for sh, (products, complete) in got:
+        for sh in due:                # v2.35: one shop's list at a time, and never while the other copy is reading it
+            host = (urllib.parse.urlsplit(sh["url"]).hostname or "").lower()
+            if guard and not guard.lease("catalogue:" + host, 20 * 60, cfg):
+                print(f"   (price drops: the other copy is reading {sh['name']}'s singles list)")
+                continue
+            half = ((store["shops"].get(sh["name"]) or {}).get("last") or {})
+            HTTP.resume = half["t"] if half.get("s") == catalogue.PARTIAL and now - half.get("t", 0) < DROPS_RESUME else 0
+            held = HTTP.m["guard_platform_budget"] + HTTP.m["guard_platform_rest"]
+            try:
+                with background():           # v2.19.4: price-drop lists wait behind the box check at Shopify shops
+                    products, complete = read_catalog(sh["url"])
+            finally:
+                resumed, HTTP.resume = HTTP.resume, 0
+            held = HTTP.m["guard_platform_budget"] + HTTP.m["guard_platform_rest"] > held      # we stopped, not the shop
+            if guard:
+                guard.release("catalogue:" + host, cfg)
             if products is None:
                 print(f"   ! price drops: couldn't read {sh['name']}'s singles list; trying again next check")
+                later[sh["name"]] = round(now + (0 if held else DROPS_FAILED_GAP))
+                if guard:
+                    guard.scan(host, catalogue.FAILED, method="Shopify list")
                 continue
             record_catalog(store, sh["name"], origin(sh["url"]), products, complete, now)
-            scans[sh["name"]] = round(now)
+            last = store["shops"][sh["name"]]["last"]
+            if last["s"] == catalogue.PARTIAL and resumed:
+                last["t"] = int(resumed)           # still the same read: keep what was read when it began
+            if guard:
+                exact = exact_printings(products)
+                guard.scan(host, last["s"], len(products), matched=exact, quarantined=None if exact is None else len(products) - exact,
+                           reason=last.get("why", ""), pages=PAGE_HINTS.get(sh["url"], 0), method="Shopify list")
+            if last["s"] == catalogue.PARTIAL:       # the rest as soon as there's room, or in half an hour if the shop stopped us
+                later[sh["name"]] = round(now + (0 if held else DROPS_FAILED_GAP))
+            else:
+                scans[sh["name"]] = round(now)
+                later[sh["name"]] = round(now + catalogue.next_gap(store["shops"][sh["name"]]))
             read = True
             print(f"   (price drops: read {len(products):,} singles at {sh['name']}"
-                  + ("" if complete else ", not the whole list") + ")")
+                  + ("" if last["s"] == catalogue.COMPLETE else f", {last['s']}: {last.get('why', '')}") + ")")
         if read:
             save_drops_store(store)
+            status["shop_upload_due"] = True
+    if status.get("shop_upload_due") and shop_upload and not DRY_RUN[0]:       # v2.35: also retries one that failed
+        try:
+            status["shop_upload_due"] = not shop_upload.send_due(cfg, store or load_drops_store(), status, guard, now)
+        except Exception as e:  # noqa: BLE001 - the app must never break the bot's own checks
+            print(f"   ! shop prices not sent ({redact(e)}); trying again next check")
     if not (post_due or show_all):
         return None
 
@@ -3141,7 +3417,8 @@ def run_checks_all(cfg, sealed=True, singles=True, pokemon=True, poke_only=None,
     ex = _pool("phases", 4)
     fs = (ex.submit(check_sealed, cfg, True) if sweep else ex.submit(check_sealed, cfg)) if sealed else None
     fg = ex.submit(_in_lane, True, check_singles, cfg) if singles else None      # v2.19.4: background lane
-    fp = ex.submit(pokemon_watch.check, cfg, _me(), poke_only) if (pokemon and pokemon_watch) else None
+    poke = (pokemon_watch.check, cfg, _me(), poke_only) if (pokemon and pokemon_watch) else None
+    fp = (ex.submit(_low, *poke) if poke_only is None else ex.submit(*poke)) if poke else None      # v2.35: boxes go first
     return (fs.result() if fs else None), (fg.result() if fg else None), (fp.result() if fp else None)
 
 
@@ -4528,6 +4805,12 @@ def fit_embed(embed, limit=EMBED_TOTAL_MAX):
 IN_ACTIONS = bool(os.environ.get("GITHUB_ACTIONS"))
 
 
+def sweep_waits(sweep_due, all_pokemon, loop, drop, everything):
+    """v2.35: the release-code sweep and every Pokémon search are about 100 requests each, mostly to the same Shopify
+    shops. On 20 Nov 2026 they ran together and every shop refused. Outside a drop window the sweep goes next check."""
+    return bool(sweep_due and all_pokemon and loop and not drop and not everything)
+
+
 def run_once(cfg, args, drop=None):
     stamp = datetime.now().strftime("%a %d %b %Y %I:%M:%S %p")
     status = load_status()
@@ -4562,6 +4845,8 @@ def run_once(cfg, args, drop=None):
         gap = _num(cfg.get("sweep_every_minutes"))
         gap = SWEEP_DROP_EVERY if op_drop else (SWEEP_EVERY_DEFAULT if gap is None else gap)
         do_sweep = args.all or time.time() - float(status.get("sweep_ts", 0) or 0) >= gap * 60 - 20
+    if sweep_waits(do_sweep, poke_on and poke_only is None, loop, drop, args.all):
+        do_sweep = False
     if do_sealed:
         print(" checking booster boxes and sealed..." + (" (+ release-code sweep)" if do_sweep else ""))
     if do_singles:
@@ -5120,6 +5405,7 @@ def fetch_new_files():
     # much shorter than the old, so an old copy that's still on screen just ends.
     for name in ("auto_buy.py", "auto_buy_web.py", "collection.py", "deal_finder.py", "chain_shops.py", "setup_autobuy.bat",
                  "open_autobuy.bat", "settings_check.py", "rehearsal.py", "flip.py", "neto_shops.py", "restock_trend.py", "scorecard.py", "updater.py",
+                 "retailer_guard.py", "catalogue.py", "shop_upload.py",
                  "update_files.txt", "update_bot.bat"):
         path = os.path.join(CODE_DIR, name)
         try:
@@ -5213,6 +5499,7 @@ def main():
     except json.JSONDecodeError as e:
         sys.exit(f"{typo_text(CONFIG_PATH, e)}\nOpen config.json in Notepad, fix that line and save.")
 
+    attach_guard(cfg)               # v2.35: shop cooldowns from earlier runs and the other copy
     if args.self_test:
         sys.exit(0 if self_test(cfg) else 1)
 

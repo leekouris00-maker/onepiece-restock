@@ -1,0 +1,7 @@
+{
+ "note": "How shops really refused the bot, from captcha_state.json and the job logs (20 Nov 2026, run 44735085251) and the request audit of 17 Nov 2026. Bodies are cut to the part that matters; addresses and ids are not included.",
+ "cloudflare_challenge": {"status": 429, "headers": {"Server": "cloudflare", "cf-mitigated": "challenge", "Content-Type": "text/html; charset=UTF-8"}, "body": "<!DOCTYPE html><html><head><title>Verifying your connection...</title></head><body><script src=\"/cdn-cgi/challenge-platform/h/g/orchestrate/chl_page/v1\"></script></body></html>"},
+ "plain_limit": {"status": 429, "headers": {"Server": "cloudflare", "Retry-After": "60", "Content-Type": "text/html"}, "body": ""},
+ "timeline_20_nov": {"note": "seconds after the check started at which each shop first refused; the same shops had answered normally before", "start": 1795177288,
+  "refused_at": {"pocketgames.com.au": 19, "www.irresistibleforce.com.au": 19, "www.jbhifi.com.au": 19, "www.tcgroupau.com.au": 19, "www.gametradersinglefarm.com.au": 20, "alphagaming.com.au": 21, "shop.goodgames.com.au": 22, "www.cherrycollectables.com.au": 22, "goldfieldsgames.com.au": 23, "rogueonline.com.au": 24, "www.gameology.com.au": 24, "thewanderingcollector.com.au": 25, "guf.com.au": 27, "gamesempire.com.au": 28, "x-playground.com": 28, "gamesportal.com.au": 30, "lootable.com.au": 30, "gbtoys.com.au": 31, "grailborne.com.au": 31, "collectiblemadness.com.au": 32, "lightofcards.com.au": 32, "cardbot.com.au": 33, "groovycollectables.com.au": 33}}
+}

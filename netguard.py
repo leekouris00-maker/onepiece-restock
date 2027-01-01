@@ -63,6 +63,7 @@ import urllib.request
 
 import captcha_watch
 import fileguard
+import retailer_guard
 import security_log
 
 STATE_NAME = "security_state.json"
@@ -375,7 +376,9 @@ def on_response(url, status, headers, body):
         was_waiting = bool((captcha_watch.paused(st).get(host) or {}).get("needs_you"))
         tell = captcha_watch.pause(st, host, kind, url, status=status, notify_gap=WATCH_REMIND if alone else None,
                                    auto_tries=() if cloud else captcha_watch.AUTO_TRIES,       # v2.20
-                                   leave_after=captcha_watch.LEAVE_AFTER if cloud and alone else None)
+                                   leave_after=captcha_watch.LEAVE_AFTER if cloud and alone else None,
+                                   retry_after=retailer_guard.retry_after_seconds(
+                                       {str(k).lower(): v for k, v in (headers or {}).items()}.get("retry-after")))
         e = st["captcha"][host]
         if e.get("needs_you") and not was_waiting and not cloud:
             RT["tabs"].append(host)                 # v2.20: shown to you in your own browser (open_tabs)

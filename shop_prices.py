@@ -11,6 +11,10 @@ small file the OneMate app opens on a deck page:
     cards    "OP13-046" -> [[shop index, A$ price, product handle, variant id, version words], ...]
              one entry per shop: the cheapest copy of that number in stock there (any version: a copy is a copy
              in a deck). Version words are "" for the plain card, else e.g. "Alternate Art".
+    printings  (2 Jan 2027) app key "t:539180" -> [[shop index, A$ price, product handle, variant id], ...]: near-mint
+             copies of that EXACT printing (shop_identity.py). "cards" answers "what does a copy cost me to play";
+             only "printings" may ever stand beside a card's own price. Both are ASKING prices, in stock: never a sale.
+    held     per shop, how many listings could not be tied to one printing, by reason. They are in no printing.
 
 Rules
   * Only shops the bot was let into, and only readings up to MAX_AGE_DAYS old: an old price is worse than none.
@@ -30,6 +34,7 @@ import sys
 import time
 import urllib.request
 
+import catalogue
 import deal_finder as df
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -71,7 +76,8 @@ def from_bot_record(rec, refused=()):
         last = it["p"][-1]
         if len(last) < 3 or not last[2]:
             continue
-        out[name]["items"].append([handle, it.get("n") or "", last[1], it.get("v")])
+        row = [handle, it.get("n") or "", last[1], it.get("v")]
+        out[name]["items"].append(row + [it["c"]] if it.get("c") else row)
     return out
 
 
@@ -90,27 +96,40 @@ def from_database(url, key, opener=None):
     return out
 
 
-def build(reads, now=None, max_age_days=MAX_AGE_DAYS):
-    """{shop: {"base", "read", "items"}} -> the file's contents."""
+def build(reads, now=None, max_age_days=MAX_AGE_DAYS, identity=None):
+    """{shop: {"base", "read", "items"}} -> the file's contents. identity: a shop_identity.Shops, for "printings"."""
     now = now or time.time()
-    shops, cards = [], {}
+    shops, cards, printings = [], {}, {}
     for name in sorted(reads):
         s = reads[name]
         if now - (s.get("read") or 0) > max_age_days * 86400:
             continue
         idx, n = len(shops), 0
-        best = {}
+        best, exact, held = {}, {}, {}
         for row in s.get("items") or []:
             try:
                 handle, title, price = str(row[0]), str(row[1]), float(row[2])
             except (IndexError, TypeError, ValueError):
                 continue
             variant = row[3] if len(row) > 3 else None
+            cond = str(row[4]) if len(row) > 4 and row[4] else ""
+            if not (0 < price <= MAX_PRICE) or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", handle):
+                continue
+            vid = int(variant) if str(variant or "").isdigit() else None
+            if identity:
+                key, why = identity.resolve(title)
+                why = why or (f"condition {cond}" if cond else None)       # a played copy is no price for a near-mint card
+                if why:
+                    held[why] = held.get(why, 0) + 1
+                elif key not in exact or (price, handle) < (exact[key][1], exact[key][2]):
+                    exact[key] = [idx, round(price, 2), handle, vid]
             nums = df.card_numbers(title)
-            if len(nums) != 1 or not (0 < price <= MAX_PRICE) or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", handle):
+            if len(nums) != 1 or catalogue.graded(title) or catalogue.language(title) != "en":
                 continue
             num = next(iter(nums))
-            entry = [idx, round(price, 2), handle, int(variant) if str(variant or "").isdigit() else None, version_words(title)]
+            if identity:
+                title = identity.split(title)[0]        # "(Extra Booster: ... Edition Vol. 2)" is the set, not a version
+            entry = [idx, round(price, 2), handle, vid, version_words(title)]
             # cheapest wins; at the same price the plain card (no version words) is the one shown
             if num not in best or (entry[1], bool(entry[4]), handle) < (best[num][1], bool(best[num][4]), best[num][2]):
                 best[num] = entry
@@ -118,9 +137,16 @@ def build(reads, now=None, max_age_days=MAX_AGE_DAYS):
         if not best:
             continue
         shops.append({"name": name, "base": s["base"], "read": int(s["read"]), "n": n})
+        if identity:
+            shops[-1].update(exact=len(exact), held=held)
         for num, entry in best.items():
             cards.setdefault(num, []).append(entry)
-    return {"updated": int(now), "shops": shops, "cards": {k: cards[k] for k in sorted(cards)}}
+        for key, entry in exact.items():
+            printings.setdefault(key, []).append(entry)
+    out = {"updated": int(now), "shops": shops, "cards": {k: cards[k] for k in sorted(cards)}}
+    if identity:
+        out.update(kind="asking, in stock", printings={k: printings[k] for k in sorted(printings)})
+    return out
 
 
 def main(argv=None):
@@ -139,14 +165,20 @@ def main(argv=None):
         except Exception as e:  # noqa: BLE001 - a missing table or a network blip must not fail the workflow
             print(f"::warning::Shop prices: couldn't read shop_reads ({str(e)[:120]}); the old file is kept.")
             return 0
-    out = build(reads)
+    try:
+        import shop_identity
+        identity = shop_identity.load(HERE)
+    except (OSError, ValueError, KeyError) as e:        # no catalogue: the deck part still works
+        print(f"::warning::Shop prices: no exact printings this time ({str(e)[:120]})")
+        identity = None
+    out = build(reads, identity=identity)
     if not out["shops"]:
         # nothing fresh: keep the last file. The app stops showing a shop on its own once its reading is too old.
         print(f"Shop prices: no shop read in the last {MAX_AGE_DAYS} days; the old file is kept.")
         return 0
     try:
         old = json.load(open(OUT, encoding="utf-8"))
-        if {k: old.get(k) for k in ("shops", "cards")} == {k: out[k] for k in ("shops", "cards")}:
+        if {k: old.get(k) for k in ("shops", "cards", "printings")} == {k: out.get(k) for k in ("shops", "cards", "printings")}:
             print("Shop prices: nothing changed.")
             return 0
     except (OSError, ValueError):

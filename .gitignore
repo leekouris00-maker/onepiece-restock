@@ -32,3 +32,6 @@ next_wait.txt
 # v2.19 scorecard: the feed queue and which drops were already graded (PC only)
 scorecard.json
 pick_notify.json
+# v2.35: how every shop has answered, and copies of their lists. Private: this repo is public
+retailer_state.json*
+catalogue_cache/

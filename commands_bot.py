@@ -2895,6 +2895,8 @@ def main():
     if not token:
         sys.exit('No bot token. Add "discord_bot_token": "<token>" to the "alerts" section of config.json '
                  '(or to secrets.json).')
+    if hasattr(tb, "attach_guard"):         # v2.35: the same shop cooldowns as the restock bot
+        tb.attach_guard(cfg)
     if getattr(tb, "netguard", None):       # v2.15: the same allowed-sites and file checks as the restock bot
         try:
             tb.netguard.apply(tb, cfg)
