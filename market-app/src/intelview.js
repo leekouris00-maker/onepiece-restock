@@ -17,8 +17,11 @@ export const agoDays = n => (n == null ? null : n === 0 ? 'today' : n === 1 ? 'y
 export const signed = p => (p == null ? null : `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p).toFixed(1)}%`);
 
 // e: the card's entry (or null); pro: may see the Pro rows. money: US$ -> display text.
-export function view(e, { pro, money }) {
-  if (!e) return { state: 'none', title: INSUFFICIENT, note: 'No completed sales of this exact printing on record yet.', rows: [], warnings: [], locked: [] };
+// lead (1 Jan 2027): the page's main figure is the OneMate price (src/ompview.js), so this section gives no value of its
+// own: it is the sales evidence under that figure. Its confidence word is then called what it is, "Sales evidence".
+export const NO_SALES = 'No confirmed sales yet', FEW_SALES = 'Too few sales for a breakdown';
+export function view(e, { pro, money, lead = false }) {
+  if (!e) return { state: 'none', title: lead ? NO_SALES : INSUFFICIENT, note: 'No completed sales of this exact printing on record yet.', rows: [], warnings: [], locked: [] };
   const v = e.w && e.w['90'];
   const warnings = (e.warn || []).filter(w => pro || ESSENTIAL.has(w[0])).map(w => ({ code: w[0], text: w[1], essential: ESSENTIAL.has(w[0]) }));
   const hidden = (e.warn || []).length - warnings.length;
@@ -26,7 +29,7 @@ export function view(e, { pro, money }) {
   const rows = [], locked = [];
   const add = (key, label, value, opt = {}) => { if (opt.pro && !pro) locked.push({ key, label }); else rows.push({ key, label, value, ...opt }); };
   if (!e.ok) {
-    let why = n ? `${n} confirmed sale${n === 1 ? '' : 's'} in 90 days. A value needs 3.`
+    let why = n ? `${n} confirmed sale${n === 1 ? '' : 's'} in 90 days. ${lead ? 'The range, movement and buying guide need 3.' : 'A value needs 3.'}`
       : e.looked != null ? `eBay searched ${agoDays(e.looked)}: no confirmed sales of this exact printing in 90 days.` : 'No confirmed sales of this exact printing in 90 days.';
     add('sales', 'Verified sales', String(n));
     // Individual observations only. Older feeds have no observations field.
@@ -37,11 +40,13 @@ export function view(e, { pro, money }) {
       obs.forEach(([day, price], i) => add('observed' + i, (i ? 'Also sold' : 'Last sold') + ' · ' + day, money(price)));
     } else if (e.last) add('last', 'Last confirmed sale', agoDays(e.age));
     add('activity', 'Sales activity', e.liq.label + (e.liq.at_least ? ' or better' : ''), { pro: true });
-    return { state: 'insufficient', title: INSUFFICIENT, note: why, rows, warnings, locked, hidden, band: e.conf.band, score: pro ? e.conf.score : null };
+    return { state: 'insufficient', title: lead ? (n ? FEW_SALES : NO_SALES) : INSUFFICIENT, note: why, rows, warnings, locked, hidden, band: e.conf.band, score: pro ? e.conf.score : null };
   }
-  add('value', 'Estimated market value', money(v.estimate), { strong: true });
-  add('range', v.range_kind === 'quartiles' ? 'Typical selling range' : 'Observed range (3 sales)', `${money(v.low)}–${money(v.high)}`, { pro: true });
-  add('confidence', 'Confidence', pro ? `${e.conf.label} · ${e.conf.score}/100` : e.conf.label, { tone: TONE[e.conf.band] });
+  if (!lead) add('value', 'Estimated market value', money(v.estimate), { strong: true });
+  // under a OneMate price the range is named as what it is, the spread of the card's own sales: the figure on top can
+  // sit outside it when those sales are old and the price guides have moved since
+  add('range', lead ? (v.range_kind === 'quartiles' ? 'Range of its sales' : 'Range of its 3 sales') : v.range_kind === 'quartiles' ? 'Typical selling range' : 'Observed range (3 sales)', `${money(v.low)}–${money(v.high)}`, { pro: true });
+  add('confidence', lead ? 'Sales evidence' : 'Confidence', pro ? `${e.conf.label} · ${e.conf.score}/100` : e.conf.label, { tone: TONE[e.conf.band] });
   add('sales', 'Verified sales', `${n}${e.liq.partial ? ` of ${e.liq.n90} reported` : ''}`);
   add('activity', 'Sales activity', e.liq.label + (e.liq.at_least ? ' or better' : ''), { pro: true });
   const m30 = e.mom && e.mom.c ? e.mom.c['30'] : null;

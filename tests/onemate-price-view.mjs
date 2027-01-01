@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PRICE_LIVE, priceView, sourceReport } from '../market-app/src/ompview.js';
+import { ESTIMATE_LEADS, PRICE_LIVE, around, canLead, headline, priceView, sourceReport } from '../market-app/src/ompview.js';
 
 const money = v => 'A$' + (v * 1.5).toFixed(2);
 const sales = { p: 67.31, b: 'sales', c: 'moderate', src: [['sold', 69.95, 69.95, 0.485], ['tcg', 67.92, 64.92, 0.515]], sold: [6, 5] };
@@ -43,6 +43,56 @@ test('flags become plain sentences; unknown ones say nothing', () => {
 
 test('no entry, no price or no sources: nothing is shown', () => {
   for (const e of [null, undefined, {}, { p: 0, src: [['tcg', 1, 1, 1]] }, { p: 5, src: [] }, { p: null, f: ['sources_disagree'] }]) assert.equal(priceView(e, { money }), null);
+});
+
+// --- one main figure on a card page ---
+test('which pages it can lead: English catalogue cards only', () => {
+  assert.equal(canLead({ t: 'card', k: 't:1' }), true);
+  for (const c of [null, { t: 'sealed' }, { t: 'don' }, { t: 'card', jp: true }, { t: 'card', x: true }, { t: 'card', mine: true }]) assert.equal(canLead(c), false);
+});
+
+test('a price built on sales leads the page: one figure, each source’s own figure under it', () => {
+  const h = headline(sales, { money, us: 67.92, lowest: 60 });
+  assert.equal(h.usd, 67.31);
+  assert.equal(h.price, 'A$100.97');
+  assert.equal(h.label, 'OneMate price · from 2 sources');
+  assert.equal(h.src, 'OneMate price');
+  assert.equal(h.estimate, false);
+  assert.deepEqual(h.confidence, { label: 'Moderate', tone: null });
+  assert.deepEqual(h.cells.map(c => [c.key, c.label, c.value, c.sub]), [['sold', 'eBay sold', 'A$104.93', '49% of the price'], ['tcg', 'TCGplayer', 'A$101.88', '51% of the price'], ['days', 'Days with a sale', '6', 'newest 5 days ago']]);
+  assert.ok(!h.cells.some(c => c.value === h.price));            // the strip never repeats the main figure as if it were a source
+});
+
+test('an estimate may lead, and is called an estimate everywhere it is named', () => {
+  assert.equal(ESTIMATE_LEADS, true);
+  const h = headline(estimate, { money, us: 200, lowest: 180 });
+  assert.equal(h.estimate, true);
+  assert.equal(h.price, 'A$150.00');
+  assert.match(h.label, /^OneMate estimate · .*not a sold price/);
+  assert.equal(h.src, 'OneMate estimate');
+  assert.equal(h.confidence, null);
+  assert.deepEqual(h.cells.map(c => [c.label, c.value]), [['TCGplayer', 'A$300.00'], ['eBay sales', 'None yet'], ['Lowest in the US', 'A$270.00']]);
+});
+
+test('its own sales standing alone: TCGplayer is still shown, marked as not counted', () => {
+  const h = headline({ p: 50, b: 'sales', c: 'limited', src: [['sold', 50, 50, 1]], sold: [4, 2], f: ['guides_far_from_sales'] }, { money, us: 150, lowest: 140 });
+  assert.deepEqual(h.cells.map(c => [c.label, c.value, c.sub]), [['eBay sold', 'A$75.00', null], ['TCGplayer', 'A$225.00', 'not counted'], ['Days with a sale', '4', 'newest 2 days ago']]);
+  assert.equal(h.label, 'OneMate price · from 1 source');
+});
+
+test('nothing leads for a card on hold, with no entry, or whose sources disagree: the page keeps its own figure', () => {
+  assert.equal(headline(sales, { money, held: true }), null);
+  for (const e of [null, {}, { p: null, f: ['sources_disagree'] }]) assert.equal(headline(e, { money }), null);
+});
+
+test('the buying guide’s resale prices are set around the figure on top, keeping the card’s own spread', () => {
+  const sc = { conservative: 60, typical: 80, optimistic: 100, basis: 'quartiles', n: 12 };
+  const a = around(sc, { usd: 88, estimate: false });
+  assert.deepEqual([a.conservative, a.typical, a.optimistic, a.around, a.n], [66, 88, 110, true, 12]);
+  assert.equal(around(sc, { usd: 88, estimate: true }), sc);          // an estimate has no sales of its own to place a spread around
+  assert.equal(around(sc, { usd: 300, estimate: false }), sc);        // too far apart to be the same market: left as it was
+  assert.equal(around(sc, null), sc);
+  assert.equal(around(null, { usd: 88 }), null);
 });
 
 const S = (n, mae, bias, w20) => ({ n, mae, bias, w10: 0, w20 });

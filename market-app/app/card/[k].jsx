@@ -38,7 +38,9 @@ import { useSold } from '../../src/soldlazy';
 import { alertsBonus, usePoints } from '../../src/points';
 import { CardSignals } from '../../src/signals';
 import { MarketIntel } from '../../src/marketintel';
-import { OneMatePrice } from '../../src/onemateprice';
+import { OneMatePrice, useOneMatePrice } from '../../src/onemateprice';
+import { PRICE_LIVE, canLead, headline } from '../../src/ompview';
+import { BetaTag, useTester } from '../../src/beta';
 import { priceAge, priceDay } from '../../src/pricedate';
 import { nameParts } from '../../src/insight';
 import { farOff, newestSale, soldBands, soldFresh, soldNow } from '../../src/recent';
@@ -61,8 +63,15 @@ export default function CardScreen() {
   const w = d.watchOf(k), sold = useSold(card, d.comps[k]);
   // a Japanese special version's sales from before 13 Dec 2026 mixed in other versions: not shown until looked up again
   const cp = sold && card && card.jp && card.en && jpWords(d.card(card.en)?.n) && (sold.v || 0) < 3 ? null : sold;
+  // 1 Jan 2027 (src/ompview.js): where an English card has a OneMate price, that is the page's one main figure, and the
+  // price panel, Market intelligence, the sold box and the tools below are its evidence. Testers only while PRICE_LIVE
+  // is false: for everyone else ompOn is false, nothing is downloaded and the page is what it was.
+  const tester = useTester(d.session), ompOn = (PRICE_LIVE || tester) && canLead(card);
+  const omp = useOneMatePrice(card, ompOn);
+  const head = ompOn && omp.state === 'ready' ? headline(omp.e, { money: d.money, held: !!(d.withheld && d.withheld.has(card.k)), us: card.m, lowest: card.l }) : null;
+  const headWait = ompOn && omp.state === 'loading';
   // the same price as the big one on the page
-  const bar = useBarTitle(card ? [nameParts(clean(card.n))[0], card.m != null && !card.mine ? d.money(card.jp || card.x ? card.m : leadPrice(card, cp) ?? card.m) : null].filter(Boolean).join('  ·  ') : '', 90);
+  const bar = useBarTitle(card ? [nameParts(clean(card.n))[0], card.m != null && !card.mine ? d.money(card.jp || card.x ? card.m : head ? head.usd : leadPrice(card, cp) ?? card.m) : null].filter(Boolean).join('  ·  ') : '', 90);
   const [q, setQ] = useState(w?.q || (card ? jpQuery(card, card.en ? d.card(card.en) : null) || `one piece ${card.num} ${clean(card.n).replace(/[\[\]()!]/g, ' ')}`.replace(/\s+/g, ' ').trim() : ''));
   const [lang, setLang] = useState(w ? w.lang || '' : card?.lang === 'JP' ? 'ja' : '');
   const [graded, setGraded] = useState(w ? (w.graded == null ? 'any' : String(w.graded)) : 'false');
@@ -92,7 +101,8 @@ export default function CardScreen() {
   const jpTwin = d.jpOf(card);                                    // the Japanese regular print of this English card
   const jpSame = d.jpMatch(card);                                 // the Japanese print of this exact version (alt arts too)
   // what leads the page (30 Dec 2026): recent eBay sales of this exact card when they're good evidence, else TCGplayer
-  const lead = leadPrice(card, cp), ref = lead ? { usd: lead, src: 'recent eBay sales', n: cp.count } : d.refPrice(card), fav = d.favs.find(f => f.card === card.k);
+  // the tools (buying, selling, grading, alerts) start from the figure the page leads with
+  const lead = leadPrice(card, cp), ref = head ? { usd: head.usd, src: head.src, n: cp ? cp.count : null } : lead ? { usd: lead, src: 'recent eBay sales', n: cp.count } : d.refPrice(card), fav = d.favs.find(f => f.card === card.k);
   const star = () => run(async () => {
     if (fav) { const f = fav; await d.unFav(card.k); toast('Removed from watchlist', { action: { label: 'Undo', onPress: () => d.setFav(card.k, f).catch(e => toast(e.message)) } }); }
     else { await d.setFav(card.k, {}); haptic(); toast('Added to watchlist', { action: { label: 'Undo', onPress: () => d.unFav(card.k).catch(e => toast(e.message)) } }); }
@@ -183,8 +193,8 @@ export default function CardScreen() {
       {msg ? <T size={14} style={{ marginTop: 12, color: c.down }}>{msg}</T> : null}
 
       {/* the price is the biggest thing on the page, with the eBay sold figures straight under it (15 Dec 2026) */}
-      {!card.mine && !card.jp && !card.x ? <PriceHero card={card} mv={mv} cp={cp} updated={d.cat?.meta?.updated} /> : null}
-      {!card.mine && !card.jp && !card.x ? <PriceMeaning card={card} cp={cp} own={n} play={play} us={lead != null} /> : null}
+      {!card.mine && !card.jp && !card.x ? <PriceHero card={card} mv={mv} cp={cp} updated={d.cat?.meta?.updated} head={head} wait={headWait} /> : null}
+      {!card.mine && !card.jp && !card.x ? <PriceMeaning card={card} cp={cp} own={n} play={play} us={lead != null || !!head} noGap={!!head || headWait} /> : null}
 
       {versions.length ? <View style={{ marginTop: 16, gap: 8 }}>
         <T mute size={12.5} w="semi">{`Other versions of ${card.num} (${versions.length})`}{wide ? '  ·  ← → to flip through' : ''}</T>
@@ -213,12 +223,12 @@ export default function CardScreen() {
       <BuyBox card={card} search={search} />
       <FeaturedShop place="card" style={{ marginTop: 12 }} />
       <UpForTrade card={card} versions={versions} />
-      <LastSold key={card.k} card={card} cp={cp} w={w} search={search}
+      <LastSold key={card.k} card={card} cp={cp} w={w} search={search} head={head}
         onTrack={() => run(() => d.setTrack(card.k, { q: (w?.q || q).trim(), lang: w ? w.lang || null : lang || null, graded: w ? w.graded ?? null : graded === 'any' ? null : graded === 'true' }))} />
       {wide ? null : chart(Math.min(width, 820) - 40)}
       {/* 20 Dec 2026: value, confidence, activity and a buying guide from completed sales of this exact printing */}
-      <OneMatePrice card={card} />
-      <MarketIntel card={card} />
+      <OneMatePrice card={card} state={ompOn ? omp : null} />
+      <MarketIntel card={card} lead={!!head || headWait} head={head} />
       {!card.mine && !card.x ? <CardSignals card={card} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 12 }}>
         {enOf ? <T style={{ color: c.link }} {...cardLink(enOf.k)}>English version</T> : null}
@@ -315,7 +325,9 @@ const ago = day => {
 
 // Most recent eBay sales for this card, right under the TCGplayer price. The button is always there:
 // get / refresh / queued / sign in. A refresh moves the card to the front of the next morning's lookups.
-function LastSold({ card, cp, w, search, onTrack }) {
+// head: the page leads with the OneMate price, so this box is evidence for it: its own "now" figure is named as this
+// lookup's, and the good / fair / high lines are set around the figure on top.
+function LastSold({ card, cp, w, search, onTrack, head }) {
   const d = useData(), c = useTheme();
   const [asked, setAsked] = useState(false), [allSales, setAllSales] = useState(false);
   const has = cp && !cp.none && cp.sales && cp.sales.length;
@@ -340,7 +352,7 @@ function LastSold({ card, cp, w, search, onTrack }) {
     <View style={{ marginTop: 16, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 10 }}>
       <View style={{ gap: 2 }}>
         <T w="bold" size={16}>Last sold on eBay</T>
-        {priced && cp.median != null ? <T mute size={12.5}>About {d.money(soldNow(cp))} now, {d.money(cp.median)} over 90 days · checked {agoDay(String(cp.at).slice(0, 10))}</T> : null}
+        {priced && cp.median != null ? <T mute size={12.5} testID="sold-line">{head ? 'The latest lookup: about ' : 'About '}{d.money(soldNow(cp))}{head ? ' lately' : ' now'}, {d.money(cp.median)} over 90 days · checked {agoDay(String(cp.at).slice(0, 10))}</T> : null}
         {priced && cp.median != null ? <View style={{ marginTop: 4 }}><Confidence n={cp.count} /></View> : null}
         {has && cp.xp ? <T mute size={12} testID="sold-proven">Each of these sales was matched to this artwork by its photo.</T> : null}
       </View>
@@ -352,7 +364,7 @@ function LastSold({ card, cp, w, search, onTrack }) {
         <T w="semi" size={14}>{st.title}</T>
         <T mute size={13.5}>{st.body}</T>
       </View> : null}
-      {priced ? <PriceGuide cp={cp} money={d.money} /> : null}
+      {priced ? <PriceGuide cp={cp} money={d.money} head={head} /> : null}
       {has && !card.jp && cp.median != null && card.m != null && card.m >= 3 && (cp.median < card.m / 4 || cp.median > card.m * 4)
         ? <T size={13} style={{ color: c.down }}>Very different from TCGplayer ({d.money(card.m)}): the eBay search may be catching another version of this card. Adjust it under "eBay sold prices: search settings" below.</T> : null}
       {has ? <>
@@ -382,16 +394,18 @@ function LastSold({ card, cp, w, search, onTrack }) {
 // they're heading. Needs 5+ raw sales; the trend needs 3+ in the last 30 days and 3+ before that.
 const midOf = a => { const v = [...a].sort((x, y) => x - y), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 const quart = (a, q) => { const v = [...a].sort((x, y) => x - y), i = (v.length - 1) * q, lo = Math.floor(i); return v[lo] + (v[Math.min(v.length - 1, lo + 1)] - v[lo]) * (i - lo); };
-function priceGuide(cp, now = Date.now()) {
+// at: the page's main figure (US$) when that is a OneMate price built on sales: the spread is placed around it
+function priceGuide(cp, now = Date.now(), at = null) {
   const raw = (cp.sales || []).filter(x => x.price != null && (!x.grade || x.grade === 'Raw'));
   // 30 Dec 2026 (src/recent.js): the 90-day spread, placed around what it sells for now. No line at all when the newest
   // sale is over 30 days old
   if (!soldFresh(cp, now)) return null;
-  const b = soldBands(cp);
+  const b0 = soldBands(cp), k = b0 && at > 0 && at / b0.now <= 2.5 && at / b0.now >= 0.4 ? at / b0.now : null;
+  const b = k ? { lo: Math.round(b0.lo * k * 100) / 100, hi: Math.round(b0.hi * k * 100) / 100, at: true } : b0;
   if (b) {
     const age0 = x => (now - Date.parse(String(x.sold) + 'T12:00:00')) / 864e5;
     const r = raw.filter(x => age0(x) <= 30).map(x => x.price), o = raw.filter(x => age0(x) > 30).map(x => x.price);
-    return { n: cp.count, lo: b.lo, hi: b.hi, trend: r.length >= 3 && o.length >= 3 ? (midOf(r) - midOf(o)) / midOf(o) * 100 : null, recent: r.length };
+    return { n: cp.count, lo: b.lo, hi: b.hi, at: !!b.at, trend: r.length >= 3 && o.length >= 3 ? (midOf(r) - midOf(o)) / midOf(o) * 100 : null, recent: r.length };
   }
   if (raw.length < 5) return null;
   const prices = raw.map(x => x.price);
@@ -400,9 +414,9 @@ function priceGuide(cp, now = Date.now()) {
   const trend = recent.length >= 3 && older.length >= 3 ? (midOf(recent) - midOf(older)) / midOf(older) * 100 : null;
   return { n: raw.length, lo: quart(prices, 0.25), hi: quart(prices, 0.75), trend, recent: recent.length };
 }
-function PriceGuide({ cp, money }) {
+function PriceGuide({ cp, money, head }) {
   const c = useTheme();
-  const g = priceGuide(cp);
+  const g = priceGuide(cp, Date.now(), head && !head.estimate ? head.usd : null);
   if (!g || !(g.hi > g.lo)) return null;
   const Cell = ({ label, value, tone, first }) => (
     <View style={{ flex: 1, paddingVertical: 9, paddingLeft: first ? 0 : 12, borderLeftWidth: first ? 0 : 1, borderLeftColor: c.line }}>
@@ -415,7 +429,7 @@ function PriceGuide({ cp, money }) {
         <Cell label="Fair" value={`${money(g.lo)}–${money(g.hi)}`} />
         <Cell label="High" value={`over ${money(g.hi)}`} tone={c.gold} />
       </View>
-      <T mute size={12}>{`From ${g.n} sales in 90 days, set around what it sells for now.`}{g.trend != null ? <T size={12} style={{ color: Math.abs(g.trend) < 3 ? c.mute : g.trend > 0 ? c.up : c.down }}>
+      <T mute size={12}>{`From ${g.n} sales in 90 days, set around ${g.at ? 'the OneMate price' : 'what it sells for now'}.`}{g.trend != null ? <T size={12} style={{ color: Math.abs(g.trend) < 3 ? c.mute : g.trend > 0 ? c.up : c.down }}>
         {Math.abs(g.trend) < 3 ? ' Steady over the last 30 days.' : ` Last 30 days: ${g.trend > 0 ? 'up' : 'down'} ${Math.abs(g.trend).toFixed(0)}% vs the 60 days before (${g.recent} sales).`}</T> : null}</T>
     </View>
   );
@@ -590,17 +604,38 @@ const leadPrice = (card, cp) => {
   const now = soldNow(cp);
   return now != null && !farOff(now, card.m) ? now : null;
 };
-function PriceHero({ card, mv, cp, updated }) {
+function PriceHero({ card, mv, cp, updated, head, wait }) {
   const d = useData(), c = useTheme();
   const has = !!cp && !cp.none && cp.median != null, lead = leadPrice(card, cp);
-  const cell = (label, value, first, tone, sub) => (
-    <View style={{ flex: 1, minWidth: 0, paddingVertical: 12, paddingLeft: first ? 0 : 12, paddingRight: 8, borderLeftWidth: first ? 0 : 1, borderLeftColor: c.line }}>
+  const cell = (label, value, first, tone, sub, key) => (
+    <View key={key} style={{ flex: 1, minWidth: 0, paddingVertical: 12, paddingLeft: first ? 0 : 12, paddingRight: 8, borderLeftWidth: first ? 0 : 1, borderLeftColor: c.line }}>
       <T size={12} mute numberOfLines={1}>{label}</T>
       <FitT w="medium" size={17} style={[{ marginTop: 2 }, tone ? { color: tone } : null]}>{value}</FitT>
       {sub}
     </View>
   );
   const week = mv != null && Math.abs(mv) >= 0.05;
+  // 1 Jan 2027: the OneMate price leads (src/ompview.js headline). One figure; under it each source's own figure.
+  if (head || wait) {
+    const tone = head && head.confidence ? (head.confidence.tone === 'up' ? c.up : head.confidence.tone === 'warn' ? c.gold : c.mute) : c.mute;
+    return (
+      <View style={{ marginTop: 20 }} testID="price-hero">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <T size={12} mute style={{ flexShrink: 1 }} testID="hero-label">{head ? head.label : 'OneMate price'}</T>
+          {PRICE_LIVE ? null : <BetaTag />}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, marginTop: 2, minHeight: 40 }}>
+          {head ? <T head size={34} style={{ lineHeight: 40 }} testID="hero-price" accessibilityLabel={`${head.title} ${head.price}`}>{head.price}</T>
+            : <View testID="hero-wait" accessibilityLabel="Loading the price" style={{ justifyContent: 'center', height: 40 }}><Skel w={150} h={30} /></View>}
+          {head && head.confidence ? <T size={13} testID="hero-confidence" style={{ color: tone }}>{`${head.confidence.label} confidence`}</T> : null}
+        </View>
+        <View style={{ flexDirection: 'row', marginTop: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line, minHeight: 62 }}>
+          {head ? head.cells.map((x, i) => cell(x.label, x.value, i === 0, null, x.sub ? <T size={11.5} mute numberOfLines={2} style={{ marginTop: 2 }}>{x.sub}</T> : null, x.key)) : null}
+        </View>
+        {head ? <T size={12} mute style={{ marginTop: 6 }}>Card only, before postage. How it’s worked out is further down this page.</T> : null}
+      </View>
+    );
+  }
   return (
     <View style={{ marginTop: 20 }} testID="price-hero">
       <T size={12} mute>{lead != null ? `Selling for now on eBay · last sale ${agoDay(newestSale(cp))}` : `US price in ${d.cur === 'AUD' ? 'A$' : d.cur}, from TCGplayer${updated ? ' · ' + priceDay(updated) : ''}`}</T>
