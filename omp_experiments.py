@@ -226,6 +226,25 @@ def offers_test(firm, both, today, cfg):
     return out
 
 
+def offers_price_test(here, today, cfg, log=lambda *a: None):
+    """The whole OneMate price (walk-forward) built with and without accepted offers, on the same checkpoints, both
+    scored against firm sales. The switch itself is market_config.json > onemate_price > count_offers."""
+    may = tuple(s for s in ("sold", "tcg") if s in ((cfg.get("sources") or {}).get("en") or op.SOURCES))
+    res = {}
+    for name, flag in (("firm only", False), ("with offers", True)):
+        data = op.Data(here, today, log=log, offers=flag)
+        wf = op.walk_forward(data.level_rows(cfg), data.checkpoints(cfg), cfg, allowed=may)
+        res[name] = {(x["row"]["key"], x["row"]["day"]): x for x in wf if x["blend"] and x["blend"].get("p")}
+    both = sorted(set(res["firm only"]) & set(res["with offers"]))
+    cut = split_day([(k, d, 0) for k, d in both])
+    out = {"split_day": cut, "langs": {}}
+    for lang in ("en", "ja"):
+        mine = [c for c in both if op.lang_of(c[0]) == lang]
+        out["langs"][lang] = {part: {name: op.score([(res[name][c]["blend"]["p"], res[name][c]["row"]["actual"]) for c in cs]) for name in res}
+                              for part, cs in (("every checkpoint", mine), ("held out", [c for c in mine if c[1] > cut]))}
+    return out
+
+
 # --------------------------------------------------------------------------------------------------------------- 3. where
 def kind_of(name, set_kind):
     """A card's kind from its catalogue name and its set: one of manga / sp / alt art / promo / regular."""
@@ -243,7 +262,7 @@ def kind_of(name, set_kind):
 
 def where_test(here, today, cfg, log=lambda *a: None):
     """The OneMate price as built (walk-forward), by A$ price band of what the card went on to sell for and by kind."""
-    data = op.Data(here, today, log=log)
+    data = op.Data(here, today, log=log)               # as the price is built today (offers as the config says)
     rows, levels = data.checkpoints(cfg), data.level_rows(cfg)
     may = tuple(s for s in ("sold", "tcg") if s in ((cfg.get("sources") or {}).get("en") or op.SOURCES))
     res = [x for x in op.walk_forward(levels, rows, cfg, allowed=may) if x["blend"] and x["blend"].get("p")]
@@ -337,7 +356,7 @@ def run(here=HERE, today=None, log=print):
     firm, both, _cat = load_sales(here, today)
     t = today.toordinal()
     rep = {"built": today.isoformat(), "figure": figure_test(firm, t, cfg), "offers": offers_test(firm, both, t, cfg),
-           "where": where_test(here, today, cfg)}
+           "offers_price": offers_price_test(here, today, cfg), "where": where_test(here, today, cfg)}
     asked = {k: v["at"] for k, v in ((op._load(os.path.join(here, "au_lookups.json"), {}) or {}).get("cards") or {}).items() if v.get("at")}
     rep["australia"] = australia_test(load_regions(here, today), asked, rep["where"]["fx"]) if asked else {"asked": 0, "compared": 0, "langs": {}}
     log(f"OneMate price experiments, {rep['built']}. Nothing is changed by this.")
@@ -363,6 +382,13 @@ def run(here=HERE, today=None, log=print):
             log(f"    {title}")
             for name, s in blk[key].items():
                 log(_line(name, s))
+    log("  the whole OneMate price, built each way and scored against firm sales")
+    for lang, blk in rep["offers_price"]["langs"].items():
+        for part, table in blk.items():
+            if any(s.get("n") for s in table.values()):
+                log(f"    {lang}, {part}")
+                for name, s in table.items():
+                    log(_line(name, s))
     log("\n3. The OneMate price as built, by what the card went on to sell for and by kind")
     for lang, blk in rep["where"]["langs"].items():
         log(f"  {lang}")

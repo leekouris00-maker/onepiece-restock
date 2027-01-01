@@ -81,6 +81,11 @@ DEFAULTS = {
     # Which sources may be in the price, per language (1 Jan 2027). Taking one out here switches it off everywhere;
     # it is still measured, and the model file says what the price would be like without each guide ("without").
     "sources": {"en": ["sold", "tcg", "cm"], "ja": ["sold", "cm"]},
+    # Accepted Best Offers counted in a card's own sales figure, at the price the lookup service gives for them
+    # (1 Jan 2027: ten of ten checked were the real accepted price). Only beside firm sales: a card with offers and no
+    # firm sale in the window has no sales figure. What a figure is scored against is always firm sales alone.
+    # Off here; market_config.json switches it on. Top Pick evidence and Market intelligence never count offers.
+    "count_offers": False,
     "bulk": 2.0,               # US$: under this a guide is not corrected towards eBay
     "disagree": 2.5,           # corrected sources further apart than this (dearest / cheapest) are not blended
     "scatter_floor": 0.06,     # no source is treated as tighter than this (log units, about 6%)
@@ -301,6 +306,7 @@ def predict(comps, lang, model, cfg, allowed=SOURCES):
 def todays_display(comps, lang, cfg):
     """What the card page leads with today, for comparison: own sales when there are enough fresh ones, else the guide."""
     s, t, c = comps.get("sold"), comps.get("tcg"), comps.get("cm")
+    s = (s or {}).get("firm") or s                   # the page shows firm sales only, whatever the price counts
     guide = (t or {}).get("v") if lang == "en" else (c or {}).get("v")
     if s and s["days"] >= cfg["display_min_days"] and s["age"] <= cfg["display_max_age"]:
         if not guide or lang != "en" or 1 / cfg["display_max_ratio"] <= s["v"] / guide <= cfg["display_max_ratio"]:
@@ -313,10 +319,11 @@ class Data:
     """Everything the engine reads, loaded once. sales: {key: [(day, price)]}; tcg: {key: [[day, price]]};
     cm: [(day, {key: US$})] oldest first; cmq: {key: 1 | 2}."""
 
-    def __init__(self, here=HERE, today=None, ledger=None, log=print):
+    def __init__(self, here=HERE, today=None, ledger=None, log=print, offers=None):
         import market_intel as mi
         import market_value as mv
         self.here = here
+        self.offers = bool(config(here).get("count_offers")) if offers is None else bool(offers)
         self.today = today or dt.date.today()
         self.cat = _load(os.path.join(here, "market_catalog.json"), {}) or {}
         self.jp = _load(os.path.join(here, "jp_catalog.json"), {}) or {}
@@ -324,14 +331,21 @@ class Data:
         ledger = ledger or mi.Ledger(here, self.cat, self.jp, today=self.today).load_all()
         keep, _amb = mi.resolved(ledger)
         raw = mv.norm_grade("Raw")
-        self.sales = {}
+        # sales: firm sales only, what every figure is scored against. seen: what a card's own figure is made from,
+        # the same plus accepted offers when they are counted (only for a card that has firm sales).
+        self.sales, self.seen, self.offer_count = {}, {}, 0
         for key, rows in keep.items():
             if "|" in key or lang_of(key) is None:
                 continue
-            good = [(r["day"].toordinal(), float(r["price"])) for r in rows
-                    if r.get("day") and not r.get("offer") and mv.norm_grade(r.get("grade")) == raw and r.get("price")]
+            ok = [r for r in rows if r.get("day") and mv.norm_grade(r.get("grade")) == raw and r.get("price")]
+            good = [(r["day"].toordinal(), float(r["price"])) for r in ok if not r.get("offer")]
             if good:
                 self.sales[key] = sorted(good)
+                if self.offers:
+                    more = [(r["day"].toordinal(), float(r["price"])) for r in ok if r.get("offer")]
+                    if more:
+                        self.seen[key] = sorted(good + more)
+                        self.offer_count += len(more)
         self.tcg = self._tcg()
         self.cm, self.cmq = self._cm()
         self.cm_status = {lang: source_log.status(here, name, self.today.isoformat()) for lang, name in CM_LOGS.items()}
@@ -392,6 +406,9 @@ class Data:
         out = {}
         if with_sales and key in self.sales:
             v = sold_view(self.sales[key], asof, CFG)
+            seen = getattr(self, "seen", None)
+            if v and seen and key in seen:            # offers beside firm sales in the window, never on their own
+                v = dict(sold_view(seen[key], asof, CFG) or v, firm=v)      # firm: the figure without them, for "today"
             if v:
                 out["sold"] = v
         t = at(self.tcg.get(key), asof)
@@ -727,6 +744,7 @@ def build(here=HERE, today=None, write=True, log=print, data=None):
         counts[f"{lang}:{got['basis']}"] += 1
     report = {"v": VERSION, "built": data.today.isoformat(), "config": {k: cfg[k] for k in ("horizon_days", "bulk", "disagree", "min_rows")},
               "in_use": use, "not_in_use": why, "counts": dict(counts), "without": without,
+              "offers": {"counted": bool(getattr(data, "offers", False)), "n": getattr(data, "offer_count", 0)},
               "walk_forward": {lang: report_walk(results, lang) for lang in ("en", "ja")},
               "cardmarket": cardmarket_test(data, levels, rows, cfg),
               "confidence": cuts,
@@ -749,6 +767,7 @@ def build(here=HERE, today=None, write=True, log=print, data=None):
 def show(report, log=print):
     log(f"OneMate price v{report['v']}, built {report['built']}")
     log(f"  in use: {report['in_use']}   waiting: {report['not_in_use']}")
+    log(f"  accepted offers: {'counted (' + str(report['offers']['n']) + ' of them)' if report.get('offers', {}).get('counted') else 'not counted'}")
     log(f"  priced: {report['counts']}")
     for lang in ("en", "ja"):
         w = report["walk_forward"][lang]

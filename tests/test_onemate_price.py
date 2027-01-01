@@ -280,6 +280,47 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(os.listdir(tmp), [])
 
 
+class OffersTest(unittest.TestCase):
+    """Accepted offers in a card's own figure (count_offers): beside firm sales only, and never in what it is scored on."""
+    def data(self, offers):
+        import market_intel as mi
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, tmp, True)
+        today = dt.date(2027, 1, 1)
+        with open(os.path.join(tmp, "market_catalog.json"), "w") as f:
+            json.dump({"meta": {"fx": 1.5}, "cards": [[str(i), "S1", f"OP01-00{i}", f"Card {i}", "L", "card", 10.0, 9.0, []] for i in (1, 2)]}, f)
+        with open(os.path.join(tmp, "jp_catalog.json"), "w") as f:
+            json.dump({"cards": []}, f)
+
+        def sale(i, price, days_ago, offer=False):
+            return {"url": f"https://www.ebay.com/itm/{100000000000 + i}", "price": price, "offer": offer, "grade": "Raw",
+                    "sold": (today - dt.timedelta(days=days_ago)).isoformat()}
+        led = mi.Ledger(tmp, today=today).load_all()
+        led.add("t:1", [sale(i, 100.0, i) for i in range(1, 6)] + [sale(50 + i, 60.0, i, offer=True) for i in range(1, 6)] * 1
+                + [sale(70 + i, 60.0, i, offer=True) for i in range(1, 6)])            # every day: one firm sale at 100, two offers at 60
+        led.add("t:2", [sale(200 + i, 40.0, i, offer=True) for i in range(1, 6)] + [sale(300, 80.0, 200)])   # offers now, its one firm sale long ago
+        led.save()
+        return op.Data(tmp, today, log=lambda *a: None, offers=offers), today.toordinal()
+
+    def test_off_is_firm_sales_only(self):
+        d, t = self.data(False)
+        self.assertEqual(d.comps("t:1", t)["sold"], {"v": 100.0, "days": 5, "age": 1})
+        self.assertEqual((d.seen, d.offer_count), ({}, 0))
+
+    def test_on_counts_them_beside_firm_sales_and_keeps_the_firm_figure(self):
+        d, t = self.data(True)
+        s = d.comps("t:1", t)["sold"]
+        self.assertEqual((s["v"], s["days"]), (60.0, 5))                               # each day: 100, 60, 60 -> 60
+        self.assertEqual(s["firm"], {"v": 100.0, "days": 5, "age": 1})
+        self.assertEqual(op.todays_display({"sold": s}, "en", CFG), 100.0)             # the page still shows firm sales
+        self.assertEqual(d.sales["t:1"], sorted((t - i, 100.0) for i in range(1, 6)))  # what figures are scored against: firm only
+        self.assertEqual(op.outcome(d.sales["t:1"], t - 5, CFG), 100.0)
+
+    def test_offers_alone_are_never_a_figure(self):
+        d, t = self.data(True)
+        self.assertNotIn("sold", d.comps("t:2", t))                                    # no firm sale in the last 90 days
+
+
 class SourceLogTest(unittest.TestCase):
     """What the engine reads from source_log.py (the logging itself is tests/test_source_log.py)."""
 
