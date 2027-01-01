@@ -795,6 +795,9 @@ def version_entry(items, t, graded=False, grade=None, ph=None, key=None, proof=F
                      "sold": (it.get("last_sold") or it.get("sold") or "")[:10], "offer": bool(it.get("best_offer")),
                      "grade": " ".join(str(x) for x in (card.get("grader"), card.get("grade")) if x) if card.get("graded") else "Raw",
                      "units": int(it.get("units_sold") or 1), **({"ph": 1} if v == "match" else {}),
+                     # 1 Jan 2027: was it sold on eBay's US site (the service says so on every row)? Kept in the ledger
+                     # only, for telling Australian and overseas sales apart later; the app's files don't carry it.
+                     **({"us": int(it["us_sale"])} if isinstance(it.get("us_sale"), bool) else {}),
                      **({"exact": 1} if proof and v == "match" and own else {})})
     if grade:
         keep = [x for x in keep if _grade_norm(x["grade"]) == _grade_norm(grade)]
@@ -864,7 +867,7 @@ def summarize(keep):
             "p25": _q(prices, 0.25) if prices else None, "p75": _q(prices, 0.75) if prices else None,
             "min": prices[0] if prices else None, "max": prices[-1] if prices else None,
             "newest": max((x.get("sold") or "" for x in keep), default=""),
-            "sales": [{k: v for k, v in x.items() if k != "units"} for x in keep[:10]], "none": not keep,
+            "sales": [{k: v for k, v in x.items() if k not in ("units", "us")} for x in keep[:10]], "none": not keep,
             **({"days": by_day(keep)} if by_day(keep) else {}), "v": VERSION_CHECK, **firm}
 
 

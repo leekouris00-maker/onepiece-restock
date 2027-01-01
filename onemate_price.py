@@ -78,6 +78,9 @@ DEFAULTS = {
     "knots": 10,
     "min_train": 300,          # checkpoints the walk-forward test needs before it starts scoring
     "bands": [2, 10, 50, 200],  # US$ guide price bands
+    # Which sources may be in the price, per language (1 Jan 2027). Taking one out here switches it off everywhere;
+    # it is still measured, and the model file says what the price would be like without each guide ("without").
+    "sources": {"en": ["sold", "tcg", "cm"], "ja": ["sold", "cm"]},
     "bulk": 2.0,               # US$: under this a guide is not corrected towards eBay
     "disagree": 2.5,           # corrected sources further apart than this (dearest / cheapest) are not blended
     "scatter_floor": 0.06,     # no source is treated as tighter than this (log units, about 6%)
@@ -476,9 +479,11 @@ def score(pairs):
     if not errs:
         return {"n": 0}
     ab = [abs(e) for e in errs]
+    within = lambda pc: round(100 * sum(1 for e in ab if e <= pc + 1e-9) / len(ab))  # noqa: E731
+    # mean: the average miss (a few wild ones move it; the median doesn't). over: how often it came out too high.
     return {"n": len(errs), "mae": round(statistics.median(ab), 1), "bias": round(statistics.median(errs), 1),
-            "w10": round(100 * sum(1 for e in ab if e <= 10 + 1e-9) / len(ab)),
-            "w20": round(100 * sum(1 for e in ab if e <= 20 + 1e-9) / len(ab))}
+            "w10": within(10), "w20": within(20), "w5": within(5), "mean": round(statistics.fmean(ab), 1),
+            "over": round(100 * sum(1 for e in errs if e > 0) / len(errs))}
 
 
 def fold(key, k=5):
@@ -615,6 +620,44 @@ def confidence(s, cuts):
 
 
 # --------------------------------------------------------------------------------------------------------------- the run
+def without_each(data, model, levels, rows, results, use, asof, cfg):
+    """What the price would be like with one guide taken out: {"en:tcg": {"walk": the walk-forward scores of the same
+    checkpoints, each method beside the price as it is; "priced": cards with a price today, by basis; "lost": cards
+    that have a price now and would have none}}. Only for a guide that is in use; nothing here changes the price."""
+    out = {}
+    for lang, srcs in use.items():
+        for gone in srcs:
+            if gone == "sold":
+                continue
+            rest = tuple(s for s in srcs if s != gone)
+            wf = walk_forward(levels, rows, cfg, allowed=rest)      # every row, so the same days are scored
+            now = {(x["row"]["key"], x["row"]["day"]): x for x in results if x["row"]["lang"] == lang}
+            both = [(now[(x["row"]["key"], x["row"]["day"])], x) for x in wf if (x["row"]["key"], x["row"]["day"]) in now]
+            a = lambda x: x["row"]["actual"]  # noqa: E731
+            ok = lambda x: x["blend"] and x["blend"].get("p")  # noqa: E731
+            same = [(n, w) for n, w in both if ok(n) and ok(w)]
+            priced, lost = collections.Counter(), 0
+            for key in sorted(set(data.tcg) | set(data.cm_now) | set(data.sales)):
+                if lang_of(key) != lang or key not in data.buckets:
+                    continue
+                comps = data.comps(key, asof)
+                if not comps:
+                    continue
+                had = predict(comps, lang, model, cfg, allowed=srcs)
+                got = predict(comps, lang, model, cfg, allowed=rest)
+                if got and got.get("p"):
+                    priced[got["basis"]] += 1
+                elif had and had.get("p"):
+                    lost += 1
+            out[f"{lang}:{gone}"] = {
+                "walk": {"checkpoints": len(both), "priced_as_it_is": sum(1 for n, _ in both if ok(n)),
+                         "priced_without": sum(1 for _, w in both if ok(w)),
+                         "as_it_is": score([(n["blend"]["p"], a(n)) for n, _ in same]),
+                         "without": score([(w["blend"]["p"], a(w)) for _, w in same])},
+                "priced": dict(priced), "lost": lost}
+    return out
+
+
 def allowed_sources(data, model, cfg):
     """Sources in use today, per language, and why the others aren't."""
     out, why = {}, {}
@@ -623,6 +666,9 @@ def allowed_sources(data, model, cfg):
         for src in SOURCES:
             if src == "tcg" and lang != "en":
                 continue                                  # TCGplayer lists English cards only
+            if src not in ((cfg.get("sources") or {}).get(lang) or SOURCES):
+                why[f"{lang}:{src}"] = "switched off in market_config.json"
+                continue
             m = (model.get(lang) or {}).get(src) or {}
             if "*" not in (m.get("groups") or {}) or (src != "sold" and "curve" not in m):
                 why[f"{lang}:{src}"] = "not enough history yet"
@@ -647,10 +693,13 @@ def build(here=HERE, today=None, write=True, log=print, data=None):
     have = {(r["key"], r["day"]) for r in rows}
     snap = [r for r in data.snapshot_rows(cfg) if r.get("cm") and (r["key"], r["day"]) not in have]
     model = fit(levels, rows + snap, cfg)
-    results = walk_forward(levels, rows, cfg)
+    # scored with the sources the price may use: a guide switched off in the config is out of the test as well
+    may = tuple(s for s in ("sold", "tcg") if s in ((cfg.get("sources") or {}).get("en") or SOURCES))
+    results = walk_forward(levels, rows, cfg, allowed=may)
     cuts = calibrate(results, cfg)
     use, why = allowed_sources(data, model, cfg)
     asof = data.today.toordinal()
+    without = without_each(data, model, levels, rows, results, use, asof, cfg)
     keys = set(data.tcg) | set(data.cm_now) | set(data.sales)
     files, counts = collections.defaultdict(dict), collections.Counter()
     for key in sorted(keys):
@@ -677,7 +726,7 @@ def build(here=HERE, today=None, write=True, log=print, data=None):
         files[data.buckets[key]][key] = entry
         counts[f"{lang}:{got['basis']}"] += 1
     report = {"v": VERSION, "built": data.today.isoformat(), "config": {k: cfg[k] for k in ("horizon_days", "bulk", "disagree", "min_rows")},
-              "in_use": use, "not_in_use": why, "counts": dict(counts),
+              "in_use": use, "not_in_use": why, "counts": dict(counts), "without": without,
               "walk_forward": {lang: report_walk(results, lang) for lang in ("en", "ja")},
               "cardmarket": cardmarket_test(data, levels, rows, cfg),
               "confidence": cuts,
@@ -721,6 +770,11 @@ def show(report, log=print):
             log(f"      {label}")
             for name in ("onemate", "tcg_alone"):
                 line("  " + name, blk[name])
+    for name, w in (report.get("without") or {}).items():
+        a, b = w["walk"]["as_it_is"], w["walk"]["without"]
+        log(f"  without {name}: {w['walk']['priced_without']} of {w['walk']['checkpoints']} checkpoints still priced "
+            f"({w['walk']['priced_as_it_is']} as it is); on the ones both price: as it is {a.get('mae')}% off, without {b.get('mae')}% "
+            f"(n={b.get('n', 0)}). Cards priced today without it: {w['priced']}; losing their price: {w['lost']}")
     log(f"  Cardmarket: {json.dumps(report['cardmarket'])}")
     log(f"  confidence groups: {json.dumps(report['confidence'])}")
 
