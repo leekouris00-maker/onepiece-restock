@@ -67,8 +67,9 @@ export default function CardScreen() {
   // price panel, Market intelligence, the sold box and the tools below are its evidence. Testers only while PRICE_LIVE
   // is false: for everyone else ompOn is false, nothing is downloaded and the page is what it was.
   const tester = useTester(d.session), ompOn = (PRICE_LIVE || tester) && canLead(card);
+  const named = !!usePlan(d.session).owner;      // which source each figure is: the owner only (src/ompview.js)
   const omp = useOneMatePrice(card, ompOn);
-  const head = ompOn && omp.state === 'ready' ? headline(omp.e, { money: d.money, held: !!(d.withheld && d.withheld.has(card.k)), us: card.m, lowest: card.l }) : null;
+  const head = ompOn && omp.state === 'ready' ? headline(omp.e, { money: d.money, held: !!(d.withheld && d.withheld.has(card.k)), us: card.m, lowest: card.l, named }) : null;
   const headWait = ompOn && omp.state === 'loading';
   // the same price as the big one on the page
   const bar = useBarTitle(card ? [nameParts(clean(card.n))[0], card.m != null && !card.mine ? d.money(card.jp || card.x ? card.m : head ? head.usd : leadPrice(card, cp) ?? card.m) : null].filter(Boolean).join('  ·  ') : '', 90);

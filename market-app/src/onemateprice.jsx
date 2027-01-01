@@ -10,6 +10,7 @@ import { useData } from './data';
 import { useTheme } from './theme';
 import { Panel, Skel, T } from './ui';
 import { BetaNote, BetaTag, useTester } from './beta';
+import { usePlan } from './earn';
 import { aud, bucketOf } from './marketintel';
 import { ESTIMATE_LEADS, PRICE_LIVE, priceView, sourceReport } from './ompview';
 import { getFile } from './files';
@@ -38,6 +39,7 @@ export function OneMatePrice({ card, state }) {
   const d = useData(), c = useTheme(), tester = useTester(d.session);
   const show = (PRICE_LIVE || tester) && !!card && card.t === 'card' && !card.mine;
   const own = useOneMatePrice(card, show && !state);
+  const named = !!usePlan(d.session).owner;      // source names are for the owner only (src/ompview.js)
   if (!show) return null;
   const s = state || own, lead = !!state;
   const right = PRICE_LIVE ? null : <BetaTag />;
@@ -50,7 +52,7 @@ export function OneMatePrice({ card, state }) {
   const held = !!(d.withheld && d.withheld.has(card.k));
   const fx = (s.head && s.head.fx) || d.fx || 1.5;
   // leading the page: the same money as the figure on top (the currency the person picked), never a second rate
-  const v = held ? null : priceView(s.e, { money: lead ? d.money : usd => aud(usd * fx) });
+  const v = held ? null : priceView(s.e, { money: lead ? d.money : usd => aud(usd * fx), named });
   if (!v || (lead && v.estimate && !ESTIMATE_LEADS)) {
     return <Panel title="OneMate price" right={right} style={{ marginTop: 14 }}>
       <T testID="omp-none" mute size={13}>{held ? 'This card’s sales are on hold until each one is checked as this exact printing, so it has no OneMate price.'
@@ -81,7 +83,8 @@ export function OneMatePrice({ card, state }) {
         </View>
         {v.notes.map(n => <T key={n} mute size={12.5}>{n}</T>)}
       </View>
-      <T mute size={11.5}>A price guide from another market is moved to what cards at that price sell for on eBay before it is counted, and each source counts by how well it has tracked later sales. Never built from another printing’s sales. Not financial advice.</T>
+      <T mute size={11.5}>{`A price guide from another market is moved to what cards at that price ${named ? 'sell for on eBay' : 'actually sell for'} before it is counted, and each figure counts by how well it has tracked later sales. Never built from another printing’s sales. Not financial advice.`}</T>
+      {named ? <T mute size={11.5} testID="omp-named">Only you, the owner, see which source each figure is. Everyone else sees “Recent sales” and “price guide”.</T> : null}
       {PRICE_LIVE ? null : <BetaNote what="The OneMate price" />}
     </Panel>
   );
