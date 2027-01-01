@@ -1,6 +1,9 @@
 // The OneMate price on a card page and its record on the owner page (1 Jan 2027).
 // onemate_price.py works it out (every rule is at the top of that file); src/ompview.js decides the wording.
-// Testers only while PRICE_LIVE is false (src/beta.jsx): it sits beside what the page shows today and replaces nothing.
+// Testers only while PRICE_LIVE is false (src/beta.jsx).
+// On an English card's page the price is the page's main figure (app/card/[k].jsx, ompview.headline), and this panel
+// is how that figure was worked out: no second figure of its own, the same currency as the one on top. On a Japanese
+// card's page, which has no main figure, it is still the panel it was.
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useData } from './data';
@@ -8,7 +11,7 @@ import { useTheme } from './theme';
 import { Panel, Skel, T } from './ui';
 import { BetaNote, BetaTag, useTester } from './beta';
 import { aud, bucketOf } from './marketintel';
-import { PRICE_LIVE, priceView, sourceReport } from './ompview';
+import { ESTIMATE_LEADS, PRICE_LIVE, priceView, sourceReport } from './ompview';
 import { getFile } from './files';
 
 const hour = () => Math.floor(Date.now() / 36e5);
@@ -30,22 +33,25 @@ export function useOneMatePrice(card, on = true) {
   return s;
 }
 
-export function OneMatePrice({ card }) {
+// state: the card page's own useOneMatePrice() result, when the page leads with the price (so the file is asked for once)
+export function OneMatePrice({ card, state }) {
   const d = useData(), c = useTheme(), tester = useTester(d.session);
   const show = (PRICE_LIVE || tester) && !!card && card.t === 'card' && !card.mine;
-  const s = useOneMatePrice(card, show);
+  const own = useOneMatePrice(card, show && !state);
   if (!show) return null;
+  const s = state || own, lead = !!state;
   const right = PRICE_LIVE ? null : <BetaTag />;
   if (s.state === 'loading') {
-    return <Panel title="OneMate price" right={right} style={{ marginTop: 14 }}>
+    return <Panel title={lead ? 'How this price is worked out' : 'OneMate price'} right={right} style={{ marginTop: 14 }}>
       <View testID="omp-loading" accessibilityLabel="Loading the OneMate price" style={{ gap: 10 }}><Skel h={22} w="50%" /><Skel w="80%" /></View>
     </Panel>;
   }
   // printing safety: a card whose sold prices are on hold gets no blended price either
   const held = !!(d.withheld && d.withheld.has(card.k));
   const fx = (s.head && s.head.fx) || d.fx || 1.5;
-  const v = held ? null : priceView(s.e, { money: usd => aud(usd * fx) });
-  if (!v) {
+  // leading the page: the same money as the figure on top (the currency the person picked), never a second rate
+  const v = held ? null : priceView(s.e, { money: lead ? d.money : usd => aud(usd * fx) });
+  if (!v || (lead && v.estimate && !ESTIMATE_LEADS)) {
     return <Panel title="OneMate price" right={right} style={{ marginTop: 14 }}>
       <T testID="omp-none" mute size={13}>{held ? 'This card’s sales are on hold until each one is checked as this exact printing, so it has no OneMate price.'
         : 'No OneMate price for this card yet: its sources are missing or too far apart to combine. The page shows what it always has.'}</T>
@@ -54,13 +60,14 @@ export function OneMatePrice({ card }) {
   }
   const tone = v.confidence && v.confidence.tone === 'up' ? c.up : v.confidence && v.confidence.tone === 'warn' ? c.gold : c.ink;
   return (
-    <Panel title={v.title} right={right} style={{ marginTop: 14 }}>
+    <Panel title={lead ? (v.estimate ? 'How this estimate is worked out' : 'How this price is worked out') : v.title} right={right} style={{ marginTop: 14 }}>
       <View testID="omp" style={{ gap: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10 }}>
-          <T w="bold" size={24} testID="omp-price">{v.price}</T>
-          <T mute size={13}>{`${v.from} · A$, card only, before postage`}</T>
-        </View>
-        {v.confidence ? <T size={13} testID="omp-confidence"><T mute size={13}>Confidence </T><T w="semi" size={13} style={{ color: tone }}>{v.confidence.label}</T></T> : null}
+        {lead ? <T size={13.5} testID="omp-price"><T w="semi" size={13.5}>{v.price}</T><T mute size={13.5}>{` · ${v.title}, ${v.from}`}</T></T>
+          : <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10 }}>
+            <T w="bold" size={24} testID="omp-price">{v.price}</T>
+            <T mute size={13}>{`${v.from} · A$, card only, before postage`}</T>
+          </View>}
+        {v.confidence && !lead ? <T size={13} testID="omp-confidence"><T mute size={13}>Confidence </T><T w="semi" size={13} style={{ color: tone }}>{v.confidence.label}</T></T> : null}
         <View style={{ gap: 6 }}>
           {v.sources.map(x => (
             <View key={x.key} testID={`omp-src-${x.key}`} style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>

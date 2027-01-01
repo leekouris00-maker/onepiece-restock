@@ -25,6 +25,20 @@ test('free: value, sales, confidence label and last sale; the rest is locked', (
   assert.equal(v.score, null);
 });
 
+test('under a OneMate price (lead): no value of its own, and its confidence is called sales evidence', () => {
+  const free = view(entry(), { pro: false, money, lead: true }), pro = view(entry(), { pro: true, money, lead: true });
+  assert.deepEqual(free.rows.map(r => r.key), ['confidence', 'sales', 'last']);
+  assert.deepEqual(pro.rows.map(r => r.key), ['range', 'confidence', 'sales', 'activity', 'move', 'last']);
+  assert.equal(pro.rows.find(r => r.key === 'confidence').label, 'Sales evidence');
+  assert.ok(![...free.rows, ...pro.rows].some(r => /Estimated market value/.test(r.label)));
+  assert.deepEqual(free.warnings.map(w => w.code), view(entry(), { pro: false, money }).warnings.map(w => w.code));      // warnings are never dropped
+  const few = view(entry({ ok: false, n: { confirmed: { 7: 0, 30: 1, 90: 2 }, completed: { 90: 2 } } }), { pro: true, money, lead: true });
+  assert.equal(few.title, 'Too few sales for a breakdown');
+  assert.match(few.note, /2 confirmed sales in 90 days\. The range, movement and buying guide need 3\./);
+  assert.equal(view(null, { pro: true, money, lead: true }).title, 'No confirmed sales yet');
+  assert.equal(view(null, { pro: true, money }).title, INSUFFICIENT);
+});
+
 test('Pro: every row, with the score', () => {
   const v = view(entry(), { pro: true, money });
   assert.deepEqual(v.rows.map(r => r.key), ['value', 'range', 'confidence', 'sales', 'activity', 'move', 'last']);

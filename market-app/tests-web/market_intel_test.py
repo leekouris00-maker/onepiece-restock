@@ -110,6 +110,10 @@ async def run(case, steps, member=False, tester=False, owner=False, intel='ok', 
                 if intel == 'gone': return await route.fulfill(status=404, body='')
                 if intel == 'slow': await asyncio.sleep(12)
             if path == 'market_config.json' and cfg == 'gone': return await route.fulfill(status=404, body='')
+            # 1 Jan 2027: this file checks the section on its own, as it is on a page with no OneMate price (Japanese
+            # cards, DON!!, cards the price engine leaves out). Under a OneMate price it gives no value of its own:
+            # that is tests-web/onemate_price_test.py.
+            if path.startswith('onemate_price/'): return await route.fulfill(status=404, body='')
             if path == 'deal_check.json': return await route.fulfill(json={'updated': 1, 'printingSchema': 2, 'rules': RULES, 'cards': CARDS})
             f = REPO + path
             if os.path.isfile(f): return await route.fulfill(path=f, content_type='application/json')

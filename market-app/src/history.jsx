@@ -116,10 +116,11 @@ function Line({ pts, from, to, width, height = 160, fmt }) {
 
 // Straight under the price (30 Dec 2026; the 90-day line used to sit under the chart, two screens down): what the price
 // means. What eBay buyers really paid against it, where it sits in its range, and whether more decks are playing it.
-export function PriceMeaning({ card, cp, own, play, us }) {
+// noGap: the page leads with the OneMate price, whose strip already shows eBay and TCGplayer side by side
+export function PriceMeaning({ card, cp, own, play, us, noGap }) {
   const d = useData(), c = useTheme(), s = useSignals();
   const sg = s && !card.mine ? signalOf(s.items[card.k.slice(2)], card.m, d.money) : null;
-  const gap = soldGap(card.m, cp);
+  const gap = noGap ? null : soldGap(card.m, cp);
   const rows = [
     gap ? { icon: 'pricetag-outline', title: `Selling for ${gap.pct}% ${gap.under ? 'less' : 'more'} than the US price`,
       sub: `${d.money(gap.at)} on eBay lately, against ${d.money(card.m)} on TCGplayer.${own ? ' Worth knowing before you sell yours.' : ''}` } : null,

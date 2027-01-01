@@ -9,6 +9,9 @@
 // own figure is always shown beside the figure it was moved to; nothing is shown for a card whose sources disagree.
 
 export const PRICE_LIVE = false;      // false = testers only (src/beta.jsx)
+// May an estimate (no sales of the card's own in it) be a card page's main figure? It is always called an estimate.
+// Lee hasn't decided this for the public page (1 Jan 2027); false = such a card keeps the figure it leads with today.
+export const ESTIMATE_LEADS = true;
 export const SOURCE = { sold: 'eBay sold', tcg: 'TCGplayer', cm: 'Cardmarket' };
 export const WHERE = { sold: 'this exact printing, last 90 days', tcg: 'US market price', cm: 'Europe, 30-day average' };
 export const CONFIDENCE = { high: 'High', moderate: 'Moderate', limited: 'Limited', low: 'Low' };
@@ -42,6 +45,44 @@ export function priceView(e, { money }) {
     confidence: !estimate && e.c && CONFIDENCE[e.c] ? { label: CONFIDENCE[e.c], tone: TONE[e.c] } : null,
     sources, notes,
   };
+}
+
+// --- one main figure on a card page (1 Jan 2027) ---
+// A tester's card page showed three figures for one card: "Selling for now" on top, this price in a panel further down
+// and Market intelligence's own value under that. Where a card has a OneMate price, that is the page's one figure now,
+// and everything else on the page is the evidence for it (app/card/[k].jsx, src/marketintel.jsx).
+
+// English catalogue cards only: a Japanese card's page has no main figure, and hand-added cards aren't priced here.
+export const canLead = card => !!card && card.t === 'card' && !card.mine && !card.jp && !card.x;
+
+// The figure that leads the page, or null: then the page leads with what it always has.
+// e: the card's entry. held: its sold prices are on hold. us / lowest: TCGplayer's market price and cheapest listing (US$).
+export function headline(e, { money, held = false, us = null, lowest = null } = {}) {
+  if (held) return null;
+  const v = priceView(e, { money });
+  if (!v || (v.estimate && !ESTIMATE_LEADS)) return null;
+  // the strip under the figure: each source's own figure first, then the page's other facts up to three cells
+  const cells = v.sources.map(s => ({ key: s.key, label: s.label, value: s.own, sub: s.share ? `${s.share} of the price` : null }));
+  if (us != null && !v.sources.some(s => s.key === 'tcg')) cells.push({ key: 'us', label: 'TCGplayer', value: money(us), sub: 'not counted' });
+  if (cells.length < 3) cells.push(e.sold ? { key: 'days', label: 'Days with a sale', value: String(e.sold[0]), sub: `newest ${ago(e.sold[1])}` }
+    : { key: 'days', label: 'eBay sales', value: 'None yet' });
+  if (cells.length < 3 && lowest != null) cells.push({ key: 'low', label: 'Lowest in the US', value: money(lowest) });
+  return {
+    usd: e.p, estimate: v.estimate, price: v.price, title: v.title, confidence: v.confidence, cells,
+    label: v.estimate ? 'OneMate estimate · from price guides, not a sold price' : `OneMate price · ${v.from}`,
+    src: v.estimate ? 'OneMate estimate' : 'OneMate price',       // what the page's tools call the figure they start from
+  };
+}
+
+// Resale scenarios (market_intel's, US$) set around the page's figure, the way src/recent.js places the 90-day spread
+// around what a card sells for now: the spread is the card's own, the middle is the one figure the page shows.
+// Not for an estimate (nothing of the card's own to place a spread around), and not when the two are 2.5x apart.
+export function around(sc, h) {
+  if (!sc || !h || h.estimate || !(h.usd > 0) || !(sc.typical > 0)) return sc;
+  const k = h.usd / sc.typical;
+  if (k > 2.5 || k < 0.4) return sc;
+  const r = x => Math.round(x * k * 100) / 100;
+  return { ...sc, conservative: r(sc.conservative), typical: r(sc.typical), optimistic: r(sc.optimistic), around: true };
 }
 
 // --- owner page ---
