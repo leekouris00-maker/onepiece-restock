@@ -1,7 +1,9 @@
 # Browser check (1 Jan 2027): the OneMate price on a card page and its record on the owner page
 # (src/onemateprice.jsx, src/ompview.js, onemate_price.py).
 #   member, not a tester   the page as it was: no OneMate price anywhere, and the price file is not downloaded
-#   tester                 ONE main figure: the OneMate price on top (each source's own figure under it, confidence,
+#   tester                 no source is named in the OneMate price (1 Jan 2027): "Recent sales", "US price guide"; the
+#                          owner alone sees which source each figure is
+#   tester                 ONE main figure: the OneMate price on top (each figure behind it under it, confidence,
 #                          BETA), "How this price is worked out" further down with the same figure, Market
 #                          intelligence with no value of its own; an estimate (called an estimate); a card with no
 #                          price and a missing file (the page leads with what it always has); a Japanese card (the
@@ -9,7 +11,7 @@
 #   owner                  /owner › Price sources: what is in use, what is waiting and why, each method's record
 # Uses the real onemate_price/ files and onemate_price_model.json from the repo.
 # Usage: python tests-web/spa.py web-dist &  then  python tests-web/onemate_price_test.py OUTDIR
-import asyncio, glob, json, os, sys
+import asyncio, glob, json, os, re, sys
 from playwright.async_api import async_playwright
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')) + '/'
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp'
@@ -49,6 +51,8 @@ def shown(usd):      # src/currency.js show(): two decimals under 1,000
     v = usd * CATFX
     return 'A$' + (f'{v:,.0f}' if abs(v) >= 1000 else f'{v:,.2f}')
 
+
+NAMES = re.compile(r'ebay|tcgplayer|cardmarket', re.I)      # the OneMate price names none of them (src/ompview.js PLAIN)
 
 fails = []
 async def run(case, steps, member=False, tester=False, owner=False, files='ok', width=390):
@@ -121,14 +125,16 @@ async def tester_sales(t):
     w = await t['go']('/card/' + k, shot='card')
     own = {s[0]: s for s in v['src']}
     hero = await t['panel']('price-hero')
-    t['check']('OneMate price · from 2 sources' in hero and shown(v['p']) in hero, f'the OneMate price leads the page ({shown(v["p"])})')
+    t['check']('OneMate price · from recent sales and price guides' in hero and shown(v['p']) in hero, f'the OneMate price leads the page ({shown(v["p"])})')
     t['check']((await t['pg'].get_by_test_id('hero-price').inner_text()) == shown(v['p']), 'it is the big figure')
-    t['check'](shown(own['sold'][1]) in hero and shown(own['tcg'][1]) in hero and 'eBay sold' in hero and 'TCGplayer' in hero, 'each source’s own figure is under it')
+    t['check'](shown(own['sold'][1]) in hero and shown(own['tcg'][1]) in hero and 'Recent sales' in hero and 'US price guide' in hero, 'each figure behind it is under it, called by its kind')
+    t['check'](not NAMES.search(hero), 'no source is named on top')
     t['check']('of the price' in hero and f'{v["c"].capitalize()} confidence' in hero and 'BETA' in hero, 'shares, the confidence word and BETA')
     t['check']('Selling for now on eBay' not in w and 'from TCGplayer ·' not in hero, 'the old main figure is gone: one figure leads')
     p = await t['panel']('omp')
     t['check']('How this price is worked out' in w and shown(v['p']) in p, 'further down: how it is worked out, with the same figure')
-    t['check'](shown(own['sold'][1]) in p and shown(own['tcg'][1]) in p, 'the same source figures as on top')
+    t['check'](shown(own['sold'][1]) in p and shown(own['tcg'][1]) in p, 'the same figures as on top')
+    t['check'](not NAMES.search(p) and 'Recent sales' in p and 'US price guide' in p and 'Only you, the owner' not in p, 'no source is named in the working either')
     t['check'](f'counted as {shown(own["tcg"][2])}' in p and p.count('counted as') == 1, 'the guide says what it was counted as; the card’s own sales are never moved')
     t['check']('of the price' in p and 'Confidence' not in p, 'shares; the confidence word is said once, on top')
     t['check'](f'{v["sold"][0]} sale day' in p, 'how many sale days are behind it')
@@ -141,9 +147,9 @@ async def tester_estimate(t):
     w = await t['go']('/card/' + k, shot='card')
     hero = await t['panel']('price-hero')
     t['check']('OneMate estimate' in hero and 'not a sold price' in hero and shown(v['p']) in hero, f'called an estimate on top ({shown(v["p"])})')
-    t['check']('confidence' not in hero and 'eBay sales' in hero and 'None yet' in hero, 'no confidence word; says it has no eBay sales yet')
+    t['check']('confidence' not in hero and 'Sales on record' in hero and 'None yet' in hero and not NAMES.search(hero), 'no confidence word; says it has no sales on record; no source named')
     p = await t['panel']('omp')
-    t['check']('How this estimate is worked out' in w and 'not a sold price' in p, 'the working calls it an estimate too')
+    t['check']('How this estimate is worked out' in w and 'not a sold price' in p and not NAMES.search(p), 'the working calls it an estimate too, and names no source')
     t['check'](f'counted as {shown(v["src"][0][2])}' in p and shown(v['src'][0][1]) in p, 'the guide’s own figure beside what it was counted as')
     t['check']('of the price' not in p, 'one source: no share')
     t['check']('Estimated market value' not in w, 'no second value')
@@ -167,6 +173,15 @@ async def tester_japanese(t):
     p = await t['panel']('omp')
     t['check']((await t['pg'].get_by_test_id('price-hero').count()) == 0, 'a Japanese card’s page has no main figure')
     t['check']('OneMate price' in w and aud(v['p'] * fx) in p and 'How this price is worked out' not in w, f'its panel is as it was ({aud(v["p"] * fx)})')
+    t['check'](not NAMES.search(p) and 'Recent sales' in p, 'and names no source')
+
+async def owner_card(t):
+    k, v, fx = SALES
+    w = await t['go']('/card/' + k, shot='card')
+    hero = await t['panel']('price-hero')
+    t['check']('OneMate price · from 2 sources' in hero and 'eBay sold' in hero and 'TCGplayer' in hero, 'the owner sees which source each figure is, on top')
+    p = await t['panel']('omp')
+    t['check']('eBay sold' in p and 'TCGplayer' in p and 'Only you, the owner, see which source each figure is' in w, 'and in the working, with a line saying only the owner sees it')
 
 async def tester_pro(t):
     k, v, e = GUIDE
@@ -214,6 +229,7 @@ async def main():
     await run('tester-gone', tester_gone, tester=True, files='gone')
     await run('tester-japanese', tester_japanese, tester=True)
     await run('tester-pro', tester_pro, tester=True, member=True)
+    await run('owner-card', owner_card, owner=True)
     await run('owner', owner_sources, owner=True)
     await run('owner-wide', owner_sources, owner=True, width=1280)
     await run('owner-gone', owner_gone, owner=True, files='gone')

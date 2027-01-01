@@ -10,8 +10,22 @@ const estimate = { p: 100, b: 'estimate', c: null, src: [['tcg', 200, 100, 1]] }
 
 test('it stays with testers until it is switched on', () => assert.equal(PRICE_LIVE, false));
 
-test('a price built on the card’s own sales: its sources, their shares, and a confidence word', () => {
+test('no source is named on a card page: each figure is called by its kind', () => {
   const v = priceView(sales, { money });
+  assert.equal(v.from, 'from recent sales and price guides');
+  assert.deepEqual(v.sources.map(s => [s.label, s.where, s.own, s.moved, s.share]), [['Recent sales', 'this exact printing, last 90 days', 'A$104.93', null, '49%'], ['US price guide', 'market price', 'A$101.88', 'A$97.38', '51%']]);
+  const cm = priceView({ ...sales, src: [['sold', 69.95, 69.95, 0.4], ['tcg', 67.92, 64.92, 0.35], ['cm', 60, 66, 0.25]] }, { money });
+  assert.deepEqual(cm.sources.map(s => s.label), ['Recent sales', 'US price guide', 'Europe price guide']);
+  assert.equal(priceView({ ...sales, src: [['sold', 69.95, 69.95, 1]] }, { money }).from, 'from recent sales');
+  assert.equal(priceView(estimate, { money }).from, 'from price guides');
+  assert.equal(priceView({ ...estimate, src: [['new', 200, 100, 1]] }, { money }).sources[0].label, 'Price guide');      // a source added later is never named by its key
+  const all = JSON.stringify([v, cm, priceView(estimate, { money }), headline(sales, { money, us: 67.92, lowest: 60 }), headline(estimate, { money, us: 200, lowest: 180 }),
+    headline({ p: 50, b: 'sales', c: 'limited', src: [['sold', 50, 50, 1]], sold: [4, 2] }, { money, us: 150 })]);
+  assert.doesNotMatch(all, /ebay|tcgplayer|cardmarket/i);
+});
+
+test('the owner’s view (named): a price built on the card’s own sales, its sources, their shares, and a confidence word', () => {
+  const v = priceView(sales, { money, named: true });
   assert.equal(v.title, 'OneMate price');
   assert.equal(v.price, 'A$100.97');
   assert.equal(v.from, 'from 2 sources');
@@ -26,8 +40,9 @@ test('a card’s own sales are never shown as moved, even if a file said so', ()
 });
 
 test('with none of its own sales it is called an estimate, every time, and carries no confidence word', () => {
-  const v = priceView({ ...estimate, c: 'high' }, { money });
+  const v = priceView({ ...estimate, c: 'high' }, { money, named: true });
   assert.equal(v.title, 'OneMate estimate');
+  assert.equal(priceView(estimate, { money }).title, 'OneMate estimate');
   assert.equal(v.estimate, true);
   assert.equal(v.confidence, null);
   assert.match(v.notes[0], /estimate from price guides, not a sold price/);
@@ -51,8 +66,11 @@ test('which pages it can lead: English catalogue cards only', () => {
   for (const c of [null, { t: 'sealed' }, { t: 'don' }, { t: 'card', jp: true }, { t: 'card', x: true }, { t: 'card', mine: true }]) assert.equal(canLead(c), false);
 });
 
-test('a price built on sales leads the page: one figure, each source’s own figure under it', () => {
-  const h = headline(sales, { money, us: 67.92, lowest: 60 });
+test('a price built on sales leads the page: one figure, each figure behind it under it, unnamed', () => {
+  const p = headline(sales, { money, us: 67.92, lowest: 60 });
+  assert.equal(p.label, 'OneMate price · from recent sales and price guides');
+  assert.deepEqual(p.cells.map(c => [c.key, c.label, c.value, c.sub]), [['sold', 'Recent sales', 'A$104.93', '49% of the price'], ['tcg', 'US price guide', 'A$101.88', '51% of the price'], ['days', 'Days with a sale', '6', 'newest 5 days ago']]);
+  const h = headline(sales, { money, us: 67.92, lowest: 60, named: true });
   assert.equal(h.usd, 67.31);
   assert.equal(h.price, 'A$100.97');
   assert.equal(h.label, 'OneMate price · from 2 sources');
@@ -65,7 +83,8 @@ test('a price built on sales leads the page: one figure, each source’s own fig
 
 test('an estimate may lead, and is called an estimate everywhere it is named', () => {
   assert.equal(ESTIMATE_LEADS, true);
-  const h = headline(estimate, { money, us: 200, lowest: 180 });
+  assert.deepEqual(headline(estimate, { money, us: 200, lowest: 180 }).cells.map(c => [c.label, c.value]), [['US price guide', 'A$300.00'], ['Sales on record', 'None yet'], ['Lowest in the US', 'A$270.00']]);
+  const h = headline(estimate, { money, us: 200, lowest: 180, named: true });
   assert.equal(h.estimate, true);
   assert.equal(h.price, 'A$150.00');
   assert.match(h.label, /^OneMate estimate · .*not a sold price/);
@@ -75,9 +94,13 @@ test('an estimate may lead, and is called an estimate everywhere it is named', (
 });
 
 test('its own sales standing alone: TCGplayer is still shown, marked as not counted', () => {
-  const h = headline({ p: 50, b: 'sales', c: 'limited', src: [['sold', 50, 50, 1]], sold: [4, 2], f: ['guides_far_from_sales'] }, { money, us: 150, lowest: 140 });
+  const far = { p: 50, b: 'sales', c: 'limited', src: [['sold', 50, 50, 1]], sold: [4, 2], f: ['guides_far_from_sales'] };
+  const h = headline(far, { money, us: 150, lowest: 140, named: true });
   assert.deepEqual(h.cells.map(c => [c.label, c.value, c.sub]), [['eBay sold', 'A$75.00', null], ['TCGplayer', 'A$225.00', 'not counted'], ['Days with a sale', '4', 'newest 2 days ago']]);
   assert.equal(h.label, 'OneMate price · from 1 source');
+  const p = headline(far, { money, us: 150, lowest: 140 });
+  assert.deepEqual(p.cells.map(c => [c.label, c.sub]), [['Recent sales', null], ['US price guide', 'not counted'], ['Days with a sale', 'newest 2 days ago']]);
+  assert.equal(p.label, 'OneMate price · from recent sales');
 });
 
 test('nothing leads for a card on hold, with no entry, or whose sources disagree: the page keeps its own figure', () => {
