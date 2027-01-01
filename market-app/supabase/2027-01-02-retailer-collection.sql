@@ -60,8 +60,10 @@ begin
       cleared = greatest(s.cleared, excluded.cleared),
       cooldown = greatest(case when s.set_at > greatest(s.cleared, excluded.cleared) then s.cooldown else 0 end,
                           case when excluded.set_at > greatest(s.cleared, excluded.cleared) then excluded.cooldown else 0 end),
-      why = case when excluded.cooldown > s.cooldown and excluded.set_at > greatest(s.cleared, excluded.cleared) then excluded.why else s.why end,
-      set_at = case when excluded.cooldown > s.cooldown and excluded.set_at > greatest(s.cleared, excluded.cleared) then excluded.set_at else s.set_at end,
+      why = case when excluded.set_at > greatest(s.cleared, excluded.cleared)
+                  and (excluded.cooldown > s.cooldown or s.set_at <= greatest(s.cleared, excluded.cleared)) then excluded.why else s.why end,
+      set_at = case when excluded.set_at > greatest(s.cleared, excluded.cleared)
+                  and (excluded.cooldown > s.cooldown or s.set_at <= greatest(s.cleared, excluded.cleared)) then excluded.set_at else s.set_at end,
       suspended = greatest(case when s.suspended > greatest(s.cleared, excluded.cleared) then s.suspended else 0 end,
                            case when excluded.suspended > greatest(s.cleared, excluded.cleared) then excluded.suspended else 0 end),
       suspended_why = case when excluded.suspended > s.suspended then excluded.suspended_why else s.suspended_why end,

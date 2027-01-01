@@ -443,11 +443,11 @@ class Guard:
                 cleared = max(float(e.get("cleared") or 0), float(r.get("cleared") or 0))
                 if cleared:
                     e["cleared"] = cleared
-                if float(r.get("set_at") or 0) > cleared and float(r.get("cooldown") or 0) > float(e.get("cooldown") or 0):
-                    e.update(cooldown=float(r["cooldown"]), why=r.get("why") or "cooldown", set_at=float(r["set_at"]))
-                if e.get("cooldown") and float(e.get("set_at") or 0) <= cleared:
+                if e.get("cooldown") and float(e.get("set_at") or 0) <= cleared:     # first, or a void one could hide a new one
                     e.pop("cooldown", None)
                     e.pop("why", None)
+                if float(r.get("set_at") or 0) > cleared and float(r.get("cooldown") or 0) > float(e.get("cooldown") or 0):
+                    e.update(cooldown=float(r["cooldown"]), why=r.get("why") or "cooldown", set_at=float(r["set_at"]))
                 if float(r.get("suspended") or 0) > cleared and not e.get("suspended"):
                     e.update(suspended=float(r["suspended"]), suspended_why=r.get("suspended_why") or "")
                 if e.get("suspended") and float(e["suspended"]) <= cleared:

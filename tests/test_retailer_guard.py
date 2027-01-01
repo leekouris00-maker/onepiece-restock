@@ -297,6 +297,11 @@ class Workers(Base):
         self.g.merge([{"host": A, "cooldown": NOW + 9000, "set_at": NOW}])                      # an old row can't bring it back
         self.assertIsNone(self.g.blocked(A))
 
+    def test_cleared_then_refused_again_keeps_the_new_one(self):
+        self.g.answered(A, 429, 90000)
+        self.g.merge([{"host": A, "cooldown": NOW + 600, "set_at": NOW + 5, "cleared": NOW + 2}])
+        self.assertEqual(self.g.blocked(A)[1], 600)
+
     def test_sync_is_optional_and_never_raises(self):
         self.assertIsNone(self.g.sync({}, force=True))
 

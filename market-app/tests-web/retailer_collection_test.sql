@@ -27,6 +27,11 @@ begin
   assert (j -> 0 ->> 'cooldown')::double precision = 0, 'stays cleared';
   j := public.bot_retailer_sync('good-key', 'cloud', jsonb_build_array(jsonb_build_object('host', 'a.com.au', 'cooldown', t + 500, 'set_at', t + 4)));
   assert (j -> 0 ->> 'cooldown')::double precision = t + 500, 'a new one counts';
+  -- cleared and refused again before the next sync: the new one is kept, and survives the one after
+  perform public.bot_retailer_sync('good-key', 'cloud', jsonb_build_array(jsonb_build_object('host', 'a.com.au', 'cooldown', t + 90000, 'set_at', t + 5)));
+  perform public.bot_retailer_sync('good-key', 'pc', jsonb_build_array(jsonb_build_object('host', 'a.com.au', 'cooldown', t + 700, 'set_at', t + 9, 'cleared', t + 8)));
+  j := public.bot_retailer_sync('good-key', 'pc', '[{"host":"a.com.au"}]');
+  assert (j -> 0 ->> 'cooldown')::double precision = t + 700, 'a new refusal after clearing survives';
   -- suspended on one copy is suspended on both, until lifted
   j := public.bot_retailer_sync('good-key', 'pc', jsonb_build_array(jsonb_build_object('host', 'b.com.au', 'suspended', t, 'suspended_why', 'HTTP 403')));
   assert (public.bot_retailer_sync('good-key', 'cloud', '[{"host":"b.com.au"}]') -> 1 ->> 'suspended')::double precision > 0, 'suspended everywhere';
