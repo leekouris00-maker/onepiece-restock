@@ -239,7 +239,8 @@
   },
   "t:725432": {
    "q": "one piece OP13-051 Boa Hancock OP13-051 Mini Case Set Vol. 3 Sunohara Artwork",
-   "at": "2026-12-29T21:47+00:00",
+   "at": "2027-01-01T21:47+00:00",
+   "want": "en",
    "count": 0,
    "median": null,
    "p25": null,
@@ -256,7 +257,8 @@
   },
   "t:735246": {
    "q": "one piece OP18-093 Sleeptids These Things Are a Vision of the World...",
-   "at": "2026-12-29T21:47+00:00",
+   "at": "2027-01-01T21:47+00:00",
+   "want": "en",
    "count": 0,
    "median": null,
    "p25": null,
@@ -661,7 +663,8 @@
   },
   "t:725427": {
    "q": "one piece P-108 Monkey.D.Luffy P-108 Mini Case Set Vol. 3 Sunohara Artwork",
-   "at": "2026-12-29T21:47+00:00",
+   "at": "2027-01-01T21:47+00:00",
+   "want": "en",
    "count": 0,
    "median": null,
    "p25": null,
@@ -1334,101 +1337,140 @@
   },
   "t:712904": {
    "q": "one piece The Dominance of God Booster Pack",
-   "at": "2026-12-30T21:47+00:00",
+   "at": "2027-01-01T21:47+00:00",
    "auto": true,
    "want": "en",
-   "count": 131,
-   "median": 10.5,
-   "p25": 8.09,
-   "p75": 18.89,
+   "count": 19,
+   "median": 7.99,
+   "p25": 5.5,
+   "p75": 8.81,
    "min": 3.25,
-   "max": 55.22,
-   "newest": "2026-12-30",
+   "max": 11.72,
+   "newest": "2027-01-01",
    "sales": [
     {
-     "title": "One Piece TCG OP-18 The Dominance of God - SR+ Run, SEC+ Run, SEC Skip Run",
-     "url": "https://www.ebay.com/itm/407430040988?nordt=true",
-     "price": 55.22,
-     "sold": "2026-12-30",
+     "title": "One Piece OP-18 The Dominance of God Booster Pack Factory Sealed ENGLISH",
+     "url": "https://www.ebay.com/itm/128278109340?nordt=true",
+     "price": 4.98,
+     "sold": "2027-01-01",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Bandai One Piece Card Game OP-04 Dominance of God 4th.  6 Booster Packs",
-     "url": "https://www.ebay.com/itm/198829761986?nordt=true",
-     "price": 30.0,
-     "sold": "2026-12-30",
+     "title": "One Piece OP-18 The Dominance of God Booster Pack Factory Sealed ENGLISH",
+     "url": "https://www.ebay.com/itm/840231278439?nordt=true",
+     "price": 5.39,
+     "sold": "2027-01-01",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Bandai One Piece Card Game The Dominance of God Double Pack Set 13 OP-18",
-     "url": "https://www.ebay.com/itm/198853139145?nordt=true",
-     "price": 21.26,
-     "sold": "2026-12-30",
+     "title": "1 x OP-18 The Dominance of God One Piece Card Game Booster Pack",
+     "url": "https://www.ebay.com/itm/900196144791?nordt=true",
+     "price": 8.81,
+     "sold": "2027-01-01",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Bandai One Piece Card Game The Dominance of God OP-18 Booster Box EN 24 Pack",
-     "url": "https://www.ebay.com/itm/860275522812?nordt=true",
-     "price": 142.8,
-     "sold": "2026-12-30",
+     "title": "One Piece TCG ENG -OP18 Booster Pack 4th Anniversary (The Dominance of God)",
+     "url": "https://www.ebay.com/itm/128209627195?nordt=true",
+     "price": 7.91,
+     "sold": "2027-01-01",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Bandai Namco x 3 One Piece The Dominance of God Op-18 English Booster Pack",
-     "url": "https://www.ebay.com/itm/820504508544?nordt=true",
-     "price": 20.17,
-     "sold": "2026-12-30",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece The Dominance of God Sleeved Booster Packs English New!",
-     "url": "https://www.ebay.com/itm/820523945166?nordt=true",
-     "price": 9.99,
-     "sold": "2026-12-30",
+     "title": "The Dominance Of God Booster Pack One Piece Card Game English OP18 OPTCG",
+     "url": "https://www.ebay.com/itm/940114559151?nordt=true",
+     "price": 9.2,
+     "sold": "2027-01-01",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "One Piece OP18 The Dominance of God Booster Box (A)",
-     "url": "https://www.ebay.com/itm/267848407275?nordt=true",
-     "price": 256.12,
-     "sold": "2026-12-30",
+     "title": "One Piece Card Game OP-18 Dominance of God 1x Booster Pack EN NEW/SEALED",
+     "url": "https://www.ebay.com/itm/227623841717?nordt=true",
+     "price": 8.1,
+     "sold": "2026-12-31",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "6 Pack One Piece Card Game OP-18 The Dominance of God Japanese Booster Pack",
-     "url": "https://www.ebay.com/itm/138023163647?nordt=true",
-     "price": 7.19,
-     "sold": "2026-12-30",
+     "title": "One Piece OP-18 The Dominance of God Booster Pack Factory Sealed ENGLISH",
+     "url": "https://www.ebay.com/itm/387381347715?nordt=true",
+     "price": 9.73,
+     "sold": "2026-12-31",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "ONE PIECE Card Game OP-18 The Dominance of God Japanese 4 Booster Packs Box New",
-     "url": "https://www.ebay.com/itm/820475610308?nordt=true",
-     "price": 18.0,
-     "sold": "2026-12-30",
+     "title": "#001 - One Piece Set 18 The Dominance of God (Singe Booster Pack)",
+     "url": "https://www.ebay.com/itm/198903021531?nordt=true",
+     "price": 11.72,
+     "sold": "2026-12-31",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "6 Pack One Piece Card Game OP-18 The Dominance of God Japanese Booster Pack",
-     "url": "https://www.ebay.com/itm/138023162425?nordt=true",
-     "price": 8.5,
+     "title": "One Piece CCG The Dominance of God Booster Pack (OP18) - English",
+     "url": "https://www.ebay.com/itm/801097783786?nordt=true",
+     "price": 4.99,
+     "sold": "2026-12-31",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Bandai One Piece Card Game TCG: OP-18 The Dominance Of God English Booster Pack",
+     "url": "https://www.ebay.com/itm/168878556068?nordt=true",
+     "price": 5.79,
      "sold": "2026-12-30",
      "offer": false,
      "grade": "Raw"
     }
    ],
    "none": false,
+   "days": {
+    "from": "2026-12-26",
+    "p": [
+     [
+      0,
+      7.28
+     ],
+     [
+      1,
+      5.86
+     ],
+     [
+      3,
+      7.99
+     ],
+     [
+      4,
+      5.71
+     ],
+     [
+      5,
+      8.91
+     ],
+     [
+      6,
+      7.91
+     ]
+    ]
+   },
    "v": 2,
-   "raw": 10
+   "sv": 1,
+   "kind": "pack",
+   "left_out": {
+    "card": 2,
+    "kind": 36,
+    "language": 60,
+    "lot": 77,
+    "not sealed": 3,
+    "price": 2
+   },
+   "raw": 199
   },
   "t:712117": {
    "q": "one piece OP17-118 Rocks.D.Xebec Super Alternate Art",
@@ -2930,8 +2972,9 @@
   },
   "t:583768": {
    "q": "one piece P-069 Koala Event Pack Vol. 5",
-   "at": "2026-12-29T21:47+00:00",
+   "at": "2027-01-01T21:47+00:00",
    "auto": true,
+   "want": "en",
    "count": 0,
    "median": null,
    "p25": null,
@@ -4227,7 +4270,8 @@
   },
   "j:ST10-006_p3": {
    "q": "one piece ST10-006 Monkey.D.Luffy japanese",
-   "at": "2026-12-29T21:47+00:00",
+   "at": "2027-01-01T21:47+00:00",
+   "want": "ja",
    "count": 2,
    "median": 107.18,
    "p25": 2.5,
@@ -4274,13 +4318,14 @@
     2,
     0,
     0,
-    1
+    2
    ],
    "raw": 15
   },
   "t:725434": {
    "q": "one piece OP13-051 Boa Hancock OP13-051 Mini Case Set Vol. 3 Ryuda Artwork",
-   "at": "2026-12-29T21:47+00:00",
+   "at": "2027-01-01T21:47+00:00",
+   "want": "en",
    "count": 0,
    "median": null,
    "p25": null,
@@ -4292,12 +4337,13 @@
    "none": true,
    "v": 2,
    "held": "same-art",
-   "found": 12,
-   "raw": 21
+   "found": 14,
+   "raw": 24
   },
   "t:725409": {
    "q": "one piece OP12-008 Shanks OP12-008 Mini Case Set Vol. 3 Ryuda Artwork",
-   "at": "2026-12-29T21:47+00:00",
+   "at": "2027-01-01T21:47+00:00",
+   "want": "en",
    "count": 0,
    "median": null,
    "p25": null,
@@ -5942,21 +5988,6 @@
    "v": 2,
    "grade": "PSA 10"
   },
-  "t:525304|PSA 10": {
-   "q": "one piece P-033 Monkey.D.Luffy CS 2023 Event Pack PSA 10",
-   "at": "2026-12-12T06:25+00:00",
-   "count": 0,
-   "median": null,
-   "p25": null,
-   "p75": null,
-   "min": null,
-   "max": null,
-   "newest": "",
-   "sales": [],
-   "none": true,
-   "v": 2,
-   "grade": "PSA 10"
-  },
   "t:587966|PSA 10": {
    "q": "one piece OP01-016 Nami OP01-016 Manga PSA 10",
    "at": "2026-12-12T06:25+00:00",
@@ -7039,21 +7070,6 @@
   },
   "t:657117|PSA 9": {
    "q": "one piece OP12-015 Monkey.D.Luffy Treasure Cup 2025 PSA 9",
-   "at": "2026-12-12T06:25+00:00",
-   "count": 0,
-   "median": null,
-   "p25": null,
-   "p75": null,
-   "min": null,
-   "max": null,
-   "newest": "",
-   "sales": [],
-   "none": true,
-   "v": 2,
-   "grade": "PSA 9"
-  },
-  "t:525304|PSA 9": {
-   "q": "one piece P-033 Monkey.D.Luffy CS 2023 Event Pack PSA 9",
    "at": "2026-12-12T06:25+00:00",
    "count": 0,
    "median": null,
@@ -24626,68 +24642,6 @@
    "grade": "PSA 9",
    "raw": 0
   },
-  "t:671453|PSA 10": {
-   "q": "one piece OP09-051 Buggy - OP09-051 SP Gold PSA 10",
-   "at": "2026-12-24T21:47+00:00",
-   "count": 2,
-   "median": 1992.55,
-   "p25": 1985.1,
-   "p75": 2000.0,
-   "min": 1985.1,
-   "max": 2000.0,
-   "newest": "2026-11-04",
-   "sales": [
-    {
-     "title": "Buggy OP09-051 Gold SP PSA 10 GEM MINT",
-     "url": "https://www.ebay.com/itm/398336095297?nordt=true",
-     "price": 2000.0,
-     "sold": "2026-11-04",
-     "offer": true,
-     "grade": "PSA 10"
-    },
-    {
-     "title": "Bandai One Piece CCG Buggy OP14-EB04 OP09-051 3rd Anniv-Gold Foil SP PSA 10",
-     "url": "https://www.ebay.com/itm/327379873522?nordt=true",
-     "price": 1985.1,
-     "sold": "2026-10-12",
-     "offer": false,
-     "grade": "PSA 10"
-    }
-   ],
-   "none": false,
-   "days": {
-    "from": "2026-10-12",
-    "p": [
-     [
-      0,
-      1985.1
-     ],
-     [
-      23,
-      2000.0
-     ]
-    ]
-   },
-   "v": 2,
-   "grade": "PSA 10",
-   "raw": 5
-  },
-  "t:671453|PSA 9": {
-   "q": "one piece OP09-051 Buggy - OP09-051 SP Gold PSA 9",
-   "at": "2026-12-24T21:47+00:00",
-   "count": 0,
-   "median": null,
-   "p25": null,
-   "p75": null,
-   "min": null,
-   "max": null,
-   "newest": "",
-   "sales": [],
-   "none": true,
-   "v": 2,
-   "grade": "PSA 9",
-   "raw": 0
-  },
   "t:587708|PSA 10": {
    "q": "one piece OP01-120 Shanks Manga PSA 10",
    "at": "2026-12-24T21:47+00:00",
@@ -24873,93 +24827,94 @@
   },
   "t:735289": {
    "q": "one piece DON Card Gold OP18",
-   "at": "2026-12-29T21:47+00:00",
+   "at": "2027-01-01T21:47+00:00",
    "auto": true,
-   "count": 146,
-   "median": 6.0,
-   "p25": 4.25,
-   "p75": 9.0,
-   "min": 2.0,
+   "want": "en",
+   "count": 158,
+   "median": 5.98,
+   "p25": 4.19,
+   "p75": 8.99,
+   "min": 1.99,
    "max": 15.84,
-   "newest": "2026-12-29",
+   "newest": "2027-01-01",
    "sales": [
     {
-     "title": "OP18: The Dominance of God DON!! Card (Alternate Art) (Gold)",
-     "url": "https://www.ebay.com/itm/198875374491?nordt=true",
-     "price": 5.0,
-     "sold": "2026-12-29",
+     "title": "One Piece TCG - Gold DON!! Card Luffy OP18 Say That You Want To Live - EN - NM",
+     "url": "https://www.ebay.com/itm/900215538525?nordt=true",
+     "price": 4.23,
+     "sold": "2027-01-01",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "One Piece CCG DON!! Card (Alternate Art) (Gold) OP18 Dominance of Gold Foil",
-     "url": "https://www.ebay.com/itm/287820644303?nordt=true",
+     "title": "One Piece Luffy Gold Don!! Say That You Want to Live! OP-18 Foil Gold - NM",
+     "url": "https://www.ebay.com/itm/147745181418?nordt=true",
+     "price": 4.99,
+     "sold": "2027-01-01",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Bandai One Piece Card Game OP18 Gold Don Card Say That You Want To Live!",
+     "url": "https://www.ebay.com/itm/920295068509?nordt=true",
      "price": 4.0,
-     "sold": "2026-12-29",
+     "sold": "2027-01-01",
      "offer": true,
      "grade": "Raw"
     },
     {
-     "title": "One Piece TCG: Gold Foil Don!! Card Monkey D. Luffy  OP18",
-     "url": "https://www.ebay.com/itm/860257283996?nordt=true",
-     "price": 4.0,
-     "sold": "2026-12-29",
-     "offer": true,
+     "title": "OP18 Gold DON!! - Luffy Say That You Want to Live - One Piece Dominance of God",
+     "url": "https://www.ebay.com/itm/800987045674?nordt=true",
+     "price": 5.99,
+     "sold": "2026-12-31",
+     "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "Namco One Piece CCG DON!! Card Alt Art Gold OP18 Foil Your Turn +1000",
-     "url": "https://www.ebay.com/itm/138036973986?nordt=true",
-     "price": 3.75,
-     "sold": "2026-12-29",
-     "offer": true,
+     "title": "DON!! Card (Alternate Art) (Gold) The Dominance of God One Piece TCG",
+     "url": "https://www.ebay.com/itm/327516336831?nordt=true",
+     "price": 4.74,
+     "sold": "2026-12-31",
+     "offer": false,
      "grade": "Raw"
     },
     {
      "title": "Don!! Card Alternate Art Gold OP18 Dominance of God Foil",
-     "url": "https://www.ebay.com/itm/168950089981?nordt=true",
-     "price": 3.0,
-     "sold": "2026-12-29",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "Namco One Piece CCG DON!! Card Alt Art Gold Foil Op18 Dominance of God EN",
-     "url": "https://www.ebay.com/itm/880239095814?nordt=true",
-     "price": 3.75,
-     "sold": "2026-12-29",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "OP18: The Dominance of God DON!! Card (Alternate Art) (Gold)",
-     "url": "https://www.ebay.com/itm/227681271138?nordt=true",
-     "price": 3.0,
-     "sold": "2026-12-29",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "One Piece CCG Say That You Want to Live! Holo/Foil OP18 English Don!! (Gold)",
-     "url": "https://www.ebay.com/itm/377771333834?nordt=true",
-     "price": 3.0,
-     "sold": "2026-12-29",
-     "offer": true,
-     "grade": "Raw"
-    },
-    {
-     "title": "2026 One Piece TCG S-Chinese Luffy OP18 The Dominance Of God Gold DON! Card SL25",
-     "url": "https://www.ebay.com/itm/407449011202?nordt=true",
-     "price": 3.25,
-     "sold": "2026-12-29",
+     "url": "https://www.ebay.com/itm/920300056762?nordt=true",
+     "price": 4.0,
+     "sold": "2026-12-31",
      "offer": false,
      "grade": "Raw"
     },
     {
-     "title": "GOLD DON ALT ART CARD SAY THAT YOU WANT TO LIVE! OP18 THE DOMINANCE OF GOD",
-     "url": "https://www.ebay.com/itm/257913386204?nordt=true",
-     "price": 3.94,
-     "sold": "2026-12-29",
+     "title": "One Piece CCG Don!! Card Gold Alternate Art Foil Op18 Your Turn +1000 English",
+     "url": "https://www.ebay.com/itm/287823173787?nordt=true",
+     "price": 3.0,
+     "sold": "2026-12-30",
+     "offer": true,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece Gold DON!!! SAY THAT YOU WANT TO LIVE! The Dominance of God NM",
+     "url": "https://www.ebay.com/itm/257920401813?nordt=true",
+     "price": 4.98,
+     "sold": "2026-12-30",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "Bandai One Piece CCG OP18 DON!! Card Luffy Alternate Art Gold Foil English",
+     "url": "https://www.ebay.com/itm/366888780830?nordt=true",
+     "price": 3.25,
+     "sold": "2026-12-30",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "One Piece (OP18) - Don!! Card Luffy Alt Art Gold Foil Your Turn +1000",
+     "url": "https://www.ebay.com/itm/138039613170?nordt=true",
+     "price": 4.49,
+     "sold": "2026-12-30",
      "offer": false,
      "grade": "Raw"
     }
@@ -25002,7 +24957,7 @@
      ],
      [
       8,
-      6.5
+      6.23
      ],
      [
       9,
@@ -25123,18 +25078,30 @@
      [
       40,
       3.75
+     ],
+     [
+      41,
+      3.87
+     ],
+     [
+      42,
+      4.74
+     ],
+     [
+      43,
+      4.23
      ]
     ]
    },
    "v": 3,
    "firm": {
-    "n": 105,
-    "median": 6.43,
-    "p25": 4.5,
-    "p75": 9.18,
-    "newest": "2026-12-29"
+    "n": 115,
+    "median": 5.99,
+    "p25": 4.29,
+    "p75": 8.99,
+    "newest": "2027-01-01"
    },
-   "raw": 193
+   "raw": 204
   },
   "j:OP15-046_p1": {
    "median": null,
@@ -29550,19 +29517,119 @@
    "v": 3,
    "raw": 1,
    "sweep": true
+  },
+  "t:x-nike-luffy-ja": {
+   "q": "nike one piece monkey d luffy card",
+   "at": "2027-01-01T21:47+00:00",
+   "always": true,
+   "want": "ja",
+   "count": 52,
+   "median": 285.0,
+   "p25": 131.33,
+   "p75": 405.0,
+   "min": 131.33,
+   "max": 405.0,
+   "newest": "2026-11-24",
+   "sales": [
+    {
+     "title": "ONE PIECE JP PREMIUM CARD PCC NIKE COLLAB EDITION P-099 MONKEY D. LUFFY FCJCC",
+     "url": "https://www.ebay.com/itm/800942720840?nordt=true",
+     "price": 285.0,
+     "sold": "2026-11-24",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "ONE PIECE TCG Monkey D Luffy P-099 Gear 5 Nike Collab Promo Japanese Sealed",
+     "url": "https://www.ebay.com/itm/267846481523?nordt=true",
+     "price": 405.0,
+     "sold": "2026-11-23",
+     "offer": false,
+     "grade": "Raw"
+    },
+    {
+     "title": "🔥Bandai One Piece Card Game Monkey D. Luffy P-099 Pre order JP Nike TN Promo🔥",
+     "url": "https://www.ebay.com/itm/800685033664?nordt=true",
+     "price": 131.33,
+     "sold": "2026-11-07",
+     "offer": true,
+     "grade": "Raw"
+    }
+   ],
+   "none": false,
+   "days": {
+    "from": "2026-11-07",
+    "p": [
+     [
+      0,
+      131.33
+     ],
+     [
+      16,
+      405.0
+     ],
+     [
+      17,
+      285.0
+     ]
+    ]
+   },
+   "v": 3,
+   "firm": {
+    "n": 2,
+    "median": 345.0,
+    "p25": 285.0,
+    "p75": 405.0,
+    "newest": "2026-11-24"
+   },
+   "raw": 7
+  },
+  "t:x-nike-luffy-en": {
+   "q": "nike one piece monkey d luffy card english",
+   "at": "2027-01-01T21:47+00:00",
+   "always": true,
+   "want": "en",
+   "count": 0,
+   "median": null,
+   "p25": null,
+   "p75": null,
+   "min": null,
+   "max": null,
+   "newest": "",
+   "sales": [],
+   "none": true,
+   "v": 3,
+   "raw": 1
+  },
+  "t:x-p163-en": {
+   "q": "one piece P-163 dracule mihawk",
+   "at": "2027-01-01T21:47+00:00",
+   "always": true,
+   "want": "en",
+   "count": 0,
+   "median": null,
+   "p25": null,
+   "p75": null,
+   "min": null,
+   "max": null,
+   "newest": "",
+   "sales": [],
+   "none": true,
+   "v": 3,
+   "raw": 0
   }
  },
  "usage": {
   "plan": "starter",
-  "monthly_used": 4692,
+  "monthly_used": 356,
   "monthly_quota": 5000,
   "rpm_limit": 120,
-  "day_utc": "2026-12-31",
-  "used": 4692,
+  "day_utc": "2027-01-01",
+  "used": 356,
   "daily_cap": null,
   "expires": null,
   "trial_hours": null,
   "trial_started": null
  },
- "updated": "2026-12-31"
+ "updated": "2027-01-01"
 }

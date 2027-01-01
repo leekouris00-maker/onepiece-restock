@@ -30,12 +30,12 @@
  "j:P-050_p1": {"p":3.49,"b":"sales","c":"limited","src":[["sold",3.49,3.49,1.0]],"sold":[2,54],"f":["sales_old"]},
  "j:P-052_p1": {"p":4.49,"b":"sales","c":"limited","src":[["sold",4.49,4.49,1.0]],"sold":[3,10]},
  "j:P-138": {"p":6.31,"b":"sales","c":"limited","src":[["sold",6.31,6.31,1.0]],"sold":[1,31],"f":["sales_old"]},
- "j:P-139": {"p":10.57,"b":"sales","c":"limited","src":[["sold",10.57,10.57,1.0]],"sold":[3,18]},
+ "j:P-139": {"p":12.33,"b":"sales","c":"limited","src":[["sold",12.33,12.33,1.0]],"sold":[5,18]},
  "j:P-141": {"p":12.86,"b":"sales","c":"limited","src":[["sold",12.86,12.86,1.0]],"sold":[1,40],"f":["sales_old"]},
  "j:P-144": {"p":10.23,"b":"sales","c":"limited","src":[["sold",10.23,10.23,1.0]],"sold":[3,35],"f":["sales_old"]},
  "j:ST01-002_p1": {"p":5.2,"b":"sales","c":"limited","src":[["sold",5.2,5.2,1.0]],"sold":[2,40],"f":["sales_old"]},
  "j:ST01-005_p1": {"p":6.22,"b":"sales","c":"limited","src":[["sold",6.22,6.22,1.0]],"sold":[1,75],"f":["sales_old"]},
- "j:ST01-008_p1": {"p":7.94,"b":"sales","c":"limited","src":[["sold",7.94,7.94,1.0]],"sold":[4,11]},
+ "j:ST01-008_p1": {"p":7.89,"b":"sales","c":"limited","src":[["sold",7.89,7.89,1.0]],"sold":[5,11]},
  "j:ST03-004_p4": {"p":3.69,"b":"sales","c":"limited","src":[["sold",3.69,3.69,1.0]],"sold":[1,45],"f":["sales_old"]},
  "j:ST15-005_p2": {"p":37.0,"b":"sales","c":"limited","src":[["sold",37.0,37.0,1.0]],"sold":[1,79],"f":["sales_old"]}
 }}

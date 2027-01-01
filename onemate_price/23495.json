@@ -1,6 +1,6 @@
 {"v": 1, "built": "2027-01-01", "fx": 1.5427, "items": {
  "t:545048": {"p":3.46,"b":"sales","c":"moderate","src":[["sold",3.46,3.46,1.0]],"sold":[4,4],"f":["guides_far_from_sales"]},
- "t:581051": {"p":0.83,"b":"estimate","c":null,"src":[["tcg",0.83,0.83,1.0]]},
+ "t:581051": {"p":0.81,"b":"estimate","c":null,"src":[["tcg",0.81,0.81,1.0]]},
  "t:581052": {"p":0.05,"b":"estimate","c":null,"src":[["tcg",0.05,0.05,1.0]]},
  "t:581053": {"p":0.11,"b":"estimate","c":null,"src":[["tcg",0.11,0.11,1.0]]},
  "t:581054": {"p":0.1,"b":"estimate","c":null,"src":[["tcg",0.1,0.1,1.0]]},
