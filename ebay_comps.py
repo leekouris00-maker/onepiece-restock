@@ -1097,6 +1097,10 @@ def main():
     now = dt.datetime.now(dt.timezone.utc)
     today = now.date().isoformat()
     tg = targets(catalog, jpc)
+    # 1 Jan 2027 (sealed_sales.py): a sealed product's sales are read title by title too (a box is not a pack, a case
+    # or a Japanese box). Entries saved before that carry no "sv" and are looked up again.
+    import sealed_sales as ss
+    sealed_t = ss.targets(catalog)
     cleaned, dropped = clean_old(items, tg)
     if cleaned or dropped:
         print(f"version check: {cleaned} older entries cleaned, {dropped} dropped until they're looked up again")
@@ -1122,6 +1126,8 @@ def main():
         t = target_of(w["id"], tg)
         if not at or q_changed or (t and (e.get("v") or 0) < t.get("jv", VERSION_CHECK)) or e.get("cleaned"):
             return 10 ** 6
+        if not t and not w.get("grade") and str(w["id"]).split("|")[0] in sealed_t and not ss.checked(e):
+            return 10 ** 6                       # a sealed product's figures from before its sales were read
         if w.get("asked") and when(w["asked"]) > when(at):   # "Refresh" pressed in the app since the last lookup
             return 10 ** 6
         return (now.date() - dt.date.fromisoformat(at[:10])).days
@@ -1190,9 +1196,13 @@ def main():
             print("would search:", params)
             continue
         t = target_of(w["id"], tg)
+        st = None if t or w.get("grade") else sealed_t.get(str(w["id"]).split("|")[0])
         if t:                                    # a card with a number: every sale's title checked (exact printing)
             params.pop("exclude", None)
             resp = call("sold", key, **params, size=SOLD_SIZE, cards=1)   # cards=1: each sale's language / signed / flags
+        elif st:                                 # a sealed product: every sale's title checked (the same product, one, sealed)
+            params.pop("exclude", None)
+            resp = call("sold", key, **params, size=SOLD_SIZE, cards=1)
         else:
             resp = call("comps", key, **params)
         if not resp.get("ok", True):
@@ -1202,7 +1212,7 @@ def main():
             t = dict(t, want=w.get("lang") or "en")
         got = (version_entry(resp.get("items"), t, bool(w.get("graded")), w.get("grade"), None if t.get("don") or t.get("extra") else ph,
                              str(w["id"]).split("|")[0], proof=catl.needs_proof(w["id"]))
-               if t else {**slim(resp), "v": VERSION_CHECK})
+               if t else ss.entry(resp.get("items"), st, summarize) if st else {**slim(resp), "v": VERSION_CHECK})
         items[w["id"]] = {"q": w["q"], "at": now.isoformat(timespec="minutes"), **({"auto": True} if w.get("auto") else {}),
                           **({"always": True} if w.get("always") else {}),
                           # 30 Dec 2026: which copies were looked up, so the app can value an English card on this without
@@ -1219,6 +1229,8 @@ def main():
         found = len(resp.get("items") or [])
         r["raw"] = found                        # none + raw 0: nothing sold; none + raw > 0: sales found, none matched
         note = f" of this exact printing ({found} found)" if t else ""
+        if st:
+            note = f" of this sealed product ({found} found; left out: {r.get('left_out') or 'none'})"
         pc = r.get("pc")
         if pc:
             note += f"; photo matched {pc[0]}, photo out {pc[1]}, photo in {pc[2]}, fields out {pc[3]}"

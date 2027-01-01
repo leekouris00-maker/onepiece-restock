@@ -94,7 +94,7 @@ async def run(case, member=False, tester=False, owner=False, sql=True):
             check('being tested' not in t and 'BETA' not in t, 'signals: no Beta wording for non-testers')
 
         # ---- Deal Checker page
-        t = await go('/check', 4500, 'check')
+        t = await go('/check?mode=paste', 4500, 'check')      # 1 Jan 2027: the page opens on "Pick the item"; this is the paste tab
         if on:
             check('Paste an eBay link' in t and 'The Deal Checker is being tested' in t, 'check: tester gets the page, marked as being tested')
             check('part of Pro' not in t and 'with Pro' not in t, 'check: no Pro lock for a free tester')

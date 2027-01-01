@@ -301,6 +301,13 @@ export function verdict(listing, data, opts = {}) {
   if (!row) return out;
   out.market = marketOnly || row[2] == null ? (marketOnly ? row[2] : null) : row[2];
   if (marketOnly) { out.why = 'printing'; out.notes.push(`We only have the regular printing’s price for this card, not this one (${versionWords(read.ptags)}).`); return out; }
+  return judge(out, row, listing, rules, by);
+}
+// The price step: the delivered price against what the item sells for. out: the result so far, row: [k, name, market,
+// sold, asking]. Shared by verdict() (a listing read from its title) and verdictPicked() (an item picked from our
+// catalogue), so both are judged by the same lines and the same numbers from deal_check.json.
+function judge(out, row, listing, rules, by) {
+  const what = out.card && out.card.sealed ? 'product' : 'card';
   const total = listing.total;
   const me = String(listing.sellerId || '').toLowerCase();
   const others = (row[4] || []).filter(o => o[2] !== listing.id && (!me || o[1] !== me)).map(o => o[0]).sort((a, b) => a - b);
@@ -316,7 +323,7 @@ export function verdict(listing, data, opts = {}) {
   if (!sold) {
     // Asking prices alone cannot establish value.
     out.why = out.why || 'nosales';
-    out.notes.push(`Fewer than ${rules.min_sold} recent eBay sales of this exact card, so there’s no sold price to judge it on.`);
+    out.notes.push(`Fewer than ${rules.min_sold} recent eBay sales of this exact ${what}, so there’s no sold price to judge it on.`);
     // asking prices are shown for information only: what sellers hope for is not what the card sells for
     if (out.asking) { out.askingOnly = true; out.notes.push('The asking prices above are what other sellers want right now. They are not a market value and no saving is worked out from them.'); }
     return out;
@@ -328,7 +335,8 @@ export function verdict(listing, data, opts = {}) {
   out.diff = r2(out.worth - total);
   if (out.pct >= rules.max_pct) {
     out.why = 'cheap';
-    out.flags.push(`${Math.round(out.pct)}% under what it sells for: that far under is usually a fake, a proxy, a damaged card or another version`);
+    out.flags.push(what === 'product' ? `${Math.round(out.pct)}% under what it sells for: that far under is usually opened, resealed, another language or a different product`
+      : `${Math.round(out.pct)}% under what it sells for: that far under is usually a fake, a proxy, a damaged card or another version`);
     return out;
   }
   if (others.length && others[0] < rules.much_less * total) out.notes.push(`An established seller has the same card for A$${others[0].toFixed(2)} delivered.`);
@@ -344,6 +352,57 @@ export function verdict(listing, data, opts = {}) {
   }
   return out;
 }
+
+// ---------- an item picked from our catalogue (1 Jan 2027) ----------
+// Lee: "you can just fill out what the item is, then the price you found it at and our database tells you whether
+// it's a reasonable price ... It should also include boxes. Any sealed products". No title to read: the member picks
+// the exact card (English or Japanese) or sealed product, so there is no language or printing to guess.
+const byKey = new WeakMap();
+// app key -> [k, name, market, sold, asking, tableKey]. A card can sit under several title keys (a Japanese parallel
+// is also the row for the bare word "parallel"): the row with a sold price wins. A printing that only rides along on
+// another row (row[5]) has its own sold price but no asking prices (those belong to the words, not to one printing).
+function indexOf(data) {
+  let ix = byKey.get(data);
+  if (!ix) {
+    ix = new Map();
+    const put = (k, row) => { if (k && (!ix.has(k) || (!ix.get(k)[3] && row[3]))) ix.set(k, row); };
+    for (const [key, row] of Object.entries(data.cards || {})) {
+      const shared = !!(row[5] && row[5].length);
+      if (row[0]) put(row[0], [row[0], row[1], row[2], row[3], shared ? null : row[4], key]);
+      for (const a of row[5] || []) put(a[0], [a[0], a[1], a[2], a[3], null, key]);
+    }
+    byKey.set(data, ix);
+  }
+  return ix;
+}
+export const SEALED_KINDS = { box: 'Booster box', pack: 'Booster pack', sleeved: 'Sleeved pack', double: 'Double pack', deck: 'Starter deck', display: 'Display', case: 'Case', other: 'Sealed product' };
+// the listing for a picked item: what you would pay, delivered
+export const fromPick = (pick, price, post, overseas, rules) => ({ src: 'pick', title: String(pick?.name || '').trim(), country: '', aspects: [], seller: null, ...landed(price, post, overseas, rules) });
+// pick: { k: app key ('t:123' / 'j:OP05-119_p1'), name, num, lang: 'en' | 'ja', sealed: bool, sub: version / set line,
+//         market: the app's own price for it in A$ (shown when the table has none; never used for the verdict) }
+export function verdictPicked(pick, listing, data) {
+  const rules = data.rules, sealed = !!pick.sealed;
+  const out = { v: 'cant', sure: false, read: null, total: listing.total, listing, flags: [], notes: [], card: null, sold: null, asking: null, market: null, worth: null, worthFrom: null, pct: null, diff: null, offer: null };
+  const srow = sealed ? (data.sealed || {})[pick.k] || null : null;
+  const crow = sealed ? null : indexOf(data).get(pick.k) || null;
+  const row = srow ? [srow[0], srow[1], srow[2], srow[3], null] : crow ? crow.slice(0, 5) : null;
+  out.card = { picked: true, sealed, kind: srow ? srow[4] : null, num: pick.num || '', lang: pick.lang || 'en', by: 'you', tags: [], sub: pick.sub || '',
+    key: sealed ? `sealed|${String(pick.name || '').replace(/\|/g, ' ')}|` : crow ? crow[5] : `${pick.lang || 'en'}|${String(pick.num || '').toUpperCase()}|`,
+    k: pick.k, name: (row && row[1]) || pick.name || '', known: true };
+  out.picked = { k: pick.k, how: 'you', set: sealed && srow ? srow[5] : '' };
+  if (!Number.isFinite(listing.total) || listing.total <= 0) { out.why = 'delivery'; out.notes.push('Add the price you’d pay.'); return out; }
+  if (sealed) out.notes.push('Judged as one factory-sealed English copy. Opened, damaged or Japanese product sells for different money.');
+  else out.notes.push('Judged as one raw, undamaged copy of the card you picked. A graded or damaged copy sells for different money.');
+  if (!row) {
+    out.why = 'unknown';
+    out.market = Number.isFinite(pick.market) && pick.market > 0 ? pick.market : null;
+    out.notes.push(sealed && !data.sealed ? 'The price list doesn’t cover sealed products yet. It will after the next price update.' : `We don’t have checked sales for this exact ${sealed ? 'product' : 'card'} yet.`);
+    return out;
+  }
+  out.market = row[2] != null ? row[2] : Number.isFinite(pick.market) && pick.market > 0 ? pick.market : null;
+  return judge(out, row, listing, rules, 'you');
+}
+
 export const VERDICTS = {
   good: ['Good buy', 'Good price'], fair: ['Fair', 'Fair'], over: ['Overpriced', 'Overpriced'], cant: ['Can’t tell', 'Can’t tell'], nocard: ['Which card?', 'Which card?'],
 };
