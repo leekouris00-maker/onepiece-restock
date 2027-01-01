@@ -78,7 +78,7 @@ function Home() {
   return (
     <Screen onRefresh={() => { d.refresh(); d.loadCatalog(true); }} refreshing={d.busy} max={wide ? 1440 : undefined}>
       {wide ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 5 }}>
-        <T head size={28}>Home</T>
+        <T head size={28} accessibilityRole="header" aria-level={1}>Home</T>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <IconBtn icon="scan" label="Scan a card" keys="s" onPress={() => router.push('/scan')} />
           {!signedOut ? <IconBtn icon="add" label="Add an item" keys="n" onPress={() => router.push('/item/new')} /> : null}

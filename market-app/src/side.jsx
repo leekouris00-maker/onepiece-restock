@@ -28,10 +28,10 @@ export function Side() {
         <Logo size={34} />
         <T w="semi" size={17} style={{ letterSpacing: -0.35 }}>OneMate</T>
       </View>
-      <Pressable onPress={() => emit('palette')} accessibilityRole="button" accessibilityLabel="Find anything: search all functions and cards"
+      <Pressable onPress={() => emit('palette')} accessibilityRole="button" accessibilityHint="Search all functions and cards"
         style={({ hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 12, borderRadius: 8, marginBottom: 14,
           backgroundColor: hovered ? c.soft : 'transparent', borderWidth: 1, borderColor: c.edge })}>
-        <Ionicons name="flash-outline" size={17} color={c.mute} />
+        <Ionicons name="flash-outline" size={17} color={c.mute} aria-hidden />
         <T mute size={13.5} style={{ flex: 1 }}>Find anything</T>
         <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, borderWidth: 1, borderColor: c.edge }}><T mute mono size={11}>{keyParts('mod+k')[0]}</T></View>
       </Pressable>
@@ -39,10 +39,10 @@ export function Side() {
         {QUICK_TABS.map(([path, label, icon], i) => {
           const on = at === path;
           return (
-            <Pressable key={path} {...link(path, () => { if (!on) openTab(path); })} accessibilityRole="tab" aria-selected={on} accessibilityLabel={label}
+            <Pressable key={path} {...link(path, () => { if (!on) openTab(path); })} accessibilityRole="tab" aria-selected={on} aria-keyshortcuts={String(i + 1)}
               style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 8,
                 backgroundColor: on ? c.soft : pressed || hovered ? c.soft : 'transparent' })}>
-              <Ionicons name={icon + (on ? '' : '-outline')} size={20} color={on ? c.accent : c.mute} />
+              <Ionicons name={icon + (on ? '' : '-outline')} size={20} color={on ? c.accent : c.mute} aria-hidden />
               <T w="medium" size={15} style={{ color: on ? c.ink : c.mute, flex: 1 }}>{label}</T>
               <T size={11} mono style={{ color: c.mute, opacity: 0.6 }}>{i + 1}</T>
             </Pressable>

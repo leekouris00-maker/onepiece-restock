@@ -19,11 +19,11 @@ export const listingPrice = aud;
 function BuyRow({ icon, label, sub, price, onPress, lead }) {
   const c = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={label}
+    <Pressable onPress={onPress} accessibilityRole="link"
       style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: lead ? 12 : 0,
         // ruled rows, not filled boxes inside the outlined box (15 Dec 2026); our own store's copy keeps a soft tint
         borderRadius: lead ? 8 : 0, borderTopWidth: lead ? 0 : 1, borderTopColor: c.line, backgroundColor: lead ? c.accentDim : 'transparent', opacity: pressed ? 0.6 : hovered ? 0.85 : 1 })}>
-      <Ionicons name={icon} size={19} color={lead ? c.accent : c.ink} />
+      <Ionicons name={icon} size={19} color={lead ? c.accent : c.ink} aria-hidden />
       <View style={{ flex: 1, minWidth: 0 }}>
         <T w="semi" size={14.5} numberOfLines={1} style={lead ? { color: c.accent } : null}>{label}</T>
         {sub ? <T mute size={12} numberOfLines={1}>{sub}</T> : null}

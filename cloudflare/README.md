@@ -11,5 +11,8 @@ site gets security headers. The app itself doesn't change. Free plan.
    `www.onemate.au`. Cloudflare replaces the four GitHub records itself. To go back: remove the domain there and put
    the records back (four A records 185.199.108-111.153 on @, CNAME www > leekouris00-maker.github.io, DNS only).
 
-After the move, a website update is steps 1 to 3 instead of a push to gh-pages.
+After the move, a website update is one command: `sh cloudflare/deploy.sh "what changed"` (1 Jan 2027). It builds,
+refuses if the code isn't on master or doesn't contain what is live (`market-app/publish-web.sh`), records the update on
+gh-pages as before (which keeps GitHub's copy ready to go back to), then sends the site to Cloudflare.
+`sh cloudflare/deploy.sh --dry "…"` does everything except send. Steps 1 to 3 above by hand still work.
 `data_publish.py` makes the card names (`data/names/*.json`) and the sitemap this uses, after each price update.

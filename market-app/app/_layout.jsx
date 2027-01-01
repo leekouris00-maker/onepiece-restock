@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { hasRecovery } from '../src/recovery';   // first: keeps a password-reset link's keys before the router tidies the address
 import '../src/oauth';                           // likewise the keys from "Continue with Apple / Google"
-import { Platform, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { Stack, router, usePathname } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -30,13 +30,23 @@ import { useWide } from '../src/layout';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+// Website: the name in a page's top bar, as the bar draws it by itself, except that a page with no name there gets no
+// heading at all. It used to get an empty one, which a screen reader announces as "heading" and nothing else (1 Jan 2027).
+const BarTitle = ({ children, tintColor, style, allowFontScaling }) => (children
+  ? <Text role="heading" aria-level={1} numberOfLines={1} allowFontScaling={allowFontScaling} style={[{ color: tintColor, fontWeight: '500', fontSize: 18 }, style]}>{children}</Text>
+  : null);
+
 // A page opened straight from a link (a shared card, a notification, the reload after an update) still has the
 // tabs underneath it, so its Back button works instead of leaving you stuck on that page.
 export const unstable_settings = { initialRouteName: '(tabs)' };
 
 export default function Root() {
-  const [loaded] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, GeistMono_500Medium });
+  // fontError: the fonts couldn't be fetched. The app used to stay blank for good then; now it draws with the phone's own font.
+  const [fontsIn, fontError] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, GeistMono_500Medium });
+  const loaded = fontsIn || !!fontError;
   useEffect(() => { if (loaded) SplashScreen.hideAsync().catch(() => {}); }, [loaded]);
+  // website: the name shown while the code was arriving (build-web.sh) goes as soon as the app draws
+  useEffect(() => { if (loaded && Platform.OS === 'web' && typeof document !== 'undefined') { const first = document.getElementById('first'); if (first) first.remove(); } }, [loaded]);
   useEffect(() => watchForUpdates(), []);
   useEffect(() => watchErrors(), []);
   useEffect(() => preloadScreens(), []);
@@ -77,6 +87,7 @@ function Nav() {
       <Stack screenLayout={({ children }) => <Guard>{children}</Guard>} screenOptions={{
         headerStyle: { backgroundColor: c.bg }, headerTintColor: c.ink, headerShadowVisible: false,
         headerTitleStyle: { fontFamily: F.semi, fontSize: 17 }, headerBackTitle: 'Back', contentStyle: { backgroundColor: c.bg },
+        ...(Platform.OS === 'web' ? { headerTitle: BarTitle } : null),
       }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="set/[id]" options={{ title: '' }} />

@@ -71,20 +71,35 @@ export function versionTag(cat, x, noSrc = false) {
 }
 
 // Built once per catalog: every card's searchable text and words
-export function buildIndex(list, cat) {
-  return list.map(x => {
-    const set = x.mine ? null : cat?.byId[x.g];
-    const name = clean(x.n);
-    let extra = '';
-    for (const [re, w] of VERSION_WORDS) if (re.test(name)) extra += ' ' + w;
-    const num = String(x.num || '').toLowerCase();
-    if (x.jp) extra += ' japanese jp ' + (x.ver ? 'parallel alt aa ' + x.ver.toLowerCase() : '') + ' ' + (x.jn || '') + ' ' + (set?.jname || '')
-      + (x.src ? ' ' + x.src.toLowerCase() + ' ' + x.srcJa.toLowerCase() : '');
-    const hay = [name.toLowerCase(), num, num.replace('-', ''), (x.r || '').toLowerCase(), set ? `${set.code} ${set.name}`.toLowerCase() : (x.setName || '').toLowerCase(),
-      set ? KIND_WORDS[set.kind] || '' : x.mine ? 'mine my card ' + (x.lang || '').toLowerCase() + (x.lang === 'JP' ? ' japanese jp' : '') : '', extra].join(' ');
-    const words = [...new Set(hay.split(/[^a-z0-9-]+/).filter(Boolean))];
-    return { x, hay, words, num, name: name.toLowerCase() };
-  });
+export const buildIndex = (list, cat) => list.map(x => indexOne(x, cat));
+// One card's entry. On its own so the whole index can be made a few cards at a time (buildIndexSlowly).
+export function indexOne(x, cat) {
+  const set = x.mine ? null : cat?.byId[x.g];
+  const name = clean(x.n);
+  let extra = '';
+  for (const [re, w] of VERSION_WORDS) if (re.test(name)) extra += ' ' + w;
+  const num = String(x.num || '').toLowerCase();
+  if (x.jp) extra += ' japanese jp ' + (x.ver ? 'parallel alt aa ' + x.ver.toLowerCase() : '') + ' ' + (x.jn || '') + ' ' + (set?.jname || '')
+    + (x.src ? ' ' + x.src.toLowerCase() + ' ' + x.srcJa.toLowerCase() : '');
+  const hay = [name.toLowerCase(), num, num.replace('-', ''), (x.r || '').toLowerCase(), set ? `${set.code} ${set.name}`.toLowerCase() : (x.setName || '').toLowerCase(),
+    set ? KIND_WORDS[set.kind] || '' : x.mine ? 'mine my card ' + (x.lang || '').toLowerCase() + (x.lang === 'JP' ? ' japanese jp' : '') : '', extra].join(' ');
+  const words = [...new Set(hay.split(/[^a-z0-9-]+/).filter(Boolean))];
+  return { x, hay, words, num, name: name.toLowerCase() };
+}
+// The same index, made in short bursts so the page can answer a tap in between (1 Jan 2027). Making all 20,000 entries
+// in one go held a mid-range phone for about a third of a second, a few seconds after opening.
+//   later(fn): run fn in the next quiet moment;  now(): a clock in ms;  ms: how long one burst may take
+// done(index) is called once, unless stop() was called first. Returns stop.
+export function buildIndexSlowly(list, cat, done, { later, now = () => Date.now(), ms = 12 } = {}) {
+  const out = []; let off = false;
+  const burst = () => {
+    if (off) return;
+    const until = now() + ms;
+    do { if (out.length < list.length) out.push(indexOne(list[out.length], cat)); } while (out.length < list.length && now() < until);
+    if (out.length < list.length) later(burst); else done(out);
+  };
+  later(burst);
+  return () => { off = true; };
 }
 
 // Matches, best first: exact number, then name starting with the words, then highest price

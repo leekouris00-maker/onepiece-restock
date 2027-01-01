@@ -23,13 +23,13 @@ import { link } from '../../src/link';
 function Row({ icon, label, hint, onPress, last, plain, href }) {
   const c = useTheme();
   return (
-    <Pressable accessibilityRole="button" {...(href ? link(href, onPress) : { onPress })} accessibilityLabel={label}
+    <Pressable accessibilityRole="button" {...(href ? link(href, onPress) : { onPress })}
       style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingHorizontal: 16,
         backgroundColor: pressed || hovered ? c.soft : 'transparent', borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line })}>
-      <Ionicons name={icon} size={20} color={c.accent} />
+      <Ionicons name={icon} size={20} color={c.accent} aria-hidden />
       <T w="medium" size={15} style={{ flex: 1 }}>{label}</T>
       {hint ? <T mute size={13} numberOfLines={1} style={{ maxWidth: '45%' }}>{hint}</T> : null}
-      {plain ? null : <Ionicons name="chevron-forward" size={17} color={c.mute} />}
+      {plain ? null : <Ionicons name="chevron-forward" size={17} color={c.mute} aria-hidden />}
     </Pressable>
   );
 }

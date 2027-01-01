@@ -47,3 +47,12 @@ export async function getFile(path, get = fetch) {
   if (missing) return missing;
   throw last;
 }
+
+// build-web.sh puts a few lines at the top of the page that start downloading the price files straight away when this
+// device has none saved (window.__early: file name -> its text, or null if that didn't work). Each is handed over once.
+export function takeEarly(name, w = typeof window !== 'undefined' ? window : null) {
+  const e = w && w.__early, p = e && e[name];
+  if (!p) return null;
+  delete e[name];
+  return Promise.resolve(p).then(t => (typeof t === 'string' && t ? t : null), () => null);
+}

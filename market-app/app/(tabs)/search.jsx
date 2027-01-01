@@ -171,7 +171,7 @@ export default gated(Search);
 function MiniCard({ x, onOpen, up }) {
   const d = useData(), c = useTheme(), mv = d.move(x);
   return (
-    <Pressable accessibilityRole="button" {...cardLink(x.k, onOpen)} accessibilityLabel={`${x.n}, ${d.money(x.m)}`}
+    <Pressable accessibilityRole="button" {...cardLink(x.k, onOpen)}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, paddingRight: 12, borderRadius: 8, backgroundColor: pressed ? c.raise : c.soft, maxWidth: 240 })}>
       <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={30} />
       <View style={{ flexShrink: 1 }}>

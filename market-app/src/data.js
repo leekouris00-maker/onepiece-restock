@@ -8,8 +8,9 @@ import { useIsFocused } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { buildIndex } from './find';
-import { checkOwn, getFile } from './files';
+import { buildIndex, buildIndexSlowly } from './find';
+import { checkOwn, getFile, takeEarly } from './files';
+import { getBig, setBig } from './bigstore';
 import { donName } from './don';
 import { current, extraCard, listed } from './extras';
 import { GUEST_KEY, GUEST_MAX, copies, guestFull, guestLeft, guestRoom, guestToMove, readGuestText } from './guest';
@@ -143,21 +144,27 @@ export const median = a => { if (!a.length) return null; const s = [...a].sort((
 // Prices: the saved copy shows at once (and offline); a fresh copy is fetched behind it.
 // Returns [data, failed, text] where failed = the network fetch didn't work and the saved copy was used,
 // and text = the file as it came (so a caller can tell an unchanged file from a new one).
+// Saved copies live in src/bigstore.js (1 Jan 2027): the browser's database on the website, not its small storage.
 export async function loadJSON(name, fresh, every = 36e5) {   // every: how long one copy can be reused by the browser/GitHub (ms)
   const key = 'cache:' + name;
   if (!fresh) {
-    const c = await AsyncStorage.getItem(key).catch(() => null);
+    const c = await getBig(key);
     if (c) { refreshLater(name); try { return [JSON.parse(c), false, c]; } catch {} }
   }
   try {
+    // a phone with nothing saved: the page's first lines asked for this file before the app's code arrived (takeEarly)
+    const head = fresh ? null : await takeEarly(name);
+    if (head) { try { const j = JSON.parse(head); setBig(key, head); return [j, false, head]; } catch { /* cut short: ask again below */ } }
     const r = await getFile(name + '?h=' + Math.floor(Date.now() / every));
     if (!r.ok) throw new Error(String(r.status));
-    const txt = await r.text();
-    AsyncStorage.setItem(key, txt).catch(() => {});
-    return [JSON.parse(txt), false, txt];
+    const txt = await r.text(), j = JSON.parse(txt);      // read before saving: a broken download never replaces the saved copy
+    setBig(key, txt);
+    return [j, false, txt];
   } catch (e) {
-    const c = await AsyncStorage.getItem(key).catch(() => null);
-    return [c ? JSON.parse(c) : null, true, c];
+    const c = await getBig(key);
+    let j = null;
+    try { j = c ? JSON.parse(c) : null; } catch { /* the saved copy is broken too: nothing to show */ }
+    return [j, true, j ? c : null];
   }
 }
 const pending = {};
@@ -167,10 +174,10 @@ function refreshLater(name) {
   pending[name] = getFile(name + '?h=' + Math.floor(Date.now() / 36e5)).then(r => (r.ok ? r.text() : null))
     .then(async t => {
       if (!t) return [null, true];
-      const old = await AsyncStorage.getItem('cache:' + name).catch(() => null);
+      const old = await getBig('cache:' + name);
       if (t === old) return [null, false];              // same prices as the saved copy: nothing to redo
       const j = JSON.parse(t);                          // a broken download never replaces the saved copy
-      AsyncStorage.setItem('cache:' + name, t).catch(() => {}); onFresh && onFresh(name, t);
+      setBig('cache:' + name, t); onFresh && onFresh(name, t);
       return [j, false];
     }).catch(() => [null, true]);
 }
@@ -299,17 +306,22 @@ export function DataProvider({ children }) {
   const shown = useRef({});
   const isNew = (name, t) => { if (t != null && shown.current[name] === t) return false; shown.current[name] = t; return true; };
   const loadCatalog = useCallback(async fresh => {
-    const [[c, f1, ct], [e, f2, et], [j, , jt]] = await Promise.all([loadJSON('market_catalog.json', fresh), loadJSON('ebay_comps.json', fresh), loadJSON('jp_catalog.json', fresh)]);
+    // 1 Jan 2027: all six files are asked for at once. The three below are still the only ones the first screen waits
+    // for; the other three used to be asked for only after these had arrived.
+    const first = Promise.all([loadJSON('market_catalog.json', fresh), loadJSON('ebay_comps.json', fresh), loadJSON('jp_catalog.json', fresh)]);
+    const nothing = () => [null, true, null];
+    const sold = loadJSON('ebay_checked_sold.json', fresh).catch(nothing), cm = loadJSON('jp_cardmarket.json', fresh).catch(nothing), pics = loadJSON('card_images.json', fresh).catch(nothing);
+    const [[c, f1, ct], [e, f2, et], [j, , jt]] = await first;
     setStale(f1 || f2);
     if (!c) { setCatError('Prices could not load. Check your connection and pull down to try again.'); return; }
     setCatError(null);
     if (isNew('market_catalog.json', ct)) applyCat(c);
     if (j && j.cards && isNew('jp_catalog.json', jt)) setJpRaw(j);
     if (isNew('ebay_comps.json', et)) { compsRaw.current = (e && e.items) || {}; putComps(); }
-    loadJSON('ebay_checked_sold.json', fresh).then(([x, , xt]) => { if (x && x.items && isNew('ebay_checked_sold.json', xt)) { extraRaw.current = x.items; putComps(); } }).catch(() => {});
-    loadJSON('jp_cardmarket.json', fresh).then(([m, , mt]) => { if (m && m.items && isNew('jp_cardmarket.json', mt)) setJpCm(m); }).catch(() => {});
-    // own picture copies: not needed to show prices, so loaded after and never an error
-    loadJSON('card_images.json', fresh).then(([im]) => setOwnImages(im)).catch(() => {});
+    sold.then(([x, , xt]) => { if (x && x.items && isNew('ebay_checked_sold.json', xt)) { extraRaw.current = x.items; putComps(); } }).catch(() => {});
+    cm.then(([m, , mt]) => { if (m && m.items && isNew('jp_cardmarket.json', mt)) setJpCm(m); }).catch(() => {});
+    // own picture copies: not needed to show prices, so never an error
+    pics.then(([im]) => setOwnImages(im)).catch(() => {});
   }, [applyCat]);
   useEffect(() => { const t = setTimeout(() => checkOwn(), 4000); return () => clearTimeout(t); }, []);
   useEffect(() => {
@@ -758,8 +770,17 @@ export function DataProvider({ children }) {
   useEffect(() => {
     if (!cat) return undefined;
     const idle = typeof requestIdleCallback === 'function' ? cb => requestIdleCallback(cb, { timeout: 8000 }) : cb => setTimeout(cb, 3000);
-    const t = setTimeout(() => idle(() => { if (lazy.current.cat === cat) getIndex(); }), 2500);
-    return () => clearTimeout(t);
+    // in short bursts (src/find.js): one long go stopped the page answering taps for a moment on slower phones
+    // between bursts: the next quiet moment, or a short pause on browsers that can't say when they're quiet (iPhones)
+    const soon = typeof requestIdleCallback === 'function' ? cb => requestIdleCallback(cb, { timeout: 8000 }) : cb => setTimeout(cb, 30);
+    let stop = null, off = false;
+    const t = setTimeout(() => idle(() => {
+      const z = lazy.current;
+      if (off || z.cat !== cat || z.index) return;
+      stop = buildIndexSlowly([...custom, ...cat.list, ...cat.jpList], cat, out => { if (lazy.current === z && !z.index) z.index = out; },
+        { later: soon, now: () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) });
+    }), 2500);
+    return () => { off = true; clearTimeout(t); if (stop) stop(); };
   }, [cat, custom]);
   const getIndex = () => { const z = lazy.current; if (!z.index) z.index = cat ? buildIndex([...custom, ...cat.list, ...cat.jpList], cat) : []; return z.index; };
   // the Japanese regular print of an English card (for "Add Japanese copy")

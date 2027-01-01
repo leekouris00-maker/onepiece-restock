@@ -40,6 +40,13 @@ tags+='<link rel="preconnect" href="https://tcgplayer-cdn.tcgplayer.com"><link r
 # the file, not by its ending. A new icon that isn't in the small icon font yet: that build keeps the full one.
 import subprocess, shutil
 small_icons=subprocess.run(['python3','scripts/webfonts.py','--check']).returncode==0
+if not small_icons:
+    # 1 Jan 2027: a new icon name in the code used to mean this build quietly shipped the full icon font (390 KB instead
+    # of 46 KB) until someone ran the script. Now the build makes the small fonts again itself (needs fonttools and
+    # brotli); only if that can't be done does it keep the full one, and says so loudly.
+    made=subprocess.run(['python3','scripts/webfonts.py']).returncode==0
+    small_icons=made and subprocess.run(['python3','scripts/webfonts.py','--check']).returncode==0
+    print('SMALL FONTS MADE AGAIN: commit market-app/webfonts/' if small_icons else '!! FULL ICON FONT SHIPPED (390 KB): pip install fonttools brotli, then python3 scripts/webfonts.py')
 for f in fonts:
     w='webfonts/'+os.path.basename(f).split('.')[0]+'.woff2'
     if os.path.exists(w) and (small_icons or 'Ionicons' not in w): shutil.copyfile(w,f)
@@ -57,6 +64,36 @@ page=open(p).read()
 assert page.count('</head>')==1
 # file names only: src/update.js spots a new version by the code-file paths in the page, which must stay the page's own scripts
 page=page.replace('</head>', '<script>window.__screens='+json.dumps(screens)+'</script></head>',1)
+# --- First-load speed (1 Jan 2027) ---------------------------------------------------------------------------------
+# 1. The price files are asked for by the page's first lines, while the app's code is still downloading, when this
+#    device has none saved (src/data.js takeEarly). Before, the first request left only after all the code had arrived
+#    and started: about 2.5 s into a first visit on a mid-range phone. Same two places and the same order as src/files.js.
+# 2. The code of the layouts and of the screen being opened is asked for at the same time too, instead of one after
+#    another once the main code has run. Names only, joined to their folder in the browser: src/update.js reads the
+#    code-file paths written in the page to spot a new version, and those must stay the page's own three scripts.
+# 3. Something to look at straight away (the name, on the app's background) instead of an empty page until the code
+#    runs. app/_layout.jsx removes it when the app draws.
+import re
+files_js=open('src/files.js').read(); data_js=open('src/data.js').read()
+GITHUB=re.search(r"export const GITHUB = '([^']+)'", files_js).group(1); OWN=re.search(r"export const OWN = '([^']+)'", files_js).group(1)
+assert "const KEY = 'files:own'" in files_js and "export const MARK = 'big:'" in open('src/bigstore.js').read()
+EARLY=['market_catalog.json','ebay_comps.json','jp_catalog.json','ebay_checked_sold.json','jp_cardmarket.json','card_images.json']
+for n in EARLY: assert "loadJSON('"+n+"', fresh)" in data_js, n
+layouts=sorted(c for c in chunks if c.startswith('_layout-'))
+first_lines=('<script>window.__layouts='+json.dumps(layouts)+';(function(){'
+ 'try{var L=localStorage,b=L.getItem("files:own")==="1"?'+json.dumps(OWN)+':'+json.dumps(GITHUB)+',h="?h="+Math.floor(Date.now()/36e5),e=window.__early={};'
+ +json.dumps(EARLY)+'.forEach(function(n){if(L.getItem("big:cache:"+n)||L.getItem("cache:"+n))return;'
+ 'e[n]=fetch(b+n+h).then(function(r){return r.ok?r.text():null}).catch(function(){return null})})}catch(x){}'
+ 'try{var p=location.pathname.split("/")[1]||"index",w=p==="card"?"[k]-":p+"-",s=(window.__screens||[]).filter(function(n){return n.indexOf(w)===0});'
+ 'window.__layouts.concat(s.length===1?s:[]).forEach(function(n){var l=document.createElement("link");l.rel="preload";l.as="script";l.href="/_expo/static/"+"js/web/"+n;document.head.appendChild(l)})}catch(x){}'
+ '})()</script>')
+assert '_expo/static/js/web/' not in first_lines
+page=page.replace('</head>', first_lines+'</head>',1)
+SHELL=('<div id="first" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;'
+ 'background:#0a0a09;color:#f4f2ed;font:600 24px/1.2 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;pointer-events:none">OneMate'
+ '<div style="margin-top:10px;font-weight:400;font-size:14px;color:#aba89f">One Piece card prices in A$</div></div>')
+assert page.count('<div id="root"></div>')==1
+page=page.replace('<div id="root"></div>', '<div id="root"></div>'+SHELL,1)
 open(p,'w').write(page); open('web-dist/404.html','w').write(page)
 # A file of its own for each page with a fixed address (src/pagetitles.json). GitHub Pages answers any address it has no
 # file for with "404 not found" plus the app: it looks right to a person, but Google leaves such pages out and shared
@@ -95,3 +132,5 @@ cp node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz web-dis
 mkdir -p web-dist/ocr/pp1
 cp scanner/pp-worker.mjs scanner/pp-core.mjs scanner/rec-ascii-1.onnx scanner/MODEL_LICENSES.md scanner/LICENSE-APACHE-2.0.txt node_modules/onnxruntime-web/dist/ort.wasm.bundle.min.mjs web-dist/ocr/pp1/
 gzip -9nc node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm > web-dist/ocr/pp1/ort.wasm.gz
+# 1 Jan 2027: the way to put this build live. Publishing by hand let two chats overwrite each other on 31 Dec 2026.
+echo 'Built web-dist. To put it live: sh publish-web.sh "what changed"   (on Cloudflare: sh ../cloudflare/deploy.sh "what changed")'

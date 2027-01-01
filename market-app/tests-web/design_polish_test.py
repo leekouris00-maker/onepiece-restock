@@ -63,7 +63,8 @@ async def still(pg):
         await h.go(pg, path, 4000); v = await pg.evaluate('window.__cls'); check(v < 0.05, f'{path} holds still while it loads ({v:.3f})')
 
 async def computer(pg):
-    side = pg.get_by_role('button', name='Find anything: search all functions and cards')
+    # 1 Jan 2027: the button is named by what is written on it ("Find anything" and its shortcut), so it's found inside the side menu
+    side = pg.get_by_test_id('side').get_by_role('button', name='Find anything')
     for path in ('/', '/market', '/card/' + h.OWN[1]['card'], '/settings', '/binders', '/set/' + str(h.cards[0][1])):
         await h.go(pg, path); check(await side.count() == 1 and await side.is_visible(), f'{path}: the sidebar is there, once')
     await h.go(pg, '/scan'); check(await side.count() == 0, 'the scanner has the whole window')

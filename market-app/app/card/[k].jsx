@@ -137,7 +137,7 @@ export default function CardScreen() {
   const artBox = (
     <View style={{ gap: 8, width: artW }}>
       {/* tap the picture to see it full size (holding it does the same, src/zoom.jsx) */}
-      <Pressable onPress={() => openZoom({ k: card.k, photo: d.photoOf(card.k), num: card.num })} accessibilityRole="button" accessibilityLabel="See the picture full size"
+      <Pressable onPress={() => openZoom({ k: card.k, photo: d.photoOf(card.k), num: card.num })} accessibilityRole="button" accessibilityLabel={card.num ? `${card.num}: see the picture full size` : 'See the picture full size'}
         style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
         <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={artW} big tilt hero />
       </Pressable>
@@ -161,7 +161,7 @@ export default function CardScreen() {
         {wide ? null : artBox}
         <View style={{ flex: 1, gap: 6 }}>
           <T mute size={13}>{[card.num, set, card.r, card.lang].filter(Boolean).join(' · ')}</T>
-          <T serif size={tSize} style={{ lineHeight: Math.round(tSize * 1.16) }} accessibilityRole="header">{breakable(title)}</T>
+          <T serif size={tSize} style={{ lineHeight: Math.round(tSize * 1.16) }} accessibilityRole="header" aria-level={1}>{breakable(title)}</T>
           {card.jp && card.jn && card.jn !== title ? <T mute size={14}>{card.jn}</T> : null}
           <T size={13} w="semi" style={{ color: c.accent }}>{versionTag(d.cat, card, true)}</T>
           {card.jp && card.src ? <Pressable onPress={() => router.navigate({ pathname: '/market', params: { tab: 'promos', q: card.src.split(' · ')[0] } })}
@@ -673,11 +673,11 @@ function CardSkel() {
 function FoldRow({ icon, label, sub, onPress }) {
   const c = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
+    <Pressable onPress={onPress} accessibilityRole="button"
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.raise : c.panel })}>
-      <Ionicons name={icon} size={19} color={c.ink} />
+      <Ionicons name={icon} size={19} color={c.ink} aria-hidden />
       <View style={{ flex: 1 }}><T w="semi" size={14.5}>{label}</T><T mute size={12.5}>{sub}</T></View>
-      <Ionicons name="chevron-forward" size={18} color={c.mute} />
+      <Ionicons name="chevron-forward" size={18} color={c.mute} aria-hidden />
     </Pressable>
   );
 }

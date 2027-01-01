@@ -98,7 +98,6 @@ function PriceRow({ r, days }) {
   const then = d.priceAt(x, days), diff = then != null ? x.m - then : null;
   return (
     <Pressable accessibilityRole="button" {...cardLink(x.k)}
-      accessibilityLabel={`${clean(x.n)}, ${up ? 'up' : 'down'} ${Math.abs(r.mv).toFixed(1)} percent in ${SPAN[days]}`}
       style={({ pressed, hovered }) => ({ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 18, backgroundColor: pressed || hovered ? c.raise : 'transparent' })}>
       <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={44} noZoom />
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>

@@ -80,7 +80,7 @@ export const SetRow = React.memo(function SetRow({ s, info, wide, compact, activ
   const want = info ? new Set(info.want.map(x => x.k)) : new Set();
   const cw = compact ? 44 : 64, tw = compact ? 20 : 26;
   return (
-    <Pressable accessibilityRole="button" {...setLink(s)} accessibilityLabel={`${s.code || ''} ${s.name}${info && info.want.length ? `, ${info.want.length} on your watchlist` : ''}`}
+    <Pressable accessibilityRole="button" {...setLink(s)}
       style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: compact ? 12 : 14, ...(compact ? { paddingVertical: 9, paddingHorizontal: 18 } : { padding: 12 }), borderRadius: compact ? 8 : 12,
         borderWidth: compact ? 0 : 1, borderColor: c.line,
         backgroundColor: pressed || active ? c.raise : hovered ? c.soft : compact ? 'transparent' : c.panel, ...(wide && !compact ? { flexBasis: '45%', flexGrow: 1, maxWidth: '50%' } : null) })}>

@@ -102,7 +102,8 @@ export function Title({ children, right, sub }) {
     <View style={{ marginBottom: 6 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, minHeight: 40 }}>
         {/* small phones (iPhone SE / mini): a little smaller, so the title and its buttons fit on one line */}
-        <T head size={!right ? 28 : width < 370 ? 22 : width < 385 ? 24 : 28} numberOfLines={1} style={{ flexShrink: 1 }}>{children}</T>{right}
+        {/* heading 1 (1 Jan 2027): screen readers and Google are told this is the page's title; section titles below are heading 2 */}
+        <T head size={!right ? 28 : width < 370 ? 22 : width < 385 ? 24 : 28} numberOfLines={1} style={{ flexShrink: 1 }} accessibilityRole="header" aria-level={1}>{children}</T>{right}
       </View>
       {sub ? <T mute size={13} style={{ marginTop: 2 }}>{sub}</T> : null}
     </View>
@@ -113,7 +114,7 @@ export function Heading({ children, right, style, onMore, more = 'See all', href
   const c = useTheme();
   return (
     <View style={[{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }, style]}>
-      <T w="semi" size={17}>{children}</T>
+      <T w="semi" size={17} accessibilityRole="header" aria-level={2}>{children}</T>
       {right || (onMore || href ? <Pressable hitSlop={10} accessibilityRole="link" {...(href ? link(href, onMore) : { onPress: onMore })}><T size={13} mute>{more}</T></Pressable> : null)}
     </View>
   );

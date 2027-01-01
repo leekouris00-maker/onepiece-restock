@@ -195,3 +195,23 @@ Card photos and trading in person (28 Dec 2026, testers only)
 - `unit/dealcheck.test.mjs`: `verdictPicked` (a box, a product with no sales, mixed sales, an old price list, a card
   that shares its row with another printing). Python: `tests/test_sealed_sales.py` (which sold titles count for a box,
   a pack, a case, a deck, a double pack, a tournament pack; the sold job asking for titles and re-looking old entries).
+
+## Launch quality: first-load speed, price-file storage, accessibility, publishing (1 Jan 2027)
+
+- `load_time.py <built site folder> [repo] [runs]`: numbers, not pass/fail. A first visit, a second visit and a card link
+  on a mid-range phone (processor slowed 4x, 4G): first paint, Home's cards, time the page couldn't answer a tap, bytes
+  sent, characters in the small storage. Serves the folder itself (port 8766) and the price files over the same slowed
+  connection. Run it on the build before and after a change. The figures of 1 Jan are in `audit/LAUNCH_QUALITY.md`.
+- `load_speed_test.py`: the behaviour behind those numbers, on the built site: the name shows before the code runs, the
+  six price files and the first screens' code are asked for straight away and only once, they are saved in the browser
+  database (nothing in the small storage), a phone that saved them the old way is moved over, a visit with no connection
+  to the price files still draws, a card link gets the card page's code early, no empty heading.
+- `a11y_test.py`: axe (WCAG 2.0 to 2.2 A and AA, and best practice) over 15 pages at phone and computer size.
+  Needs `node_modules` (axe-core is a development dependency).
+- `hscroll_test.py` now opens the poster's Customise panel first and says PASS or FAIL (it had crashed since the looks
+  moved behind that button, and only ever printed what it saw).
+- `unit/loadspeed.test.mjs`: the storage move (`src/bigstore.js`), the early downloads' hand-over, the search index
+  made in bursts.
+- `../../tests/test_publish_guard.py`: `publish-web.sh` against throwaway repositories (no network): publishes from
+  master and records the commit; refuses a branch, uncommitted changes, a live update the code doesn't contain (the
+  31 Dec case) and a live update that doesn't name its commit.

@@ -59,10 +59,16 @@ async def run(case, member, steps, W=782):
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         for name, path, wait, fn in steps:
             await pg.goto('http://localhost:8765' + path); await pg.wait_for_timeout(wait)
+            # 1 Jan 2027: the looks now sit behind the poster's Customise button (this check had crashed since then)
+            # the welcome tour opens when the collection hasn't arrived 1.5 s in (a slow machine): out of the way first
+            skip = pg.get_by_role('dialog').get_by_text('Skip', exact=True)
+            if await skip.count(): await skip.first.click(); await pg.wait_for_timeout(600)
+            if not await pg.evaluate("[...document.querySelectorAll('[role=button]')].some(e => e.innerText.trim() === 'Paper')"):
+                await pg.get_by_role('button', name='Customise').first.click(); await pg.wait_for_timeout(1200)
             if fn: await fn(pg)
             await pg.screenshot(path=f'{OUT}/{case}-{name}.png')
             t = await pg.evaluate('document.body.innerText')
-            print(case, name, '| errors:', errs[:2] if errs else 'none')
+            print(case, name, '| errors:', errs[:2] if errs else 'none'); check(f'{case} {name}: no page errors', not errs)
             open(f'{OUT}/{case}-{name}.txt', 'w').write(t)
         await b.close()
 
@@ -70,36 +76,48 @@ async def run(case, member, steps, W=782):
 ROW = "(() => { const ch=[...document.querySelectorAll('[role=button]')].find(e=>e.innerText.trim()==='Paper'); let n=ch; while(n && !(n.scrollWidth>n.clientWidth+1 && getComputedStyle(n).overflowX!=='visible')) n=n.parentElement; return n; })()"
 def vis(label):
     return f"(() => {{ const ch=[...document.querySelectorAll('[role=button]')].find(e=>e.innerText.trim()==={label!r}); const r=ch.getBoundingClientRect(); const row={ROW}; const rr=row?row.getBoundingClientRect():{{left:0,right:innerWidth}}; return r.left>=rr.left-1 && r.right<=rr.right+1; }})()"
+# 1 Jan 2027: this used to only print what it saw. It now says PASS or FAIL for each thing and ends with exit 1 on a FAIL.
+res = []
+def check(name, cond):
+    res.append(bool(cond)); print('PASS' if cond else 'FAIL', name)
 async def report(pg, what):
     sl = await pg.evaluate(f"(() => {{ const r={ROW}; return r ? [r.scrollLeft, r.scrollWidth, r.clientWidth] : null }})()")
-    print(what, 'row scroll', sl, '| Lettering visible', await pg.evaluate(vis('Lettering')), '| Effect visible', await pg.evaluate(vis('Effect')))
+    seen = [await pg.evaluate(vis('Lettering')), await pg.evaluate(vis('Effect'))]
+    print(what, 'row scroll', sl, '| Lettering visible', seen[0], '| Effect visible', seen[1])
+    return (sl or [0, 0, 0])[0], seen[0] and seen[1]
 async def main():
     async def arrows(pg):
-        await report(pg, 'start')
-        await pg.get_by_label('Scroll right').first.click(); await pg.wait_for_timeout(900); await report(pg, 'after › button')
-        await pg.get_by_label('Scroll left').first.click(); await pg.wait_for_timeout(900); await report(pg, 'after ‹ button')
+        at, seen = await report(pg, 'start'); check('the row starts at its left end with its last looks out of sight', at == 0 and not seen)
+        await pg.get_by_label('Scroll right').first.click(); await pg.wait_for_timeout(900); at, seen = await report(pg, 'after › button'); check('the › button brings the last looks into view', at > 0 and seen)
+        await pg.get_by_label('Scroll left').first.click(); await pg.wait_for_timeout(900); at, seen = await report(pg, 'after ‹ button'); check('the ‹ button goes back to the start', at == 0)
     async def wheel(pg):
         box = await pg.get_by_text('Frame', exact=True).first.bounding_box()
         await pg.mouse.move(box['x'] + 10, box['y'] + 10); await pg.mouse.wheel(0, 400); await pg.wait_for_timeout(500)
-        await report(pg, 'after wheel down'); print('page scrollY', await pg.evaluate('scrollY'))
+        at, seen = await report(pg, 'after wheel down'); y = await pg.evaluate('scrollY'); print('page scrollY', y)
+        check('the mouse wheel over the row moves the row, not the page', at > 0 and seen and y == 0)
     async def drag(pg):
         box = await pg.get_by_text('Stamp', exact=True).first.bounding_box()
         await pg.mouse.move(box['x'] + 10, box['y'] + 10); await pg.mouse.down(); await pg.mouse.move(box['x'] - 150, box['y'] + 10, steps=8); await pg.mouse.up()
-        await pg.wait_for_timeout(400); await report(pg, 'after drag')
-        print('still on Frame after drag (drag is not a tap):', 'Each rank has its own frame' in await pg.evaluate('document.body.innerText'))
+        await pg.wait_for_timeout(400); at, seen = await report(pg, 'after drag')
+        still = 'Each rank has its own frame' in await pg.evaluate('document.body.innerText')
+        print('still on Frame after drag (drag is not a tap):', still); check('dragging the row moves it and is not taken as a tap', at > 0 and still)
     async def keys(pg):
         await pg.evaluate("[...document.querySelectorAll('[role=button]')].find(e=>e.innerText.trim()==='Frame').focus()")
         for _ in range(6): await pg.keyboard.press('ArrowRight'); await pg.wait_for_timeout(250)
         await pg.wait_for_timeout(600)
-        print('focused:', await pg.evaluate('document.activeElement.innerText')); await report(pg, 'after → x6')
+        print('focused:', await pg.evaluate('document.activeElement.innerText')); at, seen = await report(pg, 'after → x6')
         await pg.keyboard.press('Enter'); await pg.wait_for_timeout(800)
-        print('Enter opened that slot (not Frame any more):', 'Each rank has its own frame' not in await pg.evaluate('document.body.innerText'))
+        opened = 'Each rank has its own frame' not in await pg.evaluate('document.body.innerText')
+        print('Enter opened that slot (not Frame any more):', opened); check('arrow keys walk along the row and Enter opens the look', at > 0 and opened)
     async def click_last(pg):
         await pg.get_by_label('Scroll right').first.click(); await pg.wait_for_timeout(900)
         await pg.get_by_text('Lettering', exact=True).first.click(); await pg.wait_for_timeout(1000)
-        print('after clicking Lettering, panel shows Gilded:', 'Gilded Lettering' in await pg.evaluate('document.body.innerText'))
+        gilded = 'Gilded Lettering' in await pg.evaluate('document.body.innerText')
+        print('after clicking Lettering, panel shows Gilded:', gilded); check('a look at the far end can be clicked once scrolled to', gilded)
     async def wide(pg):
-        print('wide: all visible', [await pg.evaluate(vis(x)) for x in ['Frame','Lettering','Effect','Haki']])
+        allv = [await pg.evaluate(vis(x)) for x in ['Frame','Lettering','Effect','Haki']]
+        print('wide: all visible', allv); check('wide window: every look fits without scrolling', all(allv))
     await run('mid', True, [('arrows', '/poster', 6000, arrows), ('wheel', '/poster', 5000, wheel), ('drag', '/poster', 5000, drag), ('keys', '/poster', 5000, keys), ('click', '/poster', 5000, click_last)])
     await run('wide', True, [('poster', '/poster', 6000, wide)], W=1300)
 asyncio.run(main())
+print(f'{sum(res)}/{len(res)} passed'); sys.exit(0 if res and all(res) else 1)
