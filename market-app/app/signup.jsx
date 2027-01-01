@@ -12,6 +12,7 @@ import { Screen, Title } from '../src/screen';
 import { toast } from '../src/toast';
 import { Social } from '../src/social';
 import { siteBase } from '../src/ocr';
+import { cardsWord, copies } from '../src/guest';
 
 const MIN = 6;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -76,6 +77,7 @@ export default function Signup() {
           </Panel>
         : <Panel>
             <T mute>Your collection, sales and photos are saved to your account, so they follow you to any device.</T>
+            {d.guest && d.owned.length ? <T w="semi" size={14} testID="guest-carry">{`The ${cardsWord(copies(d.owned))} you added on this device ${copies(d.owned) === 1 ? 'moves' : 'move'} into your new account.`}</T> : null}
             {s.pro_live && trialDays(s) ? <T w="semi" size={14} style={{ color: c.accent }}>{`New accounts get ${trialDays(s)} days of Pro free. No card needed.`}</T> : null}
             <Social onDone={() => { if (back && router.canGoBack()) router.back(); else router.replace('/account'); }} />
             {msg ? <T style={{ color: c.down }}>{msg}</T> : null}

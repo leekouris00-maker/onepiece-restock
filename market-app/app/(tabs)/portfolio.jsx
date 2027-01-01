@@ -22,6 +22,7 @@ import { goPro, lockedFor } from '../../src/buy';
 import { TcgCredit } from '../../src/credit';
 import { HScroll } from '../../src/hscroll';
 import { pressed } from '../../src/a11y';
+import { GuestCollection, GuestMove } from '../../src/guestui';
 
 const FIRST_ROWS = 30, MORE_ROWS = 40;
 const SORTS = [['value', 'Highest value'], ['profit', 'Profit / loss'], ['move', 'Biggest change'], ['name', 'Name'], ['new', 'Newest']];
@@ -154,12 +155,15 @@ function Collection() {
       run: () => { if (sel) setSel(null); else { setQ(''); searchRef.current && searchRef.current.blur(); } } },
   ]);
 
+  // 1 Jan 2027: signed out, the first cards are kept on this device (src/guest.js, src/guestui.jsx)
+  if (d.guest && d.owned.length) return <GuestCollection />;
   if (!d.configured || (d.authReady && !d.session)) return (
     <Screen><Title>Collection</Title><View style={{ gap: 14, marginTop: 10, maxWidth: 520 }}>
       <T head size={22}>Track what you own</T>
-      <T mute>{d.configured ? 'Sign in to save your cards. They follow you to your phone and computer. You can browse and scan prices without an account.' : 'Saving isn’t set up in this build yet.'}</T>
-      {d.configured ? <Button onPress={() => router.push('/account')}>Sign in or create an account</Button> : null}
+      <T mute>{d.configured ? `Add your first ${d.guestMax} cards without an account and see what they’re worth. They’re kept on this device; a free account keeps them for good and puts them on your phone and computer.` : 'Saving isn’t set up in this build yet.'}</T>
+      {d.configured ? <Button icon="add" onPress={() => router.push('/item/new')}>Add a card</Button> : null}
       <Button ghost icon="scan" onPress={() => router.push('/scan')}>Scan a card</Button>
+      {d.configured ? <Button ghost onPress={() => router.push('/account')}>Sign in or create an account</Button> : null}
     </View></Screen>
   );
 
@@ -185,6 +189,7 @@ function Collection() {
         <IconBtn icon="ellipsis-horizontal" label="More" onPress={() => setMore(true)} />
       </View>}>Collection</Title>
 
+      <GuestMove style={{ marginBottom: 12 }} />
       {firstLoad ? <View style={{ gap: 10, marginTop: 4 }}><Skel w={180} h={34} /><Skel w={120} h={12} /></View> : <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 }}>
           <T head size={32} style={{ letterSpacing: -1 }}>{d.cat ? d.aud(worth[0]) : '…'}</T>
