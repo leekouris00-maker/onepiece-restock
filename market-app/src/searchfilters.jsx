@@ -99,8 +99,8 @@ export function FilterButton({ f, onPress }) {
   const c = useTheme(), n = filtCount(f) + (f.sort !== 'best' ? 1 : 0);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={n ? `Filters, ${n} on` : 'Filters'} hitSlop={4}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1,
-        borderColor: n ? c.accent : c.edge, backgroundColor: pressed ? c.raise : 'transparent' })}>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1,
+        borderColor: n ? c.strong : 'transparent', backgroundColor: n ? c.raise : pressed ? c.fillHi : c.fill })}>
       <Ionicons name="options-outline" size={16} color={n ? c.accent : c.ink} />
       <T w="medium" size={13} style={{ color: n ? c.accent : c.ink }}>{n ? `Filters · ${n}` : 'Filters'}</T>
     </Pressable>

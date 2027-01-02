@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { supabase, useData } from '../src/data';
-import { useTheme } from '../src/theme';
+import { CARD, useTheme } from '../src/theme';
 import { Button, Field, Loading, Panel, T } from '../src/ui';
 import { loadTester } from '../src/beta';
 import { toast } from '../src/toast';
@@ -339,7 +339,7 @@ function Testers() {
 function Big({ label, value, sub }) {
   const c = useTheme();
   return (
-    <View style={{ flexGrow: 1, flexBasis: 200, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 2 }}>
+    <View style={{ flexGrow: 1, flexBasis: 200, ...CARD, padding: 16, gap: 2 }}>
       <T mute size={12.5}>{label}</T>
       <T w="bold" size={26}>{String(value)}</T>
       <T mute size={12}>{sub}</T>

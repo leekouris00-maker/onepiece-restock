@@ -21,7 +21,7 @@ export function useLayout(max = 1100) {
 // Card tiles sized so a computer row fills the page edge to edge; phones keep the fixed carousel size
 export function useTiles(max = 1100, min = 128, gap = 18) {
   const { wide, inner } = useLayout(max);
-  if (!wide) return { wide, width: 120, cols: 0 };
+  if (!wide) return { wide, width: Math.max(128, Math.min(168, Math.round((inner - 14) / 2.35))), cols: 0 };        // two and a bit across: the next one shows, so the row reads as one you swipe
   const cols = Math.max(2, Math.floor((inner + gap) / (min + gap)));
   return { wide, cols, width: Math.floor((inner - gap * (cols - 1)) / cols) };
 }

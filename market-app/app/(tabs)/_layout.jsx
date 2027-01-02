@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { Tabs, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -17,18 +17,21 @@ const goTo = r => router.navigate(hrefOf(r));
 
 // Computer: the side menu is drawn once for every page, beside this (src/side.jsx, app/_layout.jsx)
 
-// Phone: quiet bar along the bottom: icons with small labels, the active one in white
+// Phone: a bar of dark glass along the bottom; the page runs on underneath it (2 Jan 2027). Icons with small labels, the
+// active one in white with a short brass line over it. Pages leave room for it with useBar() (src/screen.jsx).
+const GLASS = Platform.OS === 'web' ? { backgroundColor: 'rgba(12,12,11,0.9)', backdropFilter: 'blur(22px) saturate(1.7)', WebkitBackdropFilter: 'blur(22px) saturate(1.7)' } : { backgroundColor: 'rgba(12,12,11,0.97)' };
 function Bar({ state, descriptors }) {
   const c = useTheme(), ins = useSafeAreaInsets();
   return (
-    <View style={{ backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.line, paddingBottom: Math.max(ins.bottom, 8) }}>
+    <View testID="tabbar" style={[GLASS, { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1, borderTopColor: 'rgba(255,250,240,0.08)', paddingBottom: Math.max(ins.bottom, 8) }]}>
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', width: '100%', maxWidth: 640, alignSelf: 'center' }}>
         {state.routes.map((r, i) => {
           const on = state.index === i, label = descriptors[r.key].options.title ?? r.name;
           const go = () => { if (!on) goTo(r); };
           return (
             <Pressable key={r.key} {...link(hrefOf(r), go)} accessibilityRole="tab" aria-selected={on} accessibilityLabel={label}
-              style={{ flex: 1, alignItems: 'center', paddingTop: 10, paddingBottom: 4, gap: 3 }}>
+              style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingTop: 10, paddingBottom: 4, gap: 3, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+              <View style={{ position: 'absolute', top: -1, width: 24, height: 2, borderRadius: 1, backgroundColor: c.brand, opacity: on ? 1 : 0, transform: [{ scaleX: on ? 1 : 0.2 }], ...(Platform.OS === 'web' ? { transitionProperty: 'opacity, transform', transitionDuration: '220ms' } : null) }} />
               <Ionicons name={ICONS[r.name] + (on ? '' : '-outline')} size={22} color={on ? c.ink : c.mute} />
               <T size={11} style={{ color: on ? c.ink : c.mute, fontFamily: F.medium }}>{label}</T>
             </Pressable>

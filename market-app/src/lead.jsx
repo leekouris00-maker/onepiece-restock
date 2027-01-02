@@ -3,19 +3,21 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useTheme } from './theme';
+import { CARD, useTheme } from './theme';
+import { ArtLight } from './light';
 import { CardArt, T } from './ui';
 
 export function Lead({ title, sub, action, onPress, card, icon, style }) {
   const c = useTheme();
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} testID="lead"
-      style={({ pressed, hovered }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: c.hair, backgroundColor: pressed || (hovered && onPress) ? c.soft : c.panel }, style]}>
-      {card ? <CardArt k={card.k} num={card.num} width={44} noZoom />
-        : icon ? <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={icon} size={19} color={c.ink} /></View> : null}
+      style={({ pressed, hovered }) => [CARD, { flexDirection: 'row', alignItems: 'center', gap: 18, padding: 18, overflow: 'hidden' }, pressed || (hovered && onPress) ? { backgroundColor: c.soft } : null, style]}>
+      {card ? <ArtLight k={card.k} height={240} strength={0.6} at="12%" from="top" /> : null}
+      {card ? <CardArt k={card.k} num={card.num} width={72} noZoom />
+        : icon ? <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.fillHi, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={icon} size={19} color={c.ink} /></View> : null}
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <T w="semi" size={17} style={{ lineHeight: 23 }}>{title}</T>
-        {sub ? <T mute size={13} style={{ lineHeight: 18 }}>{sub}</T> : null}
+        <T w="semi" size={20} style={{ lineHeight: 25 }}>{title}</T>
+        {sub ? <T size={13} style={{ lineHeight: 19, color: c.label }}>{sub}</T> : null}
         {action ? <T w="semi" size={13} style={{ marginTop: 3 }}>{action} ›</T> : null}
       </View>
     </Pressable>

@@ -85,10 +85,10 @@ export const OwnedRow = React.memo(function OwnedRow({ o, rank, swipe, actions, 
           accessibilityRole="button" accessibilityLabel={`${clean(o.name)}${selecting ? (selected ? ', selected' : ', not selected') : ''}`}
           accessibilityActions={swipe ? [{ name: 'increment', label: 'Add one' }, { name: 'decrement', label: 'Remove one' }] : undefined}
           onAccessibilityAction={e => (e.nativeEvent.actionName === 'increment' ? actions.plus(o) : actions.minus(o))}
-          style={({ pressed }) => ({ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 9, opacity: pressed ? 0.6 : 1 })}>
+          style={({ pressed }) => ({ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 10, opacity: pressed ? 0.6 : 1 })}>
           {selecting ? <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={selected ? c.accent : c.mute} />
             : null}
-          <OwnedArt o={o} d={d} card={card} k={o.card} photo={d.ownPhoto(o)} num={card?.num || o.num} width={38} />
+          <OwnedArt o={o} d={d} card={card} k={o.card} photo={d.ownPhoto(o)} num={card?.num || o.num} width={46} />
           <View style={{ flex: 1, gap: 2 }}>
             <T w="medium" size={15} numberOfLines={1}>{name}</T>
             <T size={12.5} mute numberOfLines={ver ? 2 : 1}>{sub || setNameOf(d, card, o)}</T>
@@ -126,8 +126,8 @@ export const OwnedTile = React.memo(function OwnedTile({ o, width, selecting, se
         {selecting ? <View style={{ position: 'absolute', top: 6, left: 6, borderRadius: 8, backgroundColor: 'rgba(10,13,11,0.7)' }}>
           <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={selected ? c.accent : c.ink} /></View> : null}
       </View>
-      <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 6 }}>{clean(o.name)}</T>
-      <T w="bold" size={14}>{d.aud(now == null ? null : now * q)}</T>
+      <T w="medium" size={14} numberOfLines={1} style={{ marginTop: 10 }}>{clean(o.name)}</T>
+      <T w="semi" size={17}>{d.aud(now == null ? null : now * q)}</T>
       {o.status !== 'sold' && d.ownVal(o).rawFor ? <T size={11.5} style={{ color: c.gold }} numberOfLines={1}>{d.ownVal(o).pending ? `raw · ${d.ownVal(o).rawFor} price coming` : `raw · no ${d.ownVal(o).rawFor} sales yet`}</T>
         : <Change now={now} then={then} aud={d.aud} size={11.5} pctOnly />}
     </Pressable>
@@ -142,10 +142,12 @@ export function CardTile({ card, width = 120 }) {
   return (
     <Pressable accessibilityRole="button" {...cardLink(card.k, e => openCard(card.k, e))} accessibilityLabel={`${clean(card.n)}, ${card.num || ''}, ${d.money(card.m)}`} style={({ pressed }) => ({ width, gap: 3, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={width} big />
-      <T w="semi" size={13} numberOfLines={1} style={{ marginTop: 6 }}>{name}</T>
+      <T w="medium" size={14} numberOfLines={1} style={{ marginTop: 10 }}>{name}</T>
       <T size={12} mute numberOfLines={1}>{card.jp ? `${card.num} · JP${card.ms === 'en' ? ' · EN guide' : ''}` : ver || card.num}</T>
-      <T w="bold" size={14}>{d.money(card.m)}</T>
-      <Change now={now} then={then} aud={d.aud} size={11.5} pctOnly />
+      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 8, marginTop: 2 }}>
+        <T w="semi" size={17}>{d.money(card.m)}</T>
+        <Change now={now} then={then} aud={d.aud} size={12} pctOnly />
+      </View>
     </Pressable>
   );
 }

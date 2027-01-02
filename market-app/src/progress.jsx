@@ -15,7 +15,7 @@ export function Progress({ v, h = 8, label = 'Progress' }) {
     return () => run.stop();
   }, [to]);
   return (
-    <View style={{ height: h, borderRadius: h / 2, backgroundColor: c.raise, overflow: 'hidden' }} accessibilityRole="progressbar" accessibilityLabel={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(to * 100)}>
+    <View style={{ height: h, borderRadius: h / 2, backgroundColor: c.fillHi, overflow: 'hidden' }} accessibilityRole="progressbar" accessibilityLabel={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(to * 100)}>
       <Animated.View style={{ width: a.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }), height: '100%', borderRadius: h / 2, backgroundColor: c.accent }} />
     </View>
   );

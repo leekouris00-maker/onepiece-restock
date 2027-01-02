@@ -19,9 +19,9 @@ export const CardRow = React.memo(function CardRow({ card, showSet, onOpen, acti
   const ebay = last ? d.money(d.toUsd(last.price, last.cur)) : cp ? d.money(soldNow(cp)) : null;
   return (
     <Pressable accessibilityRole="button" {...cardLink(card.k, e => { onOpen && onOpen(); morph(e, () => router.push({ pathname: '/card/[k]', params: { k: card.k } })); })} accessibilityLabel={`${clean(card.n)}, ${card.num || ''}${own ? `, you own ${own}` : ''}, ${d.money(card.m)}`}
-      style={({ pressed, hovered }) => ({ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 9, paddingHorizontal: 18, opacity: pressed ? 0.6 : 1,
+      style={({ pressed, hovered }) => ({ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 18, opacity: pressed ? 0.6 : 1,
         borderRadius: 8, backgroundColor: active ? c.soft : hovered ? 'rgba(255,255,255,0.03)' : 'transparent' })}>
-      <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={40} />
+      <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={46} />
       <View style={{ flex: 1, gap: 2 }}>
         <T size={15} w="medium" numberOfLines={1}>{name}</T>
         {/* 30 Dec 2026: the version has its own place (two lines if it needs them) instead of being cut off the name */}

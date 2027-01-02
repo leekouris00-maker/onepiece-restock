@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useData } from './data';
-import { useTheme } from './theme';
+import { CARD, useTheme } from './theme';
 import { Chip, Delta, Info, T } from './ui';
 import { ChipRow } from './screen';
 import { CardRow } from './rows';
@@ -164,15 +164,15 @@ export function SignalsPanel({ style, max = 6 }) {
   }, [s, d.cat, d.owned, d.favs, max]);
   if (!rows.length) return null;
   return (
-    <View style={[{ borderRadius: 12, padding: 16, gap: 4, borderWidth: 1, borderColor: c.hair, backgroundColor: c.panel, marginTop: 14 }, style]}>
+    <View style={[{ ...CARD, padding: 18, gap: 4, marginTop: 14 }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <T w="semi" size={17}>Worth a look today</T>
+        <T w="semi" size={20} accessibilityRole="header">Worth a look today</T>
         <Info title="Worth a look today">Cards you own at a high, and watched cards at a low. A prompt to look, not advice to buy or sell. Highs and lows are over the last 90 days of TCGplayer prices.</Info>
       </View>
       {rows.map(({ card, sg, why }) => (
-        <View key={card.k} style={{ marginHorizontal: -16 }}>
+        <View key={card.k} style={{ marginHorizontal: -18 }}>
           <CardRow card={card} />
-          <Delta pct={sg.tone === 'up' ? 1 : -1} size={12} text={`${sg.text}${why ? ` · ${why}` : ''}`} label={sg.text} style={{ marginTop: -6, marginBottom: 6, paddingLeft: 70, paddingRight: 18 }} />
+          <Delta pct={sg.tone === 'up' ? 1 : -1} size={12} text={`${sg.text}${why ? ` · ${why}` : ''}`} label={sg.text} style={{ marginTop: -4, marginBottom: 8, paddingLeft: 78, paddingRight: 18 }} />
         </View>
       ))}
     </View>

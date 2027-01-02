@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { KINDS, useData, gated } from '../../src/data';
 import { useLater } from '../../src/later';
 import { SetRow, useSetInfo } from '../../src/setlist';
-import { useTheme } from '../../src/theme';
+import { R, RAISED, useTheme } from '../../src/theme';
 import { Chip, Empty, Panel, Skel, T } from '../../src/ui';
 import { ChipRow, Heading, Screen, TileRail, Title } from '../../src/screen';
 import { useTiles } from '../../src/layout';
@@ -44,7 +44,7 @@ function Tabs({ tab, setTab }) {
   useEffect(() => { const t = setTimeout(() => show(tab), 60); return () => clearTimeout(t); }, [tab]);
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: c.line, marginTop: 12, marginHorizontal: -pad }}>
-      <HScroll ref={sv} arrows={false} contentContainerStyle={{ flexDirection: 'row', gap: 22, paddingHorizontal: pad }} accessibilityRole="tablist">
+      <HScroll ref={sv} arrows={false} contentContainerStyle={{ flexDirection: 'row', gap: pad ? 12 : 26, ...(pad ? { flexGrow: 1, justifyContent: 'space-between' } : null), paddingHorizontal: pad }} accessibilityRole="tablist">
         {TABS.map(([v, l]) => (
           <Pressable key={v} {...link(TAB_HREF[v] || '/market?tab=' + v, () => setTab(v))} accessibilityRole="tab" aria-selected={tab === v}
             onLayout={e => { xs.current[v] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; if (v === tab) show(v); }}
@@ -65,7 +65,7 @@ function Rail({ title, cards, onMore, right, href }) {
   // computer: one full row of tiles (See all for more); phone: the sideways carousel
   const shown = t.wide ? cards.slice(0, t.cols) : cards;
   return <>
-    <Heading style={{ marginTop: t.wide ? 30 : 24 }} onMore={onMore} href={href} right={right}>{title}</Heading>
+    <Heading style={{ marginTop: 32 }} onMore={onMore} href={href} right={right}>{title}</Heading>
     <TileRail>{shown.map(x => <CardTile key={x.k} card={x} width={t.width} />)}</TileRail>
   </>;
 }
@@ -75,10 +75,10 @@ const SHORT = { booster: 'Boosters', extra: 'Extra boosters', premium: 'Premium'
 function Switch2({ value, onChange, options, label }) {
   const c = useTheme();
   return (
-    <View style={{ flexDirection: 'row', padding: 3, borderRadius: 8, backgroundColor: c.soft }} accessibilityRole="tablist" accessibilityLabel={label}>
+    <View style={{ flexDirection: 'row', padding: 3, borderRadius: R.md, backgroundColor: c.fill }} accessibilityRole="tablist" accessibilityLabel={label}>
       {options.map(([v, l, a11y]) => (
         <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" aria-selected={value === v} accessibilityLabel={a11y || l}
-          hitSlop={4} style={{ minWidth: 44, minHeight: 30, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: value === v ? c.raise : 'transparent' }}>
+          hitSlop={4} style={{ minWidth: 44, minHeight: 30, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: value === v ? c.raise : 'transparent', boxShadow: value === v ? RAISED : 'none' }}>
           <T w="semi" size={12.5} style={{ color: value === v ? c.ink : c.mute }}>{l}</T>
         </Pressable>
       ))}
@@ -150,7 +150,7 @@ function Market() {
       <Tabs tab={tab} setTab={setTab} />
       {tab === 'trades' ? <TradesView tick={tick} /> : tab === 'promos' ? <PromosView q0={promoQ} key={promoQ || 'promos'} /> : tab === 'decks' ? <DecksView key="decks" cardFilter={cardParam} leadFilter={leadParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView part={partParam} /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 8, borderWidth: 1, borderColor: c.edge, backgroundColor: c.panel, paddingHorizontal: 12, marginTop: 14 }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: R.md, borderWidth: 1, borderColor: c.line, backgroundColor: c.fill, paddingHorizontal: 14, marginTop: 18 }}>
         <Ionicons name="search" size={18} color={c.mute} />
         <T mute size={15}>Search {(d.cat.list.length + d.cat.jpList.length).toLocaleString()} cards</T>
       </Pressable>
@@ -164,11 +164,11 @@ function Market() {
       <TcgCredit style={{ marginTop: 18 }} extra={`updated ${priceDay(d.cat.meta.updated)} · ${d.rateLine}`} />
       <EbayShopView inline style={{ marginTop: 28 }} />
 
-      <Heading style={{ marginTop: 28 }} right={d.cat.jpSets.length ? <Switch2 options={[['en', 'EN', 'English sets'], ['jp', 'JP', 'Japanese sets']]} value={jpOn ? 'jp' : 'en'} onChange={v => { setLang(v); if (kind !== 'mine' && !(v === 'jp' ? d.cat.jpSets : d.cat.sets).some(st => st.kind === kind)) setKind('booster'); }} /> : null}>Sets</Heading>
+      <Heading style={{ marginTop: 32 }} right={d.cat.jpSets.length ? <Switch2 options={[['en', 'EN', 'English sets'], ['jp', 'JP', 'Japanese sets']]} value={jpOn ? 'jp' : 'en'} onChange={v => { setLang(v); if (kind !== 'mine' && !(v === 'jp' ? d.cat.jpSets : d.cat.sets).some(st => st.kind === kind)) setKind('booster'); }} /> : null}>Sets</Heading>
       <ChipRow pad={wide ? 0 : 18} style={wide ? { marginVertical: 12 } : { marginHorizontal: -18, paddingVertical: 12 }}>
         {kinds.map(([v]) => <Chip key={v} on={kind === v} onPress={() => setKind(v)}>{SHORT[v] || v}</Chip>)}
       </ChipRow>
-      <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 10 } : { gap: 8 }}>
+      <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 12 } : { gap: 10 }}>
         {later ? sets.map(s => <SetRow key={s.id} s={s} info={setInfo.get(s.id)} wide={wide} />) : null}
       </View>
       </>}

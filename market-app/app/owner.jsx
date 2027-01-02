@@ -13,7 +13,7 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { supabase, useData } from '../src/data';
-import { useTheme } from '../src/theme';
+import { CARD, useTheme } from '../src/theme';
 import { Button, Chip, Choice, Field, Loading, Panel, Sheet, T } from '../src/ui';
 import { toast } from '../src/toast';
 import { PriceSources } from '../src/onemateprice';
@@ -137,7 +137,7 @@ export default function Owner() {
 function Big({ label, value, sub, tone, id }) {
   const c = useTheme();
   return (
-    <View testID={id} style={{ flexGrow: 1, flexBasis: 190, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 2 }}>
+    <View testID={id} style={{ flexGrow: 1, flexBasis: 190, ...CARD, padding: 16, gap: 2 }}>
       <T mute size={12.5}>{label}</T><T w="bold" size={24} style={tone ? { color: tone } : null}>{String(value)}</T><T mute size={12}>{sub}</T>
     </View>
   );

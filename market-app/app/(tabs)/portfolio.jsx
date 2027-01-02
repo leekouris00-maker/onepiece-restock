@@ -3,10 +3,10 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, clean, gated } from '../../src/data';
-import { F, useTheme } from '../../src/theme';
+import { CARD, F, METAL, R, RAISED, sheen, useTheme } from '../../src/theme';
 import { OwnedArt } from '../../src/slab';
-import { Button, CardArt, ChangePill, Change, Choice, Empty, Field, MenuItem, RoundAction, RoundRow, Note, Panel, SearchBar, Select, Sheet, SkelRows, Skel, T, Info } from '../../src/ui';
-import { IconBtn, Screen, Title } from '../../src/screen';
+import { BigMoney, Button, CardArt, ChangePill, Change, Choice, Empty, Field, MenuItem, RoundAction, RoundRow, Note, Panel, SearchBar, Select, Sheet, SkelRows, Skel, T, Info } from '../../src/ui';
+import { IconBtn, Screen, Title, useBar } from '../../src/screen';
 import { onPaper } from '../../src/collectionInsights';
 import { OwnedRow, OwnedTile, PL, plOf } from '../../src/tiles';
 import { useLayout } from '../../src/layout';
@@ -35,7 +35,7 @@ const num = v => { const n = parseFloat(String(v || '').replace(/[^0-9.]/g, ''))
 const filtCount = f => ['lang', 'cond', 'move', 'pl'].filter(k => f[k] !== 'any').length + (num(f.min) != null || num(f.max) != null ? 1 : 0);
 
 function Collection() {
-  const d = useData(), c = useTheme(), act = useOwnedActions();
+  const d = useData(), c = useTheme(), act = useOwnedActions(), barH = useBar();
   const [q, setQ] = useState('');
   const [show, setShow] = useState('owned');
   const [grid, setGrid] = usePref('colGrid', false);
@@ -176,7 +176,7 @@ function Collection() {
   const bottom = sel ? <SelBar n={chosen.length} all={shown.length} onAll={() => setSel(new Set(shown.map(o => o.id)))} onDone={() => setSel(null)}
       onMove={() => setBulk('move')} onPaid={() => setBulk('paid')} onSold={() => { act.many(chosen.filter(o => o.status !== 'sold'), o => ({ status: 'sold', soldFor: d.unitAt(o, 0) == null ? null : Math.round(d.unitAt(o, 0) * 100) / 100 }), `Marked ${chosen.length} sold`); setSel(null); }}
       onRemove={() => { act.removeMany(chosen); setSel(null); }} />
-    : !wide && !empty ? <View pointerEvents="box-none" style={{ position: 'absolute', right: 16, bottom: 14, flexDirection: 'row', gap: 10 }}>
+    : !wide && !empty ? <View pointerEvents="box-none" style={{ position: 'absolute', right: 16, bottom: barH + 14, flexDirection: 'row', gap: 10 }}>
         <Fab icon="add" label="Add" primary onPress={() => router.push('/item/new')} />
       </View> : null;
 
@@ -192,8 +192,8 @@ function Collection() {
       <GuestMove style={{ marginBottom: 12 }} />
       {firstLoad ? <View style={{ gap: 10, marginTop: 4 }}><Skel w={180} h={34} /><Skel w={120} h={12} /></View> : <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 }}>
-          <T head size={32} style={{ letterSpacing: -1 }}>{d.cat ? d.aud(worth[0]) : '…'}</T>
-          <ChangePill now={worth[0]} then={worth[1]} />
+          {d.cat ? <BigMoney text={d.aud(worth[0])} size={42} /> : <T head size={42}>…</T>}
+          <ChangePill now={worth[0]} then={worth[1]} size={15} />
         </View>
         {empty ? <T mute size={13}>{units} items · change over 7 days</T> : <Pressable onPress={() => router.push('/report')} accessibilityRole="button" accessibilityLabel="Weekly report" hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
           <T mute size={13}>{units} items · change over 7 days ·</T><T size={13} style={{ color: c.accent }}>Your week</T><Ionicons name="chevron-forward" size={13} color={c.accent} />
@@ -238,14 +238,14 @@ function Collection() {
           <Select value={show} onChange={v => { setShow(v); setSel(null); }} options={SHOW} label="Show" />
           <Pressable onPress={() => (locked ? goPro('filters') : setFiltOpen(true))} accessibilityRole="button"
             accessibilityLabel={locked ? 'Filters, a Pro feature' : nFilt ? `Filters, ${nFilt} on` : 'Filters'}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34, paddingHorizontal: 12, borderRadius: 999,
-              borderWidth: 1, borderColor: nFilt ? c.accent : c.raise, backgroundColor: nFilt ? c.accentDim : pressed ? c.raise : 'transparent' })}>
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: 999,
+              borderWidth: 1, borderColor: nFilt ? c.strong : 'transparent', backgroundColor: nFilt ? c.raise : pressed ? c.fillHi : c.fill })}>
             <Ionicons name="funnel-outline" size={14} color={nFilt ? c.accent : c.ink} />
             <T w="semi" size={13} style={{ color: nFilt ? c.accent : c.ink }}>{nFilt ? `Filters · ${nFilt}` : 'Filters'}</T>
             {locked ? <Ionicons name="lock-closed" size={11} color={c.accent} /> : null}
           </Pressable>
           {filtered ? <Pressable onPress={clearAll} accessibilityRole="button" accessibilityLabel="Clear search and filters"
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: c.raise, backgroundColor: pressed ? c.raise : 'transparent' })}>
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 36, paddingHorizontal: 14, borderRadius: 999, backgroundColor: pressed ? c.fillHi : c.fill })}>
             <Ionicons name="close" size={14} color={c.ink} /><T w="semi" size={13}>Clear</T>
           </Pressable> : null}
           {wide ? <T size={12} mute style={{ marginLeft: 'auto' }}>J / K to move · Enter to open · ? for all keys</T> : null}
@@ -259,7 +259,7 @@ function Collection() {
         const closed = shut[g] && !q;
         const vis = closed ? items : items.slice(0, Math.max(0, left)); if (!closed) left -= vis.length;
         return (
-          <Panel key={g} style={{ marginTop: 14, gap: 0 }}>
+          <Panel key={g} style={{ marginTop: 16, gap: 0, ...sheen('none') }}>
             <Pressable onPress={() => setShut(s => ({ ...s, [g]: !s[g] }))} accessibilityRole="button" aria-expanded={!closed}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, marginBottom: closed ? 0 : 8 }}>
               <View style={{ flex: 1 }}>
@@ -326,8 +326,8 @@ function Fab({ icon, label, onPress, primary }) {
   const c = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, paddingHorizontal: 16, borderRadius: 8,
-        backgroundColor: primary ? c.brand : c.panel, borderWidth: primary ? 0 : 1, borderColor: c.edge, opacity: pressed ? 0.85 : 1 })}>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 50, paddingHorizontal: 18, borderRadius: R.pill, transform: [{ scale: pressed ? 0.96 : 1 }],
+        backgroundColor: primary ? c.brand : c.panel, borderWidth: primary ? 0 : 1, borderColor: c.edge, ...(primary ? { ...METAL.rest, boxShadow: METAL.edge + ', 0 10px 28px rgba(0,0,0,0.55)' } : null) })}>
       <Ionicons name={icon} size={19} color={primary ? c.onBrand : c.ink} />
       <T w="semi" size={15} style={{ color: primary ? c.onBrand : c.ink }}>{label}</T>
     </Pressable>
@@ -335,7 +335,7 @@ function Fab({ icon, label, onPress, primary }) {
 }
 
 function SelBar({ n, all, onAll, onDone, onMove, onPaid, onSold, onRemove }) {
-  const c = useTheme();
+  const c = useTheme(), barH = useBar();
   const B = ({ icon, label, onPress, danger }) => (
     <Pressable onPress={onPress} disabled={!n} accessibilityRole="button" accessibilityLabel={label}
       style={({ pressed }) => ({ flex: 1, minWidth: 58, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 6, borderRadius: 12, opacity: !n ? 0.4 : pressed ? 0.6 : 1 })}>
@@ -344,8 +344,8 @@ function SelBar({ n, all, onAll, onDone, onMove, onPaid, onSold, onRemove }) {
     </Pressable>
   );
   return (
-    <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, alignItems: 'center' }}>
-      <View style={{ width: '100%', maxWidth: 620, borderRadius: 12, borderWidth: 1, borderColor: c.line, borderWidth: 1, borderColor: c.edge, padding: 10, gap: 6 }}>
+    <View style={{ position: 'absolute', left: 12, right: 12, bottom: barH + 12, alignItems: 'center' }}>
+      <View style={[CARD, { width: '100%', maxWidth: 620, borderColor: c.edge, padding: 12, gap: 6, boxShadow: '0 12px 32px rgba(0,0,0,0.6)' }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 }}>
           <T w="bold" size={14}>{n} selected</T>
           <View style={{ flexDirection: 'row', gap: 16 }}>
@@ -447,9 +447,9 @@ function Pill({ icon, label, onPress, featured, on }) {
   const hi = featured || on;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} {...pressed(on)}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingHorizontal: 14, borderRadius: 999,
-        borderWidth: 1, borderColor: featured ? c.brand || c.accent : on ? c.accent : c.edge,
-        backgroundColor: pressed ? c.raise : hi ? c.accentDim : c.panel })}>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 16, borderRadius: R.md,
+        borderWidth: 1, borderColor: featured ? c.brand || c.accent : on ? c.strong : 'rgba(255,250,240,0.07)', boxShadow: RAISED,
+        backgroundColor: pressed ? c.raise : hi ? c.raise : c.soft })}>
       <Ionicons name={icon} size={16} color={featured ? c.brand || c.accent : c.ink} />
       <T w="semi" size={13.5}>{label}</T>
     </Pressable>

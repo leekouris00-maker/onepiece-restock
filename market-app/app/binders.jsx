@@ -5,11 +5,12 @@ import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
+import { ArtLight } from '../src/light';
 import { Button, CardArt, Chip, Loading, Panel, T } from '../src/ui';
 import { BinderCover, coverCardW } from '../src/binderart';
 import { Screen } from '../src/screen';
 import { useWide } from '../src/layout';
-import { FREE_BINDERS, binderPockets, binderStats, coverPocket, lookOf, useBinders } from '../src/binders';
+import { FREE_BINDERS, binderPockets, binderStats, coverPocket, lookOf, themeOf, useBinders } from '../src/binders';
 import { ProNote, goPro, lockedFor } from '../src/buy';
 import { usePlan } from '../src/earn';
 import { loadPosterFonts } from '../src/posterart';
@@ -42,10 +43,12 @@ export default function Binders() {
   };
   return (
     <Screen max={900}>
-      <T mute size={14} style={{ marginBottom: 12 }}>Your cards page by page, like a real binder. Fill one from a group, a whole set, or pick the cards yourself.</T>
+      <T size={15} style={{ marginBottom: 16, lineHeight: 22, color: c.label }}>Your cards page by page, like a real binder. Fill one from a group, a whole set, or pick the cards yourself.</T>
       {b.local && d.session ? <T mute size={12} style={{ marginBottom: 10 }}>{forOwner('Binders are on this device until the binders database update (supabase/2026-11-26-binders.sql) is run.', 'Binders are saved on this device for now.')}</T> : null}
       {!b.ready ? <Loading rows={3} /> : null}
       {full ? <ProNote style={{ marginBottom: 14 }}>{`Free accounts keep ${FREE_BINDERS} ${FREE_BINDERS === 1 ? 'binder' : 'binders'}. Pro makes as many as you like.`}</ProNote> : null}
+      {/* 2 Jan 2027: no binder yet: three covers with your own best cards in the window, so you can see what you'd be making */}
+      {b.ready && !b.binders.length && w ? <Shelf d={d} w={w} /> : null}
       {/* a shelf of binder covers: two across on a phone, more on a computer */}
       <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 22 }}>
         {b.binders.map(x => {
@@ -91,5 +94,19 @@ export default function Binders() {
       {b.binders.length ? <T mute size={12} style={{ marginTop: 10 }}>Tip: long-press a binder, or tap its ⋯, to customise it, copy it or put it up for trade.</T> : null}
       {menu ? <BinderMenu b={menu} onClose={() => setMenu(null)} /> : null}
     </Screen>
+  );
+}
+
+function Shelf({ d, w }) {
+  const best = [...(d.owned || [])].filter(o => o.status !== 'sold' && o.card && /^[tj]:/.test(o.card)).sort((a, b) => (d.unitAt(b, 0) || 0) - (d.unitAt(a, 0) || 0)).slice(0, 3);
+  const cw = Math.min(170, Math.round(w * 0.42));
+  const cover = (id, i) => <BinderCover theme={themeOf(id)} name="" width={cw} window={best[i] ? <CardArt k={best[i].card} photo={d.ownPhoto(best[i])} width={coverCardW(cw)} noZoom /> : null} />;
+  return (
+    <View style={{ height: cw * 1.42, alignItems: 'center', justifyContent: 'center', marginBottom: 12 }} aria-hidden testID="binder-shelf">
+      {best[0] ? <ArtLight k={best[0].card} height={cw * 1.7} strength={0.6} style={{ left: -18, right: -18, top: -22 }} /> : null}
+      <View style={{ position: 'absolute', transform: [{ translateX: -cw * 0.62 }, { translateY: 8 }, { rotate: '-7deg' }, { scale: 0.9 }] }}>{cover('oxblood', 1)}</View>
+      <View style={{ position: 'absolute', transform: [{ translateX: cw * 0.62 }, { translateY: 8 }, { rotate: '7deg' }, { scale: 0.9 }] }}>{cover('navy', 2)}</View>
+      <View style={{ position: 'absolute' }}>{cover('noir', 0)}</View>
+    </View>
   );
 }

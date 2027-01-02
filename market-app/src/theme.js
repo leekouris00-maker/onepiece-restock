@@ -8,6 +8,17 @@
 // one job per colour: brass = the one main action on a screen and Pro; green/red = gains/losses; white is not an action.
 // The old names (bg, panel, soft, raise, ink, mute, line, edge...) stay, so no screen needed renaming.
 // Previous "Plain" values: bg #0c0c0d panel #141416 soft #1c1c1f raise #26262a ink #f2f2f0 mute #9c9ca2 line #1f1f22 edge #303035.
+// Depth (2 Jan 2027, "premium finish"): light falls from above. A panel has a faint sheen at its top edge, a main button is
+// brass that catches the light, a text box is a well cut into the page. One helper, because the website and the iPhone app
+// name the same style differently.
+const WEB = typeof document !== 'undefined';
+export const sheen = css => (WEB ? { backgroundImage: css } : { experimental_backgroundImage: css });
+export const METAL = {
+  rest: sheen('linear-gradient(180deg, #f0c861 0%, #e0b040 48%, #d3a034 100%)'), hover: sheen('linear-gradient(180deg, #f8d880 0%, #eabb4c 48%, #dcaa3c 100%)'), down: sheen('linear-gradient(180deg, #cf9d33 0%, #c8962e 100%)'),
+  edge: 'inset 0 1px 0 rgba(255,246,214,0.55), inset 0 -1px 0 rgba(96,62,0,0.35), 0 1px 2px rgba(0,0,0,0.5), 0 6px 18px rgba(226,178,63,0.10)',
+};
+export const RAISED = 'inset 0 1px 0 rgba(255,250,240,0.09), 0 1px 2px rgba(0,0,0,0.4)';
+export const WELL = 'inset 0 1px 2px rgba(0,0,0,0.55)';
 const dark = {
   inset: '#060605', bg: '#0a0a09', panel: '#151513', soft: '#1f1f1c', raise: '#2a2a26',
   ink: '#f4f2ed', mute: '#aba89f', faint: '#85827a', off: '#5a5852',
@@ -20,6 +31,7 @@ const dark = {
   gold: '#e8b85c', red: '#ff6a5c', band: '#0a0a09', link: '#f4f2ed',
   paper: '#f4f4f2', paperInk: '#0c0c0d', paperMute: '#5e5e63', paperLine: '#dcdcd8',
   up: '#4ccb86', down: '#ff6a5c', upDim: 'rgba(76,203,134,0.12)', downDim: 'rgba(255,106,92,0.12)', hi: '#1f1f1c',
+  fill: 'rgba(255,250,240,0.055)', fillHi: 'rgba(255,250,240,0.10)',      // quiet controls (chips, menus): a wash of light, no outline
   hair: 'rgba(255,250,240,0.07)', lit: 'rgba(255,250,240,0.16)', brandHair: 'rgba(226,178,63,0.45)',
 };
 
@@ -48,7 +60,11 @@ export function snap(size) {
 }
 
 // Corners: tag/thumbnail, control (buttons, inputs, tiles), panel, sheet top, pill (filter chips and avatars only)
-export const R = { xs: 4, sm: 6, md: 8, lg: 12, xl: 20, pill: 999 };
+export const R = { xs: 4, sm: 6, md: 10, lg: 16, xl: 24, pill: 999 };
+// The one panel look, spread into a style: {...CARD}. Lists, boxes and menus all use it, so nothing is outlined in one
+// place and filled in another.
+export const CARD = { borderRadius: R.lg, backgroundColor: dark.panel, borderWidth: 1, borderColor: 'rgba(255,250,240,0.055)',
+  ...sheen('linear-gradient(180deg, rgba(255,250,240,0.038) 0px, rgba(255,250,240,0) 140px)'), boxShadow: 'inset 0 1px 0 rgba(255,250,240,0.045), 0 1px 2px rgba(0,0,0,0.35)' };
 
 // Spacing: everything new sits on a 4pt grid. gutter = the page's side padding, row = a list row's height.
 export const S = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 14: 56, gutter: 20, row: 64, touch: 44 };

@@ -8,8 +8,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { pickPhoto } from '../../src/photo';
 import { ZoomHost, openZoom } from '../../src/zoom';
 import { clean, cols, jpSoldOk, jpWords, median, today, useData } from '../../src/data';
-import { useTheme } from '../../src/theme';
+import { CARD, useTheme } from '../../src/theme';
 import { morph } from '../../src/morph';
+import { ArtLight } from '../../src/light';
 import { Button, CardArt, Chip, Choice, Confidence, Delta, Empty, Field, FitT, Section, Skel, Sparkline, Stat, T, ago as agoDay } from '../../src/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ChipRow, Heading, TileRail, useBarTitle } from '../../src/screen';
@@ -115,12 +116,12 @@ export default function CardScreen() {
   // Computer (14 Dec 2026): two columns. Left: the big picture and the price chart, staying in view as you scroll;
   // right: everything else. Phones keep the one column.
   const L = 340;
-  const mv = d.move(card), artW = wide ? 300 : Math.min(170, width * 0.36);
+  const mv = d.move(card), artW = wide ? 320 : Math.round(Math.min(236, width * 0.5));      // phone (2 Jan 2027): the card stands in the middle of the page, lit by its own colours
   // Title size: long names get smaller, and the longest word ("Rocks.D.Xebec") must fit on one line
   // the version has its own line under the name, so the title doesn't repeat it (30 Dec 2026)
-  const title = card.mine || card.jp || (card.x && card.t !== 'card') || card.t === 'sealed' ? clean(card.n) : nameParts(clean(card.n))[0], textW = wide ? Math.min(width - 228, 1180) - 36 - L - 32 : Math.min(width, 820) - 36 - artW - 18;
+  const title = card.mine || card.jp || (card.x && card.t !== 'card') || card.t === 'sealed' ? clean(card.n) : nameParts(clean(card.n))[0], textW = wide ? Math.min(width - 228, 1180) - 36 - L - 40 : Math.min(width, 820) - 36;
   const longest = Math.max(...title.split(/[\s.]+/).map(w => w.length + 1));
-  const tSize = Math.max(17, Math.min(title.length > 38 ? 20 : 24, Math.floor(textW / (longest * 0.62))));
+  const tSize = Math.max(17, Math.min(title.length > 38 ? 20 : title.length > 24 ? 24 : wide ? 34 : 28, Math.floor(textW / (longest * 0.62))));
   const search = encodeURIComponent(`one piece ${card.num} ${clean(card.n).replace(/\[.*?\]/g, '')} ${card.lang === 'JP' ? 'japanese' : ''}`.replace(/\s+/g, ' ').trim());
   const run = async (f, ok) => { try { setMsg(''); await f(); if (ok) setMsg(ok); } catch (e) { setMsg(e.message || String(e)); } };
   const lab = d.whole;
@@ -134,6 +135,7 @@ export default function CardScreen() {
     ebay: () => openBuy(`https://www.ebay.com.au/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`, card.k),
   };
 
+  const addPhoto = () => pickPhoto(uri => run(() => d.addPhoto({ card: card.k }, uri), 'Photo saved')), photoWord = d.photoOf(card.k) ? 'Change photo' : 'Add photo';
   const artBox = (
     <View style={{ gap: 8, width: artW }}>
       {/* tap the picture to see it full size (holding it does the same, src/zoom.jsx) */}
@@ -141,7 +143,7 @@ export default function CardScreen() {
         style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
         <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={artW} big tilt hero />
       </Pressable>
-      <Chip onPress={() => pickPhoto(uri => run(() => d.addPhoto({ card: card.k }, uri), 'Photo saved'))}>{d.photoOf(card.k) ? 'Change photo' : 'Add photo'}</Chip>
+      {wide ? <Chip onPress={addPhoto}>{photoWord}</Chip> : null}
     </View>
   );
   const chart = cw => (!card.mine && !card.jp && !card.x ? <PriceHistory card={card} width={cw} /> : null);
@@ -151,15 +153,22 @@ export default function CardScreen() {
 
   return (<>
     <ScrollView scrollEventThrottle={32} onScroll={e => bar(e.nativeEvent.contentOffset.y)} contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, maxWidth: wide ? 1180 : 820, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
-      <View style={wide ? { flexDirection: 'row', gap: 32, alignItems: 'flex-start' } : null}>
-      {wide ? <View style={[{ width: L, gap: 14 }, Platform.OS === 'web' ? { position: 'sticky', top: 20 } : null]}>
+      <View style={wide ? { flexDirection: 'row', gap: 40, alignItems: 'flex-start' } : null}>
+      {wide ? <View style={[{ width: L, gap: 20 }, Platform.OS === 'web' ? { position: 'sticky', top: 20 } : null]}>
+        <ArtLight k={card.k} photo={d.photoOf(card.k)} height={700} strength={0.75} reach="50%" style={{ left: -120, right: -120, top: -28 }} />
         <View style={{ alignItems: 'center', gap: 10 }}>{artBox}</View>
         {chart(L)}
       </View> : null}
       <View style={wide ? { flex: 1, minWidth: 0 } : null}>
-      <View style={{ flexDirection: 'row', gap: 18 }}>
-        {wide ? null : artBox}
-        <View style={{ flex: 1, gap: 6 }}>
+      <View>
+        {wide ? null : <View style={{ alignItems: 'center', paddingTop: 4, paddingBottom: 26 }}>
+          <ArtLight k={card.k} photo={d.photoOf(card.k)} height={artW * 1.4 + 190} strength={0.9} style={{ left: -18, right: -18, top: -8 }} />
+          {artBox}
+          <Pressable onPress={addPhoto} accessibilityRole="button" accessibilityLabel={photoWord} hitSlop={6}
+            style={({ pressed }) => ({ position: 'absolute', right: 0, bottom: 26, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.raise : 'rgba(10,10,9,0.45)', borderWidth: 1, borderColor: 'rgba(255,250,240,0.14)' })}>
+            <Ionicons name="camera-outline" size={19} color={c.ink} /></Pressable>
+        </View>}
+        <View style={{ gap: 6 }}>
           <T mute size={13}>{[card.num, set, card.r, card.lang].filter(Boolean).join(' · ')}</T>
           <T serif size={tSize} style={{ lineHeight: Math.round(tSize * 1.16) }} accessibilityRole="header">{breakable(title)}</T>
           {card.jp && card.jn && card.jn !== title ? <T mute size={14}>{card.jn}</T> : null}
@@ -185,27 +194,28 @@ export default function CardScreen() {
               <T size={12.5} w="semi" style={{ color: c.up }}>{`In ${st.decks} of ${s.total} decklists${st.wins ? ` · ${st.wins} win${st.wins === 1 ? '' : 's'}` : ''} ›`}</T>
             </Pressable>) : null; })()}
           {n ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="checkmark-circle" size={14} color={c.mute} /><T size={13.5} w="medium">You own {n}</T></View> : null}
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
-            <Button small onPress={() => add(card.jp ? 'JP' : 'EN')}>{(n ? '＋ Add another' : '＋ Add to collection') + (wide ? '  · A' : '')}</Button>
-            <Button small ghost onPress={star}>{(fav ? '★ On your watchlist' : '☆ Watch this card') + (wide ? '  · W' : '')}</Button>
-          </View>
         </View>
       </View>
       {msg ? <T size={14} style={{ marginTop: 12, color: c.down }}>{msg}</T> : null}
 
       {/* the price is the biggest thing on the page, with the eBay sold figures straight under it (15 Dec 2026) */}
       {!card.mine && !card.jp && !card.x ? <PriceHero card={card} mv={mv} cp={cp} updated={d.cat?.meta?.updated} head={head} wait={headWait} /> : null}
+      {/* 2 Jan 2027: what you can do about it comes straight after the price */}
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
+        <Button lead="add" onPress={() => add(card.jp ? 'JP' : 'EN')} style={wide ? { minWidth: 220 } : { flex: 1 }}>{(n ? 'Add another' : 'Add to collection') + (wide ? '  · A' : '')}</Button>
+        <Button ghost lead={fav ? 'star' : 'star-outline'} onPress={star} accessibilityLabel={fav ? 'On your watchlist' : 'Watch this card'}>{(fav ? 'Watching' : 'Watch') + (wide ? '  · W' : '')}</Button>
+      </View>
       {!card.mine && !card.jp && !card.x ? <PriceMeaning card={card} cp={cp} own={n} play={play} us={lead != null || !!head} noGap={!!head || headWait} /> : null}
 
-      {versions.length ? <View style={{ marginTop: 16, gap: 8 }}>
-        <T mute size={12.5} w="semi">{`Other versions of ${card.num} (${versions.length})`}{wide ? '  ·  ← → to flip through' : ''}</T>
+      {versions.length ? <View style={{ marginTop: 28, gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}><T w="semi" size={20} accessibilityRole="header" accessibilityLabel={`Other versions of ${card.num} (${versions.length})`}>Other versions</T><T mute size={13}>{versions.length}{wide ? '  ·  ← → to flip through' : ''}</T></View>
         <ChipRow>
           {versions.map(x => (
             <Pressable key={x.k} accessibilityRole="button" {...cardLink(x.k, e => morph(e, () => router.replace({ pathname: '/card/[k]', params: { k: x.k } })))}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, paddingRight: 12, borderRadius: 8, backgroundColor: pressed ? c.raise : c.soft, maxWidth: 260 })}>
-              <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={28} />
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, paddingRight: 16, borderRadius: 12, backgroundColor: pressed ? c.fillHi : c.fill, maxWidth: 260 })}>
+              <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={40} />
               <View style={{ flexShrink: 1 }}>
-                <T size={12.5} w="semi" numberOfLines={1}>{versionTag(d.cat, x)}</T>
+                <T size={14} w="medium" numberOfLines={1}>{versionTag(d.cat, x)}</T>
                 <T size={12} mute>{x.mine ? 'Your card' : d.money(x.m) + (x.jp && x.ms === 'en' ? ' guide' : '')}</T>
               </View>
             </Pressable>
@@ -350,9 +360,9 @@ function LastSold({ card, cp, w, search, onTrack, head }) {
     await onTrack(); setAsked(true);
   };
   return (
-    <View style={{ marginTop: 16, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 10 }}>
+    <View style={{ marginTop: 16, ...CARD, padding: 16, gap: 10 }}>
       <View style={{ gap: 2 }}>
-        <T w="bold" size={16}>Last sold on eBay</T>
+        <T w="semi" size={20} accessibilityRole="header">Last sold on eBay</T>
         {priced && cp.median != null ? <T mute size={12.5} testID="sold-line">{head ? 'The latest lookup: about ' : 'About '}{d.money(soldNow(cp))}{head ? ' lately' : ' now'}, {d.money(cp.median)} over 90 days · checked {agoDay(String(cp.at).slice(0, 10))}</T> : null}
         {priced && cp.median != null ? <View style={{ marginTop: 4 }}><Confidence n={cp.count} /></View> : null}
         {has && cp.xp ? <T mute size={12} testID="sold-proven">Each of these sales was matched to this artwork by its photo.</T> : null}
@@ -541,7 +551,7 @@ function JpPrices({ card, enOf, cp }) {
   const marker = (d.held && d.held[card.k]) || bucketMarker(card.k);
   const st = has ? null : soldStatus(cp, marker);
   return (
-    <View style={{ marginTop: 18, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 10 }}>
+    <View style={{ marginTop: 18, ...CARD, padding: 16, gap: 10 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <Stat label="Cardmarket, Japanese" value={cm ? d.money(card.m) : '–'} />
         <Stat label="eBay sold, Japanese" value={has ? d.money(soldNow(cp)) : '–'} />
@@ -577,7 +587,7 @@ function JpStat({ jp }) {
   return (
     <Pressable onPress={open} accessibilityRole="link"
       accessibilityLabel={`Japanese price: ${priced ? d.money(jp.m) + ', from ' + src : 'none yet'}. Opens the Japanese card`}
-      style={({ pressed }) => ({ flexGrow: 1, flexBasis: 100, borderRadius: 8, padding: 12, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.raise : 'transparent' })}>
+      style={({ pressed }) => ({ flexGrow: 1, flexBasis: 100, borderRadius: 12, padding: 14, backgroundColor: pressed ? c.fillHi : c.fill })}>
       <T size={12} mute>Japanese price</T>
       <FitT w="medium" size={20} style={{ marginTop: 3, color: c.link }}>{priced ? d.money(jp.m) : '–'}</FitT>
       <T size={11.5} mute numberOfLines={1}>{src} · <T size={11.5} style={{ color: c.link }}>Open the Japanese card ›</T></T>
@@ -606,7 +616,7 @@ const leadPrice = (card, cp) => {
   return now != null && !farOff(now, card.m) ? now : null;
 };
 function PriceHero({ card, mv, cp, updated, head, wait }) {
-  const d = useData(), c = useTheme();
+  const d = useData(), c = useTheme(), { width } = useWindowDimensions();
   const has = !!cp && !cp.none && cp.median != null, lead = leadPrice(card, cp);
   const cell = (label, value, first, tone, sub, key) => (
     <View key={key} style={{ flex: 1, minWidth: 0, paddingVertical: 12, paddingLeft: first ? 0 : 12, paddingRight: 8, borderLeftWidth: first ? 0 : 1, borderLeftColor: c.line }}>
@@ -625,12 +635,12 @@ function PriceHero({ card, mv, cp, updated, head, wait }) {
           <T size={12} mute style={{ flexShrink: 1 }} testID="hero-label">{head ? head.label : 'OneMate price'}</T>
           {PRICE_LIVE ? null : <BetaTag />}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, marginTop: 2, minHeight: 40 }}>
-          {head ? <T head size={34} style={{ lineHeight: 40 }} testID="hero-price" accessibilityLabel={`${head.title} ${head.price}`}>{head.price}</T>
-            : <View testID="hero-wait" accessibilityLabel="Loading the price" style={{ justifyContent: 'center', height: 40 }}><Skel w={150} h={30} /></View>}
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, marginTop: 2, minHeight: 48 }}>
+          {head ? <T head size={42} style={{ lineHeight: 48, letterSpacing: -1.4 }} testID="hero-price" accessibilityLabel={`${head.title} ${head.price}`}>{head.price}</T>
+            : <View testID="hero-wait" accessibilityLabel="Loading the price" style={{ justifyContent: 'center', height: 48 }}><Skel w={170} h={36} /></View>}
           {head && head.confidence ? <T size={13} testID="hero-confidence" style={{ color: tone }}>{`${head.confidence.label} confidence`}</T> : null}
         </View>
-        <View style={{ flexDirection: 'row', marginTop: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line, minHeight: 62 }}>
+        <View style={{ flexDirection: 'row', marginTop: 14, borderTopWidth: 1, borderColor: c.line, minHeight: 62 }}>
           {head ? head.cells.map((x, i) => cell(x.label, x.value, i === 0, null, x.sub ? <T size={11.5} mute numberOfLines={2} style={{ marginTop: 2 }}>{x.sub}</T> : null, x.key)) : null}
         </View>
         {head ? <T size={12} mute style={{ marginTop: 6 }}>Card only, before postage. How it’s worked out is further down this page.</T> : null}
@@ -640,19 +650,19 @@ function PriceHero({ card, mv, cp, updated, head, wait }) {
   return (
     <View style={{ marginTop: 20 }} testID="price-hero">
       <T size={12} mute>{lead != null ? `Selling for now on eBay · last sale ${agoDay(newestSale(cp))}` : `US price in ${d.cur === 'AUD' ? 'A$' : d.cur}, from TCGplayer${updated ? ' · ' + priceDay(updated) : ''}`}</T>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, marginTop: 2, minHeight: 40 }}>
-        <T head size={34} style={{ lineHeight: 40 }} accessibilityLabel={`Price ${d.money(lead ?? card.m)}`}>{d.money(lead ?? card.m)}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, marginTop: 2, minHeight: 48 }}>
+        <T head size={42} style={{ lineHeight: 48, letterSpacing: -1.4 }} accessibilityLabel={`Price ${d.money(lead ?? card.m)}`}>{d.money(lead ?? card.m)}</T>
         {lead != null ? null : week
           ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Delta pct={mv} size={15} /><T size={13} mute>7 days</T></View>
           : <T size={13} mute>{mv == null ? '' : 'No change in 7 days'}</T>}
       </View>
-      <View style={{ flexDirection: 'row', marginTop: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line }}>
+      <View style={{ flexDirection: 'row', marginTop: 14, borderTopWidth: 1, borderColor: c.line }}>
         {lead != null
           ? cell('US price', d.money(card.m), true, null, week ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}><Delta pct={mv} size={12} /><T size={11.5} mute>7 days</T></View> : null)
           : has ? cell('eBay sold lately', d.money(soldNow(cp)), true) : null}
-        {cell('Lowest in the US', d.money(card.l), lead == null && !has)}
+        {cell(width < 375 ? 'Lowest US' : 'Lowest in the US', d.money(card.l), lead == null && !has)}
         {/* no sales on file: say so once, instead of two empty boxes (30 Dec 2026) */}
-        {has ? cell('Sales, 90 days', String(cp.count ?? '–'), false, cp.count < 3 ? c.down : null) : cell('eBay sales, 90 days', 'None yet')}
+        {has ? cell('Sales, 90 days', String(cp.count ?? '–')) : cell('eBay sales, 90 days', 'None yet')}
       </View>
     </View>
   );
@@ -660,11 +670,12 @@ function PriceHero({ card, mv, cp, updated, head, wait }) {
 
 // While the price list is still on its way: the page's own shape, so nothing moves when it lands (30 Dec 2026)
 function CardSkel() {
-  const { width } = useWindowDimensions(), w = Math.min(170, width * 0.36);
+  const { width } = useWindowDimensions(), w = Math.round(Math.min(236, width * 0.5));
   return (
     <View style={{ padding: 18, paddingTop: 8, gap: 22, maxWidth: 820, width: '100%', alignSelf: 'center' }} accessibilityRole="progressbar" accessibilityLabel="Loading…">
-      <View style={{ flexDirection: 'row', gap: 18 }}><Skel w={w} h={w * 88 / 63} r={8} /><View style={{ flex: 1, gap: 10 }}><Skel w="70%" h={12} /><Skel w="90%" h={24} /><Skel w="50%" h={12} /><Skel w={150} h={36} /></View></View>
-      <Skel w={160} h={36} /><Skel h={64} /><Skel h={140} r={12} />
+      <View style={{ alignItems: 'center', paddingTop: 4, paddingBottom: 4 }}><Skel w={w} h={w * 88 / 63} r={10} /></View>
+      <View style={{ gap: 10 }}><Skel w="60%" h={12} /><Skel w="80%" h={28} /><Skel w="40%" h={12} /></View>
+      <Skel w={190} h={42} /><Skel h={48} r={10} /><Skel h={140} r={12} />
     </View>
   );
 }
@@ -674,7 +685,7 @@ function FoldRow({ icon, label, sub, onPress }) {
   const c = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.raise : c.panel })}>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, ...CARD, padding: 16, backgroundColor: pressed ? c.raise : c.panel })}>
       <Ionicons name={icon} size={19} color={c.ink} />
       <View style={{ flex: 1 }}><T w="semi" size={14.5}>{label}</T><T mute size={12.5}>{sub}</T></View>
       <Ionicons name="chevron-forward" size={18} color={c.mute} />

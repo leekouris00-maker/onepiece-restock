@@ -8,7 +8,7 @@ import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { clean, supabase, useData } from './data';
-import { useTheme } from './theme';
+import { CARD, useTheme } from './theme';
 import { CardArt, Change, T } from './ui';
 import { useWide } from './layout';
 import { usePref } from './prefs';
@@ -22,7 +22,7 @@ import { useTester } from './beta';
 import { RESTOCKS_LIVE } from './soon';
 import { HScroll } from './hscroll';
 
-const W = 212;                                         // tile width on a phone: one and a bit show, so it reads as a row you swipe
+const W = 236;                                         // tile width on a phone: one and a bit show, so it reads as a row you swipe
 const since = t => {
   const m = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000));
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 24 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
@@ -33,16 +33,15 @@ function Tile({ icon, art, kicker, title, children, onPress, a11y, strong, wide,
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y || `${kicker}: ${title}`}
       style={({ pressed, hovered }) => ({ width: full ? '100%' : wide ? undefined : W, flexGrow: wide ? 1 : 0, flexBasis: wide ? 220 : undefined, maxWidth: wide ? 340 : undefined,
-        minHeight: 84, padding: 12, gap: 6, borderRadius: 12, borderWidth: 1, borderColor: strong ? c.accentDim : c.line,
-        backgroundColor: pressed || hovered ? c.raise : c.panel })}>
+        minHeight: 92, ...CARD, padding: 14, gap: 10, ...(strong ? { borderColor: 'rgba(255,250,240,0.14)' } : null), ...(pressed || hovered ? { backgroundColor: c.soft } : null) })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Ionicons name={icon} size={13} color={c.mute} />
-        <T size={11.5} w="semi" mute style={{ flex: 1, letterSpacing: 0.3 }} numberOfLines={1}>{kicker.toUpperCase()}</T>
+        <T size={12} w="medium" mute style={{ flex: 1 }} numberOfLines={1}>{kicker}</T>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         {art}
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <T w="semi" size={14} numberOfLines={1}>{title}</T>
+          <T w="medium" size={15} numberOfLines={1}>{title}</T>
           {children}
         </View>
       </View>
@@ -108,7 +107,7 @@ export function TodayStrip({ style }) {
       <Tile key="approve" icon="shield-checkmark-outline" kicker={waiting.length > 1 ? `${waiting.length} picks to review` : sug ? 'Suggested pick to review' : 'Top pick to review'}
         title={sug ? pending.name : pending.title} strong wide={wide}
         a11y={`${waiting.length} ${waiting.length === 1 ? 'pick' : 'picks'} waiting for you to post or skip: ${sug ? pending.name : pending.title}`}
-        art={img ? <Image alt="" source={{ uri: img }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
+        art={img ? <Image alt="" source={{ uri: img }} style={{ width: 38, height: 53, borderRadius: 4 }} contentFit="cover" /> : null}
         onPress={() => router.push('/pick')}>
         <T size={12.5} numberOfLines={1} style={{ color: c.accent }}>{`A$${Number(pending.total).toFixed(2)} · ${sug ? `sells for A$${Math.round(pending.worth)}` : `${Math.round(pending.pct)}% under`}${more ? ` · +${more} more` : ''} · Tap to post or skip`}</T>
       </Tile>
@@ -156,7 +155,7 @@ export function TodayStrip({ style }) {
     tiles.push(
       <Tile key="pick" icon={pick.kind === 'suggest' ? 'star-outline' : 'trophy-outline'} kicker={`${pick.kind === 'suggest' ? 'Our suggested pick' : pt.label} · checked ${sinceSec(pick.checked || pick.picked)}`} title={pt.title} strong wide={wide}
         a11y={`${pick.kind === 'suggest' ? 'Our suggested pick' : pt.label}: ${pt.title}, ${pt.sub}`}
-        art={pick.image ? <Image alt="" source={{ uri: pick.image }} style={{ width: 30, height: 42, borderRadius: 4 }} contentFit="cover" /> : null}
+        art={pick.image ? <Image alt="" source={{ uri: pick.image }} style={{ width: 38, height: 53, borderRadius: 4 }} contentFit="cover" /> : null}
         onPress={() => router.push('/pick')}>
         <T size={12.5} numberOfLines={1} style={{ color: c.up }}>{pt.sub}</T>
       </Tile>
@@ -174,7 +173,7 @@ export function TodayStrip({ style }) {
     const { f, c: card, a, dir } = d.alerts[0], more = d.alerts.length - 1;
     tiles.push(
       <Tile key="alert" icon="notifications-outline" kicker={more ? `Price alerts · ${d.alerts.length}` : 'Price alert'} title={clean(card.n)} strong wide={wide}
-        art={<CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={30} noZoom />}
+        art={<CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={38} noZoom />}
         onPress={() => (more ? router.push('/watchlist') : router.push({ pathname: '/card/[k]', params: { k: f.card } }))}>
         <T size={12.5} numberOfLines={1} style={{ color: dir === 'below' ? c.down : c.up }}>{`${dir === 'below' ? 'Dropped to' : 'Rose to'} ${d.aud(a)}`}</T>
       </Tile>
@@ -186,7 +185,7 @@ export function TodayStrip({ style }) {
     tiles.push(
       <Tile key="mover" icon={mover.now > mover.then ? 'trending-up' : 'trending-down'} kicker={`Top mover ${mover.word}`} a11y={`Your top mover ${mover.word}: ${card ? clean(card.n) : mover.o.name || 'Item'}`} wide={wide}
         title={card ? clean(card.n) : mover.o.name || 'Item'}
-        art={card ? <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={30} noZoom /> : null}
+        art={card ? <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={38} noZoom /> : null}
         onPress={() => router.push({ pathname: '/item/[id]', params: { id: mover.o.id } })}>
         <Change now={mover.now} then={mover.then} aud={d.aud} size={12.5} />
       </Tile>
@@ -217,8 +216,8 @@ export function TodayStrip({ style }) {
   if (!tiles.length) return null;
 
   return (
-    <View style={[{ marginTop: 14, gap: 8 }, style]} accessibilityLabel="Today">
-      <T w="semi" size={14}>Today</T>
+    <View style={[{ marginTop: 32, gap: 12 }, style]} accessibilityLabel="Today">
+      <T w="semi" size={20} accessibilityRole="header">Today</T>
       {wide
         ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{tiles}</View>
         : tiles.length === 1 ? React.cloneElement(tiles[0], { full: true })      /* one thing today: it gets the full width, not a lone small tile */

@@ -125,7 +125,7 @@ export default function Rewards() {
       {pts.mode === 'device' ? <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.soft }}>
         <T size={12} w="semi" style={{ color: c.accent }}>PREVIEW · points on this device only · nothing is sent</T>
       </View> : null}
-      <T head size={28}>Rewards</T>
+      <T head size={34} accessibilityRole="header">Rewards</T>
 
       {pts.mode === 'signedout' ? <Panel>
         <T w="bold" size={18}>Sign in to earn points</T>
