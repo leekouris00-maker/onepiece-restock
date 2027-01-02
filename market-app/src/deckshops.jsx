@@ -4,6 +4,7 @@
 //   The shops       switched off for everyone but the owner (DECK_SHOPS_LIVE in src/soon.js), and then only while the restock watcher has fresh prices (shop_prices.json, src/shopprices.js): which
 //                   Australian card shops have the cards in stock, the cost there, one link that fills the cart.
 // rows: the deck's rows from deckRows / Deck price: { num, n, miss, each (US$ market), card | cheap }.
+import { Unfold } from './fx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -48,7 +49,7 @@ export function DeckShops({ rows, signedIn, style }) {
           <T size={13} mute>{`${wants.length} card${wants.length === 1 ? '' : 's'} to find (${copies} cop${copies === 1 ? 'y' : 'ies'}) · Buy It Now, cheapest first`}</T>
         </View>
         <Button small ghost icon={ebayOpen ? 'chevron-up' : 'chevron-down'} onPress={() => setEbayOpen(!ebayOpen)}>{ebayOpen ? 'Hide the eBay searches' : 'Find each card on eBay'}</Button>
-        {ebayOpen ? <View style={{ gap: 2 }}>
+        <Unfold>{ebayOpen ? <View style={{ gap: 2 }}>
           {wants.map(w => (
             <Pressable key={w.num} onPress={() => openBuy(ebaySearch(ebayQuery(w.num, w.name)), 'deck')} accessibilityRole="link" accessibilityLabel={`Find ${w.n} × ${w.name} on eBay`}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, opacity: pressed ? 0.6 : 1 })}>
@@ -60,7 +61,7 @@ export function DeckShops({ rows, signedIn, style }) {
               <Ionicons name="open-outline" size={15} color={c.mute} />
             </Pressable>
           ))}
-        </View> : null}
+        </View> : null}</Unfold>
       </View>
       {shopsOn && plan.length ? <BasketComparison plan={plan} /> : null}
       {plan.map(s => {
@@ -82,7 +83,7 @@ export function DeckShops({ rows, signedIn, style }) {
               {s.cart ? <Button small ghost icon="cart-outline" onPress={() => open(s.cart)} style={{ flexGrow: 1 }}>{`Fill a cart at ${s.name}`}</Button> : null}
               <Button small ghost icon={shown ? 'chevron-up' : 'chevron-down'} onPress={() => setOpenShop(shown ? null : s.name)} style={{ flexGrow: 1 }}>{shown ? 'Hide the cards' : 'See the cards'}</Button>
             </View>
-            {shown ? <View style={{ gap: 2 }}>
+            <Unfold>{shown ? <View style={{ gap: 2 }}>
               {s.lines.map(l => (
                 <Pressable key={l.num} onPress={() => open(l.url)} accessibilityRole="link" accessibilityLabel={`${l.n} × ${l.name} at ${s.name}, ${aud(l.each)} each`}
                   style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, opacity: pressed ? 0.6 : 1 })}>
@@ -98,7 +99,7 @@ export function DeckShops({ rows, signedIn, style }) {
                 <T size={12.5} w="semi" style={{ color: c.down }}>{`Not in stock there (${s.missing.reduce((n, m) => n + m.n, 0)} cards)`}</T>
                 <T size={12} mute>{s.missing.map(m => `${m.n}× ${m.name}${m.name === m.num ? '' : ` ${m.num}`}`).join(', ')}</T>
               </View> : null}
-            </View> : null}
+            </View> : null}</Unfold>
           </View>
         );
       })}

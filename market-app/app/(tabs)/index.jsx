@@ -4,10 +4,10 @@ import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData, gated } from '../../src/data';
-import { CARD, R, RAISED, useTheme } from '../../src/theme';
+import { CARD, useTheme } from '../../src/theme';
 import { ArtLight } from '../../src/light';
 import { CardFan } from '../../src/fan';
-import { BigMoney, Button, Change, Empty, GlowChart, Note, Panel, Skel, SkelRows, T } from '../../src/ui';
+import { Segmented, BigMoney, Button, Change, Empty, GlowChart, Note, Panel, Skel, SkelRows, T } from '../../src/ui';
 import { GuestHome, GuestMove } from '../../src/guestui';
 import { AlertList } from '../../src/alerts';
 import { SignalsPanel } from '../../src/history';
@@ -32,24 +32,6 @@ const CardRowLite = ({ card }) => <View style={{ marginHorizontal: -18 }}><CardR
 
 const RANGES = [[1, '1D'], [7, '1W'], [30, '1M']];
 const RANGE_WORD = { 1: 'today', 7: 'past week', 30: 'past month' };
-
-// One track the width of the chart, the chosen range raised out of it
-function Segments({ value, options, onChange, style }) {
-  const c = useTheme();
-  return (
-    <View style={[{ flexDirection: 'row', padding: 3, borderRadius: R.md, backgroundColor: c.fill }, style]} accessibilityRole="tablist" accessibilityLabel="Show change over">
-      {options.map(([v, l]) => {
-        const on = v === value;
-        return (
-          <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" aria-selected={on} hitSlop={4}
-            style={({ pressed }) => ({ flex: 1, height: 34, minWidth: 52, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.raise : pressed ? c.fill : 'transparent', boxShadow: on ? RAISED : 'none' })}>
-            <T w="medium" size={13} style={{ color: on ? c.ink : c.mute }}>{l}</T>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
 
 function Home() {
   const d = useData(), c = useTheme();
@@ -147,7 +129,7 @@ function Home() {
                 <T size={15} w="medium" style={{ color: c.label }}>Collection value</T>
                 <View style={{ marginTop: 4 }}><BigMoney text={figure} size={big} /></View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 8, minHeight: 20 }}>
-                  <Change now={now} then={then} aud={d.aud} size={15} />
+                  <Change roll now={now} then={then} aud={d.aud} size={15} />
                   {now != null && then && Math.abs((now - then) / then) >= 0.0005 ? <T size={13} style={{ color: c.label }}>{RANGE_WORD[days]}</T> : <T size={13} style={{ color: c.label }}>No change {RANGE_WORD[days]}</T>}
                 </View>
               </View>
@@ -163,7 +145,7 @@ function Home() {
               {/* a flat line (new collection, or nothing moved) gets a slim chart instead of a big empty box */}
               <GlowChart values={values} width={chartW} height={flat ? (wide ? 72 : 48) : wide ? 260 : Math.min(160, width * 0.38)} fmt={d.aud} />
             </View>
-            <Segments value={days} options={RANGES} onChange={setDays} style={{ marginTop: 16, ...(wide ? { alignSelf: 'flex-start' } : null) }} />
+            <Segmented fill label="Show change over" value={days} options={RANGES} onChange={setDays} style={{ marginTop: 16, ...(wide ? { alignSelf: 'flex-start' } : null) }} />
 
             {stats.paid ? <View style={{ flexDirection: 'row', marginTop: 24 }}>
               <View style={{ flex: 1 }}><T size={13} mute>Paid</T><T w="medium" size={20} style={{ marginTop: 4 }}>{d.aud(stats.paid)}</T></View>

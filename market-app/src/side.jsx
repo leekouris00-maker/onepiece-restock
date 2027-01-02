@@ -43,7 +43,7 @@ export function Side() {
               style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 12, borderRadius: R.md,
                 backgroundColor: on ? c.raise : pressed || hovered ? c.fill : 'transparent', boxShadow: on ? RAISED : 'none' })}>
               {on ? <View style={{ position: 'absolute', left: -14, top: 12, bottom: 12, width: 2, borderRadius: 1, backgroundColor: c.brand }} /> : null}
-              <Ionicons name={icon + (on ? '' : '-outline')} size={20} color={on ? c.accent : c.mute} />
+              <View dataSet={path === '/portfolio' ? { collect: 'side' } : undefined}><Ionicons name={icon + (on ? '' : '-outline')} size={20} color={on ? c.accent : c.mute} /></View>
               <T w="medium" size={15} style={{ color: on ? c.ink : c.mute, flex: 1 }}>{label}</T>
               <T size={11} mono style={{ color: c.mute, opacity: 0.6 }}>{i + 1}</T>
             </Pressable>

@@ -9,7 +9,8 @@ import { pickPhoto } from '../../src/photo';
 import { ZoomHost, openZoom } from '../../src/zoom';
 import { clean, cols, jpSoldOk, jpWords, median, today, useData } from '../../src/data';
 import { CARD, useTheme } from '../../src/theme';
-import { morph } from '../../src/morph';
+import { flip, morph, useBackMorph } from '../../src/morph';
+import { tiltDrag } from '../../src/fx';
 import { ArtLight } from '../../src/light';
 import { Button, CardArt, Chip, Choice, Confidence, Delta, Empty, Field, FitT, Section, Skel, Sparkline, Stat, T, ago as agoDay } from '../../src/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -80,6 +81,7 @@ export default function CardScreen() {
   const [ebayOpen, setEbayOpen] = useState(false), [saleOpen, setSaleOpen] = useState(false);
   const [sale, setSale] = useState({ price: '', cur: d.cur === 'USD' ? 'USD' : 'AUD', date: today(), grade: 'Raw', link: '', note: '' });
   const kb = useRef({});
+  useBackMorph(card?.k);
   const { game, meta } = useGame();
   const metaSheet = useMetaSheet();
   const call = name => () => kb.current[name] && kb.current[name]();
@@ -128,7 +130,7 @@ export default function CardScreen() {
   // a Japanese copy of an English card goes in as the Japanese card itself when the list has it
   const add = lang => router.push({ pathname: '/item/[id]', params: { id: 'new', card: lang === 'JP' && jpTwin ? jpTwin.k : card.k, ...(card.mine ? {} : { lang: card.jp ? 'JP' : lang }) } });
   const ring = [card, ...versions].sort((a, b) => (b.m ?? -1) - (a.m ?? -1));
-  const step = by => { if (ring.length < 2) return; const i = ring.findIndex(x => x.k === card.k); const x = ring[(i + by + ring.length) % ring.length]; router.replace({ pathname: '/card/[k]', params: { k: x.k } }); };
+  const step = by => { if (ring.length < 2) return; const i = ring.findIndex(x => x.k === card.k); const x = ring[(i + by + ring.length) % ring.length]; flip(card.k, x.k, () => router.replace({ pathname: '/card/[k]', params: { k: x.k } })); };
   kb.current = {
     star, addEN: () => add(card.jp ? 'JP' : 'EN'), addJP: () => add('JP'), next: () => step(1), prev: () => step(-1),
     tcg: () => !card.mine && !card.jp && openBuy(`https://www.tcgplayer.com/product/${card.k.slice(2)}`),
@@ -139,7 +141,7 @@ export default function CardScreen() {
   const artBox = (
     <View style={{ gap: 8, width: artW }}>
       {/* tap the picture to see it full size (holding it does the same, src/zoom.jsx) */}
-      <Pressable onPress={() => openZoom({ k: card.k, photo: d.photoOf(card.k), num: card.num })} accessibilityRole="button" accessibilityLabel="See the picture full size"
+      <Pressable onPress={() => { if (Date.now() - tiltDrag.at > 400) openZoom({ k: card.k, photo: d.photoOf(card.k), num: card.num }); }} accessibilityRole="button" accessibilityLabel="See the picture full size"
         style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
         <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={artW} big tilt hero />
       </Pressable>
@@ -155,14 +157,14 @@ export default function CardScreen() {
     <ScrollView scrollEventThrottle={32} onScroll={e => bar(e.nativeEvent.contentOffset.y)} contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, maxWidth: wide ? 1180 : 820, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
       <View style={wide ? { flexDirection: 'row', gap: 40, alignItems: 'flex-start' } : null}>
       {wide ? <View style={[{ width: L, gap: 20 }, Platform.OS === 'web' ? { position: 'sticky', top: 20 } : null]}>
-        <ArtLight k={card.k} photo={d.photoOf(card.k)} height={700} strength={0.75} reach="50%" style={{ left: -120, right: -120, top: -28 }} />
+        <ArtLight k={card.k} photo={d.photoOf(card.k)} height={700} strength={0.75} name="card" reach="50%" style={{ left: -120, right: -120, top: -28 }} />
         <View style={{ alignItems: 'center', gap: 10 }}>{artBox}</View>
         {chart(L)}
       </View> : null}
       <View style={wide ? { flex: 1, minWidth: 0 } : null}>
       <View>
         {wide ? null : <View style={{ alignItems: 'center', paddingTop: 4, paddingBottom: 26 }}>
-          <ArtLight k={card.k} photo={d.photoOf(card.k)} height={artW * 1.4 + 190} strength={0.9} style={{ left: -18, right: -18, top: -8 }} />
+          <ArtLight k={card.k} photo={d.photoOf(card.k)} height={artW * 1.4 + 190} strength={0.9} name="card" style={{ left: -18, right: -18, top: -8 }} />
           {artBox}
           <Pressable onPress={addPhoto} accessibilityRole="button" accessibilityLabel={photoWord} hitSlop={6}
             style={({ pressed }) => ({ position: 'absolute', right: 0, bottom: 26, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.raise : 'rgba(10,10,9,0.45)', borderWidth: 1, borderColor: 'rgba(255,250,240,0.14)' })}>
@@ -203,7 +205,7 @@ export default function CardScreen() {
       {/* 2 Jan 2027: what you can do about it comes straight after the price */}
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
         <Button lead="add" onPress={() => add(card.jp ? 'JP' : 'EN')} style={wide ? { minWidth: 220 } : { flex: 1 }}>{(n ? 'Add another' : 'Add to collection') + (wide ? '  · A' : '')}</Button>
-        <Button ghost lead={fav ? 'star' : 'star-outline'} onPress={star} accessibilityLabel={fav ? 'On your watchlist' : 'Watch this card'}>{(fav ? 'Watching' : 'Watch') + (wide ? '  · W' : '')}</Button>
+        <Button ghost lead={fav ? 'star' : 'star-outline'} leadOn={!!fav} onPress={star} accessibilityLabel={fav ? 'On your watchlist' : 'Watch this card'}>{(fav ? 'Watching' : 'Watch') + (wide ? '  · W' : '')}</Button>
       </View>
       {!card.mine && !card.jp && !card.x ? <PriceMeaning card={card} cp={cp} own={n} play={play} us={lead != null || !!head} noGap={!!head || headWait} /> : null}
 
@@ -211,7 +213,7 @@ export default function CardScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}><T w="semi" size={20} accessibilityRole="header" accessibilityLabel={`Other versions of ${card.num} (${versions.length})`}>Other versions</T><T mute size={13}>{versions.length}{wide ? '  ·  ← → to flip through' : ''}</T></View>
         <ChipRow>
           {versions.map(x => (
-            <Pressable key={x.k} accessibilityRole="button" {...cardLink(x.k, e => morph(e, () => router.replace({ pathname: '/card/[k]', params: { k: x.k } })))}
+            <Pressable key={x.k} accessibilityRole="button" {...cardLink(x.k, e => morph(e, () => router.replace({ pathname: '/card/[k]', params: { k: x.k } }), true))}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, paddingRight: 16, borderRadius: 12, backgroundColor: pressed ? c.fillHi : c.fill, maxWidth: 260 })}>
               <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={40} />
               <View style={{ flexShrink: 1 }}>

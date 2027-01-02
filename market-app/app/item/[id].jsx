@@ -3,6 +3,8 @@ import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { clean, newId, today, useData } from '../../src/data';
 import { ArtLight } from '../../src/light';
+import { dropIntoCollection } from '../../src/drop';
+import { back, quietBack, useBackMorph } from '../../src/morph';
 import { useTheme } from '../../src/theme';
 import { pickPhoto } from '../../src/photo';
 import { Button, CardArt, Chip, Choice, Confidence, Empty, Field, Loading, Note, Sheet, T, ago } from '../../src/ui';
@@ -60,6 +62,7 @@ export default function ItemScreen() {
     });
   }, []);
   const saveRef = useRef(null);
+  useBackMorph(card?.k);
   const lastGrade = useRef('PSA 10');
   const [zoom, setZoom] = useState(false);
   useKeys([{ keys: ['mod+s', 'mod+enter'], label: 'Save', typing: true, when: () => !!saveRef.current, run: () => saveRef.current() }]);
@@ -90,9 +93,10 @@ export default function ItemScreen() {
       status: f.status, soldFor: num(f.soldFor), added: existing?.added || today() });
     if (!existing) setPref('lastAdd', { group: f.group.trim(), cond: f.cond, lang: f.lang });
     haptic('success');
+    if (!existing && f.status !== 'sold') { dropIntoCollection(); quietBack(); }
     toast(existing ? (to ? `Saved as the ${f.lang === 'JP' ? 'Japanese' : 'English'} card` : 'Saved') : `Added ${f.name.trim()}${parseInt(f.qty, 10) > 1 ? ' ×' + parseInt(f.qty, 10) : ''}`,
       { action: { label: 'Undo', onPress: () => (was ? d.saveOwned(was) : d.removeOwned(id)).catch(e => toast(e.message || String(e))) } });
-    if (router.canGoBack()) router.back(); else router.replace('/portfolio');
+    if (router.canGoBack()) back(); else router.replace('/portfolio');
   });
   saveRef.current = save;
   return (

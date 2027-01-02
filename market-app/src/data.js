@@ -1,3 +1,4 @@
+import { reduceMotion } from './fx';
 import { available, rateLine, rateOf, show, showWhole, usable } from './currency';
 import { collectionEvidence, displayableSale } from './printingSafety';
 import { farOff, soldBefore, soldNow } from './recent';
@@ -221,8 +222,13 @@ function TabBox({ on, children }) {
     el.addEventListener('scroll', note, { capture: true, passive: true });
     return () => el.removeEventListener('scroll', note, { capture: true });
   }, []);
+  const first = useRef(true);
   useLayoutEffect(() => {
     if (!on) return;
+    // the section you go to comes up softly instead of switching like a slide (3 Jan 2027); its first visit has its own way in
+    const el = box.current;
+    if (!first.current && el && el.animate && !reduceMotion()) el.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    first.current = false;
     for (const [t, [y, x]] of at.current) {
       if (!t.isConnected) { at.current.delete(t); continue; }
       if (Math.abs(t.scrollTop - y) > 1) t.scrollTop = y;

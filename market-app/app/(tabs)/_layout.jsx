@@ -32,7 +32,7 @@ function Bar({ state, descriptors }) {
             <Pressable key={r.key} {...link(hrefOf(r), go)} accessibilityRole="tab" aria-selected={on} accessibilityLabel={label}
               style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingTop: 10, paddingBottom: 4, gap: 3, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
               <View style={{ position: 'absolute', top: -1, width: 24, height: 2, borderRadius: 1, backgroundColor: c.brand, opacity: on ? 1 : 0, transform: [{ scaleX: on ? 1 : 0.2 }], ...(Platform.OS === 'web' ? { transitionProperty: 'opacity, transform', transitionDuration: '220ms' } : null) }} />
-              <Ionicons name={ICONS[r.name] + (on ? '' : '-outline')} size={22} color={on ? c.ink : c.mute} />
+              <View dataSet={r.name === 'portfolio' ? { collect: 'tab' } : undefined}><Ionicons name={ICONS[r.name] + (on ? '' : '-outline')} size={22} color={on ? c.ink : c.mute} /></View>
               <T size={11} style={{ color: on ? c.ink : c.mute, fontFamily: F.medium }}>{label}</T>
             </Pressable>
           );
@@ -46,7 +46,8 @@ export default function TabsLayout() {
   const c = useTheme(), wide = useWide();
   return (
     <Tabs screenLayout={({ children }) => <InTabs.Provider value><Guard>{children}</Guard></InTabs.Provider>} tabBar={p => (wide ? null : <Bar {...p} />)}
-      screenOptions={{ headerShown: false, tabBarPosition: 'bottom', sceneStyle: { backgroundColor: c.bg } }}>
+      screenOptions={{ headerShown: false, tabBarPosition: 'bottom', ...(Platform.OS !== 'web' ? { animation: 'fade' } : null),      // website: TabBox in src/data.js does the same fade
+         sceneStyle: { backgroundColor: c.bg } }}>
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="search" options={{ title: 'Search' }} />
       <Tabs.Screen name="market" options={{ title: 'Market' }} />

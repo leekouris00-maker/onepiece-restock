@@ -4,6 +4,7 @@
 // On an English card's page the price is the page's main figure (app/card/[k].jsx, ompview.headline), and this panel
 // is how that figure was worked out: no second figure of its own, the same currency as the one on top. On a Japanese
 // card's page, which has no main figure, it is still the panel it was.
+import { Unfold } from './fx';
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -47,13 +48,13 @@ function PriceFacts({ rows, built }) {
         <T w="semi" size={13} style={{ color: c.accent }}>{open ? 'Less about this price' : 'More about this price'}</T>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={c.accent} />
       </Pressable>
-      {open ? <View testID="omp-facts" style={{ gap: 8 }}>
+      <Unfold>{open ? <View testID="omp-facts" style={{ gap: 8 }}>
         {rows.map(r => <View key={r.key} testID={`omp-fact-${r.key}`} style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
           <View style={{ flex: 1 }}><T w="semi" size={13.5}>{r.label}</T>{r.sub ? <T mute size={12}>{r.sub}</T> : null}</View>
           <T w="semi" size={14} style={{ textAlign: 'right', flexShrink: 1 }}>{r.value}</T>
         </View>)}
         {built ? <T mute size={12}>{`Worked out ${shortDay(built)}. Card only, before postage.`}</T> : null}
-      </View> : null}
+      </View> : null}</Unfold>
     </View>
   );
 }

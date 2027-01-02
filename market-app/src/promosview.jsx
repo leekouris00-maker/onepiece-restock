@@ -1,6 +1,7 @@
 // Promos (26 Nov 2026): shown as the Promos tab of Market.
 // Official events on now / coming up as one line each (tap for the prizes), then every promo card by price.
 // Events from game.json (kept from Bandai's event pages).
+import { Unfold } from './fx';
 import React, { useMemo, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -35,7 +36,7 @@ function EventRow({ e, d, c, own, soon, last }) {
         {top && top.m ? <View style={{ alignItems: 'flex-end' }}><T w="semi" size={14}>{d.money(top.m)}</T><T mute size={11.5}>top prize</T></View> : null}
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={17} color={c.mute} />
       </Pressable>
-      {open ? <View style={{ gap: 8, paddingBottom: 12 }}>
+      <Unfold>{open ? <View style={{ gap: 8, paddingBottom: 12 }}>
         <T mute size={12.5}>{e.where}</T>
         {e.prizes.map((p, i) => (
           <View key={i} style={{ gap: 4 }}>
@@ -50,7 +51,7 @@ function EventRow({ e, d, c, own, soon, last }) {
           </View>
         ))}
         <Pressable onPress={() => Linking.openURL(e.url)}><T size={13} style={{ color: c.accent }}>Event page and how to enter ›</T></Pressable>
-      </View> : null}
+      </View> : null}</Unfold>
     </View>
   );
 }

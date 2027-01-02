@@ -1,5 +1,6 @@
 // One binder (26 Nov 2026): swipe through pages of pockets. Arrange mode: tap a card, then tap another pocket to swap.
 // Customise: name, cover colour, page layout (2x2 / 3x3 / 4x3), where cards come from, order, prices on/off.
+import { Unfold } from '../../src/fx';
 import { dollars } from '../../src/desk';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -530,7 +531,7 @@ function DealStrip({ deals, d }) {
           {` under market in the eBay deals feed${save >= 1 ? ` · about ${dollars(save)} under` : ''}`}</T>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={c.mute} />
       </Pressable>
-      {open ? <View style={{ gap: 8, paddingHorizontal: 12, paddingBottom: 12 }}>
+      <Unfold>{open ? <View style={{ gap: 8, paddingHorizontal: 12, paddingBottom: 12 }}>
         {deals.slice(0, 6).map(x => {
           const card = d.card(x.card);
           return (
@@ -544,7 +545,7 @@ function DealStrip({ deals, d }) {
             </Pressable>
           );
         })}
-      </View> : null}
+      </View> : null}</Unfold>
     </View>
   );
 }

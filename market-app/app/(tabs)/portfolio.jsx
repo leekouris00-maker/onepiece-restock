@@ -1,3 +1,4 @@
+import { Unfold } from '../../src/fx';
 import React, { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -271,11 +272,11 @@ function Collection() {
               <T w="bold" size={15}>{d.aud(total)}</T>
               <Ionicons name={closed ? 'chevron-down' : 'chevron-up'} size={16} color={c.mute} />
             </Pressable>
-            {closed ? null : grid ? (
+            <Unfold>{closed ? null : grid ? (
               <View onLayout={e => { const w = Math.floor(e.nativeEvent.layout.width); if (w > 0 && w !== gridW) setGridW(w); }} style={{ flexDirection: 'row', flexWrap: 'wrap', gap, rowGap: 16, marginTop: 6 }}>
                 {vis.map(o => <OwnedTile key={o.id} o={o} active={hi === o.id} width={tileW} selecting={!!sel} selected={!!sel?.has(o.id)} onSelect={toggle} onLong={sel ? toggle : setMenu} />)}
               </View>
-            ) : vis.map(o => <OwnedRow key={o.id} o={o} {...rowProps(o)} bg={c.panel} line />)}
+            ) : vis.map(o => <OwnedRow key={o.id} o={o} {...rowProps(o)} bg={c.panel} line />)}</Unfold>
           </Panel>
         );
       })}
