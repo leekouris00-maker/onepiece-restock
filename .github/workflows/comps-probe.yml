@@ -26,7 +26,7 @@ jobs:
       - name: Ask CompsAPI
         env:
           COMPSAPI_KEY: ${{ secrets.COMPSAPI_KEY || secrets.COMPSAPI_API }}   # either name works
-        run: python comps_probe.py
+        run: python don_probe.py
       - name: The full answers
         if: always()
         run: |
