@@ -460,5 +460,25 @@ class SourceLogTest(unittest.TestCase):
                 self.assertTrue(vals and rate, f"{name} {day}")
 
 
+class OneFileForLists(unittest.TestCase):
+    """onemate_prices.json (3 Jan 2027): what the app's lists, sums and decks read. It must say what each card's own page says."""
+    CAT = {"cards": [[1, 9, "OP01-001", "A", "C", "card"], [2, 9, "OP01-002", "B", "C", "card"], [3, 9, "OP01-003", "C", "C", "card"],
+                     [4, 9, "", "Box", "", "sealed"], ["x-5", 9, "P-001", "Extra", "P", "card"]]}
+
+    def test_rows(self):
+        files = {"9": {"t:1": {"p": 12.5, "b": "sales", "cf": "high", "ev": [14, 9, 0, 4.1]},
+                       "t:2": {"p": 3.0, "b": "estimate", "ev": [0, 0, None, None]},
+                       "t:3": {"p": None, "no": "sales_disagree", "ev": [6, 5, 1, 80]},
+                       "t:4": {"p": 200.0, "b": "sales", "cf": "high", "ev": [9, 9, 0, 3]},
+                       "t:x-5": {"p": 9.0, "b": "sales", "cf": "high", "ev": [9, 9, 0, 3]},
+                       "j:7": {"p": 9.0, "b": "sales", "cf": "low", "ev": [9, 9, 0, 3]}}}
+        self.assertEqual(op.all_prices(files, self.CAT), {"t:1": [12.5, 1, 14], "t:2": [3.0, 5, 0], "t:3": [None, 6, 6]})
+
+    def test_every_word_has_its_place(self):
+        for i, w in enumerate(("very_high", "high", "moderate", "low", "insufficient")):
+            got = op.all_prices({"9": {"t:1": {"p": 1.0, "cf": w, "ev": [3, 3, 0, 1]}}}, self.CAT)
+            self.assertEqual(got["t:1"][1], i, w)          # src/shown.js reads these numbers
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -77,6 +77,7 @@ import source_log  # noqa: E402
 VERSION = 2                # 2 (2 Jan 2027): "cf", "r", "ev", "au", "os", "ch", and entries with no price that say why. "c" is kept for older apps
 OUT_DIR, MODEL_FILE = "onemate_price", "onemate_price_model.json"
 LOG_DIR = "onemate_price_log"
+ALL_FILE = "onemate_prices.json"     # 3 Jan 2027: every English card's price in one small file, for lists and totals (src/shown.js)
 CHANGES = (7, 30, 90)      # days
 WHERE_MIN = 3              # sales a place needs for a middle of its own
 THIN_MOVE = (25.0, 5)      # a change this big (%) on fewer sales than this is marked as unreliable
@@ -782,6 +783,20 @@ def observed(data, key, asof, cfg, most=2):
     return [[dt.date.fromordinal(d).isoformat(), p] for d, p in sorted(rows, reverse=True)[:most]]
 
 
+def all_prices(files, cat):
+    """{key: [US$ or None, rating, sales]} for the English cards whose own page leads with this price (src/ompview.js canLead):
+    rating = the place of its word in price_confidence.LEVELS, 5 for an estimate from price guides, 6 with no price."""
+    cards = {"t:" + str(c[0]) for c in cat.get("cards") or [] if c[5] == "card" and not str(c[0]).startswith("x-")}
+    out = {}
+    for items in files.values():
+        for k, e in items.items():
+            if k not in cards:
+                continue
+            n = (e.get("ev") or [0])[0]
+            out[k] = [None, 6, n] if not e.get("p") else [e["p"], pc.LEVELS.index(e["cf"]) if e.get("cf") else 5, n]
+    return dict(sorted(out.items()))
+
+
 def record(here, day, files):
     """Adds the day's published prices that rest on a card's own sales to the log (source_log.py's format: changes only)."""
     path = os.path.join(here, LOG_DIR, day[:7] + ".json")
@@ -953,6 +968,9 @@ def build(here=HERE, today=None, write=True, log=print, data=None):
                 f.write(",\n".join(f" {json.dumps(k)}: {json.dumps(v, separators=(',', ':'))}" for k, v in sorted(items.items())))
                 f.write("\n}}\n")
         record(here, report["built"], files)
+        one = json.dumps({"v": 1, "built": report["built"], "fx": round(data.cat["meta"]["fx"], 4), "items": all_prices(files, data.cat)}, separators=(",", ":"))
+        with open(os.path.join(here, ALL_FILE), "w", encoding="utf-8") as f:      # made first: a failure can't leave half a file
+            f.write(one)
         with open(os.path.join(here, MODEL_FILE), "w", encoding="utf-8") as f:
             json.dump(report, f, indent=1, sort_keys=True)
             f.write("\n")
