@@ -232,3 +232,16 @@ test('a picked card is judged as that exact printing: no title, no language to g
   const x = verdictPicked(gone, fromPick(gone, 10, 0, false, rules), pdata);
   assert.equal(x.why, 'unknown'); assert.equal(x.market, 12.5); assert.equal(x.card.key, 'en|OP09-999|');
 });
+
+// ---------- 2 Jan 2027: the OneMate price's own rating reaches the verdict (deal_check_data.shaky) ----------
+test('a card whose sales can’t carry it never gets a firm "good price"', () => {
+  const luffy = { k: 'j:OP05-119_p1', name: 'Monkey.D.Luffy', num: 'OP05-119', lang: 'ja' };
+  const at = (price, trust) => verdictPicked(luffy, fromPick(luffy, price, 0, false, rules), { ...pdata, trust });
+  assert.equal(at(80, undefined).v, 'good');                                             // an older price list: as before
+  const low = at(80, { 'j:OP05-119_p1': 1 });
+  assert.equal(low.v, 'good'); assert.equal(low.sure, false); assert.match(low.notes.join(' '), /Low confidence/);
+  const none = at(80, { 'j:OP05-119_p1': 2 });
+  assert.equal(none.v, 'cant'); assert.equal(none.why, 'shaky'); assert.match(none.notes.join(' '), /too far apart/);
+  assert.equal(at(150, { 'j:OP05-119_p1': 2 }).v, 'over');                                 // it only ever holds back a bargain call
+  assert.equal(verdictPicked(box, fromPick(box, 520, 20, false, rules), { ...pdata, trust: { 't:900': 2 } }).v, 'good');      // sealed has its own check
+});

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ESTIMATE_LEADS, PRICE_LIVE, around, canLead, headline, priceView, sourceReport } from '../market-app/src/ompview.js';
+import { CONFIDENCE, ESTIMATE_LEADS, PRICE_LIVE, around, canLead, confidenceWhy, facts, firm, headline, noPrice, priceView, sourceReport } from '../market-app/src/ompview.js';
 
 const money = v => 'A$' + (v * 1.5).toFixed(2);
 const sales = { p: 67.31, b: 'sales', c: 'moderate', src: [['sold', 69.95, 69.95, 0.485], ['tcg', 67.92, 64.92, 0.515]], sold: [6, 5] };
@@ -58,6 +58,69 @@ test('flags become plain sentences; unknown ones say nothing', () => {
 
 test('no entry, no price or no sources: nothing is shown', () => {
   for (const e of [null, undefined, {}, { p: 0, src: [['tcg', 1, 1, 1]] }, { p: 5, src: [] }, { p: null, f: ['sources_disagree'] }]) assert.equal(priceView(e, { money }), null);
+});
+
+// --- 2 Jan 2027: the rating, its reason, and the figures beside the price ---
+const rated = (cf, ev, more = {}) => ({ ...sales, c: 'moderate', cf, ev, ms: 11, ...more });
+
+test('the rating replaces the old word, and says in one sentence what it rests on', () => {
+  const v = priceView(rated('very_high', [34, 20, 1, 0.08]), { money });
+  assert.deepEqual(v.confidence, { label: 'Very high', tone: 'up' });
+  assert.equal(v.why, 'Very high confidence based on 34 matching sales in the last 90 days.');
+  assert.equal(confidenceWhy(rated('moderate', [9, 4, 2, 0.4])), 'Moderate confidence based on 9 matching sales in the last 90 days, but their prices vary a lot and they fall on only four days.');
+  assert.equal(confidenceWhy(rated('low', [3, 3, 50, 0.5])), 'Low confidence based on three matching sales, but their prices vary a lot, they fall on only three days and the newest is 50 days old.');
+  assert.match(confidenceWhy({ ...rated('low', [20, 12, 1, 0.1]), ms: undefined }), /Not enough history yet to check/);      // Japanese, until it can be checked
+  assert.equal(confidenceWhy(sales), null);                                              // a file from before the rating: nothing is made up
+  assert.deepEqual(priceView(sales, { money }).confidence, { label: 'Moderate', tone: null });
+  assert.ok(['very_high', 'high', 'moderate', 'low', 'insufficient'].every(k => CONFIDENCE[k]));
+});
+
+test('one or two sale days beside a guide: an estimate, no confidence word, and it says how few', () => {
+  const e = rated('insufficient', [2, 2, 5, null], { ms: undefined }), v = priceView(e, { money }), h = headline(e, { money, us: 67.92 });
+  assert.equal(v.title, 'OneMate estimate');
+  assert.equal(v.confidence, null);
+  assert.equal(v.why, 'Too few sales to rate: only two matching sales were found.');
+  assert.match(v.notes[0], /too few days for a price of its own/);
+  assert.doesNotMatch(v.notes.join(' '), /No sales of this exact printing/);               // it does have some
+  assert.equal(h.label, 'OneMate estimate · too few sales for a price');
+  assert.equal(h.firm, false);
+});
+
+test('only a rated price built on sales is firm enough to call something a good buy against', () => {
+  for (const cf of ['very_high', 'high', 'moderate']) assert.equal(firm(rated(cf, [9, 9, 1, 0.1])), true);
+  for (const e of [rated('low', [9, 9, 1, 0.1]), rated('insufficient', [1, 1, 1, null]), estimate, { p: null, no: 'sales_disagree' }, null]) assert.equal(firm(e), false);
+});
+
+test('the figures beside the price: only what there is enough to say, and no source named', () => {
+  const e = rated('high', [34, 20, 1, 0.1], { r: [60, 75], au: [70, 5, 3], os: [64, 12, 1], ch: { 7: [-2.1, 9], 30: [4, 20] } });
+  const f = facts(e, { money }), by = Object.fromEntries(f.map(x => [x.key, x]));
+  assert.deepEqual(f.map(x => x.key), ['range', 'sales', 'au', 'os', 'ch7', 'ch30', 'miss']);
+  assert.equal(by.range.value, 'A$90.00 to A$112.50');
+  assert.deepEqual([by.au.value, by.au.sub], ['A$105.00', 'middle of 5 sales, the newest 3 days ago']);
+  assert.deepEqual([by.ch7.value, by.ch30.value], ['−2.1%', '+4%']);
+  assert.ok(!by.ch90);                                                                   // no 90-day figure, so it isn't mentioned
+  assert.equal(facts(rated('high', [34, 20, 1, 0.1]), { money }).find(x => x.key === 'noau').value, 'Not enough yet');
+  assert.deepEqual(facts({ p: null, no: 'too_few_sales' }, { money }), []);
+  assert.doesNotMatch(JSON.stringify(f), /ebay|tcgplayer|cardmarket/i);
+});
+
+test('a big move on few sales is called unusual and never shown as the headline change', () => {
+  const e = rated('moderate', [6, 5, 1, 0.2], { ch: { 30: [41, 3] }, f: ['thin_move'] });
+  assert.match(priceView(e, { money }).notes.join(' '), /Unusual price movement on few recent sales/);
+  assert.equal(headline(e, { money }).moved30, null);
+  const h = headline(rated('high', [30, 20, 1, 0.1], { ch: { 30: [4, 20] } }), { money });
+  assert.equal(h.moved30, 4);
+  assert.equal(h.why, 'Based on 30 matching sales in the last 90 days.');                   // the word itself is beside the figure
+  assert.equal(headline(rated('high', [30, 20, 1, 0.1], { ch: { 30: [4, 3] } }), { money }).moved30, null);
+});
+
+test('a card with no price says why, and shows one or two sales as they are', () => {
+  const n = noPrice({ p: null, no: 'too_few_sales', ev: [2, 2, 3, null], obs: [['2026-12-30', 50], ['2026-12-20', 60]] }, { money });
+  assert.equal(n.title, 'Not enough sales for a price');
+  assert.deepEqual(n.sales, [{ day: '2026-12-30', price: 'A$75.00' }, { day: '2026-12-20', price: 'A$90.00' }]);
+  assert.match(noPrice({ p: null, no: 'sales_disagree' }, { money }).text, /one figure would mislead/);
+  for (const e of [null, sales, { p: null, no: 'something_new' }, { p: null }]) assert.equal(noPrice(e, { money }), null);
+  assert.equal(headline({ p: null, no: 'sales_disagree' }, { money }), null);              // the page keeps its own figure
 });
 
 // --- one main figure on a card page ---

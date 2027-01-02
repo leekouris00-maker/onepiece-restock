@@ -301,12 +301,14 @@ export function verdict(listing, data, opts = {}) {
   if (!row) return out;
   out.market = marketOnly || row[2] == null ? (marketOnly ? row[2] : null) : row[2];
   if (marketOnly) { out.why = 'printing'; out.notes.push(`We only have the regular printing’s price for this card, not this one (${versionWords(read.ptags)}).`); return out; }
-  return judge(out, row, listing, rules, by);
+  return judge(out, row, listing, rules, by, data.trust);
 }
 // The price step: the delivered price against what the item sells for. out: the result so far, row: [k, name, market,
 // sold, asking]. Shared by verdict() (a listing read from its title) and verdictPicked() (an item picked from our
 // catalogue), so both are judged by the same lines and the same numbers from deal_check.json.
-function judge(out, row, listing, rules, by) {
+// trust (2 Jan 2027, deal_check_data.shaky): cards whose sales can't carry a firm "good price". 2 = they contradict each
+// other or every price guide: no verdict. 1 = low confidence: a good price is never a sure one, and it says why.
+function judge(out, row, listing, rules, by, trust) {
   const what = out.card && out.card.sealed ? 'product' : 'card';
   const total = listing.total;
   const me = String(listing.sellerId || '').toLowerCase();
@@ -343,6 +345,13 @@ function judge(out, row, listing, rules, by) {
   if (out.pct <= -rules.over_pct) out.v = 'over';
   else if (out.pct >= rules.good_pct) { out.v = 'good'; out.sure = !out.flags.length && listing.src === 'ebay' && (by === 'ebay' || by === 'title') && listing.postBy !== 'you'; }
   else out.v = 'fair';
+  const weak = out.v === 'good' && out.card && !out.card.sealed ? (trust || {})[row[0]] : 0;
+  if (weak === 2) {
+    out.v = 'cant'; out.sure = false; out.why = 'shaky';
+    out.notes.push('It’s under what recent sales say, but those sales are too far apart, or too far from every price guide, to call this a good price.');
+    return out;
+  }
+  if (weak) { out.sure = false; out.notes.push('Low confidence: this card has few recent sales, or they vary a lot, so what it’s worth is a rough figure.'); }
   // an offer that would make it a good buy (only where the listing takes offers and it isn't one already)
   if (listing.offers && out.v !== 'good') {
     const target = out.worth * (1 - rules.offer_pct / 100);
@@ -400,7 +409,7 @@ export function verdictPicked(pick, listing, data) {
     return out;
   }
   out.market = row[2] != null ? row[2] : Number.isFinite(pick.market) && pick.market > 0 ? pick.market : null;
-  return judge(out, row, listing, rules, 'you');
+  return judge(out, row, listing, rules, 'you', data.trust);
 }
 
 export const VERDICTS = {

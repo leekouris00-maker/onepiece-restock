@@ -3,6 +3,10 @@
 //
 // onemate_price/<set>.json  {v, built, fx, items: {key: {p, b, c, src: [[source, its figure, at eBay's level, share]],
 //                            sold: [sale days, days since the newest], f: [flags]}}}   (US$)
+//   since 2 Jan 2027 (v 2)   cf: the rating (price_confidence.py), r: [low, high], ms: typical miss %, ev: [sales, sale days,
+//                            days since the newest, spread], au / os: [middle, sales, days since the newest] of its
+//                            Australian / overseas sales, ch: {7 | 30 | 90: [change %, sales since]}; and for a card with
+//                            no price: {p: null, no: why, ev, obs: [[day, US$]]}
 // onemate_price_model.json  the record behind it: each source's accuracy, what is in use, what is still waiting.
 //
 // Rules this file keeps: a price with none of the card's own sales in it is called an estimate, every time; a guide's
@@ -22,20 +26,63 @@ export const WHERE = { sold: 'this exact printing, last 90 days', tcg: 'US marke
 export const PLAIN = { sold: 'Recent sales', tcg: 'US price guide', cm: 'Europe price guide' };
 export const PLAIN_WHERE = { sold: 'this exact printing, last 90 days', tcg: 'market price', cm: '30-day average' };
 const kinds = src => { const s = src.some(x => x[0] === 'sold'), g = src.some(x => x[0] !== 'sold'); return s && g ? 'from recent sales and price guides' : s ? 'from recent sales' : 'from price guides'; };
-export const CONFIDENCE = { high: 'High', moderate: 'Moderate', limited: 'Limited', low: 'Low' };
-export const TONE = { high: 'up', moderate: null, limited: 'warn', low: 'warn' };
+export const CONFIDENCE = { very_high: 'Very high', high: 'High', moderate: 'Moderate', limited: 'Limited', low: 'Low', insufficient: 'Insufficient data' };
+export const TONE = { very_high: 'up', high: 'up', moderate: null, limited: 'warn', low: 'warn', insufficient: 'warn' };
 const FLAG = {
   sales_old: 'Its own sales are over 30 days old, so the price guides count for more here.',
   guides_far_from_sales: 'The price guides are far from what this card has sold for, so only its own sales are used.',
+  thin_move: 'Unusual price movement on few recent sales. It may not hold.',
   source_missing: 'One of the sources this price usually uses has gone quiet, so it rests on the others and is less certain.',
 };
 const days = n => (n === 1 ? '1 sale day' : `${n} sale days`);
 const ago = n => (n === 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`);
 
+const few = n => ({ 1: 'one', 2: 'two', 3: 'three', 4: 'four' }[n] || String(n));
+const nSales = n => `${few(n)} matching sale${n === 1 ? '' : 's'}`;
+// The rating in one sentence: the word, and what it rests on. Files from before 2 Jan 2027 have no rating: null.
+// What counts against a price is said in the order it weighs (price_confidence.py): how far apart, how few, how old.
+export function confidenceWhy(e) {
+  if (!e || !e.cf || !e.ev) return null;
+  const [n, d, age, spread] = e.ev;
+  if (e.cf === 'insufficient') return `Too few sales to rate: only ${nSales(n)} ${n === 1 ? 'was' : 'were'} found${n > d ? `, on ${few(d)} day${d === 1 ? '' : 's'}` : ''}.`;
+  const but = [spread >= 0.25 ? 'their prices vary a lot' : null, d < 6 ? `they fall on only ${few(d)} days` : null, age > 30 ? `the newest is ${age} days old` : null].filter(Boolean);
+  const on = `${CONFIDENCE[e.cf]} confidence based on ${nSales(n)}${age <= 30 ? ' in the last 90 days' : ''}`;
+  if (e.cf === 'low' && !e.ms && !but.length) return `${on}. Not enough history yet to check how well prices like this one hold up.`;
+  return but.length ? `${on}, but ${but.length > 1 ? but.slice(0, -1).join(', ') + ' and ' + but[but.length - 1] : but[0]}.` : `${on}.`;
+}
+// Is this a figure to call something cheap against? Not an estimate, not a low or missing rating.
+export const firm = e => !!e && e.p > 0 && e.b === 'sales' && !['low', 'insufficient'].includes(e.cf);
+
+// The figures beside the price, for "More about this price". Each is there only when there is enough to say it.
+export function facts(e, { money }) {
+  if (!e || !(e.p > 0)) return [];
+  const out = [], add = (key, label, value, sub) => out.push({ key, label, value, sub: sub || null });
+  if (e.r) add('range', 'Likely range', `${money(e.r[0])} to ${money(e.r[1])}`, 'about half of cards rated like this went on to sell inside it');
+  if (e.ev) add('sales', 'Matching sales, 90 days', String(e.ev[0]), `on ${e.ev[1]} day${e.ev[1] === 1 ? '' : 's'}, the newest ${ago(e.ev[2])}`);
+  if (e.au) add('au', 'Sold in Australia', money(e.au[0]), `middle of ${e.au[1]} sales, the newest ${ago(e.au[2])}`);
+  if (e.os) add('os', 'Sold overseas', money(e.os[0]), `middle of ${e.os[1]} sales, the newest ${ago(e.os[2])}`);
+  if (e.b === 'sales' && !e.au) add('noau', 'Sold in Australia', 'Not enough yet', 'this price rests mostly on sales we can’t confirm as Australian');
+  for (const n of ['7', '30', '90']) if (e.ch && e.ch[n]) add('ch' + n, `Change over ${n} days`, `${e.ch[n][0] > 0 ? '+' : e.ch[n][0] < 0 ? '−' : ''}${Math.abs(e.ch[n][0])}%`, `${e.ch[n][1]} sales in that time`);
+  if (e.ms) add('miss', 'How close prices like this get', `within ${Math.round(e.ms)}%`, 'the typical gap to the next two weeks of sales, measured on past prices');
+  return out;
+}
+
+// A card with no price, and why: { title, text, sales: [{ day, price }] }, or null when the file says nothing about it
+const NO_PRICE = {
+  too_few_sales: ['Not enough sales for a price', 'It takes sales on three different days to call it a price. These are the ones we have, as they are.'],
+  sales_disagree: ['Its sales are too far apart', 'Recent sales of this card differ so much that one figure would mislead. Some may be another version or condition.'],
+  sources_disagree: ['The evidence doesn’t agree', 'What this card sold for and what the price guides say are too far apart to combine, and its sales are too few or too mixed to go on alone.'],
+};
+export function noPrice(e, { money }) {
+  const w = e && !(e.p > 0) && NO_PRICE[e.no];
+  return w ? { title: w[0], text: w[1], sales: (e.obs || []).map(([day, p]) => ({ day, price: money(p) })) } : null;
+}
+
 // e: the card's entry or null; money: US$ -> display text; named: say which source each figure is (the owner only)
 export function priceView(e, { money, named = false }) {
   if (!e || !(e.p > 0) || !Array.isArray(e.src) || !e.src.length) return null;
-  const estimate = e.b !== 'sales';
+  // one or two sale days beside a guide: the guide does the work, so it is called an estimate like any other (2 Jan 2027)
+  const thin = e.b === 'sales' && e.cf === 'insufficient', estimate = e.b !== 'sales' || thin, word = e.cf || e.c;
   // shares as whole percentages that add up to 100: the last one takes what the others leave
   const whole = e.src.map(x => Math.round(x[3] * 100));
   if (whole.length > 1) whole[whole.length - 1] = 100 - whole.slice(0, -1).reduce((a, b) => a + b, 0);
@@ -45,14 +92,15 @@ export function priceView(e, { money, named = false }) {
     share: e.src.length > 1 ? `${whole[i]}%` : null,
   }));
   const notes = [];
-  if (estimate) notes.push('No sales of this exact printing are on record, so this is an estimate from price guides, not a sold price.');
+  if (thin) notes.push('It has sold on too few days for a price of its own, so this is an estimate that leans on price guides.');
+  else if (estimate) notes.push('No sales of this exact printing are on record, so this is an estimate from price guides, not a sold price.');
   if (e.sold) notes.push(`Its own sales: ${days(e.sold[0])}, the newest ${ago(e.sold[1])}.`);
   (e.f || []).forEach(f => { if (FLAG[f]) notes.push(FLAG[f]); });
   return {
     title: estimate ? 'OneMate estimate' : 'OneMate price', estimate, price: money(e.p),
     from: named ? `from ${e.src.length} source${e.src.length === 1 ? '' : 's'}` : kinds(e.src), named,
-    confidence: !estimate && e.c && CONFIDENCE[e.c] ? { label: CONFIDENCE[e.c], tone: TONE[e.c] } : null,
-    sources, notes,
+    confidence: !estimate && word && CONFIDENCE[word] ? { label: CONFIDENCE[word], tone: TONE[word] } : null,
+    why: confidenceWhy(e), sources, notes,
   };
 }
 
@@ -78,7 +126,10 @@ export function headline(e, { money, held = false, us = null, lowest = null, nam
   if (cells.length < 3 && lowest != null) cells.push({ key: 'low', label: 'Lowest in the US', value: money(lowest) });
   return {
     usd: e.p, estimate: v.estimate, price: v.price, title: v.title, confidence: v.confidence, cells,
-    label: v.estimate ? 'OneMate estimate · from price guides, not a sold price' : `OneMate price · ${v.from}`,
+    // the word is beside the figure already, so the sentence under it starts at "Based on"; a change on fewer than five sales
+    // is in the details, not the headline
+    why: v.why && v.why.replace(/^.* confidence based on/, 'Based on'), firm: firm(e), moved30: e.ch && e.ch['30'] && e.ch['30'][1] >= 5 && !(e.f || []).includes('thin_move') ? e.ch['30'][0] : null,
+    label: v.estimate ? (e.b === 'sales' ? 'OneMate estimate · too few sales for a price' : 'OneMate estimate · from price guides, not a sold price') : `OneMate price · ${v.from}`,
     src: v.estimate ? 'OneMate estimate' : 'OneMate price',       // what the page's tools call the figure they start from
   };
 }
