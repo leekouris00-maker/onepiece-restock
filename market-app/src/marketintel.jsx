@@ -95,7 +95,7 @@ const shortDay = d => { const t = new Date(String(d).slice(0, 10) + 'T00:00:00Z'
 const Rule = () => { const c = useTheme(); return <View style={{ height: 1, backgroundColor: c.line }} />; };
 
 // lead: this page's main figure is the card's OneMate price (src/ompview.js headline). Then this section shows
-// no value of its own, uses the page's own exchange rate, and the buying guide is set around that figure (head).
+// no value and (2 Jan 2027) no rating of its own: one figure and one confidence word a page. It uses the page's own exchange rate, and the buying guide is set around that figure (head).
 export function MarketIntel({ card, lead = false, head = null }) {
   const d = useData(), c = useTheme(), plan = usePlan(d.session), tester = useTester(d.session);
   const show = (INTEL_LIVE || tester) && !!card && (card.t === 'card' || card.t === 'don') && !card.mine;
@@ -119,14 +119,15 @@ export function MarketIntel({ card, lead = false, head = null }) {
   const held = !!(d.withheld && d.withheld.has(card.k));
   const e = held ? null : s.e;
   const v = view(e, { pro, money, lead });
-  const sc = e && e.sc ? around(e.sc, head) : null;
+  // 2 Jan 2027: no buying guide (what to pay to make a margin) on top of a price we rate low ourselves
+  const sc = e && e.sc && !(head && !head.firm) ? around(e.sc, head) : null;
   if (held) v.note = 'The sales we have for this card are on hold until each one is checked as this exact printing.';
   const ev = pro && e ? evidence(e, { money }) : null;
   return (
     <Panel title="Market intelligence" right={right} style={{ marginTop: 14 }}>
       <View testID="intel" style={{ gap: 6 }}>
         {v.title ? <View style={{ gap: 2 }}><T w="bold" size={17} testID="intel-insufficient">{v.title}</T><T mute size={13}>{v.note}</T></View> : null}
-        {v.rows.map(r => <Row key={r.key} label={r.label} value={r.value} tone={r.tone} strong={r.strong} sub={r.key === 'confidence' && lead ? 'how much sales data there is' : r.key === 'move' && r.trend && r.trend !== 'Insufficient data' ? r.trend : r.key === 'value' ? 'A$, card only, before postage' : null} />)}
+        {v.rows.filter(r => !(r.key === 'confidence' && head && head.why)).map(r => <Row key={r.key} label={r.label} value={r.value} tone={r.tone} strong={r.strong} sub={r.key === 'confidence' && lead ? 'how much sales data there is' : r.key === 'move' && r.trend && r.trend !== 'Insufficient data' ? r.trend : r.key === 'value' ? 'A$, card only, before postage' : null} />)}
       </View>
       {v.warnings.length ? <View testID="intel-warnings" style={{ gap: 6 }}>{v.warnings.map(w => <Warn key={w.code} text={w.text} strong={w.code === 'printing'} />)}</View> : null}
       {!pro && v.locked.length ? <ProNote>{`Pro adds ${v.locked.map(l => l.label.toLowerCase()).join(', ')}${v.state === 'ok' ? `, the sales ${lead ? 'themselves' : 'behind the value'} and a buying guide` : ''}.`}</ProNote> : null}

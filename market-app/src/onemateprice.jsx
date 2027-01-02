@@ -5,14 +5,15 @@
 // is how that figure was worked out: no second figure of its own, the same currency as the one on top. On a Japanese
 // card's page, which has no main figure, it is still the panel it was.
 import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useData } from './data';
 import { useTheme } from './theme';
 import { Panel, Skel, T } from './ui';
 import { BetaNote, BetaTag, useTester } from './beta';
 import { usePlan } from './earn';
 import { aud, bucketOf } from './marketintel';
-import { ESTIMATE_LEADS, PRICE_LIVE, priceView, sourceReport } from './ompview';
+import { ESTIMATE_LEADS, PRICE_LIVE, facts, noPrice, priceView, sourceReport } from './ompview';
 import { getFile } from './files';
 
 const hour = () => Math.floor(Date.now() / 36e5);
@@ -34,6 +35,29 @@ export function useOneMatePrice(card, on = true) {
   return s;
 }
 
+const shortDay = d => { const t = new Date(String(d).slice(0, 10) + 'T00:00:00Z'); return isNaN(t) ? String(d) : t.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
+// "More about this price": range, Australian and overseas sales, change, closed until someone asks
+function PriceFacts({ rows, built }) {
+  const c = useTheme(), [open, setOpen] = useState(false);
+  if (!rows.length) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <Pressable testID="omp-more" onPress={() => setOpen(o => !o)} accessibilityRole="button" aria-expanded={open} hitSlop={8}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
+        <T w="semi" size={13} style={{ color: c.accent }}>{open ? 'Less about this price' : 'More about this price'}</T>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={c.accent} />
+      </Pressable>
+      {open ? <View testID="omp-facts" style={{ gap: 8 }}>
+        {rows.map(r => <View key={r.key} testID={`omp-fact-${r.key}`} style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <View style={{ flex: 1 }}><T w="semi" size={13.5}>{r.label}</T>{r.sub ? <T mute size={12}>{r.sub}</T> : null}</View>
+          <T w="semi" size={14} style={{ textAlign: 'right', flexShrink: 1 }}>{r.value}</T>
+        </View>)}
+        {built ? <T mute size={12}>{`Worked out ${shortDay(built)}. Card only, before postage.`}</T> : null}
+      </View> : null}
+    </View>
+  );
+}
+
 // state: the card page's own useOneMatePrice() result, when the page leads with the price (so the file is asked for once)
 export function OneMatePrice({ card, state }) {
   const d = useData(), c = useTheme(), tester = useTester(d.session);
@@ -52,11 +76,13 @@ export function OneMatePrice({ card, state }) {
   const held = !!(d.withheld && d.withheld.has(card.k));
   const fx = (s.head && s.head.fx) || d.fx || 1.5;
   // leading the page: the same money as the figure on top (the currency the person picked), never a second rate
-  const v = held ? null : priceView(s.e, { money: lead ? d.money : usd => aud(usd * fx), named });
+  const money = lead ? d.money : usd => aud(usd * fx);
+  const v = held ? null : priceView(s.e, { money, named }), none = held ? null : noPrice(s.e, { money });
   if (!v || (lead && v.estimate && !ESTIMATE_LEADS)) {
     return <Panel title="OneMate price" right={right} style={{ marginTop: 14 }}>
       <T testID="omp-none" mute size={13}>{held ? 'This card’s sales are on hold until each one is checked as this exact printing, so it has no OneMate price.'
-        : 'No OneMate price for this card yet: its sources are missing or too far apart to combine. The page shows what it always has.'}</T>
+        : none ? <><T w="semi" size={13}>{none.title}. </T>{none.text}</> : 'No OneMate price for this card yet: its sources are missing or too far apart to combine. The page shows what it always has.'}</T>
+      {none && none.sales.length ? <View testID="omp-observed" style={{ gap: 4 }}>{none.sales.map((x, i) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T mute size={13}>{`Sold ${shortDay(x.day)}`}</T><T w="semi" size={14}>{x.price}</T></View>)}</View> : null}
       {PRICE_LIVE ? null : <BetaNote what="The OneMate price" />}
     </Panel>;
   }
@@ -81,8 +107,10 @@ export function OneMatePrice({ card, state }) {
             </View>
           ))}
         </View>
+        {v.why ? <T size={13} testID="omp-why">{v.why}</T> : null}
         {v.notes.map(n => <T key={n} mute size={12.5}>{n}</T>)}
       </View>
+      <PriceFacts rows={facts(s.e, { money })} built={s.head && s.head.built} />
       <T mute size={11.5}>{`A price guide from another market is moved to what cards at that price ${named ? 'sell for on eBay' : 'actually sell for'} before it is counted, and each figure counts by how well it has tracked later sales. Never built from another printing’s sales. Not financial advice.`}</T>
       {named ? <T mute size={11.5} testID="omp-named">Only you, the owner, see which source each figure is. Everyone else sees “Recent sales” and “price guide”.</T> : null}
       {PRICE_LIVE ? null : <BetaNote what="The OneMate price" />}

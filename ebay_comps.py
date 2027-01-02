@@ -1185,7 +1185,8 @@ def main():
         try:                                     # 20 Dec 2026: every counted sale also goes to market_ledger/
             import market_intel as mi
             global SALES_SINK
-            ledger = mi.Ledger(cat=catalog, jp=load("jp_catalog.json", {}), today=now.date()).load_all()
+            # the folder this run reads and writes everything else in, so a test in a temporary one can't reach the real ledger
+            ledger = mi.Ledger(os.getcwd(), cat=catalog, jp=load("jp_catalog.json", {}), today=now.date()).load_all()
             SALES_SINK = ledger.sink
         except Exception as e:  # noqa: BLE001
             print(f"::warning::sales ledger not available: {type(e).__name__}")
@@ -1221,6 +1222,11 @@ def main():
                           # 30 Dec 2026: which copies were looked up, so the app can value an English card on this without
                           # its owner having to track it (a Japanese-only search on an English card is somebody's own)
                           "want": w.get("lang") or "en", **got}
+        if st and SALES_SINK is not None:        # every sale that passed, not only the few the entry keeps (2 Jan 2027)
+            try:
+                SALES_SINK(str(w["id"]).split("|")[0], None, ss.keep(resp.get("items"), st)[0])
+            except Exception as e:  # noqa: BLE001  (the ledger is extra, as in version_entry)
+                print(f"::warning::sales ledger skipped for {w['id']}: {type(e).__name__}")
         if w.get("grade") and not t:
             items[w["id"]] = only_grade(items[w["id"]], w["grade"])
         r = items[w["id"]]

@@ -92,6 +92,7 @@ jobs:
           [ -d market_ledger ] && git add -A market_ledger
           [ -d market_intel ] && git add -A market_intel
           [ -d onemate_price ] && git add -A onemate_price
+          [ -d onemate_price_log ] && git add -A onemate_price_log      # 2 Jan 2027: what was published each day (changes only)
           [ -f onemate_price_model.json ] && git add onemate_price_model.json
           [ -f printing_conflicts.json ] && git add printing_conflicts.json
           [ -d ebay_sold ] && git add -A ebay_sold

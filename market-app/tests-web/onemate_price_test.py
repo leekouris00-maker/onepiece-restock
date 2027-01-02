@@ -9,7 +9,10 @@
 #                          price and a missing file (the page leads with what it always has); a Japanese card (the
 #                          panel as it was); a Pro tester (the buying guide set around the figure on top)
 #   owner                  /owner › Price sources: what is in use, what is waiting and why, each method's record
-# Uses the real onemate_price/ files and onemate_price_model.json from the repo.
+#   2 Jan 2027: the rating and its one-sentence reason, "More about this price" (closed until asked), a card whose sales
+#                          can't make a price (why, and no figure), two sale days (an estimate), no "Good buy" line under a low rating
+# Uses the real onemate_price/ files and onemate_price_model.json from the repo. They have to be version 2: run
+# `python onemate_price.py` first when they aren't.
 # Usage: python tests-web/spa.py web-dist &  then  python tests-web/onemate_price_test.py OUTDIR
 import asyncio, glob, json, os, re, sys
 from playwright.async_api import async_playwright
@@ -20,17 +23,24 @@ MODEL = json.load(open(REPO + 'onemate_price_model.json'))
 CAT = json.load(open(REPO + 'market_catalog.json'))
 CATFX = CAT['meta']['fx']          # the page's own A$ rate: the main figure and everything under it use this one
 
-found, priced = {}, set()
+CARDS = {'t:' + str(c[0]) for c in CAT['cards'] if c[5] == 'card' and c[6]}      # a sealed product or a DON!! card has no main figure
+found = {}
 for f in sorted(glob.glob(REPO + 'onemate_price/[0-9]*.json')):
     j = json.load(open(f))
     for k, v in j['items'].items():
-        priced.add(k)
+        if k not in CARDS: continue
+        if v.get('no'): found.setdefault('no:' + v['no'], (k, v, j['fx'])); continue
+        if v.get('cf') == 'insufficient' and v['p'] * j['fx'] >= 30: found.setdefault('thin', (k, v, j['fx']))
+        if v.get('cf') in ('high', 'very_high') and v.get('ch', {}).get('30', [0, 0])[1] >= 5 and abs(v['ch']['30'][0]) >= 1 and v.get('au') and not v.get('f'): found.setdefault('rich', (k, v, j['fx']))
         moved = [s for s in v['src'] if s[0] != 'sold' and abs(s[2] - s[1]) >= 0.005]
-        if v['b'] == 'sales' and len(v['src']) == 2 and moved and v.get('c') and v['p'] * j['fx'] >= 60 and not v.get('f') and 'sales' not in found: found['sales'] = (k, v, j['fx'])
+        if v['b'] == 'sales' and len(v['src']) == 2 and moved and v.get('cf') in ('high', 'moderate') and v['p'] * j['fx'] >= 60 and not v.get('f') and 'sales' not in found: found['sales'] = (k, v, j['fx'])
         if v['b'] == 'estimate' and moved and v['p'] * j['fx'] >= 60 and 'estimate' not in found: found['estimate'] = (k, v, j['fx'])
-SALES, EST = found['sales'], found['estimate']
+if 'sales' not in found: sys.exit('onemate_price/ is from before version 2: run `python onemate_price.py` first')
+SALES, EST, THIN, RICH = found['sales'], found['estimate'], found.get('thin'), found.get('rich')
+WHYNOT = found.get('no:sales_disagree') or found.get('no:sources_disagree')
+WORD = {'very_high': 'Very high', 'high': 'High', 'moderate': 'Moderate', 'low': 'Low'}
 # a Japanese card with a price (its page has no main figure: the panel stays as it was)
-JP = next((k, v, j['fx']) for f in sorted(glob.glob(REPO + 'onemate_price/jp-*.json')) for j in [json.load(open(f))] for k, v in j['items'].items() if v['b'] == 'sales')
+JP = next((k, v, j['fx']) for f in sorted(glob.glob(REPO + 'onemate_price/jp-*.json')) for j in [json.load(open(f))] for k, v in j['items'].items() if v.get('b') == 'sales')
 # a card with a sales-built price AND a Market intelligence value with resale scenarios (for the Pro buying guide)
 def _guide():
     for f in sorted(glob.glob(REPO + 'market_intel/[0-9]*.json')):
@@ -39,9 +49,9 @@ def _guide():
         op = json.load(open(pf))['items']
         for k, e in mi['items'].items():
             v = op.get(k)
-            if e.get('ok') and e.get('sc') and v and v['b'] == 'sales' and 0.4 <= v['p'] / e['sc']['typical'] <= 2.5 and abs(v['p'] / e['w']['90']['estimate'] - 1) > 0.05: return k, v, e
+            if e.get('ok') and e.get('sc') and v and v.get('b') == 'sales' and v.get('cf') in ('high', 'moderate') and 0.4 <= v['p'] / e['sc']['typical'] <= 2.5 and abs(v['p'] / e['w']['90']['estimate'] - 1) > 0.05: return k, v, e
 GUIDE = _guide()
-NONE = next('t:' + str(c[0]) for c in CAT['cards'] if c[5] == 'card' and c[6] and 't:' + str(c[0]) not in priced)
+NONE = EST[0]                      # served without its entry (files='without'): since version 2 nearly every card has one
 
 
 def aud(v):
@@ -83,6 +93,9 @@ async def run(case, steps, member=False, tester=False, owner=False, files='ok', 
                 seen['model'] += 1
                 if files == 'gone': return await route.fulfill(status=404, body='')
             f = REPO + path
+            if files == 'without' and path.startswith('onemate_price/'):
+                j = json.load(open(f)); j['items'].pop(NONE, None)
+                return await route.fulfill(json=j)
             if os.path.isfile(f): return await route.fulfill(path=f, content_type='application/json')
             return await route.fulfill(status=404, body='')
         def handle(r):
@@ -129,18 +142,48 @@ async def tester_sales(t):
     t['check']((await t['pg'].get_by_test_id('hero-price').inner_text()) == shown(v['p']), 'it is the big figure')
     t['check'](shown(own['sold'][1]) in hero and shown(own['tcg'][1]) in hero and 'Recent sales' in hero and 'US price guide' in hero, 'each figure behind it is under it, called by its kind')
     t['check'](not NAMES.search(hero), 'no source is named on top')
-    t['check']('of the price' in hero and f'{v["c"].capitalize()} confidence' in hero and 'BETA' in hero, 'shares, the confidence word and BETA')
+    t['check']('of the price' in hero and f'{WORD[v["cf"]]} confidence' in hero and 'BETA' in hero, 'shares, the confidence word and BETA')
     t['check']('Selling for now on eBay' not in w and 'from TCGplayer ·' not in hero, 'the old main figure is gone: one figure leads')
     p = await t['panel']('omp')
     t['check']('How this price is worked out' in w and shown(v['p']) in p, 'further down: how it is worked out, with the same figure')
     t['check'](shown(own['sold'][1]) in p and shown(own['tcg'][1]) in p, 'the same figures as on top')
     t['check'](not NAMES.search(p) and 'Recent sales' in p and 'US price guide' in p and 'Only you, the owner' not in p, 'no source is named in the working either')
     t['check'](f'counted as {shown(own["tcg"][2])}' in p and p.count('counted as') == 1, 'the guide says what it was counted as; the card’s own sales are never moved')
-    t['check']('of the price' in p and 'Confidence' not in p, 'shares; the confidence word is said once, on top')
+    t['check']('of the price' in p and 'Confidence ' not in p, 'shares; the confidence word is not repeated as a row of its own')
+    t['check'](hero.count('confidence') == 1 and 'Based on' in hero and 'matching sale' in hero, 'one sentence says what the confidence rests on')
     t['check'](f'{v["sold"][0]} sale day' in p, 'how many sale days are behind it')
     t['check']('The OneMate price is being tested' in w, 'marked as being tested')
     t['check']('Market intelligence' in w and 'Estimated market value' not in w, 'Market intelligence gives no value of its own')
     t['check'](await t['fits'](), f'fits {t["pg"].viewport_size["width"]}px')
+
+async def tester_rich(t):
+    k, v, fx = RICH
+    w = await t['go']('/card/' + k, shot='card')
+    hero = await t['panel']('price-hero')
+    t['check']('30 days' in hero, 'the 30-day change is beside the price')
+    t['check']('Likely range' not in w, 'the details are closed until asked for')
+    await t['pg'].get_by_test_id('omp-more').click(); await t['pg'].wait_for_timeout(400)
+    f = await t['panel']('omp-facts')
+    t['check'](f'{shown(v["r"][0])} to {shown(v["r"][1])}' in f and 'Likely range' in f, 'the range')
+    t['check'](shown(v['au'][0]) in f and 'Sold in Australia' in f, 'the Australian middle')
+    t['check']('Change over 30 days' in f and 'within' in f, 'the change, and how close prices like it get')
+    t['check'](not NAMES.search(f), 'no source named')
+    t['check'](await t['fits'](), 'fits with the details open')
+
+async def tester_thin(t):
+    k, v, fx = THIN
+    w = await t['go']('/card/' + k, shot='card')
+    hero = await t['panel']('price-hero')
+    t['check']('OneMate estimate · too few sales for a price' in hero and ' confidence' not in hero, 'two sale days: an estimate, no confidence word')
+    t['check']('Too few sales to rate' in hero, 'and it says how few')
+    t['check'](not re.search(r'Good buy\s*under', w), 'no good-buy line against it')
+
+async def tester_whynot(t):
+    k, v, fx = WHYNOT
+    w = await t['go']('/card/' + k, shot='card')
+    hero = await t['panel']('price-hero')
+    t['check']('OneMate' not in hero, 'no OneMate figure on top')
+    t['check']('too far apart' in w and (await t['pg'].get_by_test_id('omp').count()) == 0, 'and the page says why')
 
 async def tester_estimate(t):
     k, v, fx = EST
@@ -189,7 +232,7 @@ async def tester_pro(t):
     hero = await t['panel']('price-hero')
     t['check'](shown(v['p']) in hero, f'the OneMate price leads ({shown(v["p"])})')
     mi = await t['panel']('intel')
-    t['check']('Estimated market value' not in w and 'Sales evidence' in mi and ('Range of its sales' in mi or 'Range of its 3 sales' in mi), 'Market intelligence: the range and sales evidence, no value of its own')
+    t['check']('Estimated market value' not in w and 'Sales evidence' not in mi and ('Range of its sales' in mi or 'Range of its 3 sales' in mi), 'Market intelligence: the range, no value and no second rating of its own')
     g = await t['panel']('buying-guide')
     note = await t['panel']('guide-around')
     t['check'](f'set around the OneMate price ({aud(v["p"] * CATFX)})' in note, 'the buying guide says it is set around the figure on top')
@@ -224,8 +267,11 @@ async def main():
     await run('member', hidden, member=True)
     await run('tester-sales', tester_sales, tester=True)
     await run('tester-sales-wide', tester_sales, tester=True, width=1280)
+    for name, steps, have in (('rich', tester_rich, RICH), ('thin', tester_thin, THIN), ('whynot', tester_whynot, WHYNOT)):
+        if have: await run('tester-' + name, steps, tester=True)
+        else: print('SKIPPED', name, '(no such card in the files)')
     await run('tester-estimate', tester_estimate, tester=True)
-    await run('tester-none', tester_none, tester=True)
+    await run('tester-none', tester_none, tester=True, files='without')
     await run('tester-gone', tester_gone, tester=True, files='gone')
     await run('tester-japanese', tester_japanese, tester=True)
     await run('tester-pro', tester_pro, tester=True, member=True)

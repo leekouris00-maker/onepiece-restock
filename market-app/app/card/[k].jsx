@@ -427,6 +427,8 @@ function priceGuide(cp, now = Date.now(), at = null) {
 }
 function PriceGuide({ cp, money, head }) {
   const c = useTheme();
+  // 2 Jan 2027: no "Good buy under" line against a figure we rate low ourselves
+  if (head && !head.firm) return <T mute size={12} testID="guide-off">No “good buy” line for this card: its sales are too few or too far apart to draw one.</T>;
   const g = priceGuide(cp, Date.now(), head && !head.estimate ? head.usd : null);
   if (!g || !(g.hi > g.lo)) return null;
   const Cell = ({ label, value, tone, first }) => (
@@ -639,7 +641,9 @@ function PriceHero({ card, mv, cp, updated, head, wait }) {
           {head ? <T head size={42} style={{ lineHeight: 48, letterSpacing: -1.4 }} testID="hero-price" accessibilityLabel={`${head.title} ${head.price}`}>{head.price}</T>
             : <View testID="hero-wait" accessibilityLabel="Loading the price" style={{ justifyContent: 'center', height: 48 }}><Skel w={170} h={36} /></View>}
           {head && head.confidence ? <T size={13} testID="hero-confidence" style={{ color: tone }}>{`${head.confidence.label} confidence`}</T> : null}
+          {head && head.moved30 != null && Math.abs(head.moved30) >= 0.5 ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }} testID="hero-moved"><Delta pct={head.moved30} size={13} /><T size={12} mute>30 days</T></View> : null}
         </View>
+        {head && head.why ? <T size={12.5} mute testID="hero-why" style={{ marginTop: 4 }}>{head.why}</T> : null}
         <View style={{ flexDirection: 'row', marginTop: 14, borderTopWidth: 1, borderColor: c.line, minHeight: 62 }}>
           {head ? head.cells.map((x, i) => cell(x.label, x.value, i === 0, null, x.sub ? <T size={11.5} mute numberOfLines={2} style={{ marginTop: 2 }}>{x.sub}</T> : null, x.key)) : null}
         </View>
