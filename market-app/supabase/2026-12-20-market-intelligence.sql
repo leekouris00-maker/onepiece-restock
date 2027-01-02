@@ -163,19 +163,19 @@ grant select, insert on public.deal_funnel_reviews to service_role;
 
 drop policy if exists "owners read pick records" on public.pick_records;
 create policy "owners read pick records" on public.pick_records for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 drop policy if exists "owners read pick followups" on public.pick_followups;
 create policy "owners read pick followups" on public.pick_followups for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 drop policy if exists "owners read pick flags" on public.pick_flags;
 create policy "owners read pick flags" on public.pick_flags for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 drop policy if exists "owners read deal funnel" on public.deal_funnel_days;
 create policy "owners read deal funnel" on public.deal_funnel_days for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 drop policy if exists "owners read deal funnel reviews" on public.deal_funnel_reviews;
 create policy "owners read deal funnel reviews" on public.deal_funnel_reviews for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 
 -- ---------------------------------------------------------------- the owner's two buttons
 create or replace function public.flag_pick(p_record uuid, p_reason text, p_note text default null, p_evidence text default null)

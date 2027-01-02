@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg, { Path, Circle, Line, Defs, LinearGradient, RadialGradient, Stop, Rect, Polygon } from 'react-native-svg';
-import { F, R, snap, useTheme } from './theme';
+import { CARD, F, METAL, R, RAISED, WELL, sheen, snap, useTheme } from './theme';
 import { router } from 'expo-router';
 import { link } from './link';
 import { artFallback, enImage, jpImage, ownImage, tcgImage } from './data';
@@ -13,8 +13,9 @@ import { useModalPause } from './modal';
 import { useNear } from './near';
 import { useWide } from './layout';
 import { useHoldToZoom } from './zoom';
-import { EdgeSheen, KF, Pulse, Reveal, installFxStyle, reduceMotion, useCountUp, useEnter, useTilt } from './fx';
+import { EdgeSheen, KF, Pop, Pulse, Reveal, installFxStyle, reduceMotion, useCountUp, useEnter, useTilt } from './fx';
 import { pressed } from './a11y';
+import { pathOf, smoothHeights, useLineMorph } from './linemorph';
 
 // Text. head = extra-bold for titles and big figures.
 // Sizes snap to the type scale in theme.js (raw = exact size, for text that is fitted to its space).
@@ -34,8 +35,8 @@ export function Chip({ on, onPress, children, style }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" {...pressed(on)}
       hitSlop={4} style={({ pressed }) => [{ minHeight: 36, paddingHorizontal: 14, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: 1, transform: [{ scale: pressed ? 0.97 : 1 }],
-        borderColor: on ? c.strong : c.edge, backgroundColor: on ? c.raise : pressed ? c.soft : 'transparent' }, style]}>
-      <Text style={{ color: on ? c.ink : c.mute, fontFamily: F.medium, fontSize: 13 }}>{children}</Text>
+        borderColor: on ? c.strong : 'transparent', backgroundColor: on ? c.raise : pressed ? c.fillHi : c.fill }, on ? { boxShadow: RAISED } : null, style]}>
+      <Text style={{ color: on ? c.ink : c.label, fontFamily: F.medium, fontSize: 13 }}>{children}</Text>
     </Pressable>
   );
 }
@@ -44,17 +45,21 @@ export function Chip({ on, onPress, children, style }) {
 // one per screen; ghost = a raised grey button with a thin edge; danger = red text and edge.
 // disabled: plain grey with grey text, so it reads as "not yet" rather than a faded version of the real button.
 // small = 36px high, for a button that sits in a row of chips.
-export function Button({ onPress, children, ghost, danger, style, disabled, icon, small }) {
+export function Button({ onPress, children, ghost, danger, style, disabled, icon, lead, leadOn, small, ...rest }) {
   const c = useTheme();
   const main = !ghost && !danger && !disabled;
+  // the icon leads the words, as everywhere else in the app; only an open/close arrow follows them (2 Jan 2027)
+  const after = icon && /^(chevron|arrow)/.test(icon) ? icon : null, front = lead || (after ? null : icon);
   const fg = disabled ? c.faint : danger ? c.down : main ? c.onBrand : c.ink;
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" aria-disabled={!!disabled}
+    <Pressable {...rest} onPress={onPress} disabled={disabled} accessibilityRole="button" aria-disabled={!!disabled}
       style={({ pressed, hovered }) => [{ minHeight: small ? 36 : 48, paddingHorizontal: small ? 14 : 20, borderRadius: R.md, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, borderWidth: 1, transform: [{ scale: pressed ? 0.98 : 1 }],
-        backgroundColor: disabled ? c.soft : main ? (pressed ? c.brandLo : hovered ? c.brandHi : c.brand) : pressed ? c.raise : hovered ? c.raise : c.soft,
-        borderColor: disabled ? c.soft : main ? 'transparent' : danger ? 'rgba(255,106,92,0.45)' : c.edge }, style]}>
+        backgroundColor: disabled ? c.soft : main ? c.brand : pressed || hovered ? c.raise : c.soft,
+        borderColor: disabled ? c.soft : main ? 'transparent' : danger ? 'rgba(255,106,92,0.45)' : 'rgba(255,250,240,0.09)' },
+        main ? { ...(pressed ? METAL.down : hovered ? METAL.hover : METAL.rest), boxShadow: METAL.edge, borderWidth: 0 } : disabled ? null : { boxShadow: RAISED }, style]}>
+      {front ? <Pop on={!!leadOn}><Ionicons name={front} size={small ? 15 : 18} color={leadOn && !main ? c.gold : fg} /></Pop> : null}
       <Text style={{ color: fg, fontFamily: main ? F.semi : F.medium, fontSize: small ? 13 : 15 }}>{children}</Text>
-      {icon ? <Ionicons name={icon} size={small ? 15 : 17} color={fg} /> : null}
+      {after ? <Ionicons name={after} size={small ? 15 : 17} color={fg} /> : null}
     </Pressable>
   );
 }
@@ -66,19 +71,20 @@ export function Field({ label, style, ...p }) {
     <View style={[{ gap: 6, flexGrow: 1, flexBasis: 140 }, style]}>
       <T size={13} mute>{label}</T>
       <TextInput placeholderTextColor={c.mute} keyboardAppearance="dark" accessibilityLabel={label} {...p} onFocus={e => { setFocus(true); p.onFocus?.(e); }} onBlur={e => { setFocus(false); p.onBlur?.(e); }}
-        style={{ minHeight: 46, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: focus ? c.mute : c.edge,
-          backgroundColor: c.panel, color: c.ink, fontFamily: F.text, fontSize: 16, outlineStyle: 'none' }} />
+        style={{ minHeight: 48, paddingHorizontal: 14, borderRadius: R.md, borderWidth: 1, borderColor: focus ? c.mute : c.edge,
+          backgroundColor: c.inset, boxShadow: focus ? '0 0 0 3px rgba(244,242,237,0.08)' : WELL, color: c.ink, fontFamily: F.text, fontSize: 16, outlineStyle: 'none' }} />
     </View>
   );
 }
 
 export function SearchBar({ value, onChangeText, placeholder, right, autoFocus, inputRef, onSubmitEditing, onKeyPress, hint }) {
   const c = useTheme();
+  const [focus, setFocus] = useState(false);
   return (
     <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, borderRadius: 8, borderWidth: 1, borderColor: c.edge, backgroundColor: c.panel, paddingHorizontal: 12 }}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: R.md, borderWidth: 1, borderColor: focus ? c.mute : c.line, backgroundColor: c.fill, boxShadow: focus ? '0 0 0 3px rgba(244,242,237,0.08)' : 'none', paddingHorizontal: 14 }}>
         <Ionicons name="search" size={18} color={c.mute} />
-        <TextInput ref={inputRef} value={value} onChangeText={onChangeText} onSubmitEditing={onSubmitEditing} onKeyPress={onKeyPress} placeholder={placeholder} placeholderTextColor={c.mute} autoFocus={autoFocus}
+        <TextInput ref={inputRef} value={value} onChangeText={onChangeText} onSubmitEditing={onSubmitEditing} onKeyPress={onKeyPress} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} placeholder={placeholder} placeholderTextColor={c.mute} autoFocus={autoFocus}
           autoCorrect={false} autoCapitalize="none" returnKeyType="search" keyboardAppearance="dark"
           style={{ flex: 1, color: c.ink, fontFamily: F.text, fontSize: 16, minHeight: 44, outlineStyle: 'none' }} />
         {value ? <Pressable onPress={() => onChangeText('')} hitSlop={12} accessibilityLabel="Clear search"><Ionicons name="close-circle" size={20} color={c.mute} /></Pressable>
@@ -97,7 +103,7 @@ export function Select({ value, options, onChange, label, style }) {
   return (
     <>
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`${label || 'Choose'}: ${cur?.[1]}`}
-        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.soft : 'transparent' }, style]}>
+        style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: 'transparent', backgroundColor: pressed ? c.fillHi : c.fill }, style]}>
         <T w="medium" size={13}>{cur?.[1]}</T>
         <Ionicons name="chevron-down" size={14} color={c.mute} />
       </Pressable>
@@ -172,7 +178,7 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom, tilt, h
   const box = useRef(null), me = useRef(null);
   me.current = { k, photo, num, label };
   useHoldToZoom(box, me, !noZoom && !!(k || photo));
-  useTilt(box, !!tilt && !!(k || photo), tilt === 'drag');      // 'drag': also under a finger on a phone
+  useTilt(box, !!tilt && !!(k || photo), tilt === 'drag' ? 'drag' : 'pan');      // 'drag': it follows a finger any way; otherwise only a sideways drag, so the page still scrolls
   const [failed, setFailed] = useState(0);
   const jp = !!k && k.startsWith('j:');
   // English cards with no TCGplayer picture yet: the regular printing's picture, then Bandai's
@@ -207,7 +213,7 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom, tilt, h
   return (
     <View ref={box} dataSet={{ art: k || '', ...(hero ? { hero: k || '' } : null) }} style={[{ width, aspectRatio: 63 / 88, borderRadius: Math.max(4, width / 20), overflow: 'hidden', backgroundColor: c.soft,
       alignItems: 'center', justifyContent: 'center', padding: 6 },
-      big ? { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 32, shadowOffset: { width: 0, height: 12 } } : null]}>
+      { boxShadow: big && width > 170 ? '0 2px 6px rgba(0,0,0,0.45), 0 22px 48px rgba(0,0,0,0.6)' : width >= 80 ? '0 1px 3px rgba(0,0,0,0.5), 0 10px 22px rgba(0,0,0,0.38)' : '0 1px 3px rgba(0,0,0,0.55)' }]}>
       {usrc ? <Image alt="" source={{ uri: usrc }} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} onError={() => setUnderFailed(f => f + 1)}
           loading="eager" priority="high" accessible={false} /> : null}
       {src ? <Image alt={label || num || ''} key={src} source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" transition={big ? 120 : 160} onError={() => setFailed(f => f + 1)}
@@ -223,7 +229,7 @@ export function CardArt({ k, photo, num, label, width, qty, big, noZoom, tilt, h
         </View>
       </> : null}
       {/* a faint 1px edge on top of the picture, so a dark card doesn't melt into the page (14 Dec 2026) */}
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: Math.max(4, width / 20), borderWidth: 1, borderColor: c.hair }]} />
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: Math.max(4, width / 20), borderWidth: 1, borderColor: 'rgba(255,250,240,0.10)' }]} />
       {qty > 1 ? <View style={{ position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(10,10,9,0.85)', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 }}>
         <Text style={{ color: c.ink, fontFamily: F.mono, fontSize: 11 }}>×{qty}</Text></View> : null}
     </View>
@@ -253,15 +259,42 @@ export function BigMoney({ text, size = 42 }) {
 }
 
 // ▲ A$0.71 (5.3%) in green, ▼ … in red; nothing when flat
-export function Change({ now, then, aud, size = 14, pctOnly }) {
-  if (now == null || then == null || !then) return null;
-  const d = now - then, p = (d / then) * 100;
+// roll: the figures run to their new value when the period changes (Home)
+export function Change({ now, then, aud, size = 14, pctOnly, roll }) {
+  const ok = now != null && then != null && !!then;
+  const was = useCountUp(roll && ok ? then : null, 380);
+  if (!ok) return null;
+  const d = now - (roll && typeof was === 'number' ? was : then), p = (d / (now - d)) * 100;
   if (Math.abs(p) < 0.05) return null;
   return <Delta pct={p} size={size} text={pctOnly ? null : `${aud(Math.abs(d))} (${Math.abs(p).toFixed(1)}%)`} />;
 }
 
 const DAY = 86400000;
 const shortDate = t => new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+
+// Two to four choices side by side; the raised part slides to the one you pick (3 Jan 2027).
+// fill: each takes an equal share of the width. options: [value, label, spoken label?]
+export function Segmented({ value, options, onChange, label, fill, height = 34, size = 13, style }) {
+  const c = useTheme(), at = useRef({}), [box, setBox] = useState(null);
+  const put = (v, move) => { const b = at.current[v]; if (b) setBox(o => (o && o.x === b.x && o.w === b.w ? o : { ...b, move: !!o && move })); };
+  useEffect(() => { put(value, true); }, [value]);
+  const slide = Platform.OS === 'web' && box && box.move && !reduceMotion() ? { transitionProperty: 'transform, width', transitionDuration: '260ms', transitionTimingFunction: 'cubic-bezier(.32,.72,0,1)' } : null;
+  return (
+    <View style={[{ flexDirection: 'row', padding: 3, borderRadius: R.md, backgroundColor: c.fill }, style]} accessibilityRole="tablist" accessibilityLabel={label}>
+      {box ? <View pointerEvents="none" testID="seg-thumb" style={[{ position: 'absolute', left: 0, top: 3, bottom: 3, width: box.w, transform: [{ translateX: box.x }], borderRadius: 8, backgroundColor: c.raise, boxShadow: RAISED }, slide]} /> : null}
+      {options.map(([v, l, a11y]) => {
+        const on = v === value;
+        return (
+          <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" aria-selected={on} accessibilityLabel={a11y || l} hitSlop={4}
+            onLayout={e => { const { x, width } = e.nativeEvent.layout; at.current[v] = { x, w: width }; if (v === value) put(v, false); }}
+            style={({ pressed: down }) => ({ ...(fill ? { flex: 1, minWidth: 52 } : { minWidth: 44, paddingHorizontal: 10 }), height, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: down && !on ? c.fill : on && !box ? c.raise : 'transparent' })}>
+            <T w="medium" size={size} style={{ color: on ? c.ink : c.mute }}>{l}</T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
 // Value chart: one thin line, green when the period ends up, red when it ends down, with a dotted line
 // at the starting value. Drag across it to read any day. values: oldest first, one per day ending today.
@@ -271,7 +304,10 @@ export function GlowChart({ values, width, height = 230, fmt }) {
   const [sel, setSel] = useState(null);
   const gid = useMemo(() => `gc${++chartN}`, []);
   const dotIn = useEnter(true, 220, 760);
-  if (!width || values.length < 2) return <View style={{ height: height + 26 }} />;
+  const ready = !!width && values.length >= 2;
+  const going = useLineMorph(ready ? (() => { const a = Math.min(...values), b = Math.max(...values), s = b - a || b * 0.05 || 1, bot = height - 8; return smoothHeights(values.map(v => bot - ((bot - 24) * (v - a)) / s)); })() : null,
+    ready && values[values.length - 1] >= values[0] ? c.up : c.down, `${Math.round(width)}x${height}`);
+  if (!ready) return <View style={{ height: height + 26 }} />;
   const n = values.length, i = sel == null ? n - 1 : sel;
   const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || hi * 0.05 || 1;
   const Tp = 24, B = height - 8, X = k => (k / (n - 1)) * width, Y = v => B - ((B - Tp) * (v - lo)) / span;
@@ -279,6 +315,8 @@ export function GlowChart({ values, width, height = 230, fmt }) {
   for (let k = 1; k < n; k++) { const x0 = X(k - 1), x1 = X(k), xm = (x0 + x1) / 2; d += ` C${xm},${Y(values[k - 1])} ${xm},${Y(values[k])} ${x1},${Y(values[k])}`; }
   const col = values[n - 1] >= values[0] ? c.up : c.down;
   const px = X(i), py = Y(values[i]), when = Date.now() - (n - 1 - i) * DAY;
+  // on its way from one range to another (src/linemorph.js)
+  const gone = going && sel == null ? going : null, line = gone ? pathOf(gone.hs, 0, width) : d, ink = gone ? gone.col : col, y0 = gone ? gone.hs[0] : Y(values[0]), dotY = gone ? gone.hs[gone.hs.length - 1] : py;
   const tipW = 124, tipX = Math.min(width - tipW - 4, Math.max(4, px - tipW / 2)), tipY = py - 64 < 0 ? Math.min(height - 46, py + 14) : py - 64;   // no room above the point: the note goes below it
   const pick = e => setSel(Math.max(0, Math.min(n - 1, Math.round((e.nativeEvent.locationX / width) * (n - 1)))));
   const ticks = [0, Math.round((n - 1) / 3), Math.round((2 * (n - 1)) / 3), n - 1];
@@ -290,16 +328,16 @@ export function GlowChart({ values, width, height = 230, fmt }) {
         <Reveal width={width} height={height}>
           <Svg width={width} height={height}>
             <Defs><LinearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={col} stopOpacity="0.16" /><Stop offset="1" stopColor={col} stopOpacity="0" />
+              <Stop offset="0" stopColor={ink} stopOpacity="0.16" /><Stop offset="1" stopColor={ink} stopOpacity="0" />
             </LinearGradient></Defs>
-            <Line x1={0} y1={Y(values[0])} x2={width} y2={Y(values[0])} stroke={c.edge} strokeWidth={1} strokeDasharray="2 4" />
-            <Path d={`${d} L${width},${height} L0,${height} Z`} fill={`url(#${gid})`} stroke="none" />
+            <Line x1={0} y1={y0} x2={width} y2={y0} stroke={c.edge} strokeWidth={1} strokeDasharray="2 4" />
+            <Path d={`${line} L${width},${height} L0,${height} Z`} fill={`url(#${gid})`} stroke="none" />
             {sel != null ? <Line x1={px} y1={0} x2={px} y2={height} stroke={c.edge} strokeWidth={1} /> : null}
-            <Path d={d} fill="none" stroke={col} strokeWidth={1.75} strokeLinejoin="round" />
-            <Circle cx={Math.min(width - 4, Math.max(4, px))} cy={py} r={3.5} fill={col} />
+            <Path d={line} fill="none" stroke={ink} strokeWidth={1.75} strokeLinejoin="round" />
+            <Circle cx={Math.min(width - 4, Math.max(4, px))} cy={dotY} r={3.5} fill={ink} />
           </Svg>
         </Reveal>
-        {sel == null ? <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, opacity: dotIn }}>
+        {sel == null && !gone ? <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, opacity: dotIn }}>
           <Pulse x={Math.min(width - 4, Math.max(4, px))} y={py} color={col} /></Animated.View> : null}
         {sel != null ? <View pointerEvents="none" style={{ position: 'absolute', left: tipX, top: tipY, width: tipW, backgroundColor: c.panel, borderWidth: 1, borderColor: c.edge, borderRadius: 8, paddingVertical: 7, paddingHorizontal: 10 }}>
           <T w="semi" size={13}>{fmt(values[i])}</T>
@@ -347,23 +385,23 @@ export function Sparkline({ hist, now, width, height = 150, label }) {
 export function Panel({ title, right, children, style, lit }) {
   const c = useTheme();
   return (
-    <View style={[{ borderRadius: 12, padding: 16, gap: 12, backgroundColor: c.panel, borderWidth: 1, borderColor: c.hair }, style]}>
+    <View style={[CARD, { padding: 18, gap: 12 }, style]}>
       {lit ? <View pointerEvents="none" style={{ position: 'absolute', top: -1, left: 18, right: 18, height: 1, backgroundColor: c.lit }} /> : null}
       {lit ? <EdgeSheen color={c.brand} /> : null}
-      {title ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}><T w="bold" size={15}>{title}</T>{right}</View> : null}
+      {title ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}><T w="semi" size={17} accessibilityRole="header">{title}</T>{right}</View> : null}
       {children}
     </View>
   );
 }
 
 export function Section({ title, right, children }) {
-  return <Panel title={title} right={right} style={{ marginTop: 14 }}>{children}</Panel>;
+  return <Panel title={title} right={right} style={{ marginTop: 16 }}>{children}</Panel>;
 }
 
 export function Stat({ label, value, tone }) {
   const c = useTheme();
   return (
-    <View style={{ flexGrow: 1, flexBasis: 100, borderRadius: 8, padding: 12, borderWidth: 1, borderColor: c.line }}>
+    <View style={{ flexGrow: 1, flexBasis: 100, borderRadius: R.md, padding: 12, backgroundColor: c.fill }}>
       <T size={12} mute>{label}</T>
       <FitT w="medium" size={20} style={[{ marginTop: 3 }, tone ? { color: tone } : null]}>{value}</FitT>
     </View>
@@ -567,14 +605,14 @@ export function Sheet({ open, onClose, title, children, maxWidth = 560, header, 
   if (WEB_FX && !shown && !open) return null;
   const calm = reduceMotion();
   if (WEB_FX) installFxStyle();
-  const look = { backgroundColor: c.panel, borderWidth: 1, borderColor: c.edge, width: '100%', maxWidth, alignSelf: 'center', overflow: 'hidden',
+  const look = { backgroundColor: c.panel, ...sheen('linear-gradient(180deg, rgba(255,250,240,0.045) 0px, rgba(255,250,240,0) 180px)'), borderWidth: 1, borderColor: 'rgba(255,250,240,0.10)', width: '100%', maxWidth, alignSelf: 'center', overflow: 'hidden',
     ...(wide ? { borderRadius: R.lg, maxHeight: '84%', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 40, shadowOffset: { width: 0, height: 16 } }
       : { borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, borderBottomWidth: 0, maxHeight: '88%' }),
     paddingBottom: x.footer ? 0 : wide ? 20 : Math.max(30, ins.bottom + 14) };
   const inside = <>
     <View {...pan.panHandlers} style={{ paddingTop: wide ? 16 : 10, paddingBottom: x.title ? 6 : 8, paddingHorizontal: 18, ...(wide ? { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 } : { touchAction: 'none', cursor: 'grab' }) }}>
       {wide ? null : <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: c.strong, alignSelf: 'center', marginBottom: 12 }} />}
-      {x.title ? <T w="semi" size={17} style={wide ? { flex: 1 } : null}>{x.title}</T> : wide ? <View style={{ flex: 1 }} /> : null}
+      {x.title ? <T w="semi" size={20} style={wide ? { flex: 1 } : null}>{x.title}</T> : wide ? <View style={{ flex: 1 }} /> : null}
       {wide ? <Pressable onPress={dismiss} accessibilityRole="button" accessibilityLabel="Close this" hitSlop={6}
         style={({ hovered, pressed }) => ({ width: 36, height: 36, borderRadius: 18, marginRight: -8, alignItems: 'center', justifyContent: 'center', backgroundColor: hovered || pressed ? c.soft : 'transparent' })}>
         <Ionicons name="close" size={20} color={c.mute} /></Pressable> : null}
@@ -586,7 +624,7 @@ export function Sheet({ open, onClose, title, children, maxWidth = 560, header, 
     </ScrollView>
     {x.footer ? <View style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: wide ? 18 : Math.max(26, ins.bottom + 10), borderTopWidth: 1, borderTopColor: c.line }}>{x.footer}</View> : null}
   </>;
-  const dim = [StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)' }];
+  const dim = [StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.66)' }];
   return (
     <Modal visible={WEB_FX || !!open} transparent animationType={WEB_FX ? 'none' : 'fade'} onRequestClose={dismiss}>
       <View style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', padding: wide ? 24 : 0 }}>
@@ -626,9 +664,9 @@ export function EmptyState({ icon, title, children, action, onAction, actionIcon
   const c = useTheme();
   return (
     <View style={[{ alignItems: 'center', gap: 8, paddingVertical: 32, paddingHorizontal: 20 }, style]}>
-      {icon ? <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
-        <Ionicons name={icon} size={22} color={c.mute} /></View> : null}
-      <T w="semi" size={17} style={{ textAlign: 'center' }}>{title}</T>
+      {icon ? <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.soft, borderWidth: 1, borderColor: c.hair, boxShadow: RAISED, alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+        <Ionicons name={icon} size={26} color={c.brand} /></View> : null}
+      <T w="semi" size={20} style={{ textAlign: 'center' }}>{title}</T>
       {children ? <T mute size={14} style={{ textAlign: 'center', lineHeight: 20, maxWidth: 420 }}>{children}</T> : null}
       {action ? <Button icon={actionIcon} onPress={onAction} style={{ alignSelf: 'stretch', marginTop: 12 }}>{action}</Button> : null}
     </View>
@@ -661,10 +699,10 @@ export function MenuItem({ icon, label, sub, onPress, danger, right, href }) {
 // Note box: 'warn' (red) or plain ('info' looks plain too)
 export function Note({ tone, title, children, action, onAction, style }) {
   const c = useTheme();
-  const bg = tone === 'warn' ? c.downDim : c.panel;
+  const bg = tone === 'warn' ? c.downDim : c.fill;
   const fg = tone === 'warn' ? c.down : c.ink;
   return (
-    <View style={[{ padding: 14, borderRadius: 8, backgroundColor: bg, borderWidth: 1, borderColor: tone === 'warn' ? 'rgba(255,122,107,0.3)' : c.line, flexDirection: 'row', alignItems: 'center', gap: 12 }, style]}>
+    <View style={[{ padding: 16, borderRadius: 12, backgroundColor: bg, borderWidth: 1, borderColor: tone === 'warn' ? 'rgba(255,122,107,0.3)' : 'transparent', flexDirection: 'row', alignItems: 'center', gap: 12 }, style]}>
       <View style={{ flex: 1 }}>
         {title ? <T w="semi" size={14} style={{ color: fg }}>{title}</T> : null}
         {children ? <T size={13} mute style={{ marginTop: title ? 2 : 0 }}>{children}</T> : null}
@@ -678,7 +716,7 @@ export function Note({ tone, title, children, action, onAction, style }) {
 export function Confidence({ n }) {
   const c = useTheme();
   if (n == null) return null;
-  const [label, col] = n >= 10 ? ['Solid', c.up] : n >= 3 ? ['Fair', c.mute] : ['Few sales', c.down];
+  const [label, col] = n >= 10 ? ['Solid', c.up] : n >= 3 ? ['Fair', c.mute] : ['Few sales', c.gold];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: c.soft }}>
       <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: col }} />

@@ -2,6 +2,7 @@
 // ebay_value.json read from raw GitHub). English cards are measured against TCGplayer; Japanese cards against
 // other Japanese listings of the same card, never against English prices. Shown in Market > Restocks while
 // restocks are quiet; the restock board is one tap away.
+import { Unfold } from './fx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -116,13 +117,13 @@ function ValueRow({ x, last }) {
             <T mute size={12.5} w="medium">Details</T><Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={13} color={c.mute} />
           </Pressable>
         </View>
-        {open ? <View style={{ gap: 2 }}>
+        <Unfold>{open ? <View style={{ gap: 2 }}>
           <T mute size={12}>{x.ref_kind === 'tcgplayer' ? `TCGplayer ${aud(x.ref)}${x.profit > 0 ? ` · resale ~${aud(x.profit)} after fees` : ''}` : x.ref_kind === 'sold' ? `Recent eBay sales: median ${aud(x.ref)}${x.sold_n ? ` (${x.sold_n})` : ''}` : `Other Japanese listings: median ${aud(x.ref)} (${x.ref_n})`}</T>
           <T mute size={11.5}>{[x.post_guess ? 'A$8 postage added' : x.gst ? 'incl. GST' : 'delivered', `from ${x.where}`, x.offers ? 'offers' : null].filter(Boolean).join(' · ')}</T>
           {guess ? null : <T mute size={11.5}>{langLine}</T>}
           {x.pcheck && x.pcheck.v === 'match' ? <T mute size={11.5}>{`✓ Photo matches the official ${x.pcheck.name || 'picture'}${x.pcheck.relabel ? ' (valued as that, not as the title says)' : ''}`}</T> : null}
           <Trust x={x} />
-        </View> : null}
+        </View> : null}</Unfold>
       </View>
     </Pressable>
   );

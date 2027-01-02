@@ -39,7 +39,7 @@ def test_sends_to_matching_people(monkeypatch):
     assert len(sent) == 3
     assert sent[0]['title'] == 'OP-14 booster box · A$179'
     assert sent[0]['body'] == 'Kmart Box Hill VIC · seen by a collector'
-    assert sent[0]['url'].endswith('market?tab=restocks')
+    assert sent[0]['url'].endswith('market?tab=restocks&part=live')
     assert any(m == 'DELETE' for m, _, _ in calls)
     assert not any('p2' in str(p) and 'push_subs?select' in p for _, p, _ in calls if p)
 
@@ -60,3 +60,14 @@ def test_not_set_up(monkeypatch):
     def boom(*a, **k): raise RuntimeError('GET restock_posts: 404')
     monkeypatch.setattr(ra, 'sb', boom)
     assert ra.main([]) == 0
+
+
+def test_a_burst_is_one_notification(monkeypatch):
+    calls, sent = setup(monkeypatch, {})
+    posts = [{'id': f'p{i}-x', 'source': 'bot', 'title': f'OP-{i} box', 'price': 200, 'store': 'S', 'state': 'ONLINE'} for i in range(10, 16)]
+    monkeypatch.setattr(ra, 'new_posts', lambda now=None: posts)
+    old = ra.sb
+    monkeypatch.setattr(ra, 'sb', lambda m, p, body=None, prefer=None: [{'user_id': 'u2'}] if p == 'rpc/restock_targets' else old(m, p, body, prefer))
+    assert ra.main([]) == 0
+    assert [s['title'] for s in sent] == ['6 new restocks']
+    assert sent[0]['body'] == 'OP-10 box and 5 more'

@@ -115,7 +115,7 @@ class Sweep(unittest.TestCase):
 
     def test_takes_turns_and_covers_every_search(self):
         seen = []
-        for r in range(3):
+        for r in range(len(self.Q) // tb.SWEEP_PER_RUN):
             b = tb.sweep_batch({}, self.Q, round_no=r)
             self.assertEqual(len(b), tb.SWEEP_PER_RUN)
             seen += b
@@ -136,7 +136,7 @@ class Sweep(unittest.TestCase):
 
     def test_zero_means_all_and_short_lists_are_kept(self):
         self.assertEqual(tb.sweep_batch({"sweep_per_run": 0}, self.Q, round_no=1), self.Q)
-        self.assertEqual(tb.sweep_batch({}, self.Q[:3], round_no=7), self.Q[:3])
+        self.assertEqual(tb.sweep_batch({}, self.Q[:tb.SWEEP_PER_RUN], round_no=7), self.Q[:tb.SWEEP_PER_RUN])
 
     def test_counter_moves_on_its_own(self):
         tb._SWEEP_ROUND[0] = 0

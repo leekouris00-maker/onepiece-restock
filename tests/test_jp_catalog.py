@@ -123,7 +123,7 @@ class JpCompsTest(unittest.TestCase):
         ids = {x["id"] for x in sw}
         self.assertNotIn("j:OP18-119", ids)
         by = {x["id"]: x for x in sw}
-        self.assertEqual(by["j:OP18-119_p2"]["tier"], ec.JP_TIER)   # US$471 guide: before the English sweep (13 Dec 2026)
+        self.assertEqual(by["j:OP18-119_p2"]["tier"], ec.JP_TIER)   # US$471 guide: its own tier, after the English sweep since 1 Jan 2027
         self.assertEqual(by["j:OP18-119_p2"]["refresh"], ec.JP_VALUABLE_DAYS)
         self.assertNotIn("j:OP14-041", ids)                          # 27 cents: bulk, not swept (9 Dec 2026)
         self.assertEqual(by["j:OP13-120_p1"]["tier"], ec.JP_TIER)   # parallel without a guide price

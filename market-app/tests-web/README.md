@@ -179,3 +179,24 @@ Card photos and trading in person (28 Dec 2026, testers only)
   visitor adds cards with no account (nothing is sent, no points or scan counts), the 11th asks for an account, signing up
   moves them, an account that already has cards is asked first (Add them / Remove them), a move that already happened or
   failed, and computer width.
+
+## Owner dashboard › At a glance (1 Jan 2027)
+
+- `../tests/owner-overview-sql.mjs` (PGlite): `supabase/2027-01-01b-owner-overview.sql` on cut-down copies of the tables it reads:
+  owner only, the right Melbourne day, the days before for comparison, all time, the 400-day cap, coming back, cards and
+  scans, who has Pro, store money, what is waiting, and a database where the later files haven't been run.
+- `../tests/owner-glance.mjs`: the sums in `src/ownerglance.js` (periods, weekly columns, axis numbers, changes, the Pro
+  split, deals in plain groups, listings to deals, is everything running, waiting for you).
+- `owner_test.py`: now starts on At a glance (tiles, charts, pointing at a column, Show the numbers, 90 days by the week,
+  Today, the glance SQL not run). `SHOT_H=5600` gets the whole page into one picture, `SHOT_X=2` doubles its sharpness,
+  `ONLY=owner-phone` runs one case.
+
+## Price check: pick the item, sealed products (1 Jan 2027)
+- `price_check_test.py`: the checker opens on "Pick the item". A sealed box found by name and judged on its own checked
+  sales (Good price / Overpriced / Fair with GST from overseas), saved and listed under "Checked by you"; a sealed
+  product with no checked sales and a price list from before sealed products (Can't tell, market price for information);
+  a Japanese parallel picked by number; a sealed product's page opening the checker with it picked; not a tester.
+  `ONLY=box` runs one case. The older tests open `/check?mode=paste` (the paste tab).
+- `unit/dealcheck.test.mjs`: `verdictPicked` (a box, a product with no sales, mixed sales, an old price list, a card
+  that shares its row with another printing). Python: `tests/test_sealed_sales.py` (which sold titles count for a box,
+  a pack, a case, a deck, a double pack, a tournament pack; the sold job asking for titles and re-looking old entries).

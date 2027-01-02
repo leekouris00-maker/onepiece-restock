@@ -2,9 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useData, clean } from '../../src/data';
-import { useTheme } from '../../src/theme';
+import { CARD, useTheme } from '../../src/theme';
+import { ArtLight } from '../../src/light';
 import { CardRow } from '../../src/rows';
-import { Button, Chip, Empty, Info, Loading, Select, T } from '../../src/ui';
+import { Button, CardArt, Chip, Empty, Info, Loading, Select, T } from '../../src/ui';
 import { nameParts } from '../../src/insight';
 import { setProgress } from '../../src/sets';
 import { setDate, setIdOf } from '../../src/setlink';
@@ -45,6 +46,7 @@ export default function SetScreen() {
     const waiting = !d.cat || (jp && !d.cat.jpSets);                    // Japanese sets arrive a moment after the English ones
     return waiting ? (d.catError ? <Empty>{d.catError}</Empty> : <Loading rows={8} art style={{ padding: 18 }} />) : <Screen max={560}><Empty>We can’t find that set.</Empty><Button ghost onPress={() => router.replace('/search')}>Browse all sets</Button></Screen>;
   }
+  const nm = mine ? set.name : String(set.name || '').replace(/^[A-Z]{2,4}-?\d{2}(-[A-Z]{2}\d{2})?:\s*/, '').replace(/\s*\(Japanese\)\s*$/, '') || set.name;
   const top = list.filter(x => x.m != null).reduce((a, x) => (!a || x.m > a.m ? x : a), null);
   return (
     <>
@@ -53,9 +55,17 @@ export default function SetScreen() {
         data={list} keyExtractor={x => x.k} initialNumToRender={20} windowSize={9}
         style={{ width: '100%', maxWidth: wide ? 1100 : undefined, alignSelf: 'center' }}
         ListHeaderComponent={<View style={{ padding: wide ? 32 : 18, paddingBottom: 18, gap: 10 }}>
-          <T serif size={32} style={{ lineHeight: 36 }}>{set.name}</T>
-          <T mute size={13.5}>{[setDate(set.date), `${list.length} ${type === 'sealed' ? 'products' : 'cards'}`, top && `top card ${nameParts(clean(top.n))[0]} ${d.money(top.m)}`].filter(Boolean).join(' · ')}</T>
-          {prog && prog.total && d.session ? <View style={{ gap: 8, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line }}>
+          {/* 2 Jan 2027: the set's dearest card lights its page and stands beside the name; the code has its own line */}
+          {top ? <ArtLight k={top.k} height={320} strength={0.7} at="80%" reach={wide ? '20%' : '62%'} /> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, minHeight: 120, marginBottom: 6 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+              {set.code ? <T mono size={13} style={{ color: c.brand }}>{jp ? `${set.code} JP` : set.code}</T> : null}
+              <T serif size={nm.length > 44 ? 20 : nm.length > 22 ? 24 : 34} style={{ lineHeight: nm.length > 44 ? 25 : nm.length > 22 ? 29 : 38 }} accessibilityRole="header">{nm}</T>
+            </View>
+            {top ? <View style={{ transform: [{ rotate: '5deg' }], marginRight: 6 }}><CardArt k={top.k} num={top.num} width={82} big noZoom /></View> : null}
+          </View>
+          <T size={13} style={{ color: c.label }}>{[String(setDate(set.date) || '').replace(/^./, x => x.toUpperCase()), `${list.length} ${type === 'sealed' ? 'products' : 'cards'}`, top && `top card ${nameParts(clean(top.n))[0]} ${d.money(top.m)}`].filter(Boolean).join(' · ')}</T>
+          {prog && prog.total && d.session ? <View style={{ gap: 8, ...CARD, padding: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
               <T w="bold" size={15}>{master ? 'Master set' : 'Set'}: {prog.have} of {prog.total}</T>
               <T w="bold" size={15} style={{ color: c.accent }}>{Math.round((prog.have / prog.total) * 100)}%</T>

@@ -87,7 +87,8 @@ async def run(case, member=True, fn='ok', wide=False, schema=2, slow=0, leave=Fa
         txt = lambda: pg.evaluate('document.body.innerText')
         async def press(name): await pg.get_by_text(name, exact=True).first.click(); await pg.wait_for_timeout(1500)
         print(case)
-        await pg.goto('http://localhost:8765/check'); await pg.wait_for_timeout(5000)
+        # 1 Jan 2027: the page opens on "Pick the item" (tests-web/price_check_test.py); these cases are the paste tab
+        await pg.goto('http://localhost:8765/check?mode=paste'); await pg.wait_for_timeout(5000)
         t = await txt()
         box = pg.get_by_test_id('check-input')
         if case == 'free':
@@ -258,8 +259,9 @@ async def run(case, member=True, fn='ok', wide=False, schema=2, slow=0, leave=Fa
             check(await link.count() > 0, 'card page: the Buy box has "Found one? Check the price"')
             if await link.count():
                 await link.first.click(); await pg.wait_for_timeout(2000)
-                v = await pg.get_by_test_id('check-input').input_value()
-                check('/check' in pg.url and 'OP05-119' in v and 'English' in v, f'card page: the checker opens with the card filled in ({v!r})')
+                # 1 Jan 2027: it opens on the picker with this exact card chosen (was: its name typed into the title box)
+                v = await pg.get_by_test_id('pick-chosen').inner_text() if await pg.get_by_test_id('pick-chosen').count() else ''
+                check('/check' in pg.url and 'OP05-119' in v and 'Luffy' in v and await pg.get_by_test_id('check-price').count() == 1, f'card page: the checker opens with the card picked, only the price to type ({v!r})')
             await pg.goto('http://localhost:8765/search'); await pg.wait_for_timeout(4000)
             await pg.get_by_role('textbox').first.fill('https://www.ebay.com.au/itm/999999999999'); await pg.wait_for_timeout(1200)
             t = await txt(); check('Check this eBay listing' in t, 'Search: a pasted eBay link offers the checker')

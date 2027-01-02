@@ -1,0 +1,21 @@
+{"v": 1, "built": "2027-01-01", "fx": 1.5427, "items": {
+ "j:OP01-001_p2": {"p":13.5,"b":"sales","c":"limited","src":[["sold",13.5,13.5,1.0]],"sold":[5,21]},
+ "j:OP01-003": {"p":3.99,"b":"sales","c":"limited","src":[["sold",3.99,3.99,1.0]],"sold":[5,7]},
+ "j:OP01-003_p1": {"p":150.0,"b":"sales","c":"limited","src":[["sold",150.0,150.0,1.0]],"sold":[1,74],"f":["sales_old"]},
+ "j:OP01-013_p2": {"p":15.55,"b":"sales","c":"limited","src":[["sold",15.55,15.55,1.0]],"sold":[5,21]},
+ "j:OP01-040_p1": {"p":6.57,"b":"sales","c":"limited","src":[["sold",6.57,6.57,1.0]],"sold":[1,5]},
+ "j:OP01-060_p1": {"p":43.27,"b":"sales","c":"limited","src":[["sold",43.27,43.27,1.0]],"sold":[3,60],"f":["sales_old"]},
+ "j:OP01-061_p1": {"p":31.66,"b":"sales","c":"limited","src":[["sold",31.66,31.66,1.0]],"sold":[4,29]},
+ "j:OP01-062_p1": {"p":18.8,"b":"sales","c":"limited","src":[["sold",18.8,18.8,1.0]],"sold":[2,21]},
+ "j:OP01-064_p1": {"p":3.23,"b":"sales","c":"limited","src":[["sold",3.23,3.23,1.0]],"sold":[5,6]},
+ "j:OP01-067_p1": {"p":8.49,"b":"sales","c":"limited","src":[["sold",8.49,8.49,1.0]],"sold":[1,70],"f":["sales_old"]},
+ "j:OP01-073_p1": {"p":7.5,"b":"sales","c":"limited","src":[["sold",7.5,7.5,1.0]],"sold":[1,83],"f":["sales_old"]},
+ "j:OP01-091_p1": {"p":17.68,"b":"sales","c":"limited","src":[["sold",17.68,17.68,1.0]],"sold":[4,35],"f":["sales_old"]},
+ "j:OP01-093_p1": {"p":5.77,"b":"sales","c":"limited","src":[["sold",5.77,5.77,1.0]],"sold":[7,5]},
+ "j:OP01-094_p1": {"p":13.48,"b":"sales","c":"limited","src":[["sold",13.48,13.48,1.0]],"sold":[5,54],"f":["sales_old"]},
+ "j:OP01-096_p1": {"p":8.64,"b":"sales","c":"limited","src":[["sold",8.64,8.64,1.0]],"sold":[5,5]},
+ "j:OP01-097_p1": {"p":6.57,"b":"sales","c":"limited","src":[["sold",6.57,6.57,1.0]],"sold":[3,5]},
+ "j:OP01-102_p1": {"p":6.75,"b":"sales","c":"limited","src":[["sold",6.75,6.75,1.0]],"sold":[3,46],"f":["sales_old"]},
+ "j:OP01-120_p2": {"p":472.14,"b":"sales","c":"limited","src":[["sold",472.14,472.14,1.0]],"sold":[1,74],"f":["sales_old"]},
+ "j:OP01-121_p1": {"p":40.06,"b":"sales","c":"limited","src":[["sold",40.06,40.06,1.0]],"sold":[5,22]}
+}}

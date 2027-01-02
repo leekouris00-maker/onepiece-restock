@@ -26,9 +26,13 @@ Layout:
               match (0 = same card, 1 = the one English version, 2 = guessed from price order), version,
               (promos only:) where it came from in English, Bandai's Japanese wording]]}
 Where each promo came from: promo_sources.py (Bandai's 入手情報 line, saved in jp_promo_sources.json).
+
+Cards the list doesn't have yet (new promos are handed out weeks before Bandai lists them): jp_extra_cards.json,
+added by hand under the id the list will give them. The list's own entry wins as soon as it has one.
 """
 import datetime as dt
 import json
+import os
 import re
 import sys
 import urllib.request
@@ -39,6 +43,7 @@ BASE = "https://raw.githubusercontent.com/buhbbl/punk-records/main/japanese/"
 UA = "onemate-jp-catalog/1.0 (github.com/leekouris00-maker/onepiece-restock)"
 IMG = "https://www.onepiece-cardgame.com/images/cardlist/card/"
 MIN_CARDS = 3000          # fewer than this: the download is broken, keep the old file
+EXTRA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jp_extra_cards.json")
 
 RARITY = {"Common": "C", "Uncommon": "UC", "Rare": "R", "SuperRare": "SR", "SecretRare": "SEC", "Leader": "L",
           "Special": "SP", "TreasureRare": "TR", "Promo": "P"}
@@ -127,7 +132,42 @@ def regular_of(num, code, by_num):
     return sorted(regs, key=lambda e: e["date"] or "9999")[0]
 
 
-def build(cards, packs, catalog, sources=None):
+def load_extra(path=EXTRA):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def merge_extra(cards, packs, extra, sources=None):
+    """Adds the hand-kept cards the list doesn't have yet. Returns (cards, own, notes):
+    own = {card id: (where it came from in English, Bandai's wording or "")} for the ones added.
+    The list always wins: an id it already has is left alone, and a note says ours can go."""
+    out, own, notes = dict(cards), {}, []
+    for x in (extra or {}).get("cards") or []:
+        cid, pack, name = str(x.get("id") or ""), str(x.get("pack") or ""), str(x.get("name") or "").strip()
+        if not re.fullmatch(r"[A-Z]{1,3}\d{0,2}-\d{3}(_[pr]\d+)?", cid) or pack not in packs or not name:
+            notes.append(f"jp_extra_cards.json: {cid or '(no id)'} left out (needs an id like P-163 or OP09-102_p1, a pack on Bandai's list and a name)")
+            continue
+        if cid in cards:
+            theirs = " / ".join((sources or {}).get(cid) or []) or (cards[cid].get("name") or "")
+            word = "check it is the same card (ours was a guessed id), then remove it" if x.get("guess") else "ours can be removed"
+            notes.append(f"jp_extra_cards.json: Bandai's list now has {cid} ({theirs}); {word}")
+            continue
+        theirs = (sources or {}).get(cid) or []
+        if x.get("guess") and theirs and str(x.get("source_ja") or "") not in theirs:
+            notes.append(f"jp_extra_cards.json: Bandai's page gives {cid} as {' / '.join(theirs)}, not ours; our guessed id is wrong, left out")
+            continue
+        out[cid] = {"card_id": cid, "pack_id": pack, "name": name, "rarity": x.get("rarity") or "Promo", "en_name": x.get("en_name") or ""}
+        ja = str(x.get("source_ja") or "").strip()
+        en = str(x.get("source") or "").strip() or (promo_sources.label([ja]) if ja else "")
+        if en:
+            own[cid] = (en, ja)
+    return out, own, notes
+
+
+def build(cards, packs, catalog, sources=None, own=None):
     by_code, by_num = en_index(catalog)
     sets, pack_code = [], {}
     for pid, p in sorted(packs.items(), reverse=True):        # newest first (Bandai's ids count up)
@@ -167,7 +207,7 @@ def build(cards, packs, catalog, sources=None):
         if pid in SPECIAL:                    # promos: only when English has just the one version
             reg = by_num[num][0] if len(by_num.get(num, [])) == 1 else None
         anyen = reg or (by_num.get(num) or [None])[0]
-        ename = en_name(anyen["name"]) if anyen else ""
+        ename = en_name(anyen["name"]) if anyen else (c.get("en_name") or "")
         jn = (c.get("name") or "").strip()
         suffix = cid.split("_")[1] if "_" in cid else ""
         if not suffix:
@@ -184,6 +224,8 @@ def build(cards, packs, catalog, sources=None):
         got = (sources or {}).get(cid)
         if got:                               # where it came from (promos and limited products): English, Japanese
             row += [promo_sources.label(got), " / ".join(got)]
+        elif cid in (own or {}):              # a hand-added card: our own wording until Bandai's page has a line for it
+            row += list(own[cid])
         rows.append(row)
     rows.sort(key=lambda r: (r[1], r[2], r[0]))
     return sets, rows
@@ -204,7 +246,11 @@ def main(cat_path="market_catalog.json", out="jp_catalog.json"):
     sources, notes = promo_sources.refresh()
     for n in notes:
         print(f"::warning::{n}")
-    sets, rows = build(cards, packs, catalog, sources)
+    listed = len(cards)
+    cards, own, extra_notes = merge_extra(cards, packs, load_extra(), sources)
+    for n in extra_notes:
+        print(f"::warning::{n}")
+    sets, rows = build(cards, packs, catalog, sources, own)
     linked = sum(1 for r in rows if r[6])
     with_src = sum(1 for r in rows if len(r) > 9)
     left = promo_sources.untranslated(sources)
@@ -215,6 +261,8 @@ def main(cat_path="market_catalog.json", out="jp_catalog.json"):
             "list_date": dt.datetime.fromtimestamp(made, dt.timezone.utc).date().isoformat() if isinstance(made, (int, float)) else "",
             "updated": dt.date.today().isoformat(), "cards": len(rows), "sets": len(sets), "with_english": linked,
             "with_source": with_src}
+    if len(cards) > listed:
+        meta["hand_added"] = len(cards) - listed    # from jp_extra_cards.json, not on Bandai's list yet
     with open(out, "w", encoding="utf-8") as f:
         f.write('{"meta": ' + json.dumps(meta, ensure_ascii=False) + ",\n")
         f.write(' "sets": ' + json.dumps(sets, ensure_ascii=False, separators=(",", ":")) + ",\n")

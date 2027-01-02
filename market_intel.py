@@ -19,6 +19,14 @@ each build also reads the sales already saved in ebay_comps.json and ebay_sold/,
 A Japanese parallel's sales from before the 13 Dec version check (entries under "v" 3) mixed printings; the app
 ignores them and so does the ledger.
 
+Sealed products (2 Jan 2027): a search for a booster box also returns packs, cases, Japanese boxes and cards, and until
+1 Jan their sales were saved unread. The ledger had 1,160 of them, and a booster box was valued at US$35 from "sales" of
+US$15 to US$200. A sealed sale now counts only when its own title was read and passed (sealed_sales.py), remembered sale by
+sale and per version of those rules. The old rows stay in the ledger as a record; nothing is valued from them.
+
+DON!! cards (3 Jan 2027): the same, and for the same reason. They have no card number, so the title is all there is, and the
+rules before ebay_comps.DON_CHECK 4 let in Japanese copies, other DON!! cards, decks and shoes.
+
 Prices are US$ item prices as CompsAPI reports them (no postage); the app converts with the catalogue's rate, the
 same way every other sold price is shown.
 """
@@ -91,7 +99,8 @@ def trusted(key, entry, don=False):
 
 
 class Ledger:
-    """market_ledger/: {"v": 1, "cards": {key: {"s": {item id: [day, price, offer, photo, first seen, grade]},
+    """market_ledger/: {"v": 1, "cards": {key: {"s": {item id: [day, price, offer, photo, first seen, grade, region]},
+    (region, 1 Jan 2027: "US", "INT" = another eBay site, "AU" = eBay Australia; rows saved before that have six fields)
     "d": {day: that day's median}, "at": last lookup, "n90": the provider's 90-day count at that lookup}}}"""
 
     def __init__(self, here=HERE, cat=None, jp=None, today=None):
@@ -107,9 +116,21 @@ class Ledger:
         cat = cat if cat is not None else _load(os.path.join(here, "market_catalog.json"), {})
         jp = jp if jp is not None else _load(os.path.join(here, "jp_catalog.json"), {})
         self.bucket_of = buckets(cat, jp)
+        import sealed_sales
+        self.sealed_check = sealed_sales.checked
+        self.sealed_field = f"sv{sealed_sales.CHECK}"     # new rules, new field: a sale has to pass the rules in force
+        self.sealed = {"t:" + str(c[0]) for c in cat.get("cards") or [] if len(c) > 5 and c[5] == "sealed"}
+        self.don_check, self.don_field = ebay_comps.DON_CHECK, f"dv{ebay_comps.DON_CHECK}"
+        self.don_read = {k for k, t in ebay_comps.don_targets(cat or {}).items()}      # the DON!! cards whose titles can be checked
         self.don = {"t:" + str(c[0]) for c in cat.get("cards") or [] if len(c) > 5 and c[5] == "don"}
         self.today = mv.day_of(today) or dt.datetime.now(dt.timezone.utc).date()
         self.files, self.dirty, self.added = {}, set(), 0
+
+    def read_field(self, key):
+        """Where a card remembers which of its sales passed today's title rules, for products that have no card number to go
+        by (sealed ones and DON!! cards). None: every other card, which has its own proof."""
+        base = str(key).split("|")[0]
+        return self.sealed_field if base in self.sealed else self.don_field if base in self.don_read else None
 
     def bucket(self, key):
         return self.bucket_of.get(str(key).split("|")[0], OTHER)
@@ -125,12 +146,19 @@ class Ledger:
             cards[key] = {"s": {}}
         return cards.get(key)
 
-    def add(self, key, sales, grade=None, at=None, n90=None, days=None, exact=False, version=0):
+    def add(self, key, sales, grade=None, at=None, n90=None, days=None, exact=False, version=0, read=False):
         """Add sale rows (ebay_comps rows: url, price, sold, offer, grade, ph) under a printing key. Returns how many
-        were new. A row without an eBay item number or a price isn't a record of anything and is skipped."""
+        were new. A row without an eBay item number or a price isn't a record of anything and is skipped.
+        read: these rows passed today's title rules for a product without a card number (read_field())."""
+        field = self.read_field(key) if read else None
         key = f"{str(key).split('|')[0]}|{grade}" if grade and "|" not in str(key) else str(key)
         c = self.card(key, make=True)
         new = 0
+        if field and field not in c:
+            # the day medians and the count saved so far came from sales nobody had read
+            c[field] = {}
+            c.pop("d", None), c.pop("n90", None)
+            self.dirty.add(self.bucket(key))
         for raw in sales or []:
             s = mv.norm_sale(raw)
             if not s or not s["id"]:
@@ -141,14 +169,22 @@ class Ledger:
                 self._record(key, c, "exact", s["id"])
             if base in self.reworded and version >= self.words_version:
                 self._record(key, c, "words", s["id"])
+            if field:
+                self._record(key, c, field, s["id"])
             row = c["s"].get(s["id"])
             if row:
                 if s["ph"] and not row[3]:
                     row[3] = 1
                     self.dirty.add(self.bucket(key))
+                # where it was sold is filled in when a later lookup says so; "AU" is the more exact answer and is kept
+                if s.get("region") and (len(row) < 7 or (row[6] != s["region"] and row[6] != "AU")):
+                    while len(row) < 6:
+                        row.append("RAW")
+                    row[6:] = [s["region"]]
+                    self.dirty.add(self.bucket(key))
                 continue
             c["s"][s["id"]] = [s["day"].isoformat() if s["day"] else "", s["price"], int(s["offer"]), int(s["ph"]),
-                               self.today.isoformat(), s["grade"]]
+                               self.today.isoformat(), s["grade"]] + ([s["region"]] if s.get("region") else [])
             new += 1
         d = (days or {})
         first = mv.day_of(d.get("from"))
@@ -182,7 +218,8 @@ class Ledger:
         """ebay_comps.SALES_SINK: every sale counted for a card at lookup time (not only the newest ten)."""
         # The live sale check marks strict artwork wins individually.
         for sale in keep:
-            self.add(key, [sale], grade=grade, exact=sale.get("exact") == 1, version=self.words_version)
+            self.add(key, [sale], grade=grade, exact=sale.get("exact") == 1, version=self.words_version,
+                     read=True)                      # ebay_comps.py hands over sales after the title check
 
     def absorb(self):
         """Read the sales already saved for the app (ebay_comps.json and ebay_sold/). Safe to repeat."""
@@ -198,6 +235,9 @@ class Ledger:
             for key, e in items.items():
                 if not isinstance(e, dict) or not e.get("at"):
                     continue
+                if str(key).split("|")[0] in self.don_read and int(e.get("v") or 0) < self.don_check:
+                    skipped += 1                          # its titles were read under older rules
+                    continue
                 if not trusted(key, e, str(key).split("|")[0] in self.don):
                     # Some rebuilt parallel entries retained the old version number.
                     # Only recover individual sales independently confirmed by saved artwork scores.
@@ -210,10 +250,14 @@ class Ledger:
                             continue
                     skipped += 1
                     continue
+                sealed = str(key).split("|")[0] in self.sealed
+                if sealed and not self.sealed_check(e):  # looked up before its titles were read, or under older rules
+                    skipped += 1
+                    continue
                 if "sales" not in e:                     # a compact price-only copy (Japanese sweep): the set file has the sales
                     continue
                 self.add(key, e.get("sales"), at=e.get("at"), n90=e.get("count"), days=e.get("days"),
-                         exact=e.get("xp") == 1, version=int(e.get("v") or 0))
+                         exact=e.get("xp") == 1, version=int(e.get("v") or 0), read=True)
         return skipped
 
     def load_all(self):
@@ -230,12 +274,21 @@ class Ledger:
         """A card's sales as engine rows."""
         c = self.card(key) or {"s": {}}
         return [{"id": i, "price": r[1], "day": mv.day_of(r[0]), "offer": bool(r[2]), "ph": bool(r[3]),
-                 "grade": r[5] if len(r) > 5 else "RAW", "seen": r[4], "src": "compsapi"} for i, r in c["s"].items()]
+                 "grade": r[5] if len(r) > 5 else "RAW", "seen": r[4], "src": "compsapi",
+                 "region": r[6] if len(r) > 6 else None} for i, r in c["s"].items()]
 
     def eligible_rows(self, key):
         """Preserve the raw ledger. A generic photo match can include shared artwork."""
         base = key.split("|")[0]
         card = self.card(key) or {}
+        if self.read_field(base):
+            # Unread rows aren't doubtful sales of this product, they are mostly other products: not counted as
+            # "ambiguous" (that would hold down the confidence of the checked ones for good), just not evidence.
+            passed = card.get(self.read_field(base)) or {}
+            rows = [r for r in self.rows(key) if r["id"] in passed]
+            for r in rows:
+                r["seen"] = max(r["seen"], passed[r["id"]])
+            return rows, 0
         twin = self.identity.needs_proof(base)
         words = base in self.reworded
         held = self.quarantine.get(key, {})
@@ -256,6 +309,29 @@ class Ledger:
             r["seen"] = max(r["seen"], exact or "", checked or "")
             kept.append(r)
         return kept, len(rows) - len(kept)
+
+    def tag(self, base, ids, region):
+        """Say where sales already in the ledger were made (au_sales.py): every row of this printing (raw and each
+        grade) whose eBay item number is in `ids` gets the region. Never adds a sale and never touches a price, so a
+        lookup used only for this can't put another printing's sale here. Returns how many rows changed."""
+        if region not in mv.REGIONS:
+            return 0
+        ids, n = {str(i) for i in ids}, 0
+        base = str(base).split("|")[0]
+        for key, c in self._file(self.bucket(base))["cards"].items():
+            if key.split("|")[0] != base:
+                continue
+            for i in ids & c["s"].keys():
+                row = c["s"][i]
+                if len(row) > 6 and row[6] == region:
+                    continue
+                while len(row) < 6:
+                    row.append("RAW")
+                row[6:] = [region]
+                n += 1
+        if n:
+            self.dirty.add(self.bucket(base))
+        return n
 
     def save(self):
         os.makedirs(self.dir, exist_ok=True)
@@ -352,6 +428,10 @@ def build(here=HERE, today=None, ledger=None, log=print, write=True):
     files, stats = {}, {"cards": 0, "valued": 0, "ambiguous": sum(amb.values()), "bands": {}, "liq": {}}
     for key in sorted(keep):
         meta = ledger.card(key) or {}
+        field = ledger.read_field(key)
+        if field and field not in meta:
+            stats["unread"] = stats.get("unread", 0) + 1     # nothing known about it: say nothing, not "rarely traded"
+            continue
         snap = snapshot(key, keep[key], amb.get(key, 0), today, meta, nver.get(key.split("|")[0], 1), supply.get(key))
         if not snap["val"]["completed"] and snap["lookup_age"] is None and not amb.get(key):
             continue
@@ -381,7 +461,8 @@ def build(here=HERE, today=None, ledger=None, log=print, write=True):
         log(f"ledger: {ledger.added} new sale(s), {saved} file(s) saved")
     log(f"market intel: {stats['cards']} printing(s), {stats['valued']} with a value, "
         f"{stats['ambiguous']} sale record(s) left out for uncertain printing, "
-        f"{skipped} source entr{'ies' if skipped != 1 else 'y'} not trusted")
+        f"{skipped} source entr{'ies' if skipped != 1 else 'y'} not trusted, "
+        f"{stats.get('unread', 0)} sealed product(s) and DON!! card(s) waiting for a checked lookup")
     log("  confidence: " + ", ".join(f"{k} {v}" for k, v in sorted(stats["bands"].items())))
     log("  activity: " + ", ".join(f"{k} {v}" for k, v in sorted(stats["liq"].items())))
     return stats

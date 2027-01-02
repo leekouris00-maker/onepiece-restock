@@ -15,6 +15,10 @@ import { priceDay } from './pricedate';
 import { link } from './link';
 
 export const BAR_SPACE = 30;
+// The phone's bottom bar is glass and sits over the page (2 Jan 2027): how tall it is, so the last row can clear it.
+// Only the five sections have it; pages on top of them get 0.
+export const BAR_H = 54;
+export function useBar() { const ins = useSafeAreaInsets(), wide = useWide(), tab = useContext(InTabs); return tab && !wide ? BAR_H + Math.max(ins.bottom, 8) : 0; }
 
 // Is this one of the five sections (no bar above it), or a page opened on top (the bar with Back is above it, and has
 // already left room for the clock and the notch)? 30 Dec 2026: pages on top left that room a second time.
@@ -34,8 +38,9 @@ const TitleBox = createContext(null);
 
 // Page that scrolls. Pull down from the top to refresh: the phone app's own pull on iPhone/Android,
 // and a hand-made one in the browser / home-screen app (where the built-in one doesn't exist).
-export function Screen({ children, onRefresh, refreshing, max = 1100, pad, after, ...p }) {
-  const c = useTheme(), top = useTop(), wide = useWide();
+// light: what glows behind the top of the page (src/light.jsx), drawn under everything and scrolling away with it
+export function Screen({ children, onRefresh, refreshing, max = 1100, pad, after, light, ...p }) {
+  const c = useTheme(), top = useTop(), wide = useWide(), barH = useBar();
   pad ??= wide ? 32 : 18;
   const web = Platform.OS === 'web';
   const [name, setName] = useState('');
@@ -67,8 +72,9 @@ export function Screen({ children, onRefresh, refreshing, max = 1100, pad, after
       </View> : null}
       <ScrollView keyboardShouldPersistTaps="handled" scrollEventThrottle={16} {...p} {...touch}
         onScroll={e => { y.current = e.nativeEvent.contentOffset.y; bar(y.current); p.onScroll && p.onScroll(e); }}
-        contentContainerStyle={{ paddingTop: top + (touch ? pull * 0.6 : 0), paddingHorizontal: pad, paddingBottom: wide ? 48 : BAR_SPACE + (after ? 70 : 0), maxWidth: max, width: '100%', alignSelf: 'center' }}
+        contentContainerStyle={{ paddingTop: top + (touch ? pull * 0.6 : 0), paddingHorizontal: pad, paddingBottom: wide ? 56 : BAR_SPACE + barH + (after ? 70 : 0), maxWidth: max, width: '100%', alignSelf: 'center' }}
         refreshControl={onRefresh && !web ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.accent} /> : undefined}>
+        {light || null}
         <StatusNotes />
         {/* 15 Dec 2026: a page's content fades up as it opens */}
         <TitleBox.Provider value={setName}><Rise>{children}</Rise></TitleBox.Provider>
@@ -102,7 +108,7 @@ export function Title({ children, right, sub }) {
     <View style={{ marginBottom: 6 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, minHeight: 40 }}>
         {/* small phones (iPhone SE / mini): a little smaller, so the title and its buttons fit on one line */}
-        <T head size={!right ? 28 : width < 370 ? 22 : width < 385 ? 24 : 28} numberOfLines={1} style={{ flexShrink: 1 }}>{children}</T>{right}
+        <T head size={String(children).length > 16 ? (width < 385 ? 24 : 28) : !right ? 34 : width < 370 ? 24 : width < 385 ? 28 : 34} numberOfLines={1} style={{ flexShrink: 1 }} accessibilityRole="header">{children}</T>{right}
       </View>
       {sub ? <T mute size={13} style={{ marginTop: 2 }}>{sub}</T> : null}
     </View>
@@ -110,11 +116,11 @@ export function Title({ children, right, sub }) {
 }
 
 export function Heading({ children, right, style, onMore, more = 'See all', href }) {
-  const c = useTheme();
+  const c = useTheme(), { width } = useWindowDimensions();
   return (
     <View style={[{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }, style]}>
-      <T w="semi" size={17}>{children}</T>
-      {right || (onMore || href ? <Pressable hitSlop={10} accessibilityRole="link" {...(href ? link(href, onMore) : { onPress: onMore })}><T size={13} mute>{more}</T></Pressable> : null)}
+      <T w="semi" size={width < 385 && right ? 17 : 20} numberOfLines={2} style={{ flexShrink: 1 }} accessibilityRole="header">{children}</T>
+      {right || (onMore || href ? <Pressable hitSlop={10} accessibilityRole="link" {...(href ? link(href, onMore) : { onPress: onMore })} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}><T size={13} w="medium" style={{ color: c.label }}>{more}</T><Ionicons name="chevron-forward" size={13} color={c.mute} /></Pressable> : null)}
     </View>
   );
 }

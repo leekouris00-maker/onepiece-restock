@@ -163,19 +163,19 @@ grant select, insert on public.deal_funnel_reviews to service_role;
 
 drop policy if exists "owners read pick records" on public.pick_records;
 create policy "owners read pick records" on public.pick_records for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 drop policy if exists "owners read pick followups" on public.pick_followups;
 create policy "owners read pick followups" on public.pick_followups for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 drop policy if exists "owners read pick flags" on public.pick_flags;
 create policy "owners read pick flags" on public.pick_flags for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 drop policy if exists "owners read deal funnel" on public.deal_funnel_days;
 create policy "owners read deal funnel" on public.deal_funnel_days for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 drop policy if exists "owners read deal funnel reviews" on public.deal_funnel_reviews;
 create policy "owners read deal funnel reviews" on public.deal_funnel_reviews for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 
 -- ---------------------------------------------------------------- the owner's two buttons
 create or replace function public.flag_pick(p_record uuid, p_reason text, p_note text default null, p_evidence text default null)
@@ -459,19 +459,19 @@ grant select on public.intel_settings, public.printing_conflict_log, public.pipe
 
 drop policy if exists "owners read intel settings" on public.intel_settings;
 create policy "owners read intel settings" on public.intel_settings for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 drop policy if exists "owners read pipeline runs" on public.pipeline_runs;
 create policy "owners read pipeline runs" on public.pipeline_runs for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 drop policy if exists "owners read printing conflicts" on public.printing_conflicts;
 create policy "owners read printing conflicts" on public.printing_conflicts for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 drop policy if exists "owners read printing conflict log" on public.printing_conflict_log;
 create policy "owners read printing conflict log" on public.printing_conflict_log for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 drop policy if exists "owners read algorithm versions" on public.algorithm_versions;
 create policy "owners read algorithm versions" on public.algorithm_versions for select to authenticated
-  using (public._is_owner(auth.uid()));
+  using ((select public._me_owner()));
 
 -- To undo part 2 (only if you really mean to lose it): drop the tables intel_settings, pipeline_runs,
 -- pipeline_listings, printing_conflict_log, printing_conflicts, algorithm_versions; the functions funnel_seen,

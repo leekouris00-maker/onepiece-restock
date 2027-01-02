@@ -10,7 +10,7 @@
 //   Pulse             the soft ring round a chart's "now" dot
 //   EdgeSheen         a slow glint along the top edge of the one featured panel
 //   useTilt           the big card picture leans towards the mouse with a foil glare (computer only)
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useLayoutEffect } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, View } from 'react-native';
 
 const web = Platform.OS === 'web' && typeof document !== 'undefined';
@@ -58,8 +58,10 @@ export function installFxStyle() {
     '@keyframes omDialog{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}',
     '@keyframes omFade{from{opacity:0}to{opacity:1}}',
     // a card's picture travelling to its page (src/morph.js)
-    '::view-transition{pointer-events:none}::view-transition-old(root){animation:omFade .16s ease reverse both}::view-transition-new(root){animation:omFade .22s ease both}',
+    '::view-transition{pointer-events:none}::view-transition-old(root){animation:omFade .11s ease-in reverse both}::view-transition-new(root){animation:omFade .2s ease-out .08s both}',
     '::view-transition-group(om-card){animation-duration:.34s;animation-timing-function:cubic-bezier(.32,.72,0,1);z-index:2}::view-transition-old(om-card),::view-transition-new(om-card){animation-duration:.2s;height:100%;width:100%}',
+    // flipping between versions of a card: the page melts from one to the other at full strength, so the glow never dips
+    'html[data-flip]::view-transition-old(root){animation:omFade .26s linear reverse both;mix-blend-mode:plus-lighter}html[data-flip]::view-transition-new(root){animation:omFade .26s linear both;mix-blend-mode:plus-lighter}',
     // a tab you are not on: the browser skips drawing and measuring it (it used to stay fully drawn underneath)
     '[data-taboff]{content-visibility:hidden}',
     // presses and colour changes ease instead of snapping (anything dragged opts out with data-nofx)
@@ -109,6 +111,8 @@ export function Rise({ children, by = 8, ms = 240, style }) {
   if (web) { installFxStyle(); return <View style={[style, done ? null : { animation: `${KF.rise} ${ms}ms cubic-bezier(.2,.8,.2,1) both` }]}>{children}</View>; }
   return <Animated.View style={[style, done ? null : { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [by, 0] }) }] }]}>{children}</Animated.View>;
 }
+
+const useIsoLayout = typeof document !== 'undefined' ? useLayoutEffect : useEffect;
 
 // A number that rolls to its new value (ease-out, ~half a second) when it changes while you are looking at it.
 // The first value shown just appears: a figure that counts up every time the page opens reads as a game, not a balance.
@@ -200,13 +204,16 @@ export function EdgeSheen({ color = 'rgba(255,255,255,0.55)', inset = 18 }) {
 // touch (16 Dec 2026, the big picture in the Edit item sheet): on a phone the picture leans under your finger as you
 // drag across it, and settles back when you let go. tiltDrag.at = when a drag last ended, so the tap that closes the
 // sheet isn't fired by the end of a drag.
+// 'pan' (3 Jan 2027, the card page and the Pro card on a phone): only a sideways drag leans the picture, gently; up and
+// down still scrolls the page, and a tap or a hold still opens the big picture.
 export const tiltDrag = { at: 0 };
-export function useTilt(ref, enabled, touch) {
+export function useTilt(ref, enabled, mode) {
+  const pan = mode === 'pan', touch = !!mode && !pan;
   useEffect(() => {
     const el = web && enabled && !calm ? ref.current : null;
     if (!el || !el.addEventListener || !window.matchMedia) return undefined;
     const mouse = window.matchMedia('(hover:hover) and (pointer:fine)').matches;
-    if (!mouse && !touch) return undefined;
+    if (!mouse && !touch && !pan) return undefined;
     el.setAttribute('data-tilt', '');
     const glare = document.createElement('div');
     glare.setAttribute('data-glare', '');
@@ -234,9 +241,14 @@ export function useTilt(ref, enabled, touch) {
       // a finger: the picture follows it from touch to lift (the page doesn't scroll from the picture meanwhile)
       let id = null, x0 = 0, y0 = 0, far = false;
       const was = el.style.touchAction;
-      el.style.touchAction = 'none';
-      const down = e => { id = e.pointerId; x0 = e.clientX; y0 = e.clientY; far = false; try { el.setPointerCapture(id); } catch (_) {} move(e); };
-      const drag = e => { if (e.pointerId !== id) return; if (Math.hypot(e.clientX - x0, e.clientY - y0) > 8) far = true; move(e); };
+      el.style.touchAction = pan ? 'pan-y' : 'none';
+      const down = e => { id = e.pointerId; x0 = e.clientX; y0 = e.clientY; far = false; try { el.setPointerCapture(id); } catch (_) {} if (!pan) move(e); };
+      const drag = e => {
+        if (e.pointerId !== id) return;
+        if (Math.hypot(e.clientX - x0, e.clientY - y0) > 8) far = true;
+        if (pan && !far) return;
+        move(e);
+      };
       const up = e => { if (e.pointerId !== id) return; id = null; if (far) tiltDrag.at = Date.now(); leave(); };
       el.addEventListener('pointerdown', down);
       el.addEventListener('pointermove', drag);
@@ -248,5 +260,48 @@ export function useTilt(ref, enabled, touch) {
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerleave', leave);
     return () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave); leave(); el.removeAttribute('data-tilt'); glare.remove(); };
-  }, [enabled, touch]);
+  }, [enabled, mode]);
+}
+
+// Something that opens under its row: it unfolds and the page makes room, and folds away again (3 Jan 2027).
+//   <Unfold>{open ? <View>…</View> : null}</Unfold>
+// Keeps the last thing it showed while it folds. Open from the start = simply there. A very tall one only moves as far
+// as the screen can show. In a parent with a gap between its children, the gap opens and closes with it.
+// The iPhone and Android apps show it at once, as before.
+export function Unfold({ children, style }) {
+  const has = !(children == null || children === false || (Array.isArray(children) && !children.length));
+  const box = useRef(null), last = useRef(children), run = useRef(null), was = useRef(has);
+  const [shown, setShown] = useState(has);
+  if (has) last.current = children;
+  const draw = has || shown;
+  useIsoLayout(() => {
+    if (was.current === has) return;
+    was.current = has;
+    const el = box.current;
+    if (!web || calm || !el || !el.animate) { setShown(has); return; }
+    const par = el.parentElement, gap = par ? parseFloat(getComputedStyle(par).rowGap) || 0 : 0;
+    const from = run.current ? el.getBoundingClientRect().height : has ? 0 : Math.min(el.offsetHeight, window.innerHeight);
+    if (run.current) run.current.cancel();
+    const to = has ? Math.min(el.scrollHeight, window.innerHeight) : 0;
+    setShown(true);
+    el.style.overflow = 'hidden';
+    const shut = { height: '0px', opacity: 0, marginTop: `${-gap}px` };
+    const a = el.animate(has ? [{ ...shut, height: from + 'px' }, { height: to + 'px', opacity: 1, marginTop: '0px' }] : [{ height: from + 'px', opacity: 1, marginTop: '0px' }, shut],
+      { duration: has ? 260 : 200, easing: 'cubic-bezier(.32,.72,0,1)', fill: has ? 'none' : 'forwards' });
+    run.current = a;
+    a.onfinish = () => { run.current = null; el.style.overflow = ''; if (!has) setShown(false); };
+  }, [has]);
+  if (!draw) return null;
+  return <View ref={box} style={style}>{has ? children : last.current}</View>;
+}
+
+// A small pop when something turns on (the star on a card you start watching). Never on the way in, never off.
+export function Pop({ on, children }) {
+  const box = useRef(null), was = useRef(on);
+  useEffect(() => {
+    const turned = on && !was.current; was.current = on;
+    if (!turned || calm || !web || !box.current || !box.current.animate) return;
+    box.current.animate([{ transform: 'scale(.6) rotate(-24deg)' }, { transform: 'scale(1.38) rotate(6deg)', offset: 0.5 }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }, [on]);
+  return <View ref={box}>{children}</View>;
 }

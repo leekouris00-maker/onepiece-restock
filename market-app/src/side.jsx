@@ -7,7 +7,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useTheme } from './theme';
+import { R, RAISED, useTheme } from './theme';
 import { T } from './ui';
 import { SIDE } from './layout';
 import { emit } from './bus';
@@ -29,8 +29,8 @@ export function Side() {
         <T w="semi" size={17} style={{ letterSpacing: -0.35 }}>OneMate</T>
       </View>
       <Pressable onPress={() => emit('palette')} accessibilityRole="button" accessibilityLabel="Find anything: search all functions and cards"
-        style={({ hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 12, borderRadius: 8, marginBottom: 14,
-          backgroundColor: hovered ? c.soft : 'transparent', borderWidth: 1, borderColor: c.edge })}>
+        style={({ hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 42, paddingHorizontal: 12, borderRadius: R.md, marginBottom: 16,
+          backgroundColor: hovered ? c.fillHi : c.fill })}>
         <Ionicons name="flash-outline" size={17} color={c.mute} />
         <T mute size={13.5} style={{ flex: 1 }}>Find anything</T>
         <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, borderWidth: 1, borderColor: c.edge }}><T mute mono size={11}>{keyParts('mod+k')[0]}</T></View>
@@ -40,9 +40,10 @@ export function Side() {
           const on = at === path;
           return (
             <Pressable key={path} {...link(path, () => { if (!on) openTab(path); })} accessibilityRole="tab" aria-selected={on} accessibilityLabel={label}
-              style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 8,
-                backgroundColor: on ? c.soft : pressed || hovered ? c.soft : 'transparent' })}>
-              <Ionicons name={icon + (on ? '' : '-outline')} size={20} color={on ? c.accent : c.mute} />
+              style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 12, borderRadius: R.md,
+                backgroundColor: on ? c.raise : pressed || hovered ? c.fill : 'transparent', boxShadow: on ? RAISED : 'none' })}>
+              {on ? <View style={{ position: 'absolute', left: -14, top: 12, bottom: 12, width: 2, borderRadius: 1, backgroundColor: c.brand }} /> : null}
+              <View dataSet={path === '/portfolio' ? { collect: 'side' } : undefined}><Ionicons name={icon + (on ? '' : '-outline')} size={20} color={on ? c.accent : c.mute} /></View>
               <T w="medium" size={15} style={{ color: on ? c.ink : c.mute, flex: 1 }}>{label}</T>
               <T size={11} mono style={{ color: c.mute, opacity: 0.6 }}>{i + 1}</T>
             </Pressable>

@@ -1,6 +1,7 @@
 // Every function in the app in one list, plus the keyboard.
 // The command palette (Ctrl/⌘ K), the "All functions" page and the ? shortcut sheet are all built from COMMANDS,
 // so a new feature added here shows up in all three.
+import { back } from './morph';
 import { useCallback, useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -199,7 +200,7 @@ export function useGlobalKeys(getD) {
         if (c) { fire(c); return; }
       }
       if (k === 'g') { pending = 'g'; timer = setTimeout(() => { pending = null; }, 1300); return; }
-      if (k === 'escape') { if (router.canGoBack()) router.back(); return; }
+      if (k === 'escape') { if (router.canGoBack()) back(); return; }
       const c = commandsFor(d).find(x => x.keys && x.keys.includes(k) && x.run);
       if (c) fire(c);
     };

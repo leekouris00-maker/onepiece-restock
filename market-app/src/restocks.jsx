@@ -7,7 +7,8 @@ import { Image, Linking, Platform, Pressable, TextInput, View } from 'react-nati
 import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { clean, newId, supabase, useData, useTrack } from './data';
+import { clean, newId, supabase, tcgImage, useData, useTrack } from './data';
+import { againstMarket, believable, checkedWords, restockProduct } from './restockmatch';
 import { useTheme } from './theme';
 import { Button, Chip, Field, Loading, MenuItem, Note, Panel, SearchBar, Select, Sheet, T } from './ui';
 import { ChipRow } from './screen';
@@ -26,7 +27,10 @@ export const STATES = ['VIC', 'NSW', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
 export const KINDS = [['box', 'Booster boxes'], ['pack', 'Packs'], ['case', 'Cases'], ['deck', 'Starter decks'], ['promo', 'Promos'], ['other', 'Other']];
 const KIND_SHORT = { box: 'Boxes', pack: 'Packs', case: 'Cases', deck: 'Decks', promo: 'Promos', other: 'Other' };
 export const CHAINS = ['Kmart', 'Big W', 'Target', 'JB Hi-Fi', 'EB Games', 'Toymate', 'Zing', 'Gametraders'];
-const SOURCE = { sighting: ['eye-outline', 'Sighting'], shop: ['storefront-outline', 'Shop post'], bot: ['radio-outline', 'Found by our watcher'] };
+const SOURCE = { sighting: ['eye-outline', 'Sighting'], shop: ['storefront-outline', 'Shop post'], bot: ['radio-outline', 'Our watcher'] };
+
+// "OP-14 The Azure Sea's Seven Booster Box": the set code first, as people say it
+const coded = (x, cat) => { const m = String(cat.byId[x.g]?.code || '').match(/^([A-Z]+)-?(\d+)/); const n = clean(x.n); return m && m[1] !== 'OP-PR' && !n.toUpperCase().includes(`${m[1]}-${m[2]}`) && !/^(starter|ultra) deck \d|^double pack|illustration box/i.test(n) ? `${m[1]}-${m[2]} ${n}` : n; };
 
 // guess the kind from a product's name
 export function kindOf(name) {
@@ -90,7 +94,7 @@ export function RestocksView() {
 
   return (
     <View style={{ gap: 14, marginTop: 10 }}>
-      <T mute size={13.5}>Live retail restocks across Australia, from collectors who saw the stock, shops and our watcher. Retail stock only.</T>
+      <T mute size={13.5}>Sealed One Piece products just back in stock at Australian shops, found by our watcher and by collectors. Some shops charge well over market, so check the percentage before you buy.</T>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}><Button icon="camera-outline" onPress={() => (d.session ? setPosting(true) : needSignIn())}>Report a restock</Button></View>
         <Button ghost icon="notifications-outline" onPress={() => (d.session ? setAlerts(true) : needSignIn())}>Alerts</Button>
@@ -135,42 +139,47 @@ export function RestocksView() {
 
 function RestockCard({ p, onVote, onMenu }) {
   const d = useData(), c = useTheme();
-  const card = p.k && d.card ? d.card(p.k) : null;
+  const found = useMemo(() => {
+    const x = p.source === 'bot' && !p.k && d.cat ? restockProduct(p.title, d.cat.list.filter(y => y.t === 'sealed'), y => d.cat.byId[y.g]?.code) : null;
+    return x && believable(Number(p.price), x.m * (d.fx || 1.5)) ? x : null;
+  }, [p.title, p.price, p.k, d.cat, d.fx]);
+  const card = p.k && d.card ? d.card(p.k) : found;
   const market = card && card.m ? card.m * (d.fx || 1.5) : null;
-  const diff = market && p.price ? Math.round(((p.price - market) / market) * 100) : null;
+  const diff = againstMarket(Number(p.price), market);
+  const title = found ? coded(found, d.cat) : p.title;
   const [icon, label] = SOURCE[p.source] || SOURCE.sighting;
-  const img = photoUrl(p.photo);
+  const img = photoUrl(p.photo), pic = !img && found ? tcgImage(found.k) : null;
   const voted = p.my_vote;
   return (
     <View style={{ borderRadius: 12, borderWidth: 1, borderColor: c.line, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', gap: 12, padding: 12 }}>
-        <Pressable onPress={() => img && Linking.openURL(img)} disabled={!img} accessibilityLabel="Shelf photo"
+        <Pressable onPress={() => (img ? Linking.openURL(img) : router.push({ pathname: '/card/[k]', params: { k: found.k } }))} disabled={!img && !found} accessibilityLabel={img ? 'Shelf photo' : `Market price of ${title}`}
           style={{ width: 76, height: 96, borderRadius: 8, overflow: 'hidden', backgroundColor: c.raise, alignItems: 'center', justifyContent: 'center' }}>
-          {img ? <Image source={{ uri: img }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+          {img || pic ? <Image source={{ uri: img || pic }} style={{ width: '100%', height: '100%' }} resizeMode={img ? 'cover' : 'contain'} />
             : <Ionicons name={icon} size={26} color={c.mute} />}
         </Pressable>
         <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <Ionicons name={icon} size={13} color={c.accent} />
             <T size={11.5} w="semi" style={{ color: c.accent, flex: 1 }} numberOfLines={1}>{label.toUpperCase()} · {since(p.created_at)}</T>
-            <Pressable onPress={onMenu} hitSlop={10} accessibilityRole="button" accessibilityLabel={`More for ${p.title}`}>
+            <Pressable onPress={onMenu} hitSlop={10} accessibilityRole="button" accessibilityLabel={`More for ${title}`}>
               <Ionicons name="ellipsis-horizontal" size={18} color={c.mute} />
             </Pressable>
           </View>
-          <T w="bold" size={15.5} numberOfLines={2}>{p.title}</T>
+          <T w="bold" size={15.5} numberOfLines={2}>{title}</T>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             {p.price ? <T w="bold" size={16}>{`A$${Number(p.price).toLocaleString('en-AU', { maximumFractionDigits: 2 })}`}</T> : <T mute size={13}>Price not given</T>}
-            {diff != null && Math.abs(diff) >= 3 ? <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: diff < 0 ? c.accentDim : 'rgba(255,91,91,0.14)' }}>
+            {diff != null ? <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: diff < 0 ? c.accentDim : 'rgba(255,91,91,0.14)' }}>
               <T w="bold" size={12} style={{ color: diff < 0 ? c.up : c.down }}>{diff < 0 ? `${-diff}% under market` : `${diff}% over market`}</T>
             </View> : null}
           </View>
           <T size={13} numberOfLines={1}>{[p.store, p.suburb, p.state === 'ONLINE' ? 'Online' : p.state].filter(Boolean).join(' · ')}</T>
-          {p.note ? <T mute size={12.5} numberOfLines={2}>{p.note}</T> : null}
+          {p.note && !(p.source === 'bot' && p.note === 'Pre-order') ? <T mute size={12.5} numberOfLines={2}>{p.note}</T> : null}
         </View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingBottom: 12 }}>
         {p.source !== 'bot' ? <T mute size={12.5} style={{ flex: 1 }}>{p.still ? `${p.still} ${p.still === 1 ? 'person says' : 'people say'} still there` : 'Not confirmed yet'}{p.gone ? ` · ${p.gone} gone` : ''}</T>
-          : <T mute size={12.5} style={{ flex: 1 }}>Checked automatically</T>}
+          : <T mute size={12.5} style={{ flex: 1 }}>{checkedWords(p.checked_at, Date.now(), p.note === 'Pre-order')}</T>}
         {p.url ? <Pressable onPress={() => Linking.openURL(p.url)} accessibilityRole="link" accessibilityLabel={`Open ${p.store}`}
           style={({ pressed }) => ({ paddingHorizontal: 12, minHeight: 34, borderRadius: 17, justifyContent: 'center', backgroundColor: pressed ? c.raise : c.soft })}>
           <T w="semi" size={13}>Shop ›</T>
@@ -247,8 +256,7 @@ function PostSheet({ open, onClose, onPosted, defaultState }) {
     return sealed.filter(x => { const n = (x.n + ' ' + (d.cat.byId[x.g]?.code || '')).toLowerCase().replace(/-/g, ''); return w.every(t => n.includes(t)); })
       .sort((a, b) => String(d.cat.byId[b.g]?.date || '').localeCompare(String(d.cat.byId[a.g]?.date || ''))).slice(0, 6);
   }, [q, sealed]);
-  // "OP-14 The Azure Sea's Seven Booster Box": the set code first, as people say it
-  const named = x => { const m = String(d.cat.byId[x.g]?.code || '').match(/^([A-Z]+)-?(\d+)/); const n = clean(x.n); return m && !n.toUpperCase().includes(`${m[1]}-${m[2]}`) ? `${m[1]}-${m[2]} ${n}` : n; };
+  const named = x => coded(x, d.cat);
   const pick = x => { const n = named(x); setProd({ k: x.k, title: n }); setTitle(n); setKind(kindOf(n)); setQ(''); };
   const storeName = chain && chain !== 'Other' ? chain : store.trim();
   const ok = title.trim().length >= 3 && storeName.length >= 2 && uri && st;

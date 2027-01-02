@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData } from './data';
-import { useTheme } from './theme';
+import { CARD, useTheme } from './theme';
 import { CardArt, T } from './ui';
 import { Heading } from './screen';
 import { earns, ebaySearch, openBuy, tcgProduct, useSettings } from './earn';
@@ -43,7 +43,7 @@ export function BuyBox({ card, search }) {
   const tcg = tcgProduct(card.k);
   const q = decodeURIComponent(search);
   return (
-    <View style={{ marginTop: 14, borderRadius: 12, padding: 16, paddingBottom: 6, gap: 0, borderWidth: 1, borderColor: c.hair, backgroundColor: c.panel }}>
+    <View style={{ marginTop: 14, ...CARD, padding: 18, paddingBottom: 6, gap: 0 }}>
       <T w="bold" size={16} style={{ marginBottom: 10 }}>Buy this card</T>
       {mine.map(x => (
         <BuyRow key={x.id} lead icon="storefront" label={`In our store · ${[x.cond, x.lang, x.grade].filter(Boolean).join(' · ') || 'Ready to send'}`}
@@ -54,7 +54,9 @@ export function BuyBox({ card, search }) {
         onPress={() => openBuy(tcg)} /> : null}
       <BuyRow icon="pricetag-outline" label="eBay Australia" sub="Buy It Now, cheapest first" onPress={() => openBuy(ebaySearch(q), card.k)} />
       {/* 16 Dec 2026: found one? the Deal Checker starts with this card filled in (app/check.jsx) */}
-      {card.num && tester ? <BuyRow icon="shield-checkmark-outline" label="Found one? Check the price" sub="Good buy, fair or overpriced, delivered to Australia"
+      {/* 1 Jan 2027: it opens on this exact card or sealed product (?k=), so only the price is left to type */}
+      {(card.num || card.t === 'sealed') && /^[tj]:/.test(String(card.k || '')) && tester ? <BuyRow icon="shield-checkmark-outline" label="Found one? Check the price" sub="Good buy, fair or overpriced, delivered to Australia"
+        onPress={() => router.push({ pathname: '/check', params: { k: card.k } })} /> : card.num && tester ? <BuyRow icon="shield-checkmark-outline" label="Found one? Check the price" sub="Good buy, fair or overpriced, delivered to Australia"
         onPress={() => router.push({ pathname: '/check', params: { q: checkText(card) } })} /> : null}
       {earns(s) ? <T mute size={11.5} style={{ paddingVertical: 8 }}>Buying through these links can earn OneMate a small commission, at no extra cost to you.</T> : null}
     </View>

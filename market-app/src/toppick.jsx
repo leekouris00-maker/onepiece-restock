@@ -16,7 +16,7 @@ import { toast } from './toast';
 import { useTheme } from './theme';
 import { Button, LiveDot, Panel, Sheet, Skel, T } from './ui';
 import { CardRow } from './rows';
-import { Pulse } from './fx';
+import { Unfold, Pulse } from './fx';
 import { openBuy, usePlan } from './earn';
 import { useWide } from './layout';
 import { ProTag, goPro, lockedFor } from './buy';
@@ -417,7 +417,7 @@ function SolidRow({ p, first, owner, onRemove, gone, rank }) {
         </View>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={c.mute} />
       </Pressable>
-      {open ? <>
+      <Unfold style={{ gap: 12 }}>{open ? <>
         <Why lines={p.why || []} />
         <Button icon="open-outline" onPress={() => { track('solid_open'); openBuy(p.url, 'solid:' + (p.card || p.num)); }}>{`Open on eBay · ${aud(p.total)}`}</Button>
         <OurPrice p={p} />
@@ -425,7 +425,7 @@ function SolidRow({ p, first, owner, onRemove, gone, rank }) {
           <Pressable onPress={() => onRemove(p, 'rejected')} accessibilityRole="button"><T size={12.5} w="medium" style={{ color: c.accent }}>Remove (only you see this)</T></Pressable>
           <Pressable onPress={() => onRemove(p, 'banned')} accessibilityRole="button"><T size={12.5} w="medium" style={{ color: c.down || c.accent }}>Remove and ban seller</T></Pressable>
         </View> : null}
-      </> : null}
+      </> : null}</Unfold>
     </View>
   );
 }

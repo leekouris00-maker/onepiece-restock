@@ -1,5 +1,6 @@
 // Trade calculator: what you give vs what you get, at today's prices. Optionally applies the trade to
 // your collection (your cards out, theirs in, with Undo). Done trades are kept in Trade history and can be undone any time.
+import { Unfold } from '../src/fx';
 import React, { useMemo, useState } from 'react';
 import { Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
@@ -236,7 +237,7 @@ function History({ trades, onUndo }) {
               {!done ? <T size={12.5} w="semi" style={{ color: Math.abs(diff) < Math.max(t.giveTotal || 0, t.getTotal || 0) * 0.05 ? c.accent : diff > 0 ? c.up : c.down }}>{diff >= 0 ? '+' : '−'}{d.aud(Math.abs(diff))}</T> : null}
               <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={16} color={c.mute} />
             </Pressable>
-            {isOpen ? (
+            <Unfold>{isOpen ? (
               <View style={{ paddingHorizontal: 10, paddingBottom: 10, gap: 8 }}>
                 {[['You gave', t.give], ['You got', t.get]].map(([label, ls]) => (
                   <View key={label} style={{ gap: 4 }}>
@@ -255,7 +256,7 @@ function History({ trades, onUndo }) {
                   : <Button ghost icon="arrow-undo" disabled={busy === t.id} onPress={() => undo(t)}>{busy === t.id ? 'Undoing…' : 'Undo this trade'}</Button>}
                 {!done ? <T mute size={11.5}>Undo uses your collection as it is now: cards you gave come back, and what you got comes out (anything already sold or removed is left alone).</T> : null}
               </View>
-            ) : null}
+            ) : null}</Unfold>
           </View>
         );
       })}

@@ -2,9 +2,10 @@
 // GitHub by long_history.py into price_history/<set>.json and price_signals.json.
 import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { pathOf, stepHeights, useLineMorph } from './linemorph';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useData } from './data';
-import { useTheme } from './theme';
+import { CARD, useTheme } from './theme';
 import { Chip, Delta, Info, T } from './ui';
 import { ChipRow } from './screen';
 import { CardRow } from './rows';
@@ -90,6 +91,10 @@ export function PriceHistory({ card, width }) {
 
 function Line({ pts, from, to, width, height = 160, fmt }) {
   const c = useTheme();
+  const going = useLineMorph(pts.length < 2 || !width ? null : (() => {
+    const v = pts.map(p => p[1]), a = Math.min(...v), b = Math.max(...v), q = (b - a) * 0.12 || b * 0.05 || 1, bot = height - 10;
+    return stepHeights(pts.map(([o, p]) => [(o - from) / Math.max(1, to - from), bot - ((bot - 10) * (p - (a - q))) / (b + q - (a - q))]), 120);
+  })(), c.accent, `${Math.round(width || 0)}x${height}`);
   if (pts.length < 2 || !width) return <T mute size={13} style={{ paddingVertical: 20 }}>Not enough price history yet.</T>;
   const ys = pts.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * 0.12 || hi * 0.05 || 1;
   const L = 4, R = width - 74, Tp = 10, B = height - 10;
@@ -97,15 +102,16 @@ function Line({ pts, from, to, width, height = 160, fmt }) {
   let dd = `M${X(pts[0][0])},${Y(pts[0][1])}`;
   for (let i = 1; i < pts.length; i++) dd += `H${X(pts[i][0])}V${Y(pts[i][1])}`;
   dd += `H${X(to)}`;
-  const last = pts[pts.length - 1][1];
+  const last = pts[pts.length - 1][1], X0 = X(pts[0][0]);
+  const line = going ? pathOf(going.hs, X(from), X(to)) : dd, endY = going ? going.hs[going.hs.length - 1] : Y(last);      // bending from one range to the next (src/linemorph.js)
   const hiP = pts.reduce((a, p) => (p[1] > a[1] ? p : a)), loP = pts.reduce((a, p) => (p[1] < a[1] ? p : a));
   return (
     <View style={{ width, height }}>
       <Svg width={width} height={height}>
         <Defs><LinearGradient id="lh" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c.accent} stopOpacity="0.25" /><Stop offset="1" stopColor={c.accent} stopOpacity="0" /></LinearGradient></Defs>
-        <Path d={`${dd} V${B} H${X(pts[0][0])} Z`} fill="url(#lh)" />
-        <Path d={dd} fill="none" stroke={c.accent} strokeWidth={2.2} />
-        <Circle cx={X(to)} cy={Y(last)} r={4.5} fill={c.accent} />
+        <Path d={`${line} V${B} H${going ? X(from) : X0} Z`} fill="url(#lh)" />
+        <Path d={line} fill="none" stroke={c.accent} strokeWidth={2.2} />
+        <Circle cx={X(to)} cy={endY} r={4.5} fill={c.accent} />
       </Svg>
       <T size={13} w="semi" style={{ position: 'absolute', left: R + 8, top: Math.min(height - 20, Math.max(0, Y(last) - 9)) }}>{fmt(last)}</T>
       {hiP[1] !== last && Y(last) - Y(hiP[1]) > 20 ? <T size={11} mute style={{ position: 'absolute', left: R + 8, top: Math.max(0, Y(hiP[1]) - 7) }}>high {fmt(hiP[1])}</T> : null}
@@ -116,10 +122,11 @@ function Line({ pts, from, to, width, height = 160, fmt }) {
 
 // Straight under the price (30 Dec 2026; the 90-day line used to sit under the chart, two screens down): what the price
 // means. What eBay buyers really paid against it, where it sits in its range, and whether more decks are playing it.
-export function PriceMeaning({ card, cp, own, play, us }) {
+// noGap: the page leads with the OneMate price, whose strip already shows eBay and TCGplayer side by side
+export function PriceMeaning({ card, cp, own, play, us, noGap }) {
   const d = useData(), c = useTheme(), s = useSignals();
   const sg = s && !card.mine ? signalOf(s.items[card.k.slice(2)], card.m, d.money) : null;
-  const gap = soldGap(card.m, cp);
+  const gap = noGap ? null : soldGap(card.m, cp);
   const rows = [
     gap ? { icon: 'pricetag-outline', title: `Selling for ${gap.pct}% ${gap.under ? 'less' : 'more'} than the US price`,
       sub: `${d.money(gap.at)} on eBay lately, against ${d.money(card.m)} on TCGplayer.${own ? ' Worth knowing before you sell yours.' : ''}` } : null,
@@ -163,15 +170,15 @@ export function SignalsPanel({ style, max = 6 }) {
   }, [s, d.cat, d.owned, d.favs, max]);
   if (!rows.length) return null;
   return (
-    <View style={[{ borderRadius: 12, padding: 16, gap: 4, borderWidth: 1, borderColor: c.hair, backgroundColor: c.panel, marginTop: 14 }, style]}>
+    <View style={[{ ...CARD, padding: 18, gap: 4, marginTop: 14 }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <T w="semi" size={17}>Worth a look today</T>
+        <T w="semi" size={20} accessibilityRole="header">Worth a look today</T>
         <Info title="Worth a look today">Cards you own at a high, and watched cards at a low. A prompt to look, not advice to buy or sell. Highs and lows are over the last 90 days of TCGplayer prices.</Info>
       </View>
       {rows.map(({ card, sg, why }) => (
-        <View key={card.k} style={{ marginHorizontal: -16 }}>
+        <View key={card.k} style={{ marginHorizontal: -18 }}>
           <CardRow card={card} />
-          <Delta pct={sg.tone === 'up' ? 1 : -1} size={12} text={`${sg.text}${why ? ` · ${why}` : ''}`} label={sg.text} style={{ marginTop: -6, marginBottom: 6, paddingLeft: 70, paddingRight: 18 }} />
+          <Delta pct={sg.tone === 'up' ? 1 : -1} size={12} text={`${sg.text}${why ? ` · ${why}` : ''}`} label={sg.text} style={{ marginTop: -4, marginBottom: 8, paddingLeft: 78, paddingRight: 18 }} />
         </View>
       ))}
     </View>

@@ -1,0 +1,7 @@
+{"v": 1, "built": "2027-01-01", "fx": 1.5427, "items": {
+ "t:x-nike-gomu-ja": {"p":109.95,"b":"sales","c":"moderate","src":[["sold",109.95,109.95,1.0]],"sold":[1,89],"f":["sales_old"]},
+ "t:x-nike-mera-en": {"p":170.0,"b":"sales","c":"moderate","src":[["sold",170.0,170.0,1.0]],"sold":[6,20]},
+ "t:x-nike-mera-ja": {"p":50.69,"b":"sales","c":"moderate","src":[["sold",50.69,50.69,1.0]],"sold":[1,81],"f":["sales_old"]},
+ "t:x-nike-ope-en": {"p":120.0,"b":"sales","c":"moderate","src":[["sold",120.0,120.0,1.0]],"sold":[18,3]},
+ "t:x-nike-ope-ja": {"p":45.0,"b":"sales","c":"moderate","src":[["sold",45.0,45.0,1.0]],"sold":[1,65],"f":["sales_old"]}
+}}

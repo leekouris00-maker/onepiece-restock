@@ -4,7 +4,7 @@ import { Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { useData } from './data';
-import { useTheme } from './theme';
+import { CARD, useTheme } from './theme';
 import { Heading } from './screen';
 import { T, ago } from './ui';
 import { openBuy } from './earn';
@@ -44,7 +44,7 @@ export function DealsPanel() {
   const recent = (list || []).filter(x => Date.now() - new Date(x.found_at).getTime() < 3 * 864e5).slice(0, 4);
   if (!recent.length) return null;
   return (
-    <View style={{ borderRadius: 12, padding: 16, gap: 4, borderWidth: 1, borderColor: c.line, marginTop: 14 }}>
+    <View style={{ ...CARD, padding: 18, gap: 4, marginTop: 14 }}>
       <Heading onMore={() => router.push('/deals')}>New eBay deals</Heading>
       {recent.map(x => <DealRow key={x.item_id} x={x} />)}
     </View>

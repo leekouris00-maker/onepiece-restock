@@ -20,7 +20,8 @@ never a fake one:
      anniversary, winner...) must be exactly the ones on the TCGplayer version. A title that doesn't say
      "alt art" is valued as the plain card, even if it's really the alt art.
   3. If several TCGplayer products still fit (reprints, promo printings), it takes the cheapest.
-  Skipped outright: Japanese/Chinese/Korean, graded slabs, lots/playsets/"choose your card", damaged/creased,
+  Skipped outright: Japanese/Chinese/Korean (by the title, by where it's sent from, and by eBay's own
+  "Language" item specific, which is checked for every listing that would be a deal: v2.32.1), graded slabs, lots/playsets/"choose your card", damaged/creased,
   proxies and customs, sellers under 98% / 20 feedback, and anything under 20% of market (almost always a
   fake or the wrong version).
 
@@ -68,6 +69,15 @@ DEFAULTS = {
                        "one piece wanted poster card", "one piece card promo"],
 }
 KEEP_SEEN_DAYS = 30
+# v2.32.1: Japanese cards sold from Japan often don't say "Japanese" in the title (17 Nov: "Shanks SP OP09-004
+# Silver Background Parallel", from Japan, valued at the English SP's A$1,505). Listings sent from these
+# places are treated as not English unless the title says English; every other would-be deal has its eBay
+# "Language" item specific read before it's posted.
+ASIAN_LANG_COUNTRIES = {"JP", "CN", "HK", "TW", "KR", "MO"}
+ENGLISH_RE = re.compile(r"\b(english|eng|en)\b", re.I)
+ITEM_URL = "https://api.ebay.com/buy/browse/v1/item/"
+LANG_KEEP_DAYS = 14
+MAX_LANG_LOOKUPS = 15          # eBay item lookups per round (deals are rare; this is a safety cap)
 REALERT_DROP = 0.10          # an alerted listing alerts again only if its price drops another 10%
 NO_CHANNEL_EVERY = 6 * 3600
 LIMIT_PAUSE = 3 * 3600       # eBay's daily limit used up: wait this long before asking again
@@ -185,6 +195,8 @@ def load_state(tb):
 def save_state(tb, st, now):
     cut = now - KEEP_SEEN_DAYS * 86400
     st["seen"] = {k: v for k, v in (st.get("seen") or {}).items() if isinstance(v, list) and v[1] >= cut}
+    lcut = now - LANG_KEEP_DAYS * 86400
+    st["lang"] = {k: v for k, v in (st.get("lang") or {}).items() if isinstance(v, list) and v[1] >= lcut}
     if not tb.DRY_RUN[0]:
         tb.atomic_write_json(STATE_PATH, st)
 
@@ -293,6 +305,8 @@ def evaluate(item, idx, s):
     if not iid:
         return None
     country = str((item.get("itemLocation") or {}).get("country") or "").upper()
+    if country in ASIAN_LANG_COUNTRIES and not ENGLISH_RE.search(title):
+        return None                                # almost always a Japanese/Asian-language print (v2.32.1)
     seller = item.get("seller") or {}
     return {"id": iid, "title": re.sub(r"[\[\]]", "", title).strip(), "num": num, "tkey": key,
             "url": str(item.get("itemWebUrl") or "").split("?")[0] or f"https://www.ebay.com.au/itm/{item.get('legacyItemId', '')}",
@@ -301,6 +315,58 @@ def evaluate(item, idx, s):
             "where": ew.COUNTRY.get(country, country), "offers": "BEST_OFFER" in (item.get("buyingOptions") or []),
             "feedback": (seller.get("feedbackPercentage"), seller.get("feedbackScore")),
             "check": total < market * float(s["warn_pct"]) / 100, "image": (item.get("image") or {}).get("imageUrl")}
+
+
+def _get_item(token, iid):
+    req = urllib.request.Request(ITEM_URL + urllib.parse.quote(iid, safe=""), headers={
+        "Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": ew.MARKETPLACE,
+        "X-EBAY-C-ENDUSERCTX": "contextualLocation=" + urllib.parse.quote("country=AU", safe=""),
+        "Accept": "application/json"})
+    data = ew._call(req)
+    return data if isinstance(data, dict) else {}
+
+
+def language_of(item):
+    """The listing's "Language" item specific (eBay getItem reply), lower case, or ''."""
+    for a in item.get("localizedAspects") or []:
+        if isinstance(a, dict) and str(a.get("name") or "").strip().lower() in ("language", "card language"):
+            return str(a.get("value") or "").strip().lower()
+    return ""
+
+
+def is_english(lang):
+    return (not lang) or "english" in lang or lang in ("en", "eng")
+
+
+def check_languages(st, deals, cid, secret, now, get=None):
+    """v2.32.1: drop would-be deals whose eBay "Language" item specific isn't English. A listing that doesn't
+    fill it in is kept (most English sellers don't). Remembered per listing for LANG_KEEP_DAYS.
+    A lookup that fails keeps the deal, marked so the post says the language wasn't checked."""
+    get = get or (lambda iid: _get_item(ew._get_token(cid, secret, now), iid))
+    memo = st.setdefault("lang", {})
+    out, asked, stop = [], 0, False
+    for d in deals:
+        known = memo.get(d["id"])
+        if known is None:
+            if stop or asked >= MAX_LANG_LOOKUPS:
+                d["lang_unchecked"] = True
+                out.append(d)
+                continue
+            asked += 1
+            try:
+                lang = language_of(get(d["id"]))
+            except Exception as e:  # noqa: BLE001  (eBay errors and surprises: keep the deal, flagged)
+                d["lang_unchecked"] = True
+                out.append(d)
+                stop = isinstance(e, ew.EbayError) and e.kind == "limit"
+                continue
+            known = memo[d["id"]] = [lang, round(now)]
+        if not is_english(known[0]):
+            print(f"   (deal finder: skipped {d['num']}, eBay says the card is {known[0]})")
+            continue
+        d["lang"] = known[0]
+        out.append(d)
+    return out
 
 
 def is_new(st, d):
@@ -321,6 +387,10 @@ def embed(tb, tp, store, d, s):
     extra = []
     if d["where"]:
         extra.append(f"from {d['where']}")
+    if d.get("lang"):
+        extra.append(f"language: {d['lang']} (eBay)")
+    elif d.get("lang_unchecked"):
+        extra.append("⚠️ language not checked - make sure it's English")
     if d["offers"]:
         extra.append("accepts offers")
     pct_fb, n_fb = d["feedback"]
@@ -427,6 +497,8 @@ def run(tb, cfg, now=None, force=False, every_search=False, quiet=False):
     except Exception as e:  # noqa: BLE001  (a surprise in eBay's reply must never stop the restock checks)
         print(f"   ! deal finder: unexpected {type(e).__name__}: {tb.redact(str(e))[:150]}")
     deals = sorted(found.values(), key=lambda d: -d["profit"])
+    if deals:
+        deals = check_languages(st, deals, cid, secret, now)
     new = [d for d in deals if is_new(st, d)]
     if not quiet:
         print(f"   (deal finder: {len(todo)} eBay search(es), {looked} listings, {len(deals)} deal(s), {len(new)} new)")

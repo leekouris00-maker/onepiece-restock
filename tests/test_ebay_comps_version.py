@@ -141,13 +141,16 @@ class Version(unittest.TestCase):
                 e.main()
             paths = {p for p, _ in calls}
             self.assertIn("sold", paths)                           # the card: every sale's title checked
-            self.assertIn("comps", paths)                          # the sealed box: as before
+            # 1 Jan 2027 (sealed_sales.py): the sealed box has every sale's title checked too (was the search's own
+            # figures, "comps"); none of the Vivi card's sales is a box, so it has no price
+            self.assertNotIn("comps", paths)
             sold = [p for x, p in calls if x == "sold"][0]
             self.assertEqual(sold["size"], e.SOLD_SIZE)
             self.assertNotIn("exclude", sold)
             out = json.load(open("ebay_comps.json"))["items"]
             self.assertEqual((out["t:672767"]["count"], out["t:672767"]["median"], out["t:672767"]["v"]), (3, 14.0, 2))
             self.assertEqual(out["t:900"]["v"], e.VERSION_CHECK)
+            self.assertEqual((out["t:900"]["sv"], out["t:900"]["none"], out["t:900"]["median"]), (2, True, None))
         finally:
             os.chdir(cwd)
 

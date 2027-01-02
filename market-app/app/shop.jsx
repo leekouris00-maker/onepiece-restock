@@ -319,7 +319,7 @@ export default function Shop() {
         <T size={12} w="semi" style={{ color: c.accent }}>PREVIEW · points on this device only · nothing is sent</T>
       </View> : null}
       <View style={{ gap: 4 }}>
-        <T head size={28}>Points shop</T>
+        <T head size={34} accessibilityRole="header">Points shop</T>
         <T mute size={14.5}>Swap the points you earn in Rewards. Points are earned, never bought.</T>
       </View>
 

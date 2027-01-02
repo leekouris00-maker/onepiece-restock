@@ -63,7 +63,7 @@
             },
             {
                 "name": "Good Games (sealed)",
-                "url": "https://shop.goodgames.com.au/collections/one-piece-card-game/products.json?limit=250"
+                "url": "https://www.goodgames.com.au/collections/one-piece-card-game/products.json?limit=250"
             },
             {
                 "name": "Gameology",
@@ -112,7 +112,7 @@
         "shops": {
             "Elemental Arcade": "https://elementalarcade.com.au",
             "Mayhem": "https://www.mayhemcollectables.com.au",
-            "Good Games": "https://tcg.goodgames.com.au"
+            "Good Games": "https://www.goodgames.com.au"
         },
         "cards": [
             {
@@ -136,11 +136,7 @@
                     "release event"
                 ],
                 "handles": {
-                    "Good Games": [
-                        "sabo-sp-carrying-on-his-will",
-                        "sabo-parallel-carrying-on-his-will"
-                    ]
-                },
+                    },
                 "note": "SEC: regular/SP or Parallel only. Mayhem 'sabo-carrying-on-his-will' is the LEADER, not this.  Owned x4 (picked up 19 Oct 2026).",
                 "owned": 4
             },
@@ -442,9 +438,6 @@
                 "handles": {
                     "Mayhem": [
                         "portgas-d-ace-the-time-of-battle-1"
-                    ],
-                    "Good Games": [
-                        "portgas-d-ace-the-time-of-battle-1"
                     ]
                 }
             },
@@ -471,9 +464,6 @@
                 "handles": {
                     "Mayhem": [
                         "jewelry-bonney-legacy-of-the-master"
-                    ],
-                    "Good Games": [
-                        "jewelry-bonney-legacy-of-the-master"
                     ]
                 }
             },
@@ -497,9 +487,6 @@
                 "handles": {
                     "Mayhem": [
                         "trafalgar-law-carrying-on-his-will"
-                    ],
-                    "Good Games": [
-                        "trafalgar-law-carrying-on-his-will"
                     ]
                 }
             },
@@ -514,9 +501,6 @@
                 "handles": {
                     "Mayhem": [
                         "luffy-ace-starter-deck-ex-gear-5"
-                    ],
-                    "Good Games": [
-                        "luffy-ace-starter-deck-ex-gear-5"
                     ]
                 }
             },
@@ -529,9 +513,6 @@
                 "priority": true,
                 "enabled": false,
                 "handles": {
-                    "Good Games": [
-                        "mr-3galdino-starter-deck-ex-gear-5"
-                    ],
                     "Mayhem": [
                         "mr-3galdino-starter-deck-ex-gear-5"
                     ]
@@ -548,9 +529,6 @@
                 "handles": {
                     "Mayhem": [
                         "prisoner-of-impel-down-the-time-of-battle"
-                    ],
-                    "Good Games": [
-                        "prisoner-of-impel-down-the-time-of-battle"
                     ]
                 }
             },
@@ -564,9 +542,6 @@
                 "enabled": false,
                 "handles": {
                     "Mayhem": [
-                        "mr-3galdino-the-time-of-battle-1"
-                    ],
-                    "Good Games": [
                         "mr-3galdino-the-time-of-battle-1"
                     ]
                 }
@@ -582,9 +557,6 @@
                 "handles": {
                     "Mayhem": [
                         "gravity-blade-raging-tiger-wings-of-the-captain"
-                    ],
-                    "Good Games": [
-                        "gravity-blade-raging-tiger-wings-of-the-captain"
                     ]
                 }
             },
@@ -599,9 +571,6 @@
                 "handles": {
                     "Mayhem": [
                         "brook-adventure-on-kamis-island-1"
-                    ],
-                    "Good Games": [
-                        "brook-adventure-on-kamis-island-1"
                     ]
                 }
             },
@@ -615,9 +584,6 @@
                 "enabled": false,
                 "handles": {
                     "Mayhem": [
-                        "boa-hancock-the-time-of-battle"
-                    ],
-                    "Good Games": [
                         "boa-hancock-the-time-of-battle"
                     ]
                 }
@@ -642,9 +608,6 @@
                 "handles": {
                     "Mayhem": [
                         "monkey-d-luffy-starter-deck-ex-gear-5"
-                    ],
-                    "Good Games": [
-                        "monkey-d-luffy-starter-deck-ex-gear-5"
                     ]
                 }
             },
@@ -658,9 +621,6 @@
                 "enabled": false,
                 "handles": {
                     "Mayhem": [
-                        "perona-the-azure-seas-seven"
-                    ],
-                    "Good Games": [
                         "perona-the-azure-seas-seven"
                     ]
                 }
@@ -676,9 +636,6 @@
                 "handles": {
                     "Mayhem": [
                         "inazuma-starter-deck-ex-gear-5"
-                    ],
-                    "Good Games": [
-                        "inazuma-starter-deck-ex-gear-5"
                     ]
                 }
             },
@@ -692,9 +649,6 @@
                 "enabled": false,
                 "handles": {
                     "Mayhem": [
-                        "emporio-ivankov-starter-deck-ex-gear-5"
-                    ],
-                    "Good Games": [
                         "emporio-ivankov-starter-deck-ex-gear-5"
                     ]
                 }
@@ -736,9 +690,6 @@
                 "enabled": false,
                 "handles": {
                     "Mayhem": [
-                        "monkey-d-luffy-the-time-of-battle"
-                    ],
-                    "Good Games": [
                         "monkey-d-luffy-the-time-of-battle"
                     ]
                 }

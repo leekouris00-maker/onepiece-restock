@@ -5,9 +5,10 @@ import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { supabase, useData, gated } from '../../src/data';
-import { useTheme } from '../../src/theme';
+import { RAISED, sheen, useTheme } from '../../src/theme';
+import { berries, rankOf } from '../../src/points';
 import { Social } from '../../src/social';
-import { Button, Field, Panel, T } from '../../src/ui';
+import { Button, Field, FitT, Panel, T } from '../../src/ui';
 import { GuestMove } from '../../src/guestui';
 import { cardsWord, copies } from '../../src/guest';
 import { Screen, Title } from '../../src/screen';
@@ -25,9 +26,9 @@ function Row({ icon, label, hint, onPress, last, plain, href }) {
   const c = useTheme();
   return (
     <Pressable accessibilityRole="button" {...(href ? link(href, onPress) : { onPress })} accessibilityLabel={label}
-      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingHorizontal: 16,
+      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingHorizontal: 18,
         backgroundColor: pressed || hovered ? c.soft : 'transparent', borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line })}>
-      <Ionicons name={icon} size={20} color={c.accent} />
+      <Ionicons name={icon} size={21} color={c.label} />
       <T w="medium" size={15} style={{ flex: 1 }}>{label}</T>
       {hint ? <T mute size={13} numberOfLines={1} style={{ maxWidth: '45%' }}>{hint}</T> : null}
       {plain ? null : <Ionicons name="chevron-forward" size={17} color={c.mute} />}
@@ -60,6 +61,9 @@ function Account() {
     } finally { setWait(false); }
   };
   const email0 = d.session?.user?.email || '';
+  const live0 = (d.owned || []).filter(o => o.status !== 'sold'), qty = o => Number(o.qty) || 1;
+  const figures = [['Collection', d.cat ? d.whole(live0.reduce((a, o) => a + (d.unitAt(o, 0) || 0) * qty(o), 0) / d.fx) : '…'], ['Cards', live0.reduce((a, o) => a + qty(o), 0).toLocaleString()],
+    ...(pts.bounty != null ? [[rankOf(pts.bounty)?.label || 'Bounty', berries(pts.bounty, true)]] : [])];
   const ptsHint = pts.mode === 'server' || pts.mode === 'device' ? `${pts.pts.toLocaleString()} pts${pts.checkedIn ? '' : ' · check in'}` : null;
 
   return (
@@ -70,14 +74,19 @@ function Account() {
       {!d.configured ? <T mute>Saving isn’t set up in this build: the Supabase address and key haven’t been added yet. Prices still work.</T>
         : d.session ? <Panel>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
-                <T head size={20} style={{ color: c.accent }}>{(email0[0] || '?').toUpperCase()}</T>
+              <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: c.raise, ...sheen('linear-gradient(160deg, #3b382f 0%, #1c1b18 100%)'), borderWidth: 1, borderColor: plan.live && plan.member ? c.brandHair : c.edge, boxShadow: RAISED, alignItems: 'center', justifyContent: 'center' }}>
+                <T head size={24} style={{ color: plan.live && plan.member ? c.brandHi : c.ink }}>{(email0[0] || '?').toUpperCase()}</T>
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <T w="bold" size={16} numberOfLines={1}>{email0}</T>
+                <T w="semi" size={17} numberOfLines={1}>{email0}</T>
                 <T mute size={12.5}>{d.busy ? 'Loading your collection…' : `${d.owned.length} collection ${d.owned.length === 1 ? 'entry' : 'entries'} · saved to your account`}{d.loadError ? ` · error: ${d.loadError}` : ''}</T>
               </View>
             </View>
+            {/* 2 Jan 2027: who you are here, in three figures */}
+            {d.loaded && d.owned.length ? <View style={{ flexDirection: 'row', marginTop: 8, paddingTop: 18, borderTopWidth: 1, borderTopColor: c.line }}>
+              {figures.map(([l, v], i) => <View key={l} style={{ flex: 1, minWidth: 0, paddingLeft: i ? 14 : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.line }}>
+                <FitT w="semi" size={20}>{v}</FitT><T size={12} mute numberOfLines={1} style={{ marginTop: 2 }}>{l}</T></View>)}
+            </View> : null}
           </Panel> : <Panel>
             <T w="bold" size={20}>Sign in</T>
             <T mute>Your collection, sales and photos are saved to your account, so they follow you to any device.</T>
@@ -99,7 +108,7 @@ function Account() {
       <Panel style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
         <Row icon="construct-outline" label="Tools" hint="Trade, deck, sets, sales" href="/tools" />
         <Row icon="gift-outline" label="Rewards" hint={ptsHint} href="/rewards" />
-        {d.session ? <Row icon="qr-code-outline" label="My trade QR" hint="Let people scan your trade list" href="/tradeqr" /> : null}
+        {d.session ? <Row icon="qr-code-outline" label="My trade QR" hint="Your trade list" href="/tradeqr" /> : null}
         {desk.can ? <Row icon="shield-checkmark-outline" label="Verified trades" hint="We check both sides, then send the cards on" href="/verified" /> : null}
         {live.length || plan.owner ? <Row icon="storefront-outline" label="Our store" hint={live.length ? `${live.length} for sale` : 'Nothing listed yet'} href="/store" /> : null}
         {plan.live || plan.owner ? <Row icon="flash-outline" label="Pro" hint={plan.trial ? `Free trial · ${leftWords(plan.trialLeft)}` : plan.member ? 'You have Pro' : plan.live ? (iapApp ? null : plan.price) || 'See what’s in it' : 'Off for now'} href="/pro" /> : null}
@@ -107,7 +116,7 @@ function Account() {
         {plan.owner ? <Row icon="megaphone-outline" label="Featured shops" hint="Owner · ads" href="/sponsors" /> : null}
         {plan.owner ? <Row icon="create-outline" label="Store manager" hint="Owner" href="/selling" /> : null}
         <Row icon="settings-outline" label="Settings" hint="Currency, alerts" href="/settings" />
-        <Row icon="chatbubble-ellipses-outline" label="Report a problem or idea" hint="Goes straight to us" onPress={() => emit('feedback')} />
+        <Row icon="chatbubble-ellipses-outline" label="Report a problem or idea" onPress={() => emit('feedback')} />
         <Row icon="help-circle-outline" label="Help and privacy" href="/about" last />
       </Panel>
       {/* 30 Dec 2026: these were three big buttons at the top of the page, above everything you come here for */}

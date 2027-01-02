@@ -110,6 +110,10 @@ async def run(case, steps, member=False, tester=False, owner=False, intel='ok', 
                 if intel == 'gone': return await route.fulfill(status=404, body='')
                 if intel == 'slow': await asyncio.sleep(12)
             if path == 'market_config.json' and cfg == 'gone': return await route.fulfill(status=404, body='')
+            # 1 Jan 2027: this file checks the section on its own, as it is on a page with no OneMate price (Japanese
+            # cards, DON!!, cards the price engine leaves out). Under a OneMate price it gives no value of its own:
+            # that is tests-web/onemate_price_test.py.
+            if path.startswith('onemate_price/'): return await route.fulfill(status=404, body='')
             if path == 'deal_check.json': return await route.fulfill(json={'updated': 1, 'printingSchema': 2, 'rules': RULES, 'cards': CARDS})
             f = REPO + path
             if os.path.isfile(f): return await route.fulfill(path=f, content_type='application/json')
@@ -219,7 +223,7 @@ async def nocfg(t):
     t['check']('couldn’t load the fee presets, so no fee is assumed' in w and 'eBay Pro Starter' not in w, 'no presets: no fee is assumed, and it says so')
 
 async def checker(t):
-    await t['pg'].goto('http://localhost:8765/check'); await t['pg'].wait_for_timeout(5000)
+    await t['pg'].goto('http://localhost:8765/check?mode=paste'); await t['pg'].wait_for_timeout(5000)
     await t['pg'].get_by_test_id('check-input').fill('https://www.ebay.com.au/itm/999999999999')
     await t['tap']('Check this deal', 2500, exact=True); w = await t['txt']()
     # printing safety: no photo to compare, so the checker asks first, and there is no guide while it does

@@ -4,12 +4,13 @@
 // this page is not what protects it. Flags and reviews go through flag_pick() / review_rejection(), which check the
 // owner again on the server. The original record is never changed: a flag is a new row beside it.
 // All the maths is src/pickstats.js (tests/pick-stats.mjs). Every percentage here shows what it is a share of.
+import { Unfold } from '../src/fx';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { supabase, useData } from '../src/data';
-import { useTheme } from '../src/theme';
+import { CARD, useTheme } from '../src/theme';
 import { Button, Chip, Choice, Field, Loading, Panel, Sheet, T } from '../src/ui';
 import { toast } from '../src/toast';
 import { saveFile } from '../src/csv';
@@ -134,7 +135,7 @@ export default function Picks() {
 function Big({ label, value, sub }) {
   const c = useTheme();
   return (
-    <View style={{ flexGrow: 1, flexBasis: 190, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line, gap: 2 }}>
+    <View style={{ flexGrow: 1, flexBasis: 190, ...CARD, padding: 16, gap: 2 }}>
       <T mute size={12.5}>{label}</T><T w="bold" size={24}>{String(value)}</T><T mute size={12}>{sub}</T>
     </View>
   );
@@ -232,7 +233,7 @@ function Funnel({ days, range, reviews, reload }) {
             </Pressable>
             {SAFETY.has(r.code) ? <T size={12} style={{ color: c.gold }}>Printing safety check: kept strict whatever the count.</T>
               : overStrict(r) ? <T size={12} style={{ color: c.gold }}>{`Possibly over-restrictive: you marked ${r.tooStrict} of ${r.reviewed} reviewed examples too strict.`}</T> : null}
-            {open === r.code ? <View style={{ gap: 8, paddingLeft: 8 }}>
+            <Unfold>{open === r.code ? <View style={{ gap: 8, paddingLeft: 8 }}>
               {Object.keys(r.words).length ? <T mute size={12}>{Object.entries(r.words).map(([w, n]) => `${w} (${n})`).join(' · ')}</T> : null}
               {r.examples.length ? r.examples.map(eg => (
                 <View key={eg.id} style={{ gap: 4 }}>
@@ -245,7 +246,7 @@ function Funnel({ days, range, reviews, reload }) {
                   </View>}
                 </View>
               )) : <T mute size={12}>No example kept for this one.</T>}
-            </View> : null}
+            </View> : null}</Unfold>
           </View>
         ))}
         <T mute size={12}>Counting only: the job makes the same choices with or without this page. A filter is suggested for a second look only after 5 or more of your reviews, and never one that keeps prices on the right printing, language or condition.</T>

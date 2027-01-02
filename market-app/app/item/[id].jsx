@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { clean, newId, today, useData } from '../../src/data';
+import { ArtLight } from '../../src/light';
+import { dropIntoCollection } from '../../src/drop';
+import { back, quietBack, useBackMorph } from '../../src/morph';
 import { useTheme } from '../../src/theme';
 import { pickPhoto } from '../../src/photo';
 import { Button, CardArt, Chip, Choice, Confidence, Empty, Field, Loading, Note, Sheet, T, ago } from '../../src/ui';
@@ -59,6 +62,7 @@ export default function ItemScreen() {
     });
   }, []);
   const saveRef = useRef(null);
+  useBackMorph(card?.k);
   const lastGrade = useRef('PSA 10');
   const [zoom, setZoom] = useState(false);
   useKeys([{ keys: ['mod+s', 'mod+enter'], label: 'Save', typing: true, when: () => !!saveRef.current, run: () => saveRef.current() }]);
@@ -89,16 +93,18 @@ export default function ItemScreen() {
       status: f.status, soldFor: num(f.soldFor), added: existing?.added || today() });
     if (!existing) setPref('lastAdd', { group: f.group.trim(), cond: f.cond, lang: f.lang });
     haptic('success');
+    if (!existing && f.status !== 'sold') { dropIntoCollection(); quietBack(); }
     toast(existing ? (to ? `Saved as the ${f.lang === 'JP' ? 'Japanese' : 'English'} card` : 'Saved') : `Added ${f.name.trim()}${parseInt(f.qty, 10) > 1 ? ' ×' + parseInt(f.qty, 10) : ''}`,
       { action: { label: 'Undo', onPress: () => (was ? d.saveOwned(was) : d.removeOwned(id)).catch(e => toast(e.message || String(e))) } });
-    if (router.canGoBack()) router.back(); else router.replace('/portfolio');
+    if (router.canGoBack()) back(); else router.replace('/portfolio');
   });
   saveRef.current = save;
   return (
     <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, maxWidth: 820, width: '100%', alignSelf: 'center', gap: 14 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: existing ? 'Edit item' : 'Add to collection' }} />
-      <View style={{ flexDirection: 'row', gap: 18 }}>
-        <View style={{ gap: 8, width: artW }}>
+      <View style={{ flexDirection: 'row', gap: 20, paddingBottom: 8 }}>
+        {card ? <ArtLight k={card.k} photo={photo} height={artW * 1.4 + 130} strength={0.6} at="26%" style={{ left: -18, right: -18, top: -8 }} /> : null}
+        <View style={{ gap: 10, width: artW }}>
           <Pressable onPress={() => setZoom(true)} accessibilityRole="button" accessibilityLabel="See it bigger" style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
             <OwnedArt o={{ ...(existing || {}), name: f.name, kind: f.kind, lang: existing ? existing.lang : card?.lang || 'EN' }} cond={f.cond} d={d} card={card} k={card?.k} photo={photo}
               num={card?.num || existing?.num || (f.kind === 'Sealed' ? 'Sealed' : '')} width={artW} fit={false} big hero />

@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { clean, freshCopy, loadJSON } from './data';
 import { parseDeck } from './deckparse';
+import { jpHand } from './extras';
 
 // checking: a newer meta.json is still on its way behind the saved copy. metaFailed: it couldn't be downloaded.
 let cache = { game: null, meta: null, metaError: null, metaFailed: false, checking: false, ready: false };
@@ -109,7 +110,7 @@ export const nameFor = (d, num) => { const c = cardsFor(d, num)[0]; return c ? c
 // ---- Top decks (meta.json "decks", Dec 2026) ----
 // the version of a card number people actually play: cheapest priced English print (same rule as Deck price)
 export function playableOf(d, num) {
-  const vs = ((d.byNum && d.byNum.get(U(num))) || []).filter(x => !x.mine && x.t === 'card');
+  const vs = ((d.byNum && d.byNum.get(U(num))) || []).filter(x => !x.mine && x.t === 'card' && !jpHand(x));
   const priced = vs.filter(x => x.m != null).sort((a, b) => a.m - b.m);
   return priced[0] || vs[0] || null;
 }
@@ -231,7 +232,7 @@ export function beforeSpike(d, meta, game) {
     if (r.rate < minRate || r.delta < minUp) continue;
     const info = banInfo(game, r.num);
     if (info && info.banned) continue;
-    const vs = ((d.byNum && d.byNum.get(U(r.num))) || []).filter(x => x.t === 'card' && !x.mine && !x.jp && x.m != null);
+    const vs = ((d.byNum && d.byNum.get(U(r.num))) || []).filter(x => x.t === 'card' && !x.mine && !x.jp && !jpHand(x) && x.m != null);
     const withChg = vs.map(x => { const o = d.priceAt(x, days); return { x, aud: x.m * d.fx, chg: o ? ((x.m - o) / o) * 100 : null }; })
       .filter(v => v.aud >= SPIKE_MIN_AUD && v.chg != null);
     if (!withChg.length) continue;

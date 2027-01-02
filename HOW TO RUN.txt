@@ -77,6 +77,53 @@ New in v2.11.4: MY COLLECTION. A second tab on the open_autobuy.bat page, just f
     sealed - words from shop titles ("ts-02 tin"): cheapest in stock across every shop the bot watches;
     either - or type your own estimate, for things shops don't sell.
   It checks every hour and keeps one price a day. Kept in collection.json and collection_photos/ (yours).
+New in v2.32: A QUIET PERIOD FOR SHOPS THAT KEEP REFUSING.
+  A shop that has refused every try for 2+ hours gets one more try, then the bot leaves it COMPLETELY alone
+  for 3 days, then sends it one test request. If it answers, it's back to normal straight away; if it still
+  refuses, another 3 days. The hourly knocking wasn't lifting the refusals, and blocks like this often fade
+  once an address goes quiet. Those shops refuse anyway, so nothing is lost meanwhile; the shops that answer
+  are checked exactly as before. /refused shows the shops and since when.
+  Change it in config.json:  "refused_quiet_days": 7     (0 = no quiet period, back to trying every hour)
+New in v2.31: INBOX WATCH - the shops' own back-in-stock emails, posted to Discord (inbox_watch.py).
+  For the shops that refuse the bot: they'll still email you when something is back. The bot reads those
+  emails and posts them like a restock (with your ping); drop / pre-order newsletters post quietly.
+  Set up, once:
+    1. Pick the mailbox. Best: a NEW Gmail address used only for shop alerts, so the bot never touches
+       your own mail. (Your normal Gmail works too.)
+    2. On that Google account: turn on 2-Step Verification, then make an APP PASSWORD at
+       https://myaccount.google.com/apppasswords  (name it "restock bot"). It's 16 letters.
+    3. Open secrets.json in Notepad and add these two lines (keep the commas right), then save:
+         "inbox_email": "the-address@gmail.com",
+         "inbox_app_password": "abcd efgh ijkl mnop",
+    4. Double-click restart_bot.bat. The log says "(inbox watch on: ...)" and /status shows Inbox watch.
+    5. On each shop's product page, press "Notify me when available" with that address, and join the
+       shop's newsletter. Only emails FROM the bot's shops are used; everything else is ignored.
+  It only READS mail: nothing is marked read, moved or deleted. It never opens a link from an email and
+  never auto-buys from one. Links in a post only ever go to the shop's own website.
+  Test without posting:  py -3 inbox_watch.py   (shows which of the last 30 emails it would post)
+  Settings (optional), config.json:  "inbox_watch": {"enabled": true, "every_seconds": 60, "news": true,
+    "senders": {"alerts@some-app.com": "Gameology"}}     "news": false = back-in-stock emails only.
+  To stop it: delete the app password in your Google account, or set "inbox_watch": {"enabled": false}.
+New in v2.30: SHOPS THAT KEEP REFUSING ARE ASKED ONCE AN HOUR, AND /refused.
+  - A shop that has refused every try for 2+ hours is now asked once an hour, not every 30 minutes, and the
+    bot remembers when its next try is due, so a restart doesn't start again at every 2 minutes. On 17 Nov
+    about 25 shops that had refused for days were still getting ~1,400 tries by 2pm. The cost: when one of
+    them opens up again, the bot notices up to an hour later.
+  - Shops that answer are checked exactly as before. A shop that answers again goes straight back to normal.
+  - Change it in config.json:  "refused_retry_minutes": 120   (30 = how it was before; 30 is the least).
+  - /refused in Discord shows how many shops are refusing right now, and since when.
+New in v2.28: SHOPIFY SHOPS ARE RESTED TOGETHER WHEN THEY ALL SAY "SLOW DOWN".
+  - On 16 Nov, even on v2.27, 22-28 Shopify shops said "too many requests" (429) on every check. When that
+    many say it at once, Shopify has limited your internet connection, not one shop. The bot still sent Shopify
+    120-175 requests every second check, which keeps the limit going.
+  - Now, when 6+ Shopify shops refuse within 15 minutes and hardly any answer, the bot sends Shopify shops
+    NOTHING for 1 hour, then ONE test request. Answered: it starts again at a quarter pace. Refused: it rests
+    2 hours, then 4, then 6 (the most). #bot-status says when a rest starts and when the shops answer again.
+    Other shops, eBay and prices carry on. A restart doesn't cut a rest short.
+  - Requests already waiting in the queue for a shop are dropped when that shop says "slow down" (before,
+    about 5 more per shop still went out).
+  - PC copy only (the cloud copy is refused for its address, which a rest doesn't change).
+    Turn off with "shopify_pace": {"rest": false} in config.json.
 New in v2.27: WHY RESTOCKS WERE BEING MISSED, AND LESS LOAD ON THE SHOPS.
   - SHOPS REFUSING THE BOT ARE NOW REPORTED. Since 14 Nov, 16 Shopify shops (Rogue Online, TCGroup, Good
     Games, Gameology, Cherry, GUF, Gumnut, Pokebox, The Wandering Collector and others) answered the PC copy
@@ -216,6 +263,33 @@ New in v2.15: SECURITY (all off until you switch it on - nothing changes for the
   - run_pc_side.bat keeps auto-buy working on the PC (your signed-in Chrome, your normal connection).
   - Without Docker you can still switch the checks on with "security": {"enabled": true} in config.json.
   Everything is explained in SECURITY.md.
+
+New in v2.36 (2 Jan 2027): THE APP'S RESTOCK BOARD.
+  - Only what can be bought right now goes to the app. Sold-out listings used to go out as restocks.
+  - The bot tells the app what is still in stock and what has sold out, so posts come down by themselves. This part needs
+    2027-01-02b-restock-sync.sql run once in Supabase; until then the bot posts as before.
+
+New in v2.35.1 (2 Jan 2027): EVERYTHING GETS ITS TURN.
+  - JB Hi-Fi is read 12 products at a time, taking turns, instead of ~85 at once. In v2.35 that one reading never fitted in
+    the shops' shared 5-minute allowance, so it started again every check and left no room for singles or Pokémon.
+  - A Pokémon round that doesn't fit in one check carries on in the next ("read earlier", "waiting for the next check").
+  - A singles list that is due goes before Pokémon, and carries on next check if it has to wait.
+
+New in v2.35 (2 Jan 2027): SLOWER AND STEADIER, AND IT REMEMBERS.
+  - When a shop says "come back in two hours", nobody asks it again for two hours: not after a restart, not in a drop
+    window, not from the other copy. It used to be 30 minutes at most, and a restart forgot it.
+  - All Shopify shops together get at most 90 requests in 5 minutes. Boxes go first, then singles, then Pokemon and the sweep.
+  - A singles list that comes back empty or half read no longer marks cards as sold, or old prices as new.
+  - After the PC has been off for a day or more, the shops are asked one after another, not all in the same second, and the
+    bot stops and rests if the first three refuse.
+  - When many shops refuse at once, every one of them stays paused (half the pauses used to get lost).
+  - This rest replaces v2.28's. "shopify_pace": {"rest": true} in config.json brings v2.28's back as well.
+  - The bot says what it is (it used to call itself Chrome).
+  See every shop's state:       py -3 retailer_guard.py
+  Try a shop again now:         py -3 retailer_guard.py --clear www.example.com.au
+  A shop said yes to OneMate:   py -3 retailer_guard.py --permission www.example.com.au granted
+  A shop made us a signature (Shopify admin > Online Store > Preferences > Crawler access): put it in secrets.json
+    "crawler_signatures": {"www.example.com.au": {"Signature-Input": "...", "Signature": "...", "Signature-Agent": "..."}}
 
 New in v2.14: JB HI-FI. The bot now watches JB Hi-Fi's One Piece card products: new ones as JB lists them, and stock
 and price for each (JB's own stock and its marketplace sellers). It reads JB every 10 minutes (every 2 in a drop window)

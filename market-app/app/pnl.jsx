@@ -8,7 +8,7 @@ import { nameParts } from '../src/insight';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, today, useData, useTrack } from '../src/data';
-import { useTheme } from '../src/theme';
+import { CARD, useTheme } from '../src/theme';
 import { Button, CardArt, Chip, Empty, Field, Info, Note, Panel, T } from '../src/ui';
 import { ChipRow, Screen } from '../src/screen';
 
@@ -78,7 +78,7 @@ export default function PnL() {
 function Box({ label, value, sub, tone }) {
   const c = useTheme();
   return (
-    <View style={{ flexGrow: 1, flexBasis: 150, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: c.line, gap: 3 }}>
+    <View style={{ flexGrow: 1, flexBasis: 150, ...CARD, padding: 16, gap: 3 }}>
       <T size={12.5} mute>{label}</T>
       <T w="bold" size={20} style={tone ? { color: tone } : null}>{value}</T>
       {sub ? <T size={11.5} mute>{sub}</T> : null}

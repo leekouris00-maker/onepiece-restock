@@ -26,7 +26,8 @@ async function fresh(before = '') {
     grant usage on schema auth to anon, authenticated, service_role;
     grant usage on schema public to anon, authenticated, service_role;
     create function public._is_owner(u uuid) returns boolean language sql stable as $$ select u = '${OWNER}'::uuid $$;
-    create function public._me_owner() returns boolean language sql stable as $$ select public._is_owner(auth.uid()) $$;
+    revoke all on function public._is_owner(uuid) from public, anon, authenticated;   -- as in the real database (2026-11-25-rewards.sql)
+    create function public._me_owner() returns boolean language sql stable security definer as $$ select public._is_owner(auth.uid()) $$;
   `);
   if (before) await db.exec(before);
   await db.exec(sql);
@@ -62,7 +63,8 @@ t('on a database that already ran the 6A file: records and follow-ups written be
   await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls; create schema auth;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     create function public._is_owner(u uuid) returns boolean language sql stable as $$ select u = '${OWNER}'::uuid $$;
-    create function public._me_owner() returns boolean language sql stable as $$ select public._is_owner(auth.uid()) $$;`);
+    revoke all on function public._is_owner(uuid) from public, anon, authenticated;   -- as in the real database (2026-11-25-rewards.sql)
+    create function public._me_owner() returns boolean language sql stable security definer as $$ select public._is_owner(auth.uid()) $$;`);
   await db.exec(sql6a);
   const id = (await db.query(`insert into public.pick_records (rec_key, kind, listing_id, published_at, total, worth) values ('old|1', 'solid', 'old', now(), 10, 20) returning id`)).rows[0].id;
   await db.query(`insert into public.pick_followups (record_id, horizon_days, window_from, window_to, outcome) values ($1, 7, current_date, current_date, 'break_even')`, [id]);
@@ -175,4 +177,28 @@ t('every new table: the owner reads, a member sees nothing, a signed-out visitor
   for (const who of [['authenticated', OWNER], ['authenticated', MEMBER], ['anon', '']]) await assert.rejects(as(db, who[0], who[1], 'select * from public.pipeline_listings'), /permission denied/);
   await as(db, 'service_role', '', `insert into public.algorithm_versions (component, version) values ('top_pick', 'v2') on conflict do nothing`);
   assert.equal((await db.query('select count(*)::int n from public.algorithm_versions')).rows[0].n, 1);
+});
+
+// 1 Jan 2027: the live database ran this file while its read rules still called _is_owner(), which signed-in accounts
+// may not call, so the owner dashboard answered "permission denied for function _is_owner". The fix file repairs that.
+t('the 1 Jan 2027 fix: a database with the old read rules refuses the owner; after the fix the owner reads and nobody else does', async () => {
+  const fix = readFileSync(new URL('../market-app/supabase/2027-01-01-owner-read-fix.sql', import.meta.url), 'utf8');
+  const db = await fresh();
+  const rules = (await db.query(`select tablename, policyname from pg_policies where schemaname = 'public' and policyname like 'owners read %'`)).rows;
+  assert.equal(rules.length, 10);
+  for (const r of rules) await db.exec(`drop policy "${r.policyname}" on public.${r.tablename};
+    create policy "${r.policyname}" on public.${r.tablename} for select to authenticated using (public._is_owner(auth.uid()));`);   // as first shipped
+  await db.query(`insert into public.algorithm_versions (component, version) values ('top_pick', 'v2')`);
+  for (const r of rules) await assert.rejects(as(db, 'authenticated', OWNER, `select * from public.${r.tablename}`), /permission denied for function _is_owner/, r.tablename);
+  await db.exec(fix);
+  await db.exec(fix);                                                                                    // safe to run twice
+  for (const r of rules) {
+    await as(db, 'authenticated', OWNER, `select * from public.${r.tablename}`);
+    assert.equal((await as(db, 'authenticated', MEMBER, `select * from public.${r.tablename}`)).rows.length, 0, r.tablename + ' member');
+    await assert.rejects(as(db, 'anon', '', `select * from public.${r.tablename}`), /permission denied/, r.tablename + ' anon');
+  }
+  assert.equal((await as(db, 'authenticated', OWNER, 'select * from public.algorithm_versions')).rows.length, 1);
+  await assert.rejects(as(db, 'authenticated', MEMBER, `select public._is_owner('${OWNER}')`), /permission denied/);   // still closed
+  const left = (await db.query(`select count(*)::int n from pg_policies where schemaname = 'public' and qual like '%_is_owner%'`)).rows[0].n;
+  assert.equal(left, 0);
 });

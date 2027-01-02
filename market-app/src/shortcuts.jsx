@@ -73,9 +73,9 @@ export function Shortcuts({ style }) {
   const wide = useWide();
 
   return (
-    <View style={[{ marginTop: 18, gap: 8 }, style]}>
+    <View style={[{ marginTop: 32, gap: 14 }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <T w="semi" size={14} style={{ flex: 1 }}>Shortcuts</T>
+        <T w="semi" size={20} style={{ flex: 1 }} accessibilityRole="header">Shortcuts</T>
         <Pressable onPress={() => setEditing(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Edit shortcuts">
           <T size={13} mute>Edit</T>
         </Pressable>

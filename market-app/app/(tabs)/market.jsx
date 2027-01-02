@@ -5,8 +5,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { KINDS, useData, gated } from '../../src/data';
 import { useLater } from '../../src/later';
 import { SetRow, useSetInfo } from '../../src/setlist';
-import { useTheme } from '../../src/theme';
-import { Chip, Empty, Panel, Skel, T } from '../../src/ui';
+import { R, useTheme } from '../../src/theme';
+import { Segmented, Chip, Empty, Panel, Skel, T } from '../../src/ui';
 import { ChipRow, Heading, Screen, TileRail, Title } from '../../src/screen';
 import { useTiles } from '../../src/layout';
 import { HScroll } from '../../src/hscroll';
@@ -21,7 +21,7 @@ import { EbayShopView, loadEbayShop } from '../../src/ebayshop';
 import { usePref } from '../../src/prefs';
 import { TcgCredit } from '../../src/credit';
 import { RESTOCKS_LIVE, SHOW_SOON } from '../../src/soon';
-import { usePlan } from '../../src/earn';
+import { BetaNote, useTester } from '../../src/beta';
 import { FeaturedShop } from '../../src/sponsors';
 import { hotMovers, useInterest } from '../../src/morepicks';
 import { TradesView } from '../../src/tradesview';
@@ -44,7 +44,7 @@ function Tabs({ tab, setTab }) {
   useEffect(() => { const t = setTimeout(() => show(tab), 60); return () => clearTimeout(t); }, [tab]);
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: c.line, marginTop: 12, marginHorizontal: -pad }}>
-      <HScroll ref={sv} arrows={false} contentContainerStyle={{ flexDirection: 'row', gap: 22, paddingHorizontal: pad }} accessibilityRole="tablist">
+      <HScroll ref={sv} arrows={false} contentContainerStyle={{ flexDirection: 'row', gap: pad ? 12 : 26, ...(pad ? { flexGrow: 1, justifyContent: 'space-between' } : null), paddingHorizontal: pad }} accessibilityRole="tablist">
         {TABS.map(([v, l]) => (
           <Pressable key={v} {...link(TAB_HREF[v] || '/market?tab=' + v, () => setTab(v))} accessibilityRole="tab" aria-selected={tab === v}
             onLayout={e => { xs.current[v] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; if (v === tab) show(v); }}
@@ -65,26 +65,14 @@ function Rail({ title, cards, onMore, right, href }) {
   // computer: one full row of tiles (See all for more); phone: the sideways carousel
   const shown = t.wide ? cards.slice(0, t.cols) : cards;
   return <>
-    <Heading style={{ marginTop: t.wide ? 30 : 24 }} onMore={onMore} href={href} right={right}>{title}</Heading>
+    <Heading style={{ marginTop: 32 }} onMore={onMore} href={href} right={right}>{title}</Heading>
     <TileRail>{shown.map(x => <CardTile key={x.k} card={x} width={t.width} />)}</TileRail>
   </>;
 }
 
 const SHORT = { booster: 'Boosters', extra: 'Extra boosters', premium: 'Premium', starter: 'Starter decks', promo: 'Promos', event: 'Release events', 'pre-release': 'Pre-release', other: 'Deck sets', mine: 'My cards' };
 // Two or three choices, small and to the right of a heading (EN | JP, Rising | Falling)
-function Switch2({ value, onChange, options, label }) {
-  const c = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', padding: 3, borderRadius: 8, backgroundColor: c.soft }} accessibilityRole="tablist" accessibilityLabel={label}>
-      {options.map(([v, l, a11y]) => (
-        <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" aria-selected={value === v} accessibilityLabel={a11y || l}
-          hitSlop={4} style={{ minWidth: 44, minHeight: 30, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: value === v ? c.raise : 'transparent' }}>
-          <T w="semi" size={12.5} style={{ color: value === v ? c.ink : c.mute }}>{l}</T>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
+const Switch2 = p => <Segmented height={30} {...p} />;
 
 function Market() {
   const d = useData(), c = useTheme(), wide = useTiles().wide;
@@ -129,6 +117,7 @@ function Market() {
 
   const [tick, setTick] = useState(0);            // Trades: pull to refresh
   const setInfo = useSetInfo();
+  const tester = useTester(d.session);
   const later = useLater(!!d.cat);                     // the sets list: drawn just after the rails above it (src/later.js)
   // Restocks are quiet for now: the tab opens on eBay good value, the restock board one tap away (5 Dec 2026)
   // links can open a part (part=deals | live); otherwise the last part you picked
@@ -145,11 +134,11 @@ function Market() {
   const favCards = d.favs.map(f => d.card(f.card)).filter(Boolean);
   return (
     <Screen onRefresh={() => (tab === 'trades' ? Promise.resolve(setTick(t => t + 1)) : tab === 'prices' ? Promise.all([d.loadCatalog(true), loadEbayShop(true)]) : d.loadCatalog(true))}>
-      <Title sub={tab === 'prices' ? `TCGplayer prices · ${priceDay(d.cat.meta.updated)}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' && (RESTOCKS_LIVE || SHOW_SOON) ? (RESTOCKS_LIVE ? 'Live retail restocks across Australia' : 'Live retail restocks across Australia: coming soon') : 'eBay listings under what the card is worth') : tab === 'trades' ? 'Trade cards with other collectors' : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
+      <Title sub={tab === 'prices' ? `TCGplayer prices · ${priceDay(d.cat.meta.updated)}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' && (RESTOCKS_LIVE || tester || SHOW_SOON) ? (RESTOCKS_LIVE || tester ? 'Sealed back in stock at Australian shops' : 'Live retail restocks across Australia: coming soon') : 'eBay listings under what the card is worth') : tab === 'trades' ? 'Trade cards with other collectors' : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
       <Tabs tab={tab} setTab={setTab} />
       {tab === 'trades' ? <TradesView tick={tick} /> : tab === 'promos' ? <PromosView q0={promoQ} key={promoQ || 'promos'} /> : tab === 'decks' ? <DecksView key="decks" cardFilter={cardParam} leadFilter={leadParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView part={partParam} /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 8, borderWidth: 1, borderColor: c.edge, backgroundColor: c.panel, paddingHorizontal: 12, marginTop: 14 }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: R.md, borderWidth: 1, borderColor: c.line, backgroundColor: c.fill, paddingHorizontal: 14, marginTop: 18 }}>
         <Ionicons name="search" size={18} color={c.mute} />
         <T mute size={15}>Search {(d.cat.list.length + d.cat.jpList.length).toLocaleString()} cards</T>
       </Pressable>
@@ -163,11 +152,11 @@ function Market() {
       <TcgCredit style={{ marginTop: 18 }} extra={`updated ${priceDay(d.cat.meta.updated)} · ${d.rateLine}`} />
       <EbayShopView inline style={{ marginTop: 28 }} />
 
-      <Heading style={{ marginTop: 28 }} right={d.cat.jpSets.length ? <Switch2 options={[['en', 'EN', 'English sets'], ['jp', 'JP', 'Japanese sets']]} value={jpOn ? 'jp' : 'en'} onChange={v => { setLang(v); if (kind !== 'mine' && !(v === 'jp' ? d.cat.jpSets : d.cat.sets).some(st => st.kind === kind)) setKind('booster'); }} /> : null}>Sets</Heading>
+      <Heading style={{ marginTop: 32 }} right={d.cat.jpSets.length ? <Switch2 options={[['en', 'EN', 'English sets'], ['jp', 'JP', 'Japanese sets']]} value={jpOn ? 'jp' : 'en'} onChange={v => { setLang(v); if (kind !== 'mine' && !(v === 'jp' ? d.cat.jpSets : d.cat.sets).some(st => st.kind === kind)) setKind('booster'); }} /> : null}>Sets</Heading>
       <ChipRow pad={wide ? 0 : 18} style={wide ? { marginVertical: 12 } : { marginHorizontal: -18, paddingVertical: 12 }}>
         {kinds.map(([v]) => <Chip key={v} on={kind === v} onPress={() => setKind(v)}>{SHORT[v] || v}</Chip>)}
       </ChipRow>
-      <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 10 } : { gap: 8 }}>
+      <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 12 } : { gap: 10 }}>
         {later ? sets.map(s => <SetRow key={s.id} s={s} info={setInfo.get(s.id)} wide={wide} />) : null}
       </View>
       </>}
@@ -176,23 +165,22 @@ function Market() {
 }
 
 function RestockTab({ part: asked, setPart }) {
-  const d = useData(), plan = usePlan(d.session);
-  const both = RESTOCKS_LIVE || SHOW_SOON, part = both ? asked : 'deals';   // the phone app shows only eBay deals until restocks are on
-  const [test, setTest] = useState(false);
+  const d = useData(), live = useTester(d.session) || RESTOCKS_LIVE;      // testers first (2 Jan 2027)
+  const part = live || SHOW_SOON ? asked : 'deals';   // the phone app shows only eBay deals until restocks are on
   return (
     <View style={{ gap: 12, marginTop: 10 }}>
       {/* while store restocks are off, the tab is just the deals; on the website a link can still open the "coming soon" note */}
-      {RESTOCKS_LIVE || part === 'live' ? <ChipRow>
+      {live || part === 'live' ? <ChipRow>
         <Chip on={part !== 'live'} onPress={() => setPart('deals')}>eBay deals</Chip>
-        <Chip on={part === 'live'} onPress={() => setPart('live')}>{RESTOCKS_LIVE ? 'Store restocks' : 'Store restocks · Soon'}</Chip>
+        <Chip on={part === 'live'} onPress={() => setPart('live')}>{RESTOCKS_LIVE ? 'Store restocks' : live ? 'Store restocks · Beta' : 'Store restocks · Soon'}</Chip>
       </ChipRow> : null}
-      {part !== 'live' ? <><ValueView /><FeaturedShop place="deals" /></> : RESTOCKS_LIVE || test ? <RestocksView /> : <RestocksSoon onDeals={() => setPart('deals')} onTest={plan.owner ? () => setTest(true) : null} />}
+      {part !== 'live' ? <><ValueView /><FeaturedShop place="deals" /></> : live ? <>{RESTOCKS_LIVE ? null : <BetaNote what="The restock board" />}<RestocksView /></> : <RestocksSoon onDeals={() => setPart('deals')} />}
     </View>
   );
 }
 
 // Store restocks while they're switched off (src/soon.js): what's coming, and the eBay deals that are here now
-function RestocksSoon({ onDeals, onTest }) {
+function RestocksSoon({ onDeals }) {
   const c = useTheme();
   return (
     <Panel style={{ gap: 10 }}>
@@ -202,7 +190,6 @@ function RestocksSoon({ onDeals, onTest }) {
       </View>
       <T mute size={13.5}>Booster boxes, packs and sealed coming back in stock at Australian shops, with phone alerts when something you want lands, and sightings from other collectors.</T>
       <Pressable onPress={onDeals} accessibilityRole="button" hitSlop={6}><T w="semi" size={14} style={{ color: c.accent }}>Meanwhile: eBay listings under value ›</T></Pressable>
-      {onTest ? <Pressable onPress={onTest} accessibilityRole="button" hitSlop={6}><T mute size={12.5}>Owner: open the restock feed to test</T></Pressable> : null}
     </Panel>
   );
 }

@@ -1,0 +1,6 @@
+{"v": 1, "built": "2027-01-01", "fx": 1.5427, "items": {
+ "j:EB01-021_p1": {"p":10.1,"b":"sales","c":"limited","src":[["sold",10.1,10.1,1.0]],"sold":[2,20]},
+ "j:EB01-031_p1": {"p":6.64,"b":"sales","c":"limited","src":[["sold",6.64,6.64,1.0]],"sold":[1,39],"f":["sales_old"]},
+ "j:EB01-052_p1": {"p":4.36,"b":"sales","c":"limited","src":[["sold",4.36,4.36,1.0]],"sold":[2,36],"f":["sales_old"]},
+ "j:EB01-057_p1": {"p":11.99,"b":"sales","c":"limited","src":[["sold",11.99,11.99,1.0]],"sold":[1,89],"f":["sales_old"]}
+}}

@@ -11,6 +11,11 @@ Layout (one record per line, so diffs stay small):
   {"meta": {...}}
   {"sets": [...]}
   {"c": [id, set_id, number, name, rarity, type, market, low, [[days_ago, price], ...]]}
+
+Hand-added cards (extra_cards.json, ids "x-...") get three more fields: language ("EN"/"JP"), the official card that
+has since replaced them ("t:123" / "j:P-163", "" while there is none: retire()) and their card number. Their number
+field itself stays empty, so every job that goes by card number keeps leaving them alone; only the app and the
+sold-price check made for them (ebay_comps.extra_targets) read the last one.
 """
 import datetime as dt
 import json
@@ -43,6 +48,36 @@ def iso(day):
         return ""
 
 
+def retire(x, rows, jp_cards):
+    """The official card that has replaced this hand-added one, as an app key ("t:123", "j:P-163"), or "" while the
+    official lists don't have it. x["until"]: {"en": number, "words": text} = a TCGplayer card with that number and the
+    words in its name; {"jp": Bandai id}; {"jp_src": number, "words": text} = a Japanese card with that number whose
+    source (English label or Bandai's own wording) says the words. "a|b" = either; no words = any card of the number."""
+    u = x.get("until") or {}
+    words = [w.strip().lower() for w in str(u.get("words") or "").split("|") if w.strip()]
+    said = lambda text: not words or any(w in str(text).lower() for w in words)   # noqa: E731
+    up = lambda v: str(v or "").strip().upper()                                    # noqa: E731
+    if u.get("en"):
+        hits = [r for r in rows if up(r[2]) == up(u["en"]) and r[5] != "sealed" and not str(r[0]).startswith("x-") and said(r[3])]
+        if hits:
+            return "t:" + str(min(hits, key=lambda r: (len(str(r[3])), str(r[0])))[0])
+    if u.get("jp"):
+        if any(str(c[0]) == str(u["jp"]) for c in jp_cards):
+            return "j:" + str(u["jp"])
+    if u.get("jp_src") and words:
+        for c in jp_cards:
+            if up(c[2]) == up(u["jp_src"]) and len(c) > 9 and said(" ".join(str(v) for v in c[9:11])):
+                return "j:" + str(c[0])
+    return ""
+
+
+def extra_rows(extra, rows, jp_cards):
+    """The catalogue rows of the hand-added cards: see the layout at the top."""
+    return [[x["id"], x["set"], "", x["name"], x.get("rarity", ""), x.get("kind", "card"), None, None, [], x.get("lang", ""),
+             retire(x, rows, jp_cards), str(x.get("num") or "").upper()]
+            for x in (extra or {}).get("cards") or [] if str(x.get("id", "")).startswith("x-")]
+
+
 def main(src="tcgplayer_prices.json", out="market_catalog.json"):
     store = json.load(open(src, encoding="utf-8-sig"))
     today = int(store.get("day") or dt.date.today().toordinal())
@@ -69,8 +104,13 @@ def main(src="tcgplayer_prices.json", out="market_catalog.json"):
         extra = {}
     have = {s["id"] for s in sets}
     sets += [s for s in extra.get("sets") or [] if s.get("id") not in have]
-    rows += [[x["id"], x["set"], x.get("num", ""), x["name"], x.get("rarity", ""), x.get("kind", "card"), None, None, [], x.get("lang", "")]
-             for x in extra.get("cards") or [] if x.get("id", "").startswith("x-")]
+    # a hand-added card retires once the official lists have it; the Japanese list is yesterday's (jp_catalog.py runs
+    # after this and needs this file), so a Japanese card retires a day after Bandai's list shows it
+    try:
+        jp_cards = json.load(open(os.path.join(os.path.dirname(os.path.abspath(out)), "jp_catalog.json"), encoding="utf-8")).get("cards") or []
+    except (OSError, ValueError):
+        jp_cards = []
+    rows += extra_rows(extra, rows, jp_cards)
 
     meta = {"source": "TCGplayer market prices via tcgcsv.com", "updated": iso(today),
             "fx": fx.get("rate"), "fx_date": fx.get("date", ""), "cards": len(rows), "sets": len(sets)}

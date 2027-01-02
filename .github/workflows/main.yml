@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 70
     env:
-      EVERY_MINUTES: "3"      # gap between checks (boxes and sealed); singles and Pokémon keep their own pace
+      EVERY_MINUTES: "5"      # gap between checks (boxes and sealed); singles and Pokémon keep their own pace (v2.35: 3 -> 5)
       RUN_MINUTES: "50"       # how long one job keeps going before handing over to the next
       DISCORD_WEBHOOK_BOXES: ${{ secrets.DISCORD_WEBHOOK_BOXES }}
       DISCORD_WEBHOOK_SINGLES: ${{ secrets.DISCORD_WEBHOOK_SINGLES }}

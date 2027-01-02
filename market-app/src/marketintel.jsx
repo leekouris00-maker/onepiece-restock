@@ -8,6 +8,7 @@
 // Pro adds the range, the score and its reasons, activity, movement, the sales themselves and the buying guide.
 // Accuracy warnings (wrong printing, few sales, odd prices, old data) are never locked.
 // Amounts are A$ (converted once with the rate saved in the file) and say so.
+import { Unfold } from './fx';
 import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -19,12 +20,13 @@ import { usePlan } from './earn';
 import { usePref } from './prefs';
 import { BetaNote, BetaTag, useTester } from './beta';
 import { INTEL_LIVE, evidence, view } from './intelview';
+import { around } from './ompview';
 import { defaults, problems, scenarioPlans } from './buycalc';
 import { getFile } from './files';
 
 const hour = () => Math.floor(Date.now() / 36e5);
 const files = {};
-const bucketOf = card => (card && card.g != null && !card.mine ? (card.jp ? 'jp-' : '') + String(card.g).replace(/[^A-Za-z0-9_-]/g, '_') : null);
+export const bucketOf = card => (card && card.g != null && !card.mine ? (card.jp ? 'jp-' : '') + String(card.g).replace(/[^A-Za-z0-9_-]/g, '_') : null);
 function loadBucket(b) {
   if (!files[b]) files[b] = getFile(`market_intel/${b}.json?h=` + hour()).then(r => (r.ok ? r.json() : null)).catch(() => null);
   return files[b];
@@ -93,7 +95,9 @@ function More({ open, onPress, children }) {
 const shortDay = d => { const t = new Date(String(d).slice(0, 10) + 'T00:00:00Z'); return isNaN(t) ? String(d).slice(0, 10) : t.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
 const Rule = () => { const c = useTheme(); return <View style={{ height: 1, backgroundColor: c.line }} />; };
 
-export function MarketIntel({ card }) {
+// lead: this page's main figure is the card's OneMate price (src/ompview.js headline). Then this section shows
+// no value and (2 Jan 2027) no rating of its own: one figure and one confidence word a page. It uses the page's own exchange rate, and the buying guide is set around that figure (head).
+export function MarketIntel({ card, lead = false, head = null }) {
   const d = useData(), c = useTheme(), plan = usePlan(d.session), tester = useTester(d.session);
   const show = (INTEL_LIVE || tester) && !!card && (card.t === 'card' || card.t === 'don') && !card.mine;
   const s = useIntel(card, show);
@@ -101,10 +105,10 @@ export function MarketIntel({ card }) {
   useEffect(() => { setOpen(false); }, [card?.k]);
   if (!show) return null;
   const pro = !lockedFor(plan);
-  const head = s.head, fx = (head && head.fx) || d.fx || 1.5;
+  const file = s.head, fx = (lead && d.fx) || (file && file.fx) || d.fx || 1.5;
   const money = usd => aud(usd * fx);
   const right = <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-    {head && head.updated ? <T mute size={12}>{`Updated ${shortDay(head.updated)}`}</T> : null}
+    {file && file.updated ? <T mute size={12}>{`Updated ${shortDay(file.updated)}`}</T> : null}
     {INTEL_LIVE ? null : <BetaTag />}
   </View>;
   if (s.state === 'loading') {
@@ -115,35 +119,38 @@ export function MarketIntel({ card }) {
   // printing safety: a card whose sold prices are on hold (looked up before its own title check) gets no value here either
   const held = !!(d.withheld && d.withheld.has(card.k));
   const e = held ? null : s.e;
-  const v = view(e, { pro, money });
+  const v = view(e, { pro, money, lead });
+  // 2 Jan 2027: no buying guide (what to pay to make a margin) on top of a price we rate low ourselves
+  const sc = e && e.sc && !(head && !head.firm) ? around(e.sc, head) : null;
   if (held) v.note = 'The sales we have for this card are on hold until each one is checked as this exact printing.';
   const ev = pro && e ? evidence(e, { money }) : null;
   return (
     <Panel title="Market intelligence" right={right} style={{ marginTop: 14 }}>
       <View testID="intel" style={{ gap: 6 }}>
         {v.title ? <View style={{ gap: 2 }}><T w="bold" size={17} testID="intel-insufficient">{v.title}</T><T mute size={13}>{v.note}</T></View> : null}
-        {v.rows.map(r => <Row key={r.key} label={r.label} value={r.value} tone={r.tone} strong={r.strong} sub={r.key === 'move' && r.trend && r.trend !== 'Insufficient data' ? r.trend : r.key === 'value' ? 'A$, card only, before postage' : null} />)}
+        {v.rows.filter(r => !(r.key === 'confidence' && head && head.why)).map(r => <Row key={r.key} label={r.label} value={r.value} tone={r.tone} strong={r.strong} sub={r.key === 'confidence' && lead ? 'how much sales data there is' : r.key === 'move' && r.trend && r.trend !== 'Insufficient data' ? r.trend : r.key === 'value' ? 'A$, card only, before postage' : null} />)}
       </View>
       {v.warnings.length ? <View testID="intel-warnings" style={{ gap: 6 }}>{v.warnings.map(w => <Warn key={w.code} text={w.text} strong={w.code === 'printing'} />)}</View> : null}
-      {!pro && v.locked.length ? <ProNote>{`Pro adds ${v.locked.map(l => l.label.toLowerCase()).join(', ')}${v.state === 'ok' ? ', the sales behind the value and a buying guide' : ''}.`}</ProNote> : null}
+      {!pro && v.locked.length ? <ProNote>{`Pro adds ${v.locked.map(l => l.label.toLowerCase()).join(', ')}${v.state === 'ok' ? `, the sales ${lead ? 'themselves' : 'behind the value'} and a buying guide` : ''}.`}</ProNote> : null}
       {ev ? <>
         <More open={open} onPress={() => setOpen(o => !o)}>{open ? 'Hide the evidence' : 'See the evidence'}</More>
-        {open ? <Evidence ev={ev} e={e} money={money} /> : null}
+        <Unfold>{open ? <Evidence ev={ev} e={e} money={money} lead={lead} /> : null}</Unfold>
       </> : null}
-      {pro && v.state === 'ok' && e.sc ? <><Rule /><BuyingGuide sc={e.sc} fx={fx} /></> : null}
-      <T mute size={11.5}>From completed eBay sales of this exact printing. Asking prices and accepted offers with no price shown are never counted as sales. The confidence rating is OneMate’s own guide to how much data backs the value, not a probability. Not financial advice.</T>
+      {pro && v.state === 'ok' && sc ? <><Rule /><BuyingGuide sc={sc} fx={fx} />
+        {sc.around ? <T mute size={12} testID="guide-around">{`Resale prices here are this card’s own spread of sales, set around the ${head.src} (${aud(head.usd * fx)}).`}</T> : null}</> : null}
+      <T mute size={11.5}>From completed eBay sales of this exact printing. Asking prices and accepted offers with no price shown are never counted as sales. {lead ? 'The sales evidence rating' : 'The confidence rating'} is OneMate’s own guide to how much data backs {lead ? 'these figures' : 'the value'}, not a probability. Not financial advice.</T>
       {INTEL_LIVE ? null : <BetaNote what="Market intelligence" />}
     </Panel>
   );
 }
 
-function Evidence({ ev, e, money }) {
+function Evidence({ ev, e, money, lead }) {
   const c = useTheme();
   const cell = { flex: 1 };
   return (
     <View testID="intel-evidence" style={{ gap: 12 }}>
       <View style={{ gap: 4 }}>
-        <T w="semi" size={13}>Value by period</T>
+        <T w="semi" size={13}>{lead ? 'Sales value by period' : 'Value by period'}</T>
         <View style={{ flexDirection: 'row', gap: 8 }}><T mute size={12} style={cell}>Period</T><T mute size={12} style={cell}>Sales</T><T mute size={12} style={cell}>Value</T><T mute size={12} style={[cell, { flex: 1.4 }]}>Range</T></View>
         {ev.win.map(w => <View key={w.days} style={{ flexDirection: 'row', gap: 8 }}>
           <T size={13} style={cell}>{`${w.days} days`}</T><T size={13} style={cell}>{String(w.n)}</T>
@@ -152,7 +159,7 @@ function Evidence({ ev, e, money }) {
         {ev.win.some(w => !w.value) ? <T mute size={12}>A value needs 3 confirmed sales inside the period.</T> : null}
       </View>
       <View style={{ gap: 4 }}>
-        <T w="semi" size={13}>{`Why the confidence is ${e.conf.label.toLowerCase()} (${e.conf.score}/100)`}</T>
+        <T w="semi" size={13}>{`Why the ${lead ? 'sales evidence' : 'confidence'} is ${e.conf.label.toLowerCase()} (${e.conf.score}/100)`}</T>
         {ev.why.map(w => <View key={w.code} style={{ flexDirection: 'row', gap: 8 }}><T mono size={12} style={{ width: 46, color: c.mute }}>{`${w.pts}/${w.max}`}</T><T size={13} style={{ flex: 1 }}>{w.text}</T></View>)}
         {ev.cap ? <T size={13} style={{ color: c.gold }}>{`Held at ${ev.cap[1]} or under: ${ev.cap[2]}.`}</T> : null}
       </View>
@@ -211,7 +218,7 @@ export function BuyingGuide({ sc, fx = 1, buy, title = 'Buying guide', testID = 
         {few ? <Warn text={`Only ${sc.n} sales: conservative and optimistic are the lowest and highest of them, not a typical spread.`} /> : null}
       </> : <Warn text={bad[0] || 'Enter your costs to see a buying price.'} />}
       <More open={open} onPress={() => setOpen(o => !o)}>{open ? 'Hide the working' : 'Change fees, postage and margin'}</More>
-      {open ? <View style={{ gap: 10 }}>
+      <Unfold>{open ? <View style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <Field label="Profit margin you want (%)" value={String(a.margin)} onChangeText={x => set('margin', x)} keyboardType="decimal-pad" style={{ flexBasis: 150 }} />
           <Field label="Postage you pay (A$)" value={String(a.postage)} onChangeText={x => set('postage', x)} keyboardType="decimal-pad" style={{ flexBasis: 150 }} />
@@ -237,7 +244,7 @@ export function BuyingGuide({ sc, fx = 1, buy, title = 'Buying guide', testID = 
           </View>)}
         </View> : null}
         <T mute size={12}>“You keep” is the sale price less the selling fee, postage, packaging and other costs. Margin is profit as a share of the sale price; ROI is profit as a share of what you paid, so the same deal always shows a higher ROI than margin. Scenarios are the lower quartile, middle and upper quartile of real sales, where there are enough of them.</T>
-      </View> : null}
+      </View> : null}</Unfold>
     </View>
   );
 }

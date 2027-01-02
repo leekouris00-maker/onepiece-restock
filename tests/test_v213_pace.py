@@ -21,6 +21,7 @@ class Pace(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as d, mock.patch.object(tb, "HERE", d), \
                 mock.patch.object(tb, "load_config", return_value=cfg), \
+                mock.patch.object(tb, "attach_guard"), \
                 mock.patch.object(tb, "run_once", side_effect=fake), \
                 mock.patch.object(sys, "argv", ["tcg_bot.py"] + argv):
             err = None

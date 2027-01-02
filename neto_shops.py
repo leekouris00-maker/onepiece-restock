@@ -30,7 +30,7 @@ SHOPS = [
     {"name": "Anime Kaika",
      "categories": ["https://www.kaika.com.au/trading-card-games-tcg/one-piece-card-game/"],
      # listed, but sold out so not in the section: read directly (16 Nov 2026: both A$214.99, sold out)
-     "products": ["https://www.kaika.com.au/pre-order-one-piece-card-game-booster-box-tba-op-1~356329",   # OP-18
+     "products": ["https://www.kaika.com.au/pre-order-one-piece-card-game-booster-box-tba-op-1~356329",   # OP-18 (404 on 20 Nov 2026)
                   "https://www.kaika.com.au/one-piece-card-game-booster-box-tba-op-19"]},
 ]
 CRAWL_DELAY = 1.0           # seconds between requests to one shop (Kaika's robots.txt: Crawl-delay: 1)
@@ -172,10 +172,17 @@ def read_shop(tb, shop):
             tb._say_once(("robots", tb.short(url)), f"   ! skipped {tb.short(url)}: the shop's robots.txt asks bots not to read it")
             continue
         except Exception as e:  # noqa: BLE001
+            if getattr(e, "status", None) in (404, 410) and i >= len(cats):
+                # one product taken off the site is not the shop being down (Kaika's OP-18 pre-order, Nov 2026)
+                tb._say_once(("neto", url), f"   ! {shop['name']}: {tb.short(url)} is gone from the shop; take it off the list")
+                continue
             tb._fail(url, e)
             if getattr(e, "status", None) in (403, 429):
                 break                                     # told to stop: don't ask this shop for more pages now
             continue
+        note = getattr(tb, "_note_host", None)
+        if note:
+            note(url, True)                               # a page that loads counts for the shop, like everywhere else
         if i < len(cats):
             found = parse_category(page, url)
             if found or "itemtype" in page:

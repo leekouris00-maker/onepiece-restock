@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { nameParts } from '../src/insight';
 import { router } from 'expo-router';
 import { clean, today, useData, useTrack } from '../src/data';
-import { useTheme } from '../src/theme';
+import { CARD, useTheme } from '../src/theme';
 import { Button, CardArt, Chip, Delta, Empty, Note, Panel, T } from '../src/ui';
 import { Screen } from '../src/screen';
 import { ChipRow } from '../src/screen';
@@ -84,7 +84,7 @@ export default function Sales() {
 function Box({ label, value, tone }) {
   const c = useTheme();
   return (
-    <View style={{ flexGrow: 1, flexBasis: 130, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: c.line }}>
+    <View style={{ flexGrow: 1, flexBasis: 130, ...CARD, padding: 16 }}>
       <T size={12.5} mute>{label}</T>
       <T w="bold" size={19} style={[{ marginTop: 3 }, tone ? { color: tone } : null]}>{value}</T>
     </View>

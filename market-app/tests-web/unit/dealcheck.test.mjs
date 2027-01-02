@@ -169,3 +169,79 @@ test('every card in the real table has a readable row', () => {
   }
   assert.ok(n > 0);
 });
+
+// ---------- 1 Jan 2027: an item picked from the catalogue (cards and sealed products) ----------
+import { fromPick, verdictPicked } from '../../src/dealcheck.js';
+const sealed = {
+  't:900': ['t:900', 'Pillars of Strength - Booster Box', 720, [650, 12, 600, 700], 'box', 'OP03: Pillars of Strength'],
+  't:901': ['t:901', 'Pillars of Strength - Booster Pack', 40, null, 'pack', 'OP03: Pillars of Strength'],
+  't:902': ['t:902', 'Gift Collection 2023', 600, [600, 8, 150, 700], 'other', 'One Piece Promotion Cards'],
+};
+const shared = {
+  ...cards,
+  // two printings share "OP01-016 aa": the row has none of its own, each rides along with its own sales
+  'ja|OP01-016|aa': [null, 'Nami', null, null, null, [['j:OP01-016_p1', 'Nami (Parallel)', null, [50, 6, 45, 55], 'OP01'], ['j:OP01-016_p2', 'Nami (Parallel 2)', null, null, 'PRB01']], ''],
+  'ja|OP05-119|': ['j:OP05-119_p1', 'Monkey.D.Luffy', null, null, null],      // an alias row with no price: the priced row wins
+};
+const pdata = { rules, printingSchema: 2, cards: shared, sealed };
+const box = { k: 't:900', name: 'Pillars of Strength - Booster Box', lang: 'en', sealed: true, market: 719 };
+
+test('a picked booster box is judged on its own checked sales', () => {
+  const good = verdictPicked(box, fromPick(box, 520, 20, false, rules), pdata);
+  assert.equal(good.v, 'good'); assert.equal(good.worth, 650); assert.equal(good.total, 540);
+  assert.equal(good.sure, false); assert.equal(verdictWord(good), 'Good price');        // nothing was checked but the price
+  assert.equal(good.card.sealed, true); assert.equal(good.card.kind, 'box'); assert.equal(good.picked.set, 'OP03: Pillars of Strength');
+  assert.equal(good.card.key, 'sealed|Pillars of Strength - Booster Box|');
+  assert.equal(verdictPicked(box, fromPick(box, 640, 0, false, rules), pdata).v, 'fair');
+  const over = verdictPicked(box, fromPick(box, 700, 30, true, rules), pdata);          // overseas: 10% GST on card + postage
+  assert.equal(over.total, 803); assert.equal(over.v, 'over');
+  const cheap = verdictPicked(box, fromPick(box, 200, 0, false, rules), pdata);
+  assert.equal(cheap.v, 'cant'); assert.equal(cheap.why, 'cheap'); assert.match(cheap.flags[0], /opened, resealed/);
+});
+test('a sealed product with no checked sales gets no verdict, only the market price for information', () => {
+  const pack = { k: 't:901', name: 'Pillars of Strength - Booster Pack', lang: 'en', sealed: true };
+  const r = verdictPicked(pack, fromPick(pack, 30, 0, false, rules), pdata);
+  assert.equal(r.v, 'cant'); assert.equal(r.why, 'nosales'); assert.equal(r.market, 40); assert.equal(r.worth, null);
+  assert.match(r.notes.join(' '), /exact product/);
+  // sales too far apart to be one product are not used
+  const gift = { k: 't:902', name: 'Gift Collection 2023', lang: 'en', sealed: true };
+  const g = verdictPicked(gift, fromPick(gift, 500, 0, false, rules), pdata);
+  assert.equal(g.v, 'cant'); assert.ok(g.soldMixed);
+  // a price list from before sealed products were added
+  const old = verdictPicked(box, fromPick(box, 520, 0, false, rules), { rules, printingSchema: 2, cards });
+  assert.equal(old.v, 'cant'); assert.equal(old.why, 'unknown'); assert.equal(old.market, 719); assert.match(old.notes.join(' '), /next price update/);
+  assert.equal(verdictPicked(box, fromPick(box, 0, 0, false, rules), pdata).why, 'delivery');
+});
+test('a picked card is judged as that exact printing: no title, no language to guess', () => {
+  const luffy = { k: 'j:OP05-119_p1', name: 'Monkey.D.Luffy', num: 'OP05-119', lang: 'ja', sub: 'Japanese · Parallel' };
+  const r = verdictPicked(luffy, fromPick(luffy, 80, 0, false, rules), pdata);
+  assert.equal(r.v, 'good'); assert.equal(r.card.key, 'ja|OP05-119|aa'); assert.equal(r.card.by, 'you'); assert.equal(r.asking.n, 3);
+  assert.equal(r.sold.median, 100); assert.equal(r.card.picked, true);
+  // one of two printings that share a row: its own sales only, and no asking prices (those belong to the words)
+  const nami = { k: 'j:OP01-016_p1', name: 'Nami', num: 'OP01-016', lang: 'ja' };
+  const n = verdictPicked(nami, fromPick(nami, 50, 0, false, rules), pdata);
+  assert.equal(n.v, 'fair'); assert.equal(n.asking, null); assert.equal(n.sold.n, 6);
+  const twin = { k: 'j:OP01-016_p2', name: 'Nami', num: 'OP01-016', lang: 'ja' };
+  assert.equal(verdictPicked(twin, fromPick(twin, 50, 0, false, rules), pdata).why, 'nosales');
+  // an English card with no sales: TCGplayer's price is shown, never judged on
+  const en = { k: 't:1', name: 'Monkey.D.Luffy (119) (Alternate Art)', num: 'OP05-119', lang: 'en' };
+  const e = verdictPicked(en, fromPick(en, 150, 0, false, rules), pdata);
+  assert.equal(e.v, 'cant'); assert.equal(e.market, 220); assert.equal(e.worth, null);
+  // a card the table doesn't have: the app's own price is shown for information
+  const gone = { k: 't:404', name: 'Someone', num: 'OP09-999', lang: 'en', market: 12.5 };
+  const x = verdictPicked(gone, fromPick(gone, 10, 0, false, rules), pdata);
+  assert.equal(x.why, 'unknown'); assert.equal(x.market, 12.5); assert.equal(x.card.key, 'en|OP09-999|');
+});
+
+// ---------- 2 Jan 2027: the OneMate price's own rating reaches the verdict (deal_check_data.shaky) ----------
+test('a card whose sales can’t carry it never gets a firm "good price"', () => {
+  const luffy = { k: 'j:OP05-119_p1', name: 'Monkey.D.Luffy', num: 'OP05-119', lang: 'ja' };
+  const at = (price, trust) => verdictPicked(luffy, fromPick(luffy, price, 0, false, rules), { ...pdata, trust });
+  assert.equal(at(80, undefined).v, 'good');                                             // an older price list: as before
+  const low = at(80, { 'j:OP05-119_p1': 1 });
+  assert.equal(low.v, 'good'); assert.equal(low.sure, false); assert.match(low.notes.join(' '), /Low confidence/);
+  const none = at(80, { 'j:OP05-119_p1': 2 });
+  assert.equal(none.v, 'cant'); assert.equal(none.why, 'shaky'); assert.match(none.notes.join(' '), /too far apart/);
+  assert.equal(at(150, { 'j:OP05-119_p1': 2 }).v, 'over');                                 // it only ever holds back a bargain call
+  assert.equal(verdictPicked(box, fromPick(box, 520, 20, false, rules), { ...pdata, trust: { 't:900': 2 } }).v, 'good');      // sealed has its own check
+});

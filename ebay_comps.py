@@ -29,6 +29,15 @@ eBay sold prices (comps) for the cards Lee tracks on the OneMate app, from Comps
   can overrule the title: an "Alt Art" title with the plain card in the photo is left out, and an alt art sold with no
   version words is counted. Results are saved by eBay item number in ebay_sold_checks.json. Entries gain
   "pc": [photo matched, photo out, photo in, fields out] and matched sales "ph": 1. SOLD_CHECKS=off: titles only.
+- 1 Jan 2027, English first (Lee: "with the lookups we should prioritise English cards"). The English sweep now goes
+  before the valuable Japanese cards (EN_TIER 1.5, JP_TIER 2: the 13 Dec order the other way round) and reaches
+  English cards worth EN_SWEEP_MIN US$10+ (was 20). A sweep card is looked up again by what its last lookup found
+  (sweep_refresh): an English card with SELLING or more sales every EN_SELLING_DAYS, so "selling for now" stays
+  current; a card whose lookup kept no sale waits NONE_DAYS (English 56, Japanese 84) instead of 28, because in
+  December 1,070 of the 1,830 Japanese cards looked up kept none and were due again four weeks later.
+- 1 Jan 2027: hand-added cards with a number (extra_cards.json "num": the English P-163 Mihawk) get their own title
+  check (extra_sale_why: number, "must" words, language), and one the official lists have caught up with
+  (market_catalog.retire) is no longer looked up.
 """
 import argparse
 import datetime as dt
@@ -57,7 +66,11 @@ AUTO_DAILY_MAX = 250        # 13 Dec 2026: was 160, which left ~600 of the month
 JP_VALUABLE = 13          # US$ (about A$20): Japanese cards whose English guide price is this or more
 JP_VALUABLE_DAYS = 28      # 9 Dec 2026: was 18; with the English sweep both run on a 4-week cycle
 JP_CHEAP_DAYS = 90
-JP_TIER = 1.5             # valuable Japanese sweep cards: after owned cards, before the English sweep (tier 2)
+JP_TIER = 2               # valuable Japanese sweep cards: after the English sweep (1 Jan 2027; was 1.5, before it)
+EN_TIER = 1.5             # the English sweep (cards, sealed, unpriced prize cards): after owned cards, before Japanese
+EN_SELLING_DAYS = 21      # an English sweep card with SELLING+ sales at its last lookup: looked up again this soon
+SELLING = 3
+NONE_DAYS = {"en": 56, "ja": 84}   # a sweep card whose last lookup kept no sale waits this long
 JP_VERSION_CHECK = 3      # entries["v"] for Japanese lookups made with the English printing's version words
 JP_WORDS_CHECK = 4        # ...and for a card whose words changed with the shared reading of 20 Dec 2026 (see targets())
 SWEEP_SALES = 5           # sales kept for sweep lookups (keeps ebay_comps.json small enough for phones)
@@ -157,7 +170,7 @@ def pro_members(url, key):
 
 
 AUTO_MAX = 600       # owned cards looked up automatically (most valuable first; a small plan's budget simply reaches fewer)
-EN_SWEEP_MIN = 20    # US$: English cards and sealed worth this or more get a regular lookup on a paid plan
+EN_SWEEP_MIN = 10    # US$: English cards and sealed worth this or more get a regular lookup on a paid plan (1 Jan 2027: was 20)
 EN_SWEEP_DAYS = 28
 
 
@@ -347,11 +360,37 @@ def _vers(name):
 # eBay (PRB-01, PRB-02, EB03, slabs, a "Leader + 10 DON!! Set") counted as that card. Now each DON!! sale's title
 # has to be a single raw DON!! card, gold or not as the card is, from the card's set (its code, or the set's own
 # words where sellers use those), and of the right character where the set has several.
-DON_CHECK = 3             # entries["v"] for DON!! lookups made with this check
+#
+# 3 Jan 2027, after reading 192 titles this check had kept (18 cards): five kinds of sale still got in.
+#   - Japanese copies that don't say so. "DON !! Card Gold Frame ... ONE PIECE CARD THE BEST" is the Japanese set's own
+#     name (the English one is "Premium Booster -The Best-"). The ones seen sold for US$35-63, the English card for US$98-180.
+#   - another DON!! with the same character on it: "Gold Big Mom Kaido Shanks" as PRB-01's gold Kaido. A gold DON!!'s title
+#     has to name its set now, and may not name the set's other characters as well (a "pick one" listing, or a set of them).
+#   - "Don Krieg": whole decks and 2005 cards, on the promo DON!! cards that are only called by a colour.
+#   - decks, shoes and sets that come with a DON!! card.
+#   - Chinese copies, as English.
+# Prefer no sale to a doubtful one: a card left without sales shows its TCGplayer price.
+DON_CHECK = 4             # entries["v"] for DON!! lookups made with this check
 DON_RX = re.compile(r"don\s*!!|don\s*card|\bdon\b|ドン", re.I)
 DON_CODE = re.compile(r"\b(OP|EB|ST|PRB)[\s-]?(\d{2})(?!\d)", re.I)
 DON_JUNK = re.compile(r"\b(lot|lots|bundle|bulk|playset|set of|\d+\s?(?:x|pcs|cards)|x\s?\d+|pre-?order|choose|you pick|custom|"
                       r"orica|fan\s?art|sticker|sleeves?|playmat|damaged)\b|prox(?:y|ies)|\+\s*\d+\s*don|\d+\s*枚", re.I)
+DON_KRIEG = re.compile(r"\bdon\s+krieg", re.I)
+# a deck, a pair of shoes or a set with a DON!! in it. A word that is in the card's own name doesn't count against it
+DON_WITH = re.compile(r"\b(decks?|binder|complete|leader|nike|air max|trainers|sneakers|shoes|uk size|full set|promo pack|don!*\s+sets?)\b", re.I)
+DON_PLUS = re.compile(r"\+\s*(?:\d+|foil)\s+(?:red|blue|green|purple|black|yellow|don)\b", re.I)
+# "10 Don Cards", "10 Blue Don!!", but not "PRB-02 DON!!", "Vol. 2 DON!!" or "Gear 5 DON!!"
+DON_MANY = re.compile(r"(?<![\w-])(?<!vol )(?<!vol\. )(?<!volume )(?<!gear )(?<!op )(?<!eb )(?<!st )(?<!prb )(?:[2-9]|[1-9]\d)\s+"
+                      r"(?:(?:red|blue|green|purple|black|yellow|foil|theme|gold)\s+)?don\b", re.I)
+DON_JAPANESE = re.compile(r"\b(japan\w*|japon\w*|giappon\w*|jpn?|jap)\b|[\u3040-\u30ff]", re.I)      # also as other languages write it
+DON_FOREIGN = re.compile(r"\b(chinese|china|korean|korea|thai|indonesian|french|fran[cç]ais|cn|kr)\b|[\u4e00-\u9fff\uac00-\ud7af]", re.I)
+DON_JP_NAME = re.compile(r"gold\s+frame|one\s+piece\s+card\s+the\s+best", re.I)             # how Japanese copies are listed
+DON_EN_NAME = re.compile(r"premium\s+booster|\benglish\b|\beng?\b", re.I)
+DON_COLOURS = {"red", "blue", "green", "purple", "black", "yellow", "silver", "white"}
+DON_PROMO = re.compile(r"promotion cards|\bop-?pr\b", re.I)
+# Two Red Bull DON!! cards were handed out at an event itself called "Red Bull Double Don!!", so nearly every title of either
+# says it. The dear one is the red foil; the other is the blue one every participant got. {name: (must say, must not say)}
+DON_ONLY = {"DON!! Card (Red Bull Double Don!!)": (re.compile(r"\bfoil\b", re.I), re.compile(r"particip|\bblue\b|luffy|\bsets?\b", re.I))}
 DON_SLAB = re.compile(r"\b(PSA|BGS|CGC|SGC|TAG|ARS)\b", re.I)
 DON_ALT = re.compile(r"\balt\b|alternate|parallel|パラレル", re.I)
 DON_BARE = re.compile(r"^DON!! Card((?: \((?:Alternate Art|Gold)\))*)$")
@@ -360,7 +399,8 @@ DON_ART = {"OP18|alt": "Luffy live", "OP04|alt": "Vivi", "EB05|std": "Nami Nico 
 # sets whose DON!! cards sellers name by the set's words instead of its code: (must say, must not say), and the
 # word that goes in the search
 DON_SET_WORDS = {"EB03": (r"heroines", r"vol(?:ume)?\.?\s*2"), "EB05": (r"heroines.*vol(?:ume)?\.?\s*2", None),
-                 "PRB01": (r"the best", r"vol(?:ume)?\.?\s*2"), "PRB02": (r"the best.*vol(?:ume)?\.?\s*2", None)}
+                 "PRB01": (r"the best|premium booster", r"vol(?:ume)?\.?\s*2"),
+                 "PRB02": (r"(?:the best|premium).*vol(?:ume)?\.?\s*2", None)}
 DON_SET_Q = {"EB03": "Heroines", "EB05": "Heroines"}
 DON_STOP = set("don card the and set vol volume pack special collection double version edition promo tournament anniversary "
                "english japanese art alternate foil normal gold championship celebration official pocket binder text fruit "
@@ -411,7 +451,13 @@ def don_targets(catalog):
             continue                          # a promo with nothing to tell it by: left as it was
         same = [x for x in rows if x is not r and x["gold"] == r["gold"]]
         sib = [x for x in same if x["g"] == r["g"]]
-        d = {"gold": r["gold"], "alt": r["alt"], "codes": sorted(r["codes"]), "who": sorted(r["who"]),
+        special = "special set" in r["name"].lower()
+        d = {"gold": r["gold"], "alt": r["alt"],
+             # 3 Jan 2027: the set's one DON!! with all its characters ("Heroines Special Set") against its single ones
+             "special": special, "single": not special and any("special set" in x["name"].lower() for x in sib),
+             # the set's other characters by name, leaving out words of the set's own name ("heroines")
+             "others": sorted({tuple(sorted(w)) for w in ((x["who"] - r["who"] - set(names_of.get(r["g"], "").split())) for x in sib) if w}),
+             "colour": not r["codes"] and r["who"] <= DON_COLOURS, "codes": sorted(r["codes"]), "who": sorted(r["who"]),
              # the set's only DON!! with this gold / alt art combination, and the set's name as sellers copy it from
              # TCGplayer ("The Dominance of God"): see don_sale_why (20 Dec 2026)
              "only": not any(x["alt"] == r["alt"] for x in sib), "set": names_of.get(r["g"], ""),
@@ -428,18 +474,25 @@ def don_targets(catalog):
 def don_sale_why(title, t, graded=False):
     """Why this sale's title doesn't put it on exactly this DON!! card, or None when it does."""
     tp, d = _tp(), t["don"]
-    s = str(title or "")
+    s = DON_KRIEG.sub("krieg", str(title or ""))       # Don Krieg is a character, not a DON!! card
     low = s.lower()
     if not DON_RX.search(s):
         return "number"
-    if DON_JUNK.search(low):
+    if DON_JUNK.search(low) or DON_PLUS.search(low) or DON_MANY.search(low):
+        return "junk"
+    if any(w not in t["ref"].lower() for w in (m.lower() for m in DON_WITH.findall(s))):
         return "junk"
     if not graded and DON_SLAB.search(s):
         return "flag"
     want = t.get("want")                       # the language the lookup is for (set per lookup)
     if (want == "en" and tp.JA_HINT.search(low)) or (want == "ja" and tp.EN_HINT.search(tp.plain(s))):
         return "language"
+    if want == "en" and (DON_JAPANESE.search(s) or DON_FOREIGN.search(s) or (DON_JP_NAME.search(s) and not DON_EN_NAME.search(s))):
+        return "language"
     if bool(re.search(r"gold|ゴールド", low)) != d["gold"]:
+        return "version"
+    must, never = DON_ONLY.get(t["ref"]) or (None, None)
+    if must and (not must.search(s) or never.search(s)):
         return "version"
     mine, said = set(d["codes"]), {(a + b).upper() for a, b in DON_CODE.findall(s)}
     named = False                              # the title names this card's set outright (its code, or its name)
@@ -457,6 +510,21 @@ def don_sale_why(title, t, graded=False):
         if not in_set and d.get("set") and d["set"] in " ".join(re.findall(r"[a-z0-9]+", low)):
             in_set = named = True
     words, who = set(re.findall(r"[a-z]+|\d+", low)), set(d["who"])
+    if d.get("colour") and not (who <= words and DON_PROMO.search(s)):
+        return "version"                       # "red" alone is in half the titles there are
+    if d["gold"] and mine and not in_set:
+        # other sets have gold DON!! cards with the same characters on them, so the set has to be said, or the card's own
+        # full name as the catalogue has it ("DON!! Card (Trafalgar Law) (Gold)") when no other set has one by that name
+        def flat(x):
+            return " ".join(re.findall(r"[a-z0-9]+", str(x).lower()))
+        if d["shared"] or not who or flat(t["ref"]) not in flat(s):
+            return "version"
+    n_others = sum(1 for o in d.get("others") or () if set(o) <= words)
+    if d.get("special"):
+        if "special" not in words and n_others < 3:
+            return "version"
+    elif n_others or (d.get("single") and re.search(r"special\s+set", low)):
+        return "version"                       # it names another of the set's characters as well
     if who:
         if not (who & words):
             # 20 Dec 2026: the OP18 gold alt art DON!! ("Luffy live") lost all its own sales to this line: sellers write
@@ -490,14 +558,37 @@ EXTRA_EN = re.compile(r"\b(english|eng|en)\b", re.I)
 EXTRA_SKIP = {"x", "one", "piece", "english", "japanese", "card", "cards", "don", "the", "and"}
 
 
-def extra_targets(catalog):
-    """lookup key -> target for the catalogue's own extra cards (no card number, id "x-...")."""
-    rows = []
+def extra_retired(catalog):
+    """The ids ("x-...") of hand-added cards the official lists have caught up with (market_catalog.retire): no longer
+    looked up, and given no target."""
+    return {str(c[0]) for c in catalog.get("cards") or [] if str(c[0]).startswith("x-") and len(c) > 10 and c[10]}
+
+
+def extra_targets(catalog, extra=None):
+    """lookup key -> target for the catalogue's own extra cards (id "x-...").
+    1 Jan 2027: numbered ones too (P-163 Mihawk, the Promotion Pack Vol. 10 versions, the Nike P-099 Luffy). Their
+    number is the row's 12th field (the number field itself stays empty, so targets() and every other by-number job
+    leave them alone); "must" and "say_lang" come from extra_cards.json. See extra_sale_why."""
+    if extra is None:
+        extra = load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra_cards.json"), {})
+    info = {str(x.get("id")): x for x in (extra or {}).get("cards") or []}
+    rows, numbered = [], {}
     for c in catalog.get("cards") or []:
         pid, g, num, name = (list(c) + [None] * 4)[:4]
-        if not str(pid).startswith("x-") or num:
+        if not str(pid).startswith("x-") or num or (len(c) > 10 and c[10]):
             continue
         name = str(name or "")
+        if len(c) > 11 and c[11]:
+            x = info.get(str(pid)) or {}
+            lang = "ja" if str(c[9] or "").upper() == "JP" else "en"
+            numbered["t:" + str(pid)] = {
+                "num": "", "tags": frozenset(), "ref": name, "lang": lang, "market": None, "others": [],
+                "extra": {"num": str(c[11]).upper(), "must": [str(m).lower() for m in x.get("must") or []], "lang": lang,
+                          # a Japanese copy has to say so (a title with no language reads as English everywhere else);
+                          # an English one only where the other language's copies are the common ones ("say_lang")
+                          "say": lang == "ja" or bool(x.get("say_lang")), "don": False, "own": [], "coll": [], "mates": []},
+                "jv": EXTRA_CHECK}
+            continue
         inside = re.findall(r"\(([^)]*)\)", name)
         toks = lambda text: [w for w in re.findall(r"[a-z0-9]+", str(text).lower()) if w not in EXTRA_SKIP]   # noqa: E731
         lang = "ja" if any(x.strip().lower() == "japanese" for x in inside) else "en" if any(x.strip().lower() == "english" for x in inside) else ""
@@ -511,6 +602,7 @@ def extra_targets(catalog):
         out[r["k"]] = {"num": "", "tags": frozenset(), "ref": r["name"], "lang": r["lang"] or "en", "market": None, "others": [],
                        "extra": {"own": r["own"], "coll": r["coll"], "mates": sorted(mates), "lang": r["lang"], "don": r["don"]},
                        "jv": EXTRA_CHECK}
+    out.update(numbered)
     return out
 
 
@@ -520,8 +612,27 @@ def extra_sale_why(title, t, graded=False):
     s = str(title or "")
     low = s.lower()
     words = set(re.findall(r"[a-z0-9]+", low))
+    if e.get("num"):
+        # a numbered extra card: one raw card of exactly this number, every "must" word there ("promotion|promo" =
+        # either; they are what sets this printing apart from the number's others), and the language
+        df = tp.df
+        nums = df.card_numbers(s)
+        if e["num"] not in nums or len(nums) > 1:
+            return "number"
+        if any(not set(m.split("|")) & words for m in e["must"]):
+            return "version"
+        if any(rx.search(tp.plain(s)) for rx in (df.LOTS, df.FAKES, df.DAMAGED)):
+            return "junk"
+        if not graded and (DON_SLAB.search(s) or tp.red_flag(s)):
+            return "flag"
+        en, ja = bool(EXTRA_EN.search(low)), bool(tp.JA_HINT.search(low))
+        if (en and ja) or (e["lang"] == "en" and ja) or (e["lang"] == "ja" and en) or (e["say"] and not (ja if e["lang"] == "ja" else en)):
+            return "language"
+        return None
     if e["don"] and not DON_RX.search(s):
         return "number"
+    if not e["don"] and DON_RX.search(s):
+        return "version"                      # a character card of the collaboration: a DON!! card's sale is never its sale
     if not set(e["own"]) <= words or (e["coll"] and not set(e["coll"]) & words):
         return "version"
     if DON_JUNK.search(low) or set(e["mates"]) & words:      # a lot, a damaged card, or several cards of the set at once
@@ -699,6 +810,9 @@ def version_entry(items, t, graded=False, grade=None, ph=None, key=None, proof=F
             continue
         if price <= 0 or bool(card.get("graded")) != bool(graded):
             continue
+        # a DON!! card has no number for the field check below, so the language eBay's own fields gave is read here
+        if t.get("don") and t.get("want") == "en" and str(card.get("language") or "en").lower()[:2] != "en":
+            continue
         why = sale_why(it.get("title"), price, t, graded)
         if why not in (None, "version", "price", "ambiguous"):
             continue
@@ -739,6 +853,9 @@ def version_entry(items, t, graded=False, grade=None, ph=None, key=None, proof=F
                      "sold": (it.get("last_sold") or it.get("sold") or "")[:10], "offer": bool(it.get("best_offer")),
                      "grade": " ".join(str(x) for x in (card.get("grader"), card.get("grade")) if x) if card.get("graded") else "Raw",
                      "units": int(it.get("units_sold") or 1), **({"ph": 1} if v == "match" else {}),
+                     # 1 Jan 2027: was it sold on eBay's US site (the service says so on every row)? Kept in the ledger
+                     # only, for telling Australian and overseas sales apart later; the app's files don't carry it.
+                     **({"us": int(it["us_sale"])} if isinstance(it.get("us_sale"), bool) else {}),
                      **({"exact": 1} if proof and v == "match" and own else {})})
     if grade:
         keep = [x for x in keep if _grade_norm(x["grade"]) == _grade_norm(grade)]
@@ -808,7 +925,7 @@ def summarize(keep):
             "p25": _q(prices, 0.25) if prices else None, "p75": _q(prices, 0.75) if prices else None,
             "min": prices[0] if prices else None, "max": prices[-1] if prices else None,
             "newest": max((x.get("sold") or "" for x in keep), default=""),
-            "sales": [{k: v for k, v in x.items() if k != "units"} for x in keep[:10]], "none": not keep,
+            "sales": [{k: v for k, v in x.items() if k not in ("units", "us")} for x in keep[:10]], "none": not keep,
             **({"days": by_day(keep)} if by_day(keep) else {}), "v": VERSION_CHECK, **firm}
 
 
@@ -897,7 +1014,33 @@ def en_sweep(catalog, skip):
         if k in skip or str(c[0]).startswith("x-") or (m or 0) < EN_SWEEP_MIN:
             continue
         out.append({"id": k, "q": en_query(c, sets, codes), "lang": None, "graded": None if kind == "sealed" else False, "auto": True,
-                    "sweep": True, "refresh": EN_SWEEP_DAYS, "tier": 2, "value": m})
+                    "sweep": True, "refresh": EN_SWEEP_DAYS, "tier": EN_TIER, "value": m})
+    return out
+
+
+PROMO_KINDS = ("promo", "event", "pre-release")
+PROMO_SWEEP_DAYS = 28
+
+
+def promo_sweep(catalog, skip, tg=None):
+    """English promo and prize cards TCGplayer has no market price for (1 Jan 2027: 83 of them, and they are the dearest:
+    serial-numbered cards, Championship, Treasure Cup and Top Player Pack prizes). en_sweep goes by market price, so it
+    never reached them and their pages said "no price yet". Looked up every PROMO_SWEEP_DAYS like the sweep.
+    Only where the title check can tell the card from every other printing of its number: it needs version words of its
+    own, and no other printing may carry the same ones (the two "Finalist" regional cards of one number can't be told
+    apart by title, so neither is looked up: no price is better than the other card's price)."""
+    sets, out, codes = set_names(catalog), [], set_codes(catalog)
+    kinds = {str(s.get("id")): s.get("kind") for s in catalog.get("sets") or [] if isinstance(s, dict)}
+    tg = targets(catalog, {}) if tg is None else tg
+    for c in catalog.get("cards") or []:
+        k = "t:" + str(c[0])
+        if k in skip or str(c[0]).startswith("x-") or c[5] != "card" or c[6] is not None or kinds.get(str(c[1])) not in PROMO_KINDS:
+            continue
+        t = tg.get(k)
+        if not t or not t["tags"] or any(o[0] == t["tags"] for o in t["others"]):
+            continue
+        out.append({"id": k, "q": en_query(c, sets, codes), "lang": None, "graded": False, "auto": True,
+                    "sweep": True, "refresh": PROMO_SWEEP_DAYS, "tier": EN_TIER, "value": c[7] or 0})
     return out
 
 
@@ -945,6 +1088,22 @@ def auto_watch(owned, catalog, skip, jpc=None):
     return sorted(out, key=lambda w: -w["value"])[:AUTO_MAX]
 
 
+def sweep_refresh(w, e):
+    """Days before a watched card is looked up again. Tracked and owned cards: their own figure, as before. A sweep
+    card goes by what its last lookup found: no sale kept -> NONE_DAYS for its language (never sooner than its own
+    figure); an English card that sells -> EN_SELLING_DAYS. A card on hold or cleaned is never made to wait."""
+    base = w.get("refresh", REFRESH_DAYS)
+    if not w.get("sweep") or not e or not e.get("at") or e.get("held") or e.get("cleaned"):
+        return base
+    ja = str(w.get("id", "")).startswith("j:")
+    n = e.get("count") or 0
+    if not n:
+        return max(base, NONE_DAYS["ja" if ja else "en"])
+    if not ja and n >= SELLING:
+        return min(base, EN_SELLING_DAYS)
+    return base
+
+
 def auto_budget(left, now):
     """Lookups for today's run: what's left this month (less PICK_RESERVE a day) over the days left, capped at
     AUTO_DAILY_MAX. Free plan or unknown quota: 3."""
@@ -972,18 +1131,21 @@ def main():
     key = os.environ.get("COMPSAPI_KEY", "").strip()
     watch = load(WATCH, [])
     # catalogue cards TCGplayer doesn't sell (extra_cards.json): always looked up, for everyone
-    have = {w.get("id") for w in watch}
-    watch += [{"id": "t:" + x["id"], "q": x["q"], "lang": x.get("ebay_lang"), "graded": False, "always": True}
-              for x in load("extra_cards.json", {}).get("cards") or [] if x.get("q") and "t:" + x["id"] not in have]
-    seen = {w.get("id") for w in watch}
-    watch += [w for w in supabase_watch() if w["id"] not in seen]   # the app's tracked cards
     catalog = load("market_catalog.json", {})
+    have = {w.get("id") for w in watch}
+    retired = extra_retired(catalog)          # the official lists have these now: the official card is looked up instead
+    watch += [{"id": "t:" + x["id"], "q": x["q"], "lang": x.get("ebay_lang"), "graded": False, "always": True}
+              for x in load("extra_cards.json", {}).get("cards") or []
+              if x.get("q") and "t:" + x["id"] not in have and x["id"] not in retired]
+    seen = {w.get("id") for w in watch}
+    watch += [w for w in supabase_watch() if w["id"] not in seen and str(w["id"]).split("|")[0][2:] not in retired]   # the app's tracked cards
     jpc = jp_cards(load("jp_catalog.json", {}), catalog)
     owned = supabase_owned()
     watch += auto_watch(owned, catalog, {w["id"] for w in watch}, jpc)
     watch += graded_watch(owned, catalog, {w["id"] for w in watch}, jpc)
     watch += grading_watch(catalog, {w["id"] for w in watch})
     watch += en_sweep(catalog, {w["id"] for w in watch})
+    watch += promo_sweep(catalog, {w["id"] for w in watch})
     watch += jp_sweep(jpc, {w["id"] for w in watch})
     out = load(OUT, {"items": {}})
     items = out.setdefault("items", {})
@@ -996,7 +1158,13 @@ def main():
     now = dt.datetime.now(dt.timezone.utc)
     today = now.date().isoformat()
     tg = targets(catalog, jpc)
+    # 1 Jan 2027 (sealed_sales.py): a sealed product's sales are read title by title too (a box is not a pack, a case
+    # or a Japanese box). Entries saved before that carry no "sv" and are looked up again.
+    import sealed_sales as ss
+    sealed_t = ss.targets(catalog)
+    had_don = {k for k, e in items.items() if (target_of(k, tg) or {}).get("don") and e.get("count") and (e.get("v") or 0) < DON_CHECK}
     cleaned, dropped = clean_old(items, tg)
+    taken_down = {k for k in had_don if k not in items}       # DON!! prices from older title rules, gone until looked up again
     if cleaned or dropped:
         print(f"version check: {cleaned} older entries cleaned, {dropped} dropped until they're looked up again")
     # 20 Dec 2026 (printing_identity.py): priced entries of cards with a twin printing and no per-sale proof, and
@@ -1021,6 +1189,8 @@ def main():
         t = target_of(w["id"], tg)
         if not at or q_changed or (t and (e.get("v") or 0) < t.get("jv", VERSION_CHECK)) or e.get("cleaned"):
             return 10 ** 6
+        if not t and not w.get("grade") and str(w["id"]).split("|")[0] in sealed_t and not ss.checked(e):
+            return 10 ** 6                       # a sealed product's figures from before its sales were read
         if w.get("asked") and when(w["asked"]) > when(at):   # "Refresh" pressed in the app since the last lookup
             return 10 ** 6
         return (now.date() - dt.date.fromisoformat(at[:10])).days
@@ -1034,13 +1204,15 @@ def main():
         return bool(w.get("grade")) and not w.get("ev") and not (items.get(w["id"]) or {}).get("at")
 
     def on_hold(w):                              # a price was taken down: put it back (properly) before anything new
-        return (items.get(w["id"]) or {}).get("held") in (pid.HELD_TWINS, pid.HELD_SHARED, pid.HELD_WORDS)
-    due = sorted((w for w in watch if w.get("id") and w.get("q") and age(w) >= w.get("refresh", REFRESH_DAYS)),
+        return w["id"] in taken_down or (items.get(w["id"]) or {}).get("held") in (pid.HELD_TWINS, pid.HELD_SHARED, pid.HELD_WORDS)
+    due = sorted((w for w in watch if w.get("id") and w.get("q") and age(w) >= sweep_refresh(w, items.get(w["id"]))),
                  key=lambda w: (not no_slab_price(w), not on_hold(w), not w.get("pro"), w.get("tier", 1 if w.get("auto") else 0), -min(age(w), 10 ** 5), -w.get("value", 0)))
     n_sweep = sum(1 for w in watch if w.get("sweep"))
     n_auto = sum(1 for w in watch if w.get("auto")) - n_sweep
     print(f"{len(ids)} card(s): {len(ids) - n_auto - n_sweep} tracked + {n_auto} owned (automatic) + {n_sweep} sweep cards (valuable English + Japanese); "
-          f"{len(due)} due for a refresh ({sum(1 for w in due if w.get('sweep'))} of them sweep cards)")
+          f"{len(due)} due for a refresh ({sum(1 for w in due if w.get('sweep'))} of them sweep cards: "
+          f"{sum(1 for w in due if w.get('sweep') and not str(w['id']).startswith('j:'))} English, "
+          f"{sum(1 for w in due if w.get('sweep') and str(w['id']).startswith('j:'))} Japanese)")
     def save_held():
         """Nothing is being looked up this run, but entries were put on hold above: save that, so the files and the
         quarantine never disagree."""
@@ -1073,7 +1245,8 @@ def main():
         try:                                     # 20 Dec 2026: every counted sale also goes to market_ledger/
             import market_intel as mi
             global SALES_SINK
-            ledger = mi.Ledger(cat=catalog, jp=load("jp_catalog.json", {}), today=now.date()).load_all()
+            # the folder this run reads and writes everything else in, so a test in a temporary one can't reach the real ledger
+            ledger = mi.Ledger(os.getcwd(), cat=catalog, jp=load("jp_catalog.json", {}), today=now.date()).load_all()
             SALES_SINK = ledger.sink
         except Exception as e:  # noqa: BLE001
             print(f"::warning::sales ledger not available: {type(e).__name__}")
@@ -1087,9 +1260,13 @@ def main():
             print("would search:", params)
             continue
         t = target_of(w["id"], tg)
+        st = None if t or w.get("grade") else sealed_t.get(str(w["id"]).split("|")[0])
         if t:                                    # a card with a number: every sale's title checked (exact printing)
             params.pop("exclude", None)
             resp = call("sold", key, **params, size=SOLD_SIZE, cards=1)   # cards=1: each sale's language / signed / flags
+        elif st:                                 # a sealed product: every sale's title checked (the same product, one, sealed)
+            params.pop("exclude", None)
+            resp = call("sold", key, **params, size=SOLD_SIZE, cards=1)
         else:
             resp = call("comps", key, **params)
         if not resp.get("ok", True):
@@ -1099,12 +1276,17 @@ def main():
             t = dict(t, want=w.get("lang") or "en")
         got = (version_entry(resp.get("items"), t, bool(w.get("graded")), w.get("grade"), None if t.get("don") or t.get("extra") else ph,
                              str(w["id"]).split("|")[0], proof=catl.needs_proof(w["id"]))
-               if t else {**slim(resp), "v": VERSION_CHECK})
+               if t else ss.entry(resp.get("items"), st, summarize) if st else {**slim(resp), "v": VERSION_CHECK})
         items[w["id"]] = {"q": w["q"], "at": now.isoformat(timespec="minutes"), **({"auto": True} if w.get("auto") else {}),
                           **({"always": True} if w.get("always") else {}),
                           # 30 Dec 2026: which copies were looked up, so the app can value an English card on this without
                           # its owner having to track it (a Japanese-only search on an English card is somebody's own)
                           "want": w.get("lang") or "en", **got}
+        if st and SALES_SINK is not None:        # every sale that passed, not only the few the entry keeps (2 Jan 2027)
+            try:
+                SALES_SINK(str(w["id"]).split("|")[0], None, ss.keep(resp.get("items"), st)[0])
+            except Exception as e:  # noqa: BLE001  (the ledger is extra, as in version_entry)
+                print(f"::warning::sales ledger skipped for {w['id']}: {type(e).__name__}")
         if w.get("grade") and not t:
             items[w["id"]] = only_grade(items[w["id"]], w["grade"])
         r = items[w["id"]]
@@ -1116,6 +1298,8 @@ def main():
         found = len(resp.get("items") or [])
         r["raw"] = found                        # none + raw 0: nothing sold; none + raw > 0: sales found, none matched
         note = f" of this exact printing ({found} found)" if t else ""
+        if st:
+            note = f" of this sealed product ({found} found; left out: {r.get('left_out') or 'none'})"
         pc = r.get("pc")
         if pc:
             note += f"; photo matched {pc[0]}, photo out {pc[1]}, photo in {pc[2]}, fields out {pc[3]}"
