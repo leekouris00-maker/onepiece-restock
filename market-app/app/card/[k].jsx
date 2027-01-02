@@ -169,7 +169,7 @@ export default function CardScreen() {
             <Ionicons name="camera-outline" size={19} color={c.ink} /></Pressable>
         </View>}
         <View style={{ gap: 6 }}>
-          <T mute size={13}>{[card.num, set, card.r, card.lang].filter(Boolean).join(' · ')}</T>
+          <T size={13} style={{ color: c.label }}>{[card.num, set, card.r, card.lang].filter(Boolean).join(' · ')}</T>
           <T serif size={tSize} style={{ lineHeight: Math.round(tSize * 1.16) }} accessibilityRole="header">{breakable(title)}</T>
           {card.jp && card.jn && card.jn !== title ? <T mute size={14}>{card.jn}</T> : null}
           <T size={13} w="semi" style={{ color: c.accent }}>{versionTag(d.cat, card, true)}</T>

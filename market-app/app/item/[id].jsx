@@ -99,7 +99,7 @@ export default function ItemScreen() {
     <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 8, paddingBottom: 60, maxWidth: 820, width: '100%', alignSelf: 'center', gap: 14 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: existing ? 'Edit item' : 'Add to collection' }} />
       <View style={{ flexDirection: 'row', gap: 20, paddingBottom: 8 }}>
-        {card ? <ArtLight k={card.k} photo={photo} height={artW * 1.4 + 130} strength={0.75} at="26%" style={{ left: -18, right: -18, top: -8 }} /> : null}
+        {card ? <ArtLight k={card.k} photo={photo} height={artW * 1.4 + 130} strength={0.6} at="26%" style={{ left: -18, right: -18, top: -8 }} /> : null}
         <View style={{ gap: 10, width: artW }}>
           <Pressable onPress={() => setZoom(true)} accessibilityRole="button" accessibilityLabel="See it bigger" style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
             <OwnedArt o={{ ...(existing || {}), name: f.name, kind: f.kind, lang: existing ? existing.lang : card?.lang || 'EN' }} cond={f.cond} d={d} card={card} k={card?.k} photo={photo}
