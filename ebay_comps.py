@@ -360,11 +360,37 @@ def _vers(name):
 # eBay (PRB-01, PRB-02, EB03, slabs, a "Leader + 10 DON!! Set") counted as that card. Now each DON!! sale's title
 # has to be a single raw DON!! card, gold or not as the card is, from the card's set (its code, or the set's own
 # words where sellers use those), and of the right character where the set has several.
-DON_CHECK = 3             # entries["v"] for DON!! lookups made with this check
+#
+# 3 Jan 2027, after reading 192 titles this check had kept (18 cards): five kinds of sale still got in.
+#   - Japanese copies that don't say so. "DON !! Card Gold Frame ... ONE PIECE CARD THE BEST" is the Japanese set's own
+#     name (the English one is "Premium Booster -The Best-"). The ones seen sold for US$35-63, the English card for US$98-180.
+#   - another DON!! with the same character on it: "Gold Big Mom Kaido Shanks" as PRB-01's gold Kaido. A gold DON!!'s title
+#     has to name its set now, and may not name the set's other characters as well (a "pick one" listing, or a set of them).
+#   - "Don Krieg": whole decks and 2005 cards, on the promo DON!! cards that are only called by a colour.
+#   - decks, shoes and sets that come with a DON!! card.
+#   - Chinese copies, as English.
+# Prefer no sale to a doubtful one: a card left without sales shows its TCGplayer price.
+DON_CHECK = 4             # entries["v"] for DON!! lookups made with this check
 DON_RX = re.compile(r"don\s*!!|don\s*card|\bdon\b|ドン", re.I)
 DON_CODE = re.compile(r"\b(OP|EB|ST|PRB)[\s-]?(\d{2})(?!\d)", re.I)
 DON_JUNK = re.compile(r"\b(lot|lots|bundle|bulk|playset|set of|\d+\s?(?:x|pcs|cards)|x\s?\d+|pre-?order|choose|you pick|custom|"
                       r"orica|fan\s?art|sticker|sleeves?|playmat|damaged)\b|prox(?:y|ies)|\+\s*\d+\s*don|\d+\s*枚", re.I)
+DON_KRIEG = re.compile(r"\bdon\s+krieg", re.I)
+# a deck, a pair of shoes or a set with a DON!! in it. A word that is in the card's own name doesn't count against it
+DON_WITH = re.compile(r"\b(decks?|binder|complete|leader|nike|air max|trainers|sneakers|shoes|uk size|full set|promo pack|don!*\s+sets?)\b", re.I)
+DON_PLUS = re.compile(r"\+\s*(?:\d+|foil)\s+(?:red|blue|green|purple|black|yellow|don)\b", re.I)
+# "10 Don Cards", "10 Blue Don!!", but not "PRB-02 DON!!", "Vol. 2 DON!!" or "Gear 5 DON!!"
+DON_MANY = re.compile(r"(?<![\w-])(?<!vol )(?<!vol\. )(?<!volume )(?<!gear )(?<!op )(?<!eb )(?<!st )(?<!prb )(?:[2-9]|[1-9]\d)\s+"
+                      r"(?:(?:red|blue|green|purple|black|yellow|foil|theme|gold)\s+)?don\b", re.I)
+DON_JAPANESE = re.compile(r"\b(japan\w*|japon\w*|giappon\w*|jpn?|jap)\b|[\u3040-\u30ff]", re.I)      # also as other languages write it
+DON_FOREIGN = re.compile(r"\b(chinese|china|korean|korea|thai|indonesian|french|fran[cç]ais|cn|kr)\b|[\u4e00-\u9fff\uac00-\ud7af]", re.I)
+DON_JP_NAME = re.compile(r"gold\s+frame|one\s+piece\s+card\s+the\s+best", re.I)             # how Japanese copies are listed
+DON_EN_NAME = re.compile(r"premium\s+booster|\benglish\b|\beng?\b", re.I)
+DON_COLOURS = {"red", "blue", "green", "purple", "black", "yellow", "silver", "white"}
+DON_PROMO = re.compile(r"promotion cards|\bop-?pr\b", re.I)
+# Two Red Bull DON!! cards were handed out at an event itself called "Red Bull Double Don!!", so nearly every title of either
+# says it. The dear one is the red foil; the other is the blue one every participant got. {name: (must say, must not say)}
+DON_ONLY = {"DON!! Card (Red Bull Double Don!!)": (re.compile(r"\bfoil\b", re.I), re.compile(r"particip|\bblue\b|luffy|\bsets?\b", re.I))}
 DON_SLAB = re.compile(r"\b(PSA|BGS|CGC|SGC|TAG|ARS)\b", re.I)
 DON_ALT = re.compile(r"\balt\b|alternate|parallel|パラレル", re.I)
 DON_BARE = re.compile(r"^DON!! Card((?: \((?:Alternate Art|Gold)\))*)$")
@@ -373,7 +399,8 @@ DON_ART = {"OP18|alt": "Luffy live", "OP04|alt": "Vivi", "EB05|std": "Nami Nico 
 # sets whose DON!! cards sellers name by the set's words instead of its code: (must say, must not say), and the
 # word that goes in the search
 DON_SET_WORDS = {"EB03": (r"heroines", r"vol(?:ume)?\.?\s*2"), "EB05": (r"heroines.*vol(?:ume)?\.?\s*2", None),
-                 "PRB01": (r"the best", r"vol(?:ume)?\.?\s*2"), "PRB02": (r"the best.*vol(?:ume)?\.?\s*2", None)}
+                 "PRB01": (r"the best|premium booster", r"vol(?:ume)?\.?\s*2"),
+                 "PRB02": (r"(?:the best|premium).*vol(?:ume)?\.?\s*2", None)}
 DON_SET_Q = {"EB03": "Heroines", "EB05": "Heroines"}
 DON_STOP = set("don card the and set vol volume pack special collection double version edition promo tournament anniversary "
                "english japanese art alternate foil normal gold championship celebration official pocket binder text fruit "
@@ -424,7 +451,13 @@ def don_targets(catalog):
             continue                          # a promo with nothing to tell it by: left as it was
         same = [x for x in rows if x is not r and x["gold"] == r["gold"]]
         sib = [x for x in same if x["g"] == r["g"]]
-        d = {"gold": r["gold"], "alt": r["alt"], "codes": sorted(r["codes"]), "who": sorted(r["who"]),
+        special = "special set" in r["name"].lower()
+        d = {"gold": r["gold"], "alt": r["alt"],
+             # 3 Jan 2027: the set's one DON!! with all its characters ("Heroines Special Set") against its single ones
+             "special": special, "single": not special and any("special set" in x["name"].lower() for x in sib),
+             # the set's other characters by name, leaving out words of the set's own name ("heroines")
+             "others": sorted({tuple(sorted(w)) for w in ((x["who"] - r["who"] - set(names_of.get(r["g"], "").split())) for x in sib) if w}),
+             "colour": not r["codes"] and r["who"] <= DON_COLOURS, "codes": sorted(r["codes"]), "who": sorted(r["who"]),
              # the set's only DON!! with this gold / alt art combination, and the set's name as sellers copy it from
              # TCGplayer ("The Dominance of God"): see don_sale_why (20 Dec 2026)
              "only": not any(x["alt"] == r["alt"] for x in sib), "set": names_of.get(r["g"], ""),
@@ -441,18 +474,25 @@ def don_targets(catalog):
 def don_sale_why(title, t, graded=False):
     """Why this sale's title doesn't put it on exactly this DON!! card, or None when it does."""
     tp, d = _tp(), t["don"]
-    s = str(title or "")
+    s = DON_KRIEG.sub("krieg", str(title or ""))       # Don Krieg is a character, not a DON!! card
     low = s.lower()
     if not DON_RX.search(s):
         return "number"
-    if DON_JUNK.search(low):
+    if DON_JUNK.search(low) or DON_PLUS.search(low) or DON_MANY.search(low):
+        return "junk"
+    if any(w not in t["ref"].lower() for w in (m.lower() for m in DON_WITH.findall(s))):
         return "junk"
     if not graded and DON_SLAB.search(s):
         return "flag"
     want = t.get("want")                       # the language the lookup is for (set per lookup)
     if (want == "en" and tp.JA_HINT.search(low)) or (want == "ja" and tp.EN_HINT.search(tp.plain(s))):
         return "language"
+    if want == "en" and (DON_JAPANESE.search(s) or DON_FOREIGN.search(s) or (DON_JP_NAME.search(s) and not DON_EN_NAME.search(s))):
+        return "language"
     if bool(re.search(r"gold|ゴールド", low)) != d["gold"]:
+        return "version"
+    must, never = DON_ONLY.get(t["ref"]) or (None, None)
+    if must and (not must.search(s) or never.search(s)):
         return "version"
     mine, said = set(d["codes"]), {(a + b).upper() for a, b in DON_CODE.findall(s)}
     named = False                              # the title names this card's set outright (its code, or its name)
@@ -470,6 +510,21 @@ def don_sale_why(title, t, graded=False):
         if not in_set and d.get("set") and d["set"] in " ".join(re.findall(r"[a-z0-9]+", low)):
             in_set = named = True
     words, who = set(re.findall(r"[a-z]+|\d+", low)), set(d["who"])
+    if d.get("colour") and not (who <= words and DON_PROMO.search(s)):
+        return "version"                       # "red" alone is in half the titles there are
+    if d["gold"] and mine and not in_set:
+        # other sets have gold DON!! cards with the same characters on them, so the set has to be said, or the card's own
+        # full name as the catalogue has it ("DON!! Card (Trafalgar Law) (Gold)") when no other set has one by that name
+        def flat(x):
+            return " ".join(re.findall(r"[a-z0-9]+", str(x).lower()))
+        if d["shared"] or not who or flat(t["ref"]) not in flat(s):
+            return "version"
+    n_others = sum(1 for o in d.get("others") or () if set(o) <= words)
+    if d.get("special"):
+        if "special" not in words and n_others < 3:
+            return "version"
+    elif n_others or (d.get("single") and re.search(r"special\s+set", low)):
+        return "version"                       # it names another of the set's characters as well
     if who:
         if not (who & words):
             # 20 Dec 2026: the OP18 gold alt art DON!! ("Luffy live") lost all its own sales to this line: sellers write
@@ -754,6 +809,9 @@ def version_entry(items, t, graded=False, grade=None, ph=None, key=None, proof=F
         except (TypeError, ValueError):
             continue
         if price <= 0 or bool(card.get("graded")) != bool(graded):
+            continue
+        # a DON!! card has no number for the field check below, so the language eBay's own fields gave is read here
+        if t.get("don") and t.get("want") == "en" and str(card.get("language") or "en").lower()[:2] != "en":
             continue
         why = sale_why(it.get("title"), price, t, graded)
         if why not in (None, "version", "price", "ambiguous"):
@@ -1104,7 +1162,9 @@ def main():
     # or a Japanese box). Entries saved before that carry no "sv" and are looked up again.
     import sealed_sales as ss
     sealed_t = ss.targets(catalog)
+    had_don = {k for k, e in items.items() if (target_of(k, tg) or {}).get("don") and e.get("count") and (e.get("v") or 0) < DON_CHECK}
     cleaned, dropped = clean_old(items, tg)
+    taken_down = {k for k in had_don if k not in items}       # DON!! prices from older title rules, gone until looked up again
     if cleaned or dropped:
         print(f"version check: {cleaned} older entries cleaned, {dropped} dropped until they're looked up again")
     # 20 Dec 2026 (printing_identity.py): priced entries of cards with a twin printing and no per-sale proof, and
@@ -1144,7 +1204,7 @@ def main():
         return bool(w.get("grade")) and not w.get("ev") and not (items.get(w["id"]) or {}).get("at")
 
     def on_hold(w):                              # a price was taken down: put it back (properly) before anything new
-        return (items.get(w["id"]) or {}).get("held") in (pid.HELD_TWINS, pid.HELD_SHARED, pid.HELD_WORDS)
+        return w["id"] in taken_down or (items.get(w["id"]) or {}).get("held") in (pid.HELD_TWINS, pid.HELD_SHARED, pid.HELD_WORDS)
     due = sorted((w for w in watch if w.get("id") and w.get("q") and age(w) >= sweep_refresh(w, items.get(w["id"]))),
                  key=lambda w: (not no_slab_price(w), not on_hold(w), not w.get("pro"), w.get("tier", 1 if w.get("auto") else 0), -min(age(w), 10 ** 5), -w.get("value", 0)))
     n_sweep = sum(1 for w in watch if w.get("sweep"))
