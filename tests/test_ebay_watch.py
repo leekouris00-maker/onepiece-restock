@@ -20,6 +20,7 @@ REAL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ebay
 with open(REAL_FILE, encoding="utf-8") as _f:
     _real = json.load(_f)
 _real["cards"] = _real["cards"][:1]
+_real["every_minutes"] = 15      # the timing tests below count on 15, whatever the live file says
 CARD_FILE = os.path.join(tempfile.mkdtemp(), "ebay_watch.json")
 with open(CARD_FILE, "w", encoding="utf-8") as _f:
     json.dump(_real, _f)
