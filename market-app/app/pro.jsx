@@ -186,7 +186,7 @@ export default function Pro() {
   return (
     <Screen max={720}>
       <ProCard name={d.session?.user?.email || null} dim={!plan.member}
-        line={plan.live && plan.trial ? `Free trial · ${leftWords(plan.trialLeft)}` : plan.live && plan.member ? (plan.owner && !plan.source ? 'You have Pro (owner)' : 'You have Pro') : plan.live && plan.price ? plan.price : null} />
+        line={plan.live && plan.trial ? `Free trial · ${leftWords(plan.trialLeft)}` : plan.live && plan.member ? (plan.owner && !plan.source ? 'You have Pro (owner)' : 'You have Pro') : plan.live && plan.price ? (/month/i.test(plan.price) ? plan.price : `${plan.price} a month`) : null} />
       <T head size={28} style={{ lineHeight: 34, marginTop: 30, marginBottom: 20, maxWidth: 560 }} accessibilityRole="header">A price tells you what a card is worth. Pro tells you when to do something about it.</T>
       {why && WHY[why] && plan.live && (!plan.member || plan.trial) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 12, backgroundColor: c.brandTint, marginBottom: 12 }}>
         <Ionicons name="lock-open-outline" size={18} color={c.accent} /><T w="semi" size={14} style={{ flex: 1 }}>{WHY[why]}</T></View> : null}
