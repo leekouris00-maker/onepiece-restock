@@ -28,7 +28,7 @@ Status: **Done** tested · **Live data** built, waiting for real runs · **Partl
 | 14 Scale | Partly | Static files, shared ingestion, budgets | No shared guard on eBay's daily calls across jobs |
 
 ## Phases
-- [ ] 1. Price trust (`upgrade/price-trust`): built and tested, not merged
+- [x] 1. Price trust (`upgrade/price-trust`): merged and live for testers 3 Jan 2027; full test suites on the merged code
 - [ ] 1b. The same price and rating in lists, search, collections, decks and watchlist
 - [ ] 3. Basket optimiser: needs no new data for owned cards, quantities, thresholds people type in, and more shops; stays with testers until 5 is unblocked
 - [ ] 4. Liquidation scenarios and the private sale link (one SQL file)
