@@ -49,7 +49,7 @@ DENY_SPAN = 20 * 3600          # ...over at least this long, suspends the shop u
 WINDOW, WINDOW_MAX = 300, 90   # Shopify, every shop together
 # How much of that each kind of work may use up, so nothing starves: Pokémon and the sweep stop first, then the singles
 # lists (a few pages every six hours), and the last of it is only for boxes.
-SHARES = {"low": 2 / 3, "lists": 8 / 9, "front": 1}
+SHARES = {"low": 0.85, "lists": 0.93, "front": 1}
 TRIP_SHOPS, TRIP_WINDOW = 3, 120
 HEALTHY_WITHIN = 24 * 3600     # "was answering fine": a good answer this recently
 REST_FIRST, REST_MAX = 10 * 60, 60 * 60
@@ -110,6 +110,7 @@ class Guard:
         self._last_sync = 0.0
         self._mem = {}
         self.window_max = WINDOW_MAX
+        self.shares = dict(SHARES)
         self.day_max = DAY_MAX
         self.sync_ok = None                 # None = never tried, True / False = the last try
 
@@ -212,7 +213,7 @@ class Guard:
             if float(p.get("rest") or 0) > now:
                 return "platform_rest", float(p["rest"]) - now
             recent = [t for t in p.get("sent") or [] if -5 < now - t < WINDOW]     # (a clock set back must not jam it)
-            if len(recent) >= int(self.window_max * SHARES.get(kind, 1)):
+            if len(recent) >= int(self.window_max * self.shares.get(kind, 1)):
                 return "platform_budget", WINDOW - (now - min(recent, default=now))
         return None
 

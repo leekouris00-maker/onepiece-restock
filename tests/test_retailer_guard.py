@@ -230,9 +230,9 @@ class Shopify(Base):
     def test_boxes_keep_their_share(self):
         self.g.window_max = 9
         got = [self.g.take(f"p{i}.com.au", shopify=True, kind="low") for i in range(8)]
-        self.assertEqual([x and x[0] for x in got], [None] * 6 + ["platform_budget"] * 2)
-        got = [self.g.take(f"s{i}.com.au", shopify=True, kind="lists") for i in range(3)]       # singles still get a turn
-        self.assertEqual([x and x[0] for x in got], [None] * 2 + ["platform_budget"])
+        self.assertEqual([x and x[0] for x in got], [None] * 7 + ["platform_budget"])
+        got = [self.g.take(f"s{i}.com.au", shopify=True, kind="lists") for i in range(2)]       # singles still get a turn
+        self.assertEqual([x and x[0] for x in got], [None] + ["platform_budget"])
         self.assertIsNone(self.g.take("b.com.au", shopify=True))
         self.assertEqual(self.g.take("b9.com.au", shopify=True)[0], "platform_budget")
 
