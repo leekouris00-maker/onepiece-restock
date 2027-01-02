@@ -2,6 +2,7 @@
 // GitHub by long_history.py into price_history/<set>.json and price_signals.json.
 import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { pathOf, stepHeights, useLineMorph } from './linemorph';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useData } from './data';
 import { CARD, useTheme } from './theme';
@@ -90,6 +91,10 @@ export function PriceHistory({ card, width }) {
 
 function Line({ pts, from, to, width, height = 160, fmt }) {
   const c = useTheme();
+  const going = useLineMorph(pts.length < 2 || !width ? null : (() => {
+    const v = pts.map(p => p[1]), a = Math.min(...v), b = Math.max(...v), q = (b - a) * 0.12 || b * 0.05 || 1, bot = height - 10;
+    return stepHeights(pts.map(([o, p]) => [(o - from) / Math.max(1, to - from), bot - ((bot - 10) * (p - (a - q))) / (b + q - (a - q))]), 120);
+  })(), c.accent, `${Math.round(width || 0)}x${height}`);
   if (pts.length < 2 || !width) return <T mute size={13} style={{ paddingVertical: 20 }}>Not enough price history yet.</T>;
   const ys = pts.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * 0.12 || hi * 0.05 || 1;
   const L = 4, R = width - 74, Tp = 10, B = height - 10;
@@ -97,15 +102,16 @@ function Line({ pts, from, to, width, height = 160, fmt }) {
   let dd = `M${X(pts[0][0])},${Y(pts[0][1])}`;
   for (let i = 1; i < pts.length; i++) dd += `H${X(pts[i][0])}V${Y(pts[i][1])}`;
   dd += `H${X(to)}`;
-  const last = pts[pts.length - 1][1];
+  const last = pts[pts.length - 1][1], X0 = X(pts[0][0]);
+  const line = going ? pathOf(going.hs, X(from), X(to)) : dd, endY = going ? going.hs[going.hs.length - 1] : Y(last);      // bending from one range to the next (src/linemorph.js)
   const hiP = pts.reduce((a, p) => (p[1] > a[1] ? p : a)), loP = pts.reduce((a, p) => (p[1] < a[1] ? p : a));
   return (
     <View style={{ width, height }}>
       <Svg width={width} height={height}>
         <Defs><LinearGradient id="lh" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c.accent} stopOpacity="0.25" /><Stop offset="1" stopColor={c.accent} stopOpacity="0" /></LinearGradient></Defs>
-        <Path d={`${dd} V${B} H${X(pts[0][0])} Z`} fill="url(#lh)" />
-        <Path d={dd} fill="none" stroke={c.accent} strokeWidth={2.2} />
-        <Circle cx={X(to)} cy={Y(last)} r={4.5} fill={c.accent} />
+        <Path d={`${line} V${B} H${going ? X(from) : X0} Z`} fill="url(#lh)" />
+        <Path d={line} fill="none" stroke={c.accent} strokeWidth={2.2} />
+        <Circle cx={X(to)} cy={endY} r={4.5} fill={c.accent} />
       </Svg>
       <T size={13} w="semi" style={{ position: 'absolute', left: R + 8, top: Math.min(height - 20, Math.max(0, Y(last) - 9)) }}>{fmt(last)}</T>
       {hiP[1] !== last && Y(last) - Y(hiP[1]) > 20 ? <T size={11} mute style={{ position: 'absolute', left: R + 8, top: Math.max(0, Y(hiP[1]) - 7) }}>high {fmt(hiP[1])}</T> : null}

@@ -4,6 +4,7 @@
 // over 7 / 30 days with a "Sells fast / steadily / slowly" tag; "Only cards that sell" hides thinly traded moves;
 // a short "How to read this" explains where the numbers come from. Meta movers say "in X% of decks, up from Y%" (estimated over
 // every player since 12 Dec: see meta_radar.py).
+import { Unfold } from '../src/fx';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { nameParts } from '../src/insight';
@@ -67,20 +68,20 @@ export default function Movers() {
           <Ionicons name="help-circle-outline" size={15} color={c.accent} /><T size={13} w="medium" style={{ color: c.accent }}>How to read this</T>
           <Ionicons name={help ? 'chevron-up' : 'chevron-down'} size={13} color={c.accent} />
         </Pressable> : null}
-        {help && tab === 'price' ? <View style={{ gap: 6, padding: 12, borderRadius: 8, backgroundColor: c.soft }}>
+        <Unfold>{help && tab === 'price' ? <View style={{ gap: 6, padding: 12, borderRadius: 8, backgroundColor: c.soft }}>
           <T size={13}>{'• Price: the TCGplayer market price (what the card sells for in the US), shown in A$.'}</T>
           <T size={13}>{`• A$12 → A$18: the price ${SPAN[days]} ago, then today. The % and +A$ are the difference.`}</T>
           <T size={13}>{'• Sold on eBay: how many copies sold on eBay in the last 7 and 30 days. More sales = easier to buy or sell near that price.'}</T>
           <T size={13}>{'• Sells fast (15+ a month) · steadily (5–14) · slowly (1–4) · Not selling (0). A big move on a slow card can come from just one or two sales, so it may not last.'}</T>
           <T size={13}>{'• Cards with lots of eBay listings and no sales are left out.'}</T>
-        </View> : null}
-        {help && tab === 'meta' ? <View style={{ gap: 6, padding: 12, borderRadius: 8, backgroundColor: c.soft }}>
+        </View> : null}</Unfold>
+        <Unfold>{help && tab === 'meta' ? <View style={{ gap: 6, padding: 12, borderRadius: 8, backgroundColor: c.soft }}>
           {fieldBasis(meta) ? <>
             <T size={13}>{'• “In 12% of decks, up from 4%”: about 12% of all decks in recent online tournaments ran this card, compared with 4% in the two weeks before.'}</T>
             <T size={13}>{'• It’s an estimate: we know the leader every player used, but most players don’t publish their list, so each leader’s usual cards come from the lists that were published.'}</T>
           </> : <T size={13}>{'• “In 30% of top decks, up from 18%”: of the decks that made top 8 in recent online tournaments, 30% ran this card, compared with 18% in the two weeks before.'}</T>}
           <T size={13}>{'• Rising cards are being played more. Their price often follows, but not always.'}</T>
-        </View> : null}
+        </View> : null}</Unfold>
         {tab !== 'meta' ? <TcgCredit style={{ marginTop: 0 }} /> : null}
       </View>}
       ListEmptyComponent={<Empty>{tab === 'mine' ? `None of your items changed price over ${pl}.` : tab === 'meta' ? `No cards ${dir > 0 ? 'rising' : 'falling'} in the meta right now.`

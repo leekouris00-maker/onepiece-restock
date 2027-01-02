@@ -13,6 +13,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { F, useTheme } from './theme';
 import { T } from './ui';
 import { useWide } from './layout';
+import { on } from './bus';
 
 export const QUICK_TABS = [['/', 'Home', 'home'], ['/search', 'Search', 'search'], ['/market', 'Market', 'compass'], ['/portfolio', 'Collection', 'albums'], ['/account', 'Profile', 'person']];
 const TAB_PATHS = QUICK_TABS.map(t => t[0]);
@@ -60,7 +61,9 @@ export function QuickNav() {
       if (says) set(says === 'show');
     };
     document.addEventListener('scroll', onScroll, true);
-    return () => { document.removeEventListener('scroll', onScroll, true); clearTimeout(timer.current); };
+    // a card on its way into the collection asks for the bar, briefly (src/drop.js)
+    const off = on('quicknav', () => { set(true); clearTimeout(timer.current); timer.current = setTimeout(() => set(false), 1400); });
+    return () => { off(); document.removeEventListener('scroll', onScroll, true); clearTimeout(timer.current); };
   }, [usable, path]);
   if (!usable) return null;
   return (
@@ -72,7 +75,7 @@ export function QuickNav() {
         {QUICK_TABS.map(([to, label, icon]) => (
           <Pressable key={to} onPress={() => openTab(to)} accessibilityRole="tab" accessibilityLabel={label} tabIndex={shown ? 0 : -1}
             style={{ flex: 1, alignItems: 'center', paddingTop: 10, paddingBottom: 4, gap: 3 }}>
-            <Ionicons name={icon + '-outline'} size={22} color={c.mute} />
+            <View dataSet={to === '/portfolio' ? { collect: 'quick' } : undefined}><Ionicons name={icon + '-outline'} size={22} color={c.mute} /></View>
             <T size={11} style={{ color: c.mute, fontFamily: F.medium }}>{label}</T>
           </Pressable>
         ))}
