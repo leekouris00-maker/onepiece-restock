@@ -21,7 +21,7 @@ import { EbayShopView, loadEbayShop } from '../../src/ebayshop';
 import { usePref } from '../../src/prefs';
 import { TcgCredit } from '../../src/credit';
 import { RESTOCKS_LIVE } from '../../src/soon';
-import { usePlan } from '../../src/earn';
+import { BetaNote, useTester } from '../../src/beta';
 import { FeaturedShop } from '../../src/sponsors';
 import { hotMovers, useInterest } from '../../src/morepicks';
 import { TradesView } from '../../src/tradesview';
@@ -129,6 +129,7 @@ function Market() {
 
   const [tick, setTick] = useState(0);            // Trades: pull to refresh
   const setInfo = useSetInfo();
+  const tester = useTester(d.session);
   const later = useLater(!!d.cat);                     // the sets list: drawn just after the rails above it (src/later.js)
   // Restocks are quiet for now: the tab opens on eBay good value, the restock board one tap away (5 Dec 2026)
   // links can open a part (part=deals | live); otherwise the last part you picked
@@ -145,7 +146,7 @@ function Market() {
   const favCards = d.favs.map(f => d.card(f.card)).filter(Boolean);
   return (
     <Screen onRefresh={() => (tab === 'trades' ? Promise.resolve(setTick(t => t + 1)) : tab === 'prices' ? Promise.all([d.loadCatalog(true), loadEbayShop(true)]) : d.loadCatalog(true))}>
-      <Title sub={tab === 'prices' ? `TCGplayer prices · ${priceDay(d.cat.meta.updated)}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' ? (RESTOCKS_LIVE ? 'Live retail restocks across Australia' : 'Live retail restocks across Australia: coming soon') : 'eBay listings under what the card is worth') : tab === 'trades' ? 'Trade cards with other collectors' : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
+      <Title sub={tab === 'prices' ? `TCGplayer prices · ${priceDay(d.cat.meta.updated)}` : tab === 'promos' ? 'Prize events and every promo card' : tab === 'restocks' ? (restockPart === 'live' ? (RESTOCKS_LIVE || tester ? 'Sealed back in stock at Australian shops' : 'Live retail restocks across Australia: coming soon') : 'eBay listings under what the card is worth') : tab === 'trades' ? 'Trade cards with other collectors' : tab === 'decks' ? 'Winning decklists and the cards in them' : 'Ban list and what’s winning'}>Market</Title>
       <Tabs tab={tab} setTab={setTab} />
       {tab === 'trades' ? <TradesView tick={tick} /> : tab === 'promos' ? <PromosView q0={promoQ} key={promoQ || 'promos'} /> : tab === 'decks' ? <DecksView key="decks" cardFilter={cardParam} leadFilter={leadParam} clearCard={() => router.setParams({ card: '' })} /> : tab === 'meta' ? <MetaView part={partParam} /> : tab === 'restocks' ? <RestockTab part={restockPart} setPart={setRestockPart} /> : <>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="search"
@@ -176,22 +177,21 @@ function Market() {
 }
 
 function RestockTab({ part, setPart }) {
-  const d = useData(), plan = usePlan(d.session);
-  const [test, setTest] = useState(false);
+  const d = useData(), live = useTester(d.session) || RESTOCKS_LIVE;      // testers first (2 Jan 2027)
   return (
     <View style={{ gap: 12, marginTop: 10 }}>
       {/* while store restocks are off, the tab is just the deals; a link can still open the "coming soon" note */}
-      {RESTOCKS_LIVE || part === 'live' ? <ChipRow>
+      {live || part === 'live' ? <ChipRow>
         <Chip on={part !== 'live'} onPress={() => setPart('deals')}>eBay deals</Chip>
-        <Chip on={part === 'live'} onPress={() => setPart('live')}>{RESTOCKS_LIVE ? 'Store restocks' : 'Store restocks · Soon'}</Chip>
+        <Chip on={part === 'live'} onPress={() => setPart('live')}>{RESTOCKS_LIVE ? 'Store restocks' : live ? 'Store restocks · Beta' : 'Store restocks · Soon'}</Chip>
       </ChipRow> : null}
-      {part !== 'live' ? <><ValueView /><FeaturedShop place="deals" /></> : RESTOCKS_LIVE || test ? <RestocksView /> : <RestocksSoon onDeals={() => setPart('deals')} onTest={plan.owner ? () => setTest(true) : null} />}
+      {part !== 'live' ? <><ValueView /><FeaturedShop place="deals" /></> : live ? <>{RESTOCKS_LIVE ? null : <BetaNote what="The restock board" />}<RestocksView /></> : <RestocksSoon onDeals={() => setPart('deals')} />}
     </View>
   );
 }
 
 // Store restocks while they're switched off (src/soon.js): what's coming, and the eBay deals that are here now
-function RestocksSoon({ onDeals, onTest }) {
+function RestocksSoon({ onDeals }) {
   const c = useTheme();
   return (
     <Panel style={{ gap: 10 }}>
@@ -201,7 +201,6 @@ function RestocksSoon({ onDeals, onTest }) {
       </View>
       <T mute size={13.5}>Booster boxes, packs and sealed coming back in stock at Australian shops, with phone alerts when something you want lands, and sightings from other collectors.</T>
       <Pressable onPress={onDeals} accessibilityRole="button" hitSlop={6}><T w="semi" size={14} style={{ color: c.accent }}>Meanwhile: eBay listings under value ›</T></Pressable>
-      {onTest ? <Pressable onPress={onTest} accessibilityRole="button" hitSlop={6}><T mute size={12.5}>Owner: open the restock feed to test</T></Pressable> : null}
     </Panel>
   );
 }
