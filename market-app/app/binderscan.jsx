@@ -23,7 +23,7 @@ import { GRIDS, useBinders } from '../src/binders';
 import { usePlan } from '../src/earn';
 import { BINDER_SCAN_LIVE } from '../src/soon';
 import { LANGS, inLang, langOf, numbersIn, readsNames } from '../src/scanlang';
-
+import { priceOf } from '../src/shown';
 const LAYOUTS = [['3x3', '9 pockets'], ['4x3', '12 pockets'], ['2x2', '4 pockets']];
 
 export default function BinderScan() {
@@ -95,7 +95,7 @@ export default function BinderScan() {
   };
 
   const all = pages.flatMap(p => p.pockets.filter(x => x.k && !x.skip).map(x => ({ ...x, page: p.id })));
-  const total = all.reduce((s, x) => s + (d.card(x.k)?.m || 0), 0);
+  const total = all.reduce((s, x) => s + (priceOf(d.card(x.k)) || 0), 0);
   const unsure = pages.flatMap(p => p.pockets.filter(x => !x.none && !x.skip && (!x.k || !x.sure))).length;
   const setPocket = (pageId, i, patch) => setPages(ps => ps.map(p => (p.id === pageId ? { ...p, pockets: p.pockets.map(x => (x.i === i ? { ...x, ...patch } : x)) } : p)));
 
@@ -266,7 +266,7 @@ function PageResult({ p, n, lang, reading, onPocket, onRemove }) {
               </View>
               {card ? <>
                 <T size={11.5} w="semi" numberOfLines={1}>{`${card.num}${jp ? ' · JP' : ''}`}</T>
-                <T size={11} mute numberOfLines={1}>{warn ? 'Tap to check' : `${versionTag(d.cat, card)} · ${card.mine ? 'yours' : d.money(card.m)}`}</T>
+                <T size={11} mute numberOfLines={1}>{warn ? 'Tap to check' : `${versionTag(d.cat, card)} · ${card.mine ? 'yours' : d.money(priceOf(card))}`}</T>
               </> : null}
             </Pressable>
           );
@@ -282,7 +282,7 @@ function FixPocket({ x, byNum, lang, onLang, onPick, onSkip }) {
   const [typed, setTyped] = useState('');
   const look = findCodes(typed.toUpperCase().replace(/\s+/g, ''), byNum)[0] || '';
   const nums = look ? [look] : (x.nums || []);
-  const list = nums.flatMap(k => byNum.get(k) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1)).slice(0, 30);
+  const list = nums.flatMap(k => byNum.get(k) || []).sort((a, b) => (priceOf(b) ?? -1) - (priceOf(a) ?? -1)).slice(0, 30);
   return (
     <View style={{ gap: 10 }}>
       <T mute size={13}>{x.unseen ? 'This pocket wasn’t in the photo. Type the number if there’s a card in it.' : x.none ? 'Nothing was read here. Type the number if there’s a card in this pocket.'
@@ -298,7 +298,7 @@ function FixPocket({ x, byNum, lang, onLang, onPick, onSkip }) {
             <T w="semi" size={14} numberOfLines={1}>{clean(v.n)}</T>
             <T mute size={12}>{`${v.num} · ${versionTag(d.cat, v)}`}</T>
           </View>
-          <T w="bold" size={14}>{v.mine ? '' : d.money(v.m)}</T>
+          <T w="bold" size={14}>{v.mine ? '' : d.money(priceOf(v))}</T>
           {x.k === v.k ? <Ionicons name="checkmark-circle" size={20} color={c.accent} /> : null}
         </Pressable>
       ))}

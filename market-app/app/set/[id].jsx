@@ -16,7 +16,7 @@ import { ChipRow, Screen } from '../../src/screen';
 import { useWide } from '../../src/layout';
 import { TcgCredit } from '../../src/credit';
 import { nameSet, usePageTitle } from '../../src/pagetitle';
-
+import { priceOf } from '../../src/shown';
 const SORTS = [['price', 'Highest price'], ['num', 'Card number'], ['move', 'Biggest move']];
 
 export default function SetScreen() {
@@ -39,7 +39,7 @@ export default function SetScreen() {
     if (missingOnly && prog) { const miss = new Set(prog.missing.map(x => x.k)); l = master ? l.filter(x => miss.has(x.k)) : prog.missing; }
     else if (ebay) l = l.filter(x => d.salesOf(x.k).length || d.compOf(x.k));
     else if (!mine && !jp) l = l.filter(x => x.t === type);
-    const by = { price: (a, b) => (b.m ?? -1) - (a.m ?? -1), num: (a, b) => a.num.localeCompare(b.num, undefined, { numeric: true }), move: (a, b) => Math.abs(d.move(b) ?? 0) - Math.abs(d.move(a) ?? 0) };
+    const by = { price: (a, b) => (priceOf(b) ?? -1) - (priceOf(a) ?? -1), num: (a, b) => a.num.localeCompare(b.num, undefined, { numeric: true }), move: (a, b) => Math.abs(d.move(b) ?? 0) - Math.abs(d.move(a) ?? 0) };
     return [...l].sort(by[sort]);
   }, [all, type, ebay, sort, d.sales, d.watch, d.comps, missingOnly, prog, master]);
   if (!set) {
@@ -47,7 +47,7 @@ export default function SetScreen() {
     return waiting ? (d.catError ? <Empty>{d.catError}</Empty> : <Loading rows={8} art style={{ padding: 18 }} />) : <Screen max={560}><Empty>We can’t find that set.</Empty><Button ghost onPress={() => router.replace('/search')}>Browse all sets</Button></Screen>;
   }
   const nm = mine ? set.name : String(set.name || '').replace(/^[A-Z]{2,4}-?\d{2}(-[A-Z]{2}\d{2})?:\s*/, '').replace(/\s*\(Japanese\)\s*$/, '') || set.name;
-  const top = list.filter(x => x.m != null).reduce((a, x) => (!a || x.m > a.m ? x : a), null);
+  const top = list.filter(x => priceOf(x) != null).reduce((a, x) => (!a || priceOf(x) > priceOf(a) ? x : a), null);
   return (
     <>
       <Stack.Screen options={{ title: jp ? `${set.code} JP` : set.code || 'My cards' }} />
@@ -64,14 +64,14 @@ export default function SetScreen() {
             </View>
             {top ? <View style={{ transform: [{ rotate: '5deg' }], marginRight: 6 }}><CardArt k={top.k} num={top.num} width={82} big noZoom /></View> : null}
           </View>
-          <T size={13} style={{ color: c.label }}>{[String(setDate(set.date) || '').replace(/^./, x => x.toUpperCase()), `${list.length} ${type === 'sealed' ? 'products' : 'cards'}`, top && `top card ${nameParts(clean(top.n))[0]} ${d.money(top.m)}`].filter(Boolean).join(' · ')}</T>
+          <T size={13} style={{ color: c.label }}>{[String(setDate(set.date) || '').replace(/^./, x => x.toUpperCase()), `${list.length} ${type === 'sealed' ? 'products' : 'cards'}`, top && `top card ${nameParts(clean(top.n))[0]} ${d.money(priceOf(top))}`].filter(Boolean).join(' · ')}</T>
           {prog && prog.total && d.session ? <View style={{ gap: 8, ...CARD, padding: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
               <T w="bold" size={15}>{master ? 'Master set' : 'Set'}: {prog.have} of {prog.total}</T>
               <T w="bold" size={15} style={{ color: c.accent }}>{Math.round((prog.have / prog.total) * 100)}%</T>
             </View>
             <Progress v={prog.have / prog.total} />
-            <T mute size={12.5}>{prog.missing.length ? `${prog.missing.length} to go · about ${d.money(prog.cost)} to finish at ${jp ? 'today’s prices' : 'TCGplayer prices'}${master ? '' : ', cheapest version of each'}${prog.unpriced ? ` (${prog.unpriced} without a price)` : ''}` : 'Complete!'}</T>
+            <T mute size={12.5}>{prog.missing.length ? `${prog.missing.length} to go · about ${d.money(prog.cost)} to finish at ${jp || d.omp ? 'today’s prices' : 'TCGplayer prices'}${master ? '' : ', cheapest version of each'}${prog.unpriced ? ` (${prog.unpriced} without a price)` : ''}` : 'Complete!'}</T>
             {!jp ? <TcgCredit style={{ marginTop: 0 }} /> : null}
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               <Chip on={missingOnly} onPress={() => { setMissingOnly(!missingOnly); setEbay(false); setType('card'); }}>{`Missing ${prog.missing.length}`}</Chip>

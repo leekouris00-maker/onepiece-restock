@@ -10,7 +10,7 @@ import { useTheme } from './theme';
 import { Field, Panel, T } from './ui';
 import { usePref } from './prefs';
 import { TcgCredit } from './credit';
-
+import { priceOf } from './shown';
 export const CLASSES = [
   ['sr', 'Super rare (SR)', 4], ['sec', 'Secret rare (SEC)', 0.7], ['alt', 'Alt art / parallel', 1.5], ['sp', 'SP', 0.17],
   ['manga', 'Manga / super alt art', 0.04], ['tr', 'Treasure rare (TR)', 0.06], ['gold', 'Gold DON!!', 0.17], ['l', 'Leader', 5], ['r', 'Rare (R)', 8],
@@ -37,10 +37,10 @@ export function useEV(setId) {
   const [rates, setRates] = usePref('evRates', Object.fromEntries(CLASSES.map(([k, , v]) => [k, v])));
   const res = useMemo(() => {
     const groups = {};
-    for (const x of d.cat?.list || []) if (x.g === setId && x.m != null) { const k = cls(x); if (k) (groups[k] ||= []).push(x); }
+    for (const x of d.cat?.list || []) if (x.g === setId && priceOf(x) != null) { const k = cls(x); if (k) (groups[k] ||= []).push(x); }
     const rows = CLASSES.map(([k, label, def]) => {
-      const g = groups[k] || [], avg = g.length ? g.reduce((n, x) => n + x.m, 0) / g.length : 0, rate = Number(rates?.[k] ?? def) || 0;
-      const top = [...g].sort((a, b) => b.m - a.m)[0];
+      const g = groups[k] || [], avg = g.length ? g.reduce((n, x) => n + priceOf(x), 0) / g.length : 0, rate = Number(rates?.[k] ?? def) || 0;
+      const top = [...g].sort((a, b) => priceOf(b) - priceOf(a))[0];
       return { k, label, n: g.length, avg, rate, ev: g.length ? avg * rate : 0, top };
     });
     const ev = rows.reduce((n, r) => n + r.ev, 0);
@@ -84,7 +84,7 @@ export function BoxEV({ setId, compact }) {
             <View key={r.k} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingVertical: 3 }}>
               <View style={{ flex: 1 }}>
                 <T size={13.5} w="semi">{r.label}</T>
-                {r.top ? <T mute size={11.5} numberOfLines={1} onPress={() => router.push({ pathname: '/card/[k]', params: { k: r.top.k } })}>top: {clean(r.top.n)} {d.money(r.top.m)}</T> : null}
+                {r.top ? <T mute size={11.5} numberOfLines={1} onPress={() => router.push({ pathname: '/card/[k]', params: { k: r.top.k } })}>top: {clean(r.top.n)} {d.money(priceOf(r.top))}</T> : null}
               </View>
               <Rate value={rates?.[r.k] ?? r.rate} onChange={v => setRates({ ...(rates || {}), [r.k]: v })} />
               <T size={13} style={{ width: 84, textAlign: 'right' }}>{d.money(r.avg)}</T>

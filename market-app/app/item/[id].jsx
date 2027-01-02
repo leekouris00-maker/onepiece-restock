@@ -23,7 +23,7 @@ import { GRADERS, OwnedArt, gradeText, gradesFor, parseGrade } from '../../src/s
 import { EbaySoldBox } from '../../src/soldbox';
 import { usePoints } from '../../src/points';
 import { CONSIGN_MIN, useDesk } from '../../src/desk';
-
+import { priceOf } from '../../src/shown';
 const num = v => (v === '' || v == null ? null : Number(String(v).replace(',', '.')));
 
 export default function ItemScreen() {
@@ -145,7 +145,7 @@ export default function ItemScreen() {
                     <T w="semi" size={14} numberOfLines={1}>{clean(x.n)}</T>
                     <T mute size={12} numberOfLines={1}>{[x.num, versionTag(d.cat, x), x.jp ? 'Japanese' : null, d.cat?.byId[x.g]?.code].filter(Boolean).join(' · ')}</T>
                   </View>
-                  {x.m != null ? <T w="semi" size={13.5}>{d.money(x.m)}</T> : null}
+                  {priceOf(x) != null ? <T w="semi" size={13.5}>{d.money(priceOf(x))}</T> : null}
                 </Pressable>
               ))}
               <T mute size={12} style={{ paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.line }}>Not here? Keep typing to add it under your own name.</T>

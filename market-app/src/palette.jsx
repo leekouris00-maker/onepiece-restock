@@ -17,7 +17,7 @@ import { useModalPause } from './modal';
 import { COMMANDS, GROUPS, PAGE_KEYS, commandsFor, installFocusStyle, keyParts, pageKeys, useGlobalKeys, web } from './keys';
 import { FeedbackSheet } from './feedback';
 import { useWide } from './layout';
-
+import { priceOf } from './shown';
 // Keyboard keys drawn as little keycaps: <Keys k="g h" /> → [G] then [H]
 export function Keys({ k, small }) {
   const c = useTheme();
@@ -93,7 +93,7 @@ function Palette({ open, onClose }) {
     const out = scored.sort((a, b) => b[0] - a[0]).slice(0, 8).map(([, x], i) => ({ ...asItem(x), head: i === 0 ? 'Functions' : null }));
     if (s.length >= 2 && d.index) {
       searchCards(d.index, s, 6).forEach((x, i) => out.push({ key: 'k:' + x.k, kind: 'card', card: x, label: clean(x.n),
-        sub: [x.num, versionTag(d.cat, x), x.mine ? null : d.money(x.m)].filter(Boolean).join(' · '),
+        sub: [x.num, versionTag(d.cat, x), x.mine ? null : d.money(priceOf(x))].filter(Boolean).join(' · '),
         run: () => router.push({ pathname: '/card/[k]', params: { k: x.k } }), head: i === 0 ? 'Cards' : null }));
       const sets = (d.cat?.sets || []).filter(x => words(`${x.code} ${x.name}`).includes(s)).slice(0, 4);
       sets.forEach((x, i) => out.push({ key: 's:' + x.id, kind: 'set', icon: 'albums-outline', label: x.name, sub: [x.code, x.date].filter(Boolean).join(' · '),

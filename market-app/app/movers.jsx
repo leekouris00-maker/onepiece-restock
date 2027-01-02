@@ -19,7 +19,7 @@ import { usePref } from '../src/prefs';
 import { PERIODS, SoldLine, hotMovers, soldOf, useInterest } from '../src/morepicks';
 import { HScroll } from '../src/hscroll';
 import { cardLink } from '../src/link';
-
+import { priceOf } from '../src/shown';
 const TABS = [['mine', 'My cards'], ['price', 'Price movers'], ['meta', 'Meta movers']];
 const SELLING = 5;      // "Only cards that sell": 5+ eBay sales in the last 30 days
 const SPAN = { 1: '24 hours', 7: '7 days', 30: '30 days' };
@@ -129,7 +129,7 @@ function MetaRow({ r }) {
         <T size={13} style={{ color: up ? c.up : c.down }}>{`In ${now}% of ${deckWord(meta)}, ${up ? 'up' : 'down'} from ${was}%`}</T>
         {x ? <SoldLine s={r.s} /> : null}
       </View>
-      {x && x.m != null ? <T w="medium" size={15}>{d.money(x.m)}</T> : null}
+      {x && priceOf(x) != null ? <T w="medium" size={15}>{d.money(priceOf(x))}</T> : null}
     </Pressable>
   );
 }

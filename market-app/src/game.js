@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { clean, freshCopy, loadJSON } from './data';
 import { parseDeck } from './deckparse';
 import { jpHand } from './extras';
-
+import { priceOf } from './shown';
 // checking: a newer meta.json is still on its way behind the saved copy. metaFailed: it couldn't be downloaded.
 let cache = { game: null, meta: null, metaError: null, metaFailed: false, checking: false, ready: false };
 const subs = new Set();
@@ -103,7 +103,7 @@ export const eventsSoon = (game, days = 45) => {
 // the catalogue cards for a card number, most valuable first
 export function cardsFor(d, num) {
   const list = (d.byNum && d.byNum.get(U(num))) || [];
-  return [...list].sort((a, b) => (b.m || 0) - (a.m || 0));
+  return [...list].sort((a, b) => (priceOf(b) || 0) - (priceOf(a) || 0));
 }
 export const nameFor = (d, num) => { const c = cardsFor(d, num)[0]; return c ? clean(c.n).replace(/\s*\(.*\)\s*$/, '') : num; };
 
@@ -111,7 +111,7 @@ export const nameFor = (d, num) => { const c = cardsFor(d, num)[0]; return c ? c
 // the version of a card number people actually play: cheapest priced English print (same rule as Deck price)
 export function playableOf(d, num) {
   const vs = ((d.byNum && d.byNum.get(U(num))) || []).filter(x => !x.mine && x.t === 'card' && !jpHand(x));
-  const priced = vs.filter(x => x.m != null).sort((a, b) => a.m - b.m);
+  const priced = vs.filter(x => priceOf(x) != null).sort((a, b) => priceOf(a) - priceOf(b));
   return priced[0] || vs[0] || null;
 }
 // is any version of this card number on the watchlist?
@@ -145,7 +145,7 @@ export function deckRows(d, dk) {
   const rows = dk.cards.map(([num, n]) => {
     const card = playableOf(d, num);
     const have = Math.min(ownBy.get(U(num)) || 0, n);
-    return { num: U(num), n, card, each: card?.m ?? null, have, miss: n - have, leader: !!card && card.r === 'L' };
+    return { num: U(num), n, card, each: priceOf(card), have, miss: n - have, leader: !!card && card.r === 'L' };
   }).sort((a, b) => (b.leader - a.leader) || (b.n - a.n) || a.num.localeCompare(b.num, undefined, { numeric: true }));
   const total = rows.reduce((s, r) => s + (r.each || 0) * r.n, 0);
   const finish = rows.reduce((s, r) => s + (r.each || 0) * r.miss, 0);

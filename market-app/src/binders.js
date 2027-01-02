@@ -9,6 +9,7 @@ import { supabase, useData, newId } from './data';
 // Covers are themes now (8 Dec 2026, src/leather.js); `color` keeps the theme id (old colour names still work).
 import { THEMES, themeOf, lookOf, styleOf, coverPocket, coverSub } from './binderstyle';
 import { ownPrice } from './collectionInsights';
+import { priceOf } from './shown';
 export { THEMES, themeOf, lookOf, styleOf, coverPocket, coverSub };
 export const COLORS = THEMES.map(t => [t.id, t.base]);
 export const colorOf = name => themeOf(name).base;
@@ -165,7 +166,7 @@ export function stackCopies(list) {
 
 // A card you don't own yet, at today's price in A$: the same sum for master-set binders and one-per-number binders
 // (the catalogue's US$ market price times the day's rate; 0 when the catalogue has no price for it).
-export const missingPrice = (x, d) => (Number(x && x.m) || 0) * (d.cat?.meta?.fx || 1.5);
+export const missingPrice = (x, d) => (Number(priceOf(x)) || 0) * (d.cat?.meta?.fx || 1.5);
 function pocketsInOrder(d, b) {
   const hidden = new Set(hiddenOf(b).map(k => k.slice(2)));
   const ready = d.ownedReady !== false && (d.owned || []).length > 0;      // never blank a binder while the collection is still loading
@@ -199,7 +200,7 @@ function pocketsInOrder(d, b) {
       for (const [num, vs] of byNum) {
         const got = vs.find(x => mine.has(x.k));
         if (got) list.push(setEntry(mine.get(got.k)));
-        else { const x = vs.filter(v => Number(v.m) > 0).sort((p, q) => p.m - q.m)[0] || vs[0]; list.push({ key: 'k:' + x.k, card: x, num, price: missingPrice(x, d), have: false }); }
+        else { const x = vs.filter(v => Number(priceOf(v)) > 0).sort((p, q) => priceOf(p) - priceOf(q))[0] || vs[0]; list.push({ key: 'k:' + x.k, card: x, num, price: missingPrice(x, d), have: false }); }
       }
     }
   }

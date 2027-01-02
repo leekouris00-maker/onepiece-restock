@@ -21,6 +21,7 @@ export { checkedComps, heldMarkers, mergeComps } from './comps';
 import { checkedComps, heldMarkers, mergeComps } from './comps';
 import { coverage } from './pricestatus';
 import { forOwner } from './setup';
+import { isEstimate, shownBefore, withShown } from './shown';
 // A Japanese card's version words for eBay, from its English printing's name (same as ebay_comps.py jp_words):
 // 'manga', 'sp gold' / 'sp silver' / 'sp', 'super', 'parallel', or '' for the plain card.
 export const jpWords = enName => {
@@ -256,6 +257,9 @@ export function DataProvider({ children }) {
   }, [base0, loadedComps]);
   const compsRaw = useRef({}), extraRaw = useRef({});        // ebay_comps.json items, ebay_checked_sold.json items
   const [held, setHeld] = useState({});                // sold prices on hold: key -> marker (comps.heldMarkers)
+  // 3 Jan 2027 (src/shown.js): the OneMate prices for lists and totals, or null. src/onemateprice.jsx OneMatePrices loads them,
+  // for testers only while PRICE_LIVE is false; for everyone else this stays null and no card carries a second price.
+  const [omp, setOmp] = useState(null);
   const putComps = () => { setComps(mergeComps(compsRaw.current, extraRaw.current)); setHeld(heldMarkers(compsRaw.current)); };
   const [catError, setCatError] = useState(null);
   const [curWant, setCurState] = useState('AUD');
@@ -323,6 +327,7 @@ export function DataProvider({ children }) {
         else if (name === 'jp_cardmarket.json') { shown.current[name] = t; setJpCm(j); }
         else if (name === 'ebay_comps.json') { shown.current[name] = t; compsRaw.current = j.items || {}; putComps(); }
         else if (name === 'ebay_checked_sold.json') { shown.current[name] = t; extraRaw.current = j.items || {}; putComps(); return; }
+        else if (name === 'onemate_prices.json') { setOmp(cur => (cur ? j.items || cur : cur)); return; }      // only where they're on
         else if (name === 'card_images.json') { setOwnImages(j); return; }
         else return;
         setStale(false);
@@ -354,7 +359,7 @@ export function DataProvider({ children }) {
   }, [base0, jpRaw]);
   const cat = useMemo(() => {
     if (!base0) return null;
-    const base = pricedExtras(base0, comps);
+    const base = withShown(pricedExtras(base0, comps), omp, k => withheld.has(k));
     const cmItems = jpCm && jpCm.items, cmRate = Number(jpCm?.meta?.eur_usd) || 1.08;
     if (!jpBase) return { ...base, jpList: [], jpSets: [], jpMeta: null, inSet: id => base.list.filter(x => x.g === id) };
     const jpList = jpBase.list.map(x => {
@@ -371,7 +376,7 @@ export function DataProvider({ children }) {
     for (const st of jpBase.sets) byId[st.id] = st;
     return { ...base, byKey, byId, jpList, jpSets: jpBase.sets, jpMeta: jpBase.meta,
       inSet: id => (String(id).startsWith('jp') ? bySet.get(id) || [] : base.list.filter(x => x.g === id)) };
-  }, [base0, jpBase, comps, jpCm]);
+  }, [base0, jpBase, comps, jpCm, omp, withheld]);
 
   // account
   useEffect(() => {
@@ -817,7 +822,12 @@ export function DataProvider({ children }) {
     const jp = (o.lang || 'EN') !== 'EN' && !c.mine, w = watchOf(c.k), jpSearch = w?.lang === 'ja';
     // 30 Dec 2026: any card with good sales, tracked or not ("want" says whether the lookup was for English or Japanese
     // copies; an entry without it is from before and still needs the card to be tracked)
-    const any = comps[c.k], cp = compOf(c.k) || (any && any.want ? any : null);
+    // 3 Jan 2027: where the card has a OneMate price, an English copy is worth that: the figure its own page leads with
+    if (!jp && c.p != null) {
+      const e = comps[c.k], ok = collectionEvidence(e) && (!e.want || e.want === 'en');
+      return { a: c.p * fx, src: isEstimate(c) ? 'OneMate estimate' : 'OneMate price', n: c.pn, was: b => shownBefore(c, { soldNow: ok ? soldNow(e) : null, soldBefore: ok ? soldBefore(e, b) : null, usBefore: priceAt(c, b) }) };
+    }
+    const any = !jp && c.mixed ? null : comps[c.k], cp = (!jp && c.mixed ? null : compOf(c.k)) || (any && any.want ? any : null);
     if (collectionEvidence(cp) && jp === (cp.want ? cp.want === 'ja' : jpSearch)) return { a: soldNow(cp) * fx, src: jp ? 'eBay recent sales, Japanese' : 'eBay recent sales', was: b => soldBefore(cp, b) };
     const raw = salesOf(c.k).filter(s => (s.grade || 'Raw') === 'Raw').map(s => toUsd(s.price, s.cur));
     if (raw.length >= 3) return { a: median(raw) * fx, src: 'your logged sales' };
@@ -865,6 +875,8 @@ export function DataProvider({ children }) {
     if (c.jp) return c.ms === 'cm' ? { usd: c.m, src: 'Cardmarket, Japanese', n: null }
       : c.ms === 'ebay' ? { usd: c.m, src: 'recent eBay sales, Japanese', n: e.count }
       : c.m != null ? { usd: c.m, src: 'English price as a guide', n: null } : { usd: null, src: '', n: null };
+    if (c.p != null) return { usd: c.p, src: isEstimate(c) ? 'OneMate estimate' : 'OneMate price', n: c.pn || null };
+    if (c.mixed && c.m != null) return { usd: c.m, src: 'TCGplayer market', n: null };
     // an eBay median 4× away from TCGplayer is nearly always a search catching another version: don't trust it
     const off = e && farOff(e.median, c.m);
     if (e && !e.none && e.median != null && e.count >= 3 && !off) return { usd: soldNow(e), src: 'recent eBay sales', n: e.count };
@@ -878,6 +890,7 @@ export function DataProvider({ children }) {
     if (!c) return null;
     if (v.key) return comps[v.key]?.count ?? null;
     if (v.gs) return v.gs;
+    if (v.src === 'OneMate price') return v.n || null;
     if (v.src.startsWith('eBay')) return comps[c.k]?.count ?? null;
     if (v.src === 'your logged sales') return salesOf(c.k).filter(s => (s.grade || 'Raw') === 'Raw').length;
     return null;
@@ -893,7 +906,7 @@ export function DataProvider({ children }) {
   }).filter(Boolean), [favs, cat, comps, cards, fx]);
 
   const value = {
-    cat, catError, comps, withheld, held, coverage: () => coverage(owned.filter(o => o.status !== 'sold').map(o => ({ a: ownVal(o).a, held: !!(o.card && (held[o.card] || withheld.has(o.card))) }))), loadCatalog, cur, setCur, rate, currencies: available(fx, rates), whole: usd => showWhole(usd, cur, rate), rateLine: rateLine(cur, fx, rates), session, authReady, configured: !!supabase, busy, refresh, refreshSoft, loadError, loaded,
+    setOmp, omp: !!omp, cat, catError, comps, withheld, held, coverage: () => coverage(owned.filter(o => o.status !== 'sold').map(o => ({ a: ownVal(o).a, held: !!(o.card && (held[o.card] || withheld.has(o.card))) }))), loadCatalog, cur, setCur, rate, currencies: available(fx, rates), whole: usd => showWhole(usd, cur, rate), rateLine: rateLine(cur, fx, rates), session, authReady, configured: !!supabase, busy, refresh, refreshSoft, loadError, loaded,
     guest, guestMax: GUEST_MAX, guestLeft: guest ? guestLeft(owned0) : null, guestWaiting, guestMoved,
     stale, offline, cachedAt, favs, favsReady, favLocal, isFav, alerts, refPrice, valCount,
     owned, sales, cards, watch, custom, card, fx, ownCount, watchOf, compOf, salesOf, toUsd, photoOf, ownPhoto, ownVal, money, aud, move, priceAt, unitAt, series, ...api,

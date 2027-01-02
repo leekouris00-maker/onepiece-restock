@@ -23,7 +23,7 @@ import { TcgCredit } from '../../src/credit';
 import { HScroll } from '../../src/hscroll';
 import { pressed } from '../../src/a11y';
 import { GuestCollection, GuestMove } from '../../src/guestui';
-
+import { wellPriced } from '../../src/shown';
 const FIRST_ROWS = 30, MORE_ROWS = 40;
 const SORTS = [['value', 'Highest value'], ['profit', 'Profit / loss'], ['move', 'Biggest change'], ['name', 'Name'], ['new', 'Newest']];
 const SHOW = [['owned', 'Owned'], ['sold', 'Sold']];
@@ -167,6 +167,7 @@ function Collection() {
     </View></Screen>
   );
 
+  const firm = d.omp && d.loaded ? wellPriced(d.owned.filter(o => o.status !== 'sold').map(o => { const v = d.ownVal(o); return { a: (v.a || 0) * (Number(o.qty) || 1), card: d.card(o.card), src: v.src }; })) : null;
   const firstLoad = !d.loaded && d.busy;
   const empty = !firstLoad && !d.owned.length;
   let left = limit;                                    // rows still to draw (see limit above)
@@ -198,6 +199,8 @@ function Collection() {
         {empty ? <T mute size={13}>{units} items · change over 7 days</T> : <Pressable onPress={() => router.push('/report')} accessibilityRole="button" accessibilityLabel="Weekly report" hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
           <T mute size={13}>{units} items · change over 7 days ·</T><T size={13} style={{ color: c.accent }}>Your week</T><Ionicons name="chevron-forward" size={13} color={c.accent} />
         </Pressable>}
+        {/* 3 Jan 2027, testers: how much of the total rests on a price rated moderate or better (src/shown.js) */}
+        {firm ? <T mute size={13} testID="well-priced" style={{ marginTop: 4 }}>{firm.pct === 100 ? 'Every price here rests on good sales.' : `${firm.pct}% of this value rests on good sales. The rest is less certain.`}</T> : null}
         {paidSum.paid || d.owned.some(o => o.status === 'sold') ? <Pressable onPress={() => router.push('/pnl')} accessibilityRole="button" accessibilityLabel="Profit and loss"
           style={{ flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap', alignItems: 'center', alignSelf: 'flex-start', minHeight: 32 }}>
           {paidSum.paid ? <><T size={13} mute>Paid {d.aud(paidSum.paid)} ·</T><PL v={paidSum} size={13} /></> : <T size={13} mute>Profit & loss</T>}
@@ -279,7 +282,7 @@ function Collection() {
           </Panel>
         );
       })}
-      {!empty ? <Info label="How values are worked out" style={{ marginTop: 18 }}>Values use your own estimate first, then what the card sold for on eBay lately (the middle of the last five days with a sale, when it has three or more sales), then your logged sales, then TCGplayer’s US price in A$. Japanese cards use Cardmarket’s 30-day average for Japanese copies where it has one.</Info> : null}
+      {!empty ? <Info label="How values are worked out" style={{ marginTop: 18 }}>{d.omp ? 'English cards use the OneMate price, the same figure as on the card’s own page. Otherwise: ' : ''}Values use your own estimate first, then what the card sold for on eBay lately (the middle of the last five days with a sale, when it has three or more sales), then your logged sales, then TCGplayer’s US price in A$. Japanese cards use Cardmarket’s 30-day average for Japanese copies where it has one.</Info> : null}
       {!empty ? <TcgCredit style={{ marginTop: 4 }} /> : null}
 
       {menu ? <ItemMenu o={menu} onClose={() => setMenu(null)} onSelect={o => startSel(o)} /> : null}

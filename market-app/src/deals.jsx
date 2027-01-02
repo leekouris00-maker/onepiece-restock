@@ -8,7 +8,7 @@ import { CARD, useTheme } from './theme';
 import { Heading } from './screen';
 import { T, ago } from './ui';
 import { openBuy } from './earn';
-
+import { priceOf } from './shown';
 export function useDeals() {
   const d = useData();
   const [list, setList] = useState(null), [err, setErr] = useState('');
@@ -28,7 +28,7 @@ export function DealRow({ x, onDismiss }) {
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T w="semi" size={13.5} numberOfLines={2}>{x.title}</T>
-          <T mute size={12}>{[card?.num, ago(String(x.found_at).slice(0, 10)), card && card.m != null ? `market ${d.money(card.m)}` : null].filter(Boolean).join(' · ')}</T>
+          <T mute size={12}>{[card?.num, ago(String(x.found_at).slice(0, 10)), card && priceOf(card) != null ? `market ${d.money(priceOf(card))}` : null].filter(Boolean).join(' · ')}</T>
         </View>
         <T w="bold" size={15} style={{ color: c.accent }}>A${Number(x.price).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</T>
       </Pressable>

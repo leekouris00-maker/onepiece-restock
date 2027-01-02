@@ -11,7 +11,7 @@ import { nameParts } from './insight';
 import { morph } from './morph';
 import { ownPrice } from './collectionInsights';
 import { cardLink } from './link';
-
+import { priceOf } from './shown';
 export function setNameOf(d, card, o) {
   if (card?.mine) return card.setName || 'My cards';
   if (card) return d.cat?.byId[card.g]?.name || '';
@@ -138,14 +138,14 @@ export const OwnedTile = React.memo(function OwnedTile({ o, width, selecting, se
 export function CardTile({ card, width = 120 }) {
   const d = useData();
   const [name, ver] = card.t === 'sealed' ? [clean(card.n), ''] : nameParts(clean(card.n));
-  const mv = d.move(card), now = card.m, then = mv == null ? null : now / (1 + mv / 100);
+  const mv = d.move(card), now = priceOf(card), then = mv == null ? null : now / (1 + mv / 100);
   return (
-    <Pressable accessibilityRole="button" {...cardLink(card.k, e => openCard(card.k, e))} accessibilityLabel={`${clean(card.n)}, ${card.num || ''}, ${d.money(card.m)}`} style={({ pressed }) => ({ width, gap: 3, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+    <Pressable accessibilityRole="button" {...cardLink(card.k, e => openCard(card.k, e))} accessibilityLabel={`${clean(card.n)}, ${card.num || ''}, ${d.money(priceOf(card))}`} style={({ pressed }) => ({ width, gap: 3, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={width} big />
       <T w="medium" size={14} numberOfLines={1} style={{ marginTop: 10 }}>{name}</T>
       <T size={12} mute numberOfLines={1}>{card.jp ? `${card.num} · JP${card.ms === 'en' ? ' · EN guide' : ''}` : ver || card.num}</T>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 8, marginTop: 2 }}>
-        <T w="semi" size={17}>{d.money(card.m)}</T>
+        <T w="semi" size={17}>{d.money(priceOf(card))}</T>
         <Change now={now} then={then} aud={d.aud} size={12} pctOnly />
       </View>
     </Pressable>

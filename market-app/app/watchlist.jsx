@@ -16,7 +16,7 @@ import { PersonalDeals } from '../src/personalDeals';
 import { DealHunter } from '../src/DealHunter';
 import { deckStats, useGame } from '../src/game';
 import { TcgCredit } from '../src/credit';
-
+import { priceOf } from '../src/shown';
 export default function Watchlist() {
   useTrack('watchlist');
   const d = useData(), c = useTheme();
@@ -29,7 +29,7 @@ export default function Watchlist() {
     <Screen max={820}>
       {/* what changed on the cards you want: the biggest drop of 3% or more this week (30 Dec 2026) */}
       {fell.length ? <Lead card={fell[0].card} title={`${fell.length === 1 ? 'A card you want is' : `${fell.length} cards you want are`} cheaper this week`}
-        sub={`${nameParts(clean(fell[0].card.n))[0]} is down ${Math.abs(d.move(fell[0].card)).toFixed(0)}% to ${d.money(fell[0].card.m)}.`} action="See the card" onPress={() => router.push({ pathname: '/card/[k]', params: { k: fell[0].card.k } })} /> : null}
+        sub={`${nameParts(clean(fell[0].card.n))[0]} is down ${Math.abs(d.move(fell[0].card)).toFixed(0)}% to ${d.money(priceOf(fell[0].card))}.`} action="See the card" onPress={() => router.push({ pathname: '/card/[k]', params: { k: fell[0].card.k } })} /> : null}
       {d.favLocal && d.session ? <Note style={{ marginTop: 12 }}>Your watchlist is saved on this device only for now.</Note> : null}
       <View style={{ marginTop: 14, gap: 14 }}>
         <AlertList />
@@ -53,7 +53,7 @@ export default function Watchlist() {
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 2 }}>
                     <T w="bold" size={14.5}>{d.money(r.usd)}</T>
-                    {mv != null ? <Change now={card.m} then={card.m / (1 + mv / 100)} aud={d.aud} size={12} pctOnly /> : r.src && !/^TCGplayer/.test(r.src) ? <T size={11.5} mute>{r.src}</T> : null}
+                    {mv != null ? <Change now={priceOf(card)} then={priceOf(card) / (1 + mv / 100)} aud={d.aud} size={12} pctOnly /> : r.src && !/^TCGplayer/.test(r.src) ? <T size={11.5} mute>{r.src}</T> : null}
                   </View>
                 </Pressable>
                 <Pressable onPress={() => d.unFav(card.k).then(() => toast('Removed from watchlist', { action: { label: 'Undo', onPress: () => d.setFav(card.k, f) } }), e => toast(e.message))}

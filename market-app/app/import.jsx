@@ -10,7 +10,7 @@ import { mapHeader, matchRows, parseCSV, pickFile } from '../src/csv';
 import { versionTag } from '../src/find';
 import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
-
+import { priceOf } from '../src/shown';
 const LABELS = { pid: 'TCGplayer product ID', num: 'Card number', name: 'Name', set: 'Set', version: 'Version / printing', qty: 'Quantity', paid: 'Price paid',
   value: 'Your value', group: 'Group / folder', cond: 'Condition', lang: 'Language', status: 'Status', sold: 'Sold for', added: 'Date added', notes: 'Notes' };
 
@@ -116,7 +116,7 @@ export default function Import() {
                 <T size={12} mute numberOfLines={1} style={/guess/.test(p.how) ? { color: '#f2c94c' } : null}>{p.card ? [p.card.num, versionTag(d.cat, p.card), /guess/.test(p.how) ? p.how : `matched by ${p.how}`].join(' · ') : 'Not matched · kept as your own item'}</T>
               </View>
               <T w="semi" size={13.5}>×{p.item.qty}</T>
-              <T size={13} style={{ width: 70, textAlign: 'right', color: p.card ? c.ink : c.mute }}>{p.card ? d.money(p.card.m) : '–'}</T>
+              <T size={13} style={{ width: 70, textAlign: 'right', color: p.card ? c.ink : c.mute }}>{p.card ? d.money(priceOf(p.card)) : '–'}</T>
             </View>
           ))}
           {preview.length > 60 ? <T mute size={12.5}>…and {preview.length - 60} more</T> : null}

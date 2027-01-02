@@ -12,7 +12,7 @@ import { CardArt, Chip, Info, Panel, T } from './ui';
 import { usePlan } from './earn';
 import { goPro, lockedFor, ProTag } from './buy';
 import { usePref } from './prefs';
-
+import { priceOf } from './shown';
 export const PERIODS = [[1, '24h'], [7, '7d'], [30, '30d']];
 export const MIN_MOVER_AUD = 10;
 
@@ -111,15 +111,15 @@ export function MorePicks({ style }) {
           {PERIODS.map(([v, l]) => <Chip key={v} on={days === v} onPress={() => setDays(v)} style={{ minHeight: 30, paddingHorizontal: 10 }}>{l}</Chip>)}
         </View>
         {hot ? <Row icon="flame-outline" kicker={`Hottest mover · ${PERIODS.find(p => p[0] === days)[1]}`} x={hot.x}
-            stat={`+${hot.mv.toFixed(1)}% · now ${d.money(hot.x.m)}`} sub={sales(hot.x.k)}
+            stat={`+${hot.mv.toFixed(1)}% · now ${d.money(priceOf(hot.x))}`} sub={sales(hot.x.k)}
             onPress={() => router.push({ pathname: '/card/[k]', params: { k: hot.x.k } })} />
           : <T mute size={13}>No card worth A$10+ rose over this period.</T>}
       </View>
-      {watched ? <Row icon="star-outline" kicker="Most watched" x={watched.x} stat={`On ${watched.r.n} collectors’ watchlists · ${d.money(watched.x.m)}`} sub={sales(watched.x.k)}
+      {watched ? <Row icon="star-outline" kicker="Most watched" x={watched.x} stat={`On ${watched.r.n} collectors’ watchlists · ${d.money(priceOf(watched.x))}`} sub={sales(watched.x.k)}
           onPress={() => router.push({ pathname: '/card/[k]', params: { k: watched.x.k } })} />
         : null}
       {wanted ? <Row icon="cart-outline" kicker="Most wanted" x={wanted.x}
-          stat={`${wanted.r.n} people want it${wanted.r.at ? ` at about A$${Math.round(wanted.r.at)}` : ''} · now ${d.money(wanted.x.m)}`} sub={sales(wanted.x.k)}
+          stat={`${wanted.r.n} people want it${wanted.r.at ? ` at about A$${Math.round(wanted.r.at)}` : ''} · now ${d.money(priceOf(wanted.x))}`} sub={sales(wanted.x.k)}
           onPress={() => router.push({ pathname: '/card/[k]', params: { k: wanted.x.k } })} />
         : null}
       <Pressable onPress={() => router.push('/movers')} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>

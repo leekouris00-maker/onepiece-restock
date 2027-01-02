@@ -16,7 +16,7 @@ import { toast } from '../src/toast';
 import { haptic } from '../src/haptic';
 import { HScroll } from '../src/hscroll';
 import { pressed } from '../src/a11y';
-
+import { priceOf } from '../src/shown';
 const num = v => (v === '' || v == null ? null : Number(String(v).replace(',', '.').replace(/[^0-9.]/g, '')));
 const GRADED = /^(PSA|BGS|CGC|TAG|SGC|Other graded)/;
 
@@ -31,7 +31,7 @@ export default function Sell() {
   const card = d.card(existing?.k || o?.card || cardKey || ck);
   // the form filled from a collection item and/or a catalogue card
   const blank = (o, card) => {
-    const v = o ? d.ownVal(o).a : card?.m != null ? card.m * d.fx : null;
+    const v = o ? d.ownVal(o).a : priceOf(card) != null ? priceOf(card) * d.fx : null;
     const graded = o && GRADED.test(o.cond || '');
     return { title: o ? clean(o.name) : card ? clean(card.n) : '', k: card?.k || null, owned_id: o?.id || null,
       kind: graded ? 'graded' : o?.kind === 'Sealed' || card?.t === 'sealed' ? 'sealed' : card || o ? 'single' : 'other',
@@ -63,7 +63,7 @@ export default function Sell() {
   if (!d.session) return <Empty>Sign in with the owner account to sell here.</Empty>;
   if (plan.ready && !plan.owner) return <Empty>Only the owner can sell here.</Empty>;
   if (id && id !== 'new' && !existing) return <Loading rows={4} style={{ padding: 18 }} />;
-  const market = shown?.m != null ? shown.m * d.fx : linked ? d.ownVal(linked).a : null;
+  const market = priceOf(shown) != null ? priceOf(shown) * d.fx : linked ? d.ownVal(linked).a : null;
 
   const addPhoto = () => pickPhoto(async uri => {
     if (f.photos.length >= 4) { toast('Four photos at most'); return; }

@@ -7,7 +7,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useData } from './data';
+import { loadJSON, useData } from './data';
 import { useTheme } from './theme';
 import { Panel, Skel, T } from './ui';
 import { BetaNote, BetaTag, useTester } from './beta';
@@ -33,6 +33,18 @@ export function useOneMatePrice(card, on = true) {
     return () => { alive = false; };
   }, [b, card?.k]);
   return s;
+}
+
+// Puts the OneMate prices on the catalogue's cards for the people who get them (src/shown.js). Draws nothing.
+export function OneMatePrices() {
+  const d = useData(), tester = useTester(d.session), on = PRICE_LIVE || tester, { setOmp } = d;
+  useEffect(() => {
+    let alive = true;
+    if (!on) { setOmp(null); return undefined; }
+    loadJSON('onemate_prices.json').then(([j]) => { if (alive && j && j.items) setOmp(j.items); }).catch(() => {});
+    return () => { alive = false; };
+  }, [on]);
+  return null;
 }
 
 const shortDay = d => { const t = new Date(String(d).slice(0, 10) + 'T00:00:00Z'); return isNaN(t) ? String(d) : t.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };

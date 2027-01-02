@@ -16,7 +16,7 @@ import { useActiveDeck } from './decks';
 import { YourDeck } from './yourdeck';
 import { Lead, MoreRows } from './lead';
 import { metaMoves, nameParts } from './insight';
-
+import { priceOf } from './shown';
 const pct = v => `${Math.round((v || 0) * 100)}%`;
 
 // 30 Dec 2026: five short parts instead of one page of nine panels. "For you" opens first.
@@ -38,7 +38,7 @@ export function MetaView({ part: partParam }) {
   const moves = useMemo(() => metaMoves(meta, own), [meta, own]);
   const [allRising, setAllRising] = useState(false), [allNews, setAllNews] = useState(false);
   const open = num => { const x = cardsFor(d, num)[0]; if (x) router.push({ pathname: '/card/[k]', params: { k: x.k } }); };
-  const price = num => { const x = cardsFor(d, num)[0]; return x && x.m ? d.money(x.m) : ''; };
+  const price = num => { const x = cardsFor(d, num)[0]; return x && priceOf(x) ? d.money(priceOf(x)) : ''; };
   const move = num => { const x = cardsFor(d, num)[0]; return x ? d.move(x) : null; };
   const spikes = useMemo(() => beforeSpike(d, meta, game), [d.cat, meta, game]);
   const [muPick, setMuPick] = usePref('muLeader', '');
@@ -143,10 +143,10 @@ export function MetaView({ part: partParam }) {
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={13.5} w="semi" numberOfLines={1}>{nameParts(clean(r.watch.x.n))[0]}</T>
               <T mute size={11.5}>{`${nameParts(clean(r.watch.x.n))[1] ? nameParts(clean(r.watch.x.n))[1] + ' · ' : ''}${r.num} · ${fieldBasis(meta) ? `in ${pct(r.rate)} of decks` : `in ${r.inLists} of ${r.lists} top lists`} (was ${pct(r.prev)})${own.has(r.num) ? ' · you own it' : ''}`}</T>
-              {r.play && r.play.k !== r.watch.x.k && r.play.m != null ? <T mute size={11.5}>{`To play: ${d.money(r.play.m)}${r.more ? ` · ${r.more} more version${r.more === 1 ? '' : 's'} still flat` : ''}`}</T> : null}
+              {r.play && r.play.k !== r.watch.x.k && priceOf(r.play) != null ? <T mute size={11.5}>{`To play: ${d.money(priceOf(r.play))}${r.more ? ` · ${r.more} more version${r.more === 1 ? '' : 's'} still flat` : ''}`}</T> : null}
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-              <T size={13.5} w="semi">{d.money(r.watch.x.m)}</T>
+              <T size={13.5} w="semi">{d.money(priceOf(r.watch.x))}</T>
               <T size={11.5} style={{ color: r.watch.chg < -0.5 ? c.down : c.mute }}>{`${r.watch.chg >= 0.5 ? '+' : r.watch.chg <= -0.5 ? '−' : ''}${Math.abs(r.watch.chg).toFixed(0)}% ${meta.window_days}d`}</T>
             </View>
           </Pressable>

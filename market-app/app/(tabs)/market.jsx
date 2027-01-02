@@ -28,7 +28,7 @@ import { TradesView } from '../../src/tradesview';
 import { priceDay } from '../../src/pricedate';
 import { fixedTitle, usePageTitle } from '../../src/pagetitle';
 import { link, setHref } from '../../src/link';
-
+import { priceOf } from '../../src/shown';
 // 18 Dec 2026: Trades joins Market (it was two tiles in Tools). Six tabs don't fit a phone, so the row scrolls sideways.
 const TABS = [['prices', 'Prices'], ['trades', 'Trades'], ['restocks', RESTOCKS_LIVE ? 'Restocks' : 'Deals'], ['promos', 'Promos'], ['decks', 'Decks'], ['meta', 'Meta']];
 // the address each tab has of its own (the sitemap lists /promos, /decks and /meta, which open here)
@@ -109,7 +109,7 @@ function Market() {
       // 30 Dec 2026: worth A$10+ and not "listed a lot, never sells" (was US$5+): a A$9 card up 66% helps nobody
       up: hotMovers(d, 7, dead, 1).filter(r => r.mv <= 75).slice(0, 15).map(r => r.x),
       down: hotMovers(d, 7, dead, -1).filter(r => r.mv >= -75).slice(0, 15).map(r => r.x),
-      newest, newestTop: newest ? cards.filter(x => x.g === newest.id).sort((a, b) => b.m - a.m).slice(0, 15) : [],
+      newest, newestTop: newest ? cards.filter(x => x.g === newest.id).sort((a, b) => priceOf(b) - priceOf(a)).slice(0, 15) : [],
     };
   }, [d.cat, dead]);
   const kinds = useMemo(() => {

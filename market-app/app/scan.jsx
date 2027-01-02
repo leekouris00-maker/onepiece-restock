@@ -27,7 +27,7 @@ import { AddedBar, DestPicker, Finish, baseVersion, useAutoScan } from '../src/a
 import { AppCamera, appCamera, canRead, forget, pickPicture, readRegion, readSnap, saveToPhotos, useCameraPermissions } from '../src/camera';
 import { HScroll } from '../src/hscroll';
 import { LANGS, inLang, langName, langOf, numbersIn, otherLang, readsNames } from '../src/scanlang';
-
+import { priceOf } from '../src/shown';
 const CARD = 63 / 88;
 
 export default function Scan() {
@@ -96,7 +96,7 @@ export default function Scan() {
   const addToTray = useCallback((x, n = 1) => {
     setTray(t => { const cur = t || [], i = cur.findIndex(y => y.k === x.k); return i >= 0 ? cur.map((y, j) => (j === i ? { ...y, qty: y.qty + n } : y)) : [...cur, { k: x.k, qty: n }]; });
     haptic('success');
-    setFlash({ text: `${x.num} · ${versionTag(d.cat, x)}`, price: x.mine ? null : x.m, id: Date.now() });
+    setFlash({ text: `${x.num} · ${versionTag(d.cat, x)}`, price: x.mine ? null : priceOf(x), id: Date.now() });
   }, [d.cat]);
   useEffect(() => { if (!flash) return undefined; const t = setTimeout(() => setFlash(f => (f && f.id === flash.id ? null : f)), 1800); return () => clearTimeout(t); }, [flash]);
   // straight into the collection
@@ -107,7 +107,7 @@ export default function Scan() {
       if (!e) return;
       haptic('success');
       cool.current = Date.now() + 1200;
-      setFlash({ text: `${x.num} · ${versionTag(d.cat, x)}`, price: x.mine ? null : x.m, to: autoRef.current.label, id: Date.now() });
+      setFlash({ text: `${x.num} · ${versionTag(d.cat, x)}`, price: x.mine ? null : priceOf(x), to: autoRef.current.label, id: Date.now() });
     } catch (err) { toast(err.message || String(err)); }
   }, [d.cat]);
 
@@ -193,7 +193,7 @@ export default function Scan() {
   //         look: a picture check already done, was: the number first read when the picture corrected it }
   const show = useCallback((codes, also = [], title = null, auto = false, more = {}) => {
     codes = [].concat(codes);
-    const list = codes.flatMap(k => byNumRef.current.get(k) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1));
+    const list = codes.flatMap(k => byNumRef.current.get(k) || []).sort((a, b) => (priceOf(b) ?? -1) - (priceOf(a) ?? -1));
     const label = title || codes[0];
     const snap = more.snap !== undefined ? more.snap : auto ? liveSnap() : null;
     if (auto && stackRef.current) {
@@ -497,7 +497,7 @@ export default function Scan() {
       const got = how ? await how() : await readShot(src, read);
       if (!mine()) return;
       if (!got) { setShotCard({ none: true }); return; }
-      let list = got.hits.flatMap(k => byNumRef.current.get(k) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1));
+      let list = got.hits.flatMap(k => byNumRef.current.get(k) || []).sort((a, b) => (priceOf(b) ?? -1) - (priceOf(a) ?? -1));
       let label = got.title || got.hits[0], hits = got.hits, also = got.also || [], look = null, was = null;
       if (!list.length || !(await gate(label))) { if (mine()) setShotCard(list.length ? null : { none: true }); return; }
       if (!mine()) return;
@@ -505,7 +505,7 @@ export default function Scan() {
       if (snap && hits.length === 1) {
         look = await checkCard({ canvas: snap }, label, list, othersOf(label, also));
         if (!mine()) return;
-        if (look.other) { was = label; also = [label, ...also].filter(k => k !== look.other); label = look.other; hits = [label]; list = (byNumRef.current.get(label) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1)); }
+        if (look.other) { was = label; also = [label, ...also].filter(k => k !== look.other); label = look.other; hits = [label]; list = (byNumRef.current.get(label) || []).sort((a, b) => (priceOf(b) ?? -1) - (priceOf(a) ?? -1)); }
       }
       const fits = look && look.status === 'match' ? list.filter(x => look.group.includes(x.k)) : [];
       picks.current[label] = hits;
@@ -517,7 +517,7 @@ export default function Scan() {
   const openShotCard = () => {
     const s = shotCard; if (!s || !s.x) return;
     haptic('light');
-    setFound({ code: s.label, codes: s.codes, also: s.also, snap: s.snap || null, look: s.look || null, was: s.was || null, list: s.codes.flatMap(k => byNumRef.current.get(k) || []).sort((a, b) => (b.m ?? -1) - (a.m ?? -1)) });
+    setFound({ code: s.label, codes: s.codes, also: s.also, snap: s.snap || null, look: s.look || null, was: s.was || null, list: s.codes.flatMap(k => byNumRef.current.get(k) || []).sort((a, b) => (priceOf(b) ?? -1) - (priceOf(a) ?? -1)) });
   };
 
   const takeShot = async () => {
@@ -674,7 +674,7 @@ export default function Scan() {
               </View>
               <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 7, backgroundColor: 'rgba(10,13,11,0.82)', alignItems: 'center' }}>
                 <T w="bold" size={11} numberOfLines={1}>{shotCard.codes.length > 1 ? `${shotCard.codes.length} cards` : shotCard.codes[0]}</T>
-                <T w="semi" size={11} numberOfLines={1} style={{ color: c.accent }}>{shotCard.n > 1 && !shotCard.seen ? `${shotCard.n} versions` : shotCard.x.mine ? 'Your card' : shotCard.seen ? versionTag(d.cat, shotCard.x) : d.money(shotCard.x.m)}</T>
+                <T w="semi" size={11} numberOfLines={1} style={{ color: c.accent }}>{shotCard.n > 1 && !shotCard.seen ? `${shotCard.n} versions` : shotCard.x.mine ? 'Your card' : shotCard.seen ? versionTag(d.cat, shotCard.x) : d.money(priceOf(shotCard.x))}</T>
               </View>
             </Pressable>
             : thumb ? <View accessible accessibilityLabel={`${shots} ${shots === 1 ? 'photo' : 'photos'} ${appCamera ? 'saved to your camera roll' : touch ? 'taken' : 'saved to Downloads'}`}>
@@ -871,7 +871,7 @@ function Results({ found, onAgain, onType, onPick, onStack, onOther, stack, lang
                   {seenAs.includes(x.k) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Ionicons name="checkmark-circle" size={14} color={c.up} /><T w="semi" size={11.5} style={{ color: c.up }}>Artwork matches</T></View> : null}
                   <T w="bold" size={13.5} numberOfLines={2} style={{ color: c.accent }}>{versionTag(d.cat, x)}</T>
                   <T mute size={12} numberOfLines={1}>{[set, x.r, own ? `you own ${own}` : null].filter(Boolean).join(' · ')}</T>
-                  <T w="bold" size={16}>{x.mine ? 'Your card' : d.money(x.m) + (x.jp && x.ms === 'en' ? ' guide' : '')}</T>
+                  <T w="bold" size={16}>{x.mine ? 'Your card' : d.money(priceOf(x)) + (x.jp && x.ms === 'en' ? ' guide' : '')}</T>
                   {sold ? <T mute size={11.5} numberOfLines={1}>eBay sold {d.money(sold.price)} · {sold.sold}</T> : null}
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
                     <Pressable onPress={add} accessibilityRole="button"
@@ -921,7 +921,7 @@ function LangSwitch({ lang, onLang, over }) {
 function TrayBar({ tray, onOpen }) {
   const d = useData(), c = useTheme();
   const n = tray.reduce((a, t) => a + t.qty, 0);
-  const tot = tray.reduce((a, t) => a + (d.card(t.k)?.m || 0) * t.qty, 0);
+  const tot = tray.reduce((a, t) => a + (priceOf(d.card(t.k)) || 0) * t.qty, 0);
   return (
     <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Stack: ${n} cards. Review and add`}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, paddingLeft: 16, paddingRight: 6, borderRadius: 25, backgroundColor: c.accent, opacity: pressed ? 0.85 : 1 })}>
@@ -983,7 +983,7 @@ function Review({ tray, setTray, onDone }) {
             <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={36} />
             <View style={{ flex: 1 }}>
               <T w="semi" size={14} numberOfLines={1}>{clean(x.n)}</T>
-              <T mute size={12} numberOfLines={1}>{x.num} · {versionTag(d.cat, x)} · {x.mine ? 'your card' : d.money(x.m)}</T>
+              <T mute size={12} numberOfLines={1}>{x.num} · {versionTag(d.cat, x)} · {x.mine ? 'your card' : d.money(priceOf(x))}</T>
             </View>
             <Step icon="remove" onPress={() => bump(t.k, -1)} label="One fewer" />
             <T w="bold" size={15} style={{ width: 22, textAlign: 'center' }}>{t.qty}</T>

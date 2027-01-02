@@ -1,3 +1,4 @@
+import { priceOf } from './shown';
 // Forgiving card search + version labels.
 // "op17 84", "OP17-084", "op1784" all find OP17-084; "chopper re" finds the Release Event Chopper;
 // one typo in a longer word is fine ("chpper", "shanks" vs "shankz").
@@ -104,6 +105,6 @@ export function searchCards(index, q, limit = 300) {
     }
     if (ok) out.push([score - (e.x.jp && !wantJp ? 0.25 : 0), e.x]);
   }
-  out.sort((a, b) => b[0] - a[0] || (b[1].m ?? -1) - (a[1].m ?? -1));
+  out.sort((a, b) => b[0] - a[0] || (priceOf(b[1]) ?? -1) - (priceOf(a[1]) ?? -1));
   return out.slice(0, limit).map(p => p[1]);
 }

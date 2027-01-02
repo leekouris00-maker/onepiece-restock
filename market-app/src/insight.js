@@ -4,7 +4,7 @@
 // Every sentence is something we can count. No advice, no guesses.
 import { farOff, soldNow } from './recent';
 import { deckDecks, deckRows, deckWon, eventsNow } from './game';
-
+import { priceOf } from './shown';
 // "Rebecca (October Championship 2024 Online Regional)" -> ["Rebecca", "October Championship 2024 Online Regional"].
 // In a list the long name was cut off exactly where it said which version the card is. "(001)" style numbers and a
 // repeated card number ("Crocodile - OP14-120") go; "Mr.0(Crocodile)" is one name (no space before the bracket).
@@ -24,8 +24,8 @@ export function promosOwned(d, promos) {
   const by = new Map(promos.map(x => [x.k, x])), seen = new Map();
   for (const o of liveOf(d)) { const x = by.get(o.card); if (x) seen.set(x.k, (seen.get(x.k) || 0) + q(o)); }
   const rows = [...seen].map(([k, n]) => ({ x: by.get(k), n }));
-  return { n: rows.reduce((a, r) => a + r.n, 0), usd: rows.reduce((a, r) => a + (r.x.m || 0) * r.n, 0),
-    top: rows.sort((a, b) => (b.x.m || 0) - (a.x.m || 0))[0]?.x || null, keys: new Set(seen.keys()) };
+  return { n: rows.reduce((a, r) => a + r.n, 0), usd: rows.reduce((a, r) => a + (priceOf(r.x) || 0) * r.n, 0),
+    top: rows.sort((a, b) => (priceOf(b.x) || 0) - (priceOf(a.x) || 0))[0]?.x || null, keys: new Set(seen.keys()) };
 }
 
 // whole days from today to an ISO day, on the reader's own calendar

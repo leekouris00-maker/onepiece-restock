@@ -15,13 +15,13 @@ import { haptic } from './haptic';
 import { toast } from './toast';
 import { canMatch } from './artmatchweb';
 import { LANGS, langOf } from './scanlang';
-
+import { priceOf } from './shown';
 const CONDS = ['Raw', 'PSA 10', 'PSA 9', 'Other graded'];
 
 // the plain version of a card number: a Regular print (else Starter deck, else Promo), cheapest first; else the cheapest
 // (Japanese cards: the plain print of its own set, then a reprint, then anything else that isn't a parallel)
 export function baseVersion(list, cat) {
-  const cheap = l => [...l].sort((a, b) => (a.m ?? Infinity) - (b.m ?? Infinity))[0] || null;
+  const cheap = l => [...l].sort((a, b) => (priceOf(a) ?? Infinity) - (priceOf(b) ?? Infinity))[0] || null;
   const jp = list.filter(x => x.jp);
   if (jp.length) for (const fits of [x => !x.ver && !x.src, x => x.ver === 'Reprint', x => !/^Parallel/.test(x.ver || '')]) {
     const l = jp.filter(fits);
@@ -102,7 +102,7 @@ export function useAutoScan() {
 
   const done = useCallback(() => setLog([]), []);
   const count = (log || []).length;
-  const value = (log || []).reduce((n, e) => n + (d.card(e.k)?.m || 0), 0);
+  const value = (log || []).reduce((n, e) => n + (priceOf(d.card(e.k)) || 0), 0);
   const label = dest ? (dest.kind === 'binder' ? (binder ? binder.name : dest.name) : dest.group) : null;
   return { dest, setDest, log: log || [], add, takeOut, undoAll, change, done, count, value, label, binders: bs.binders };
 }
@@ -208,7 +208,7 @@ export function Finish({ auto, byNum, onDone, onMore }) {
               <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={36} />
               <View style={{ flex: 1 }}>
                 <T w="semi" size={14} numberOfLines={1}>{clean(x.n)}</T>
-                <T mute size={12} numberOfLines={1}>{x.num} · {versionTag(d.cat, x)} · {d.money(x.m)}</T>
+                <T mute size={12} numberOfLines={1}>{x.num} · {versionTag(d.cat, x)} · {d.money(priceOf(x))}</T>
                 {others.length ? <Pressable onPress={() => setOpen(open === e.at ? null : e.at)} hitSlop={6}>
                   <T size={12} w="semi" style={{ color: c.link }}>{open === e.at ? 'Hide other versions' : `Not the ${versionTag(d.cat, x)} one? Change version`}</T></Pressable> : null}
               </View>
@@ -222,7 +222,7 @@ export function Finish({ auto, byNum, onDone, onMore }) {
                 accessibilityRole="button" accessibilityLabel={`Change to ${versionTag(d.cat, y)}`} style={{ width: 92, gap: 4 }}>
                 <CardArt k={y.k} photo={d.photoOf(y.k)} num={y.num} width={92} />
                 <T size={11.5} w="semi" numberOfLines={2} style={{ color: c.accent }}>{versionTag(d.cat, y)}</T>
-                <T size={11.5} mute>{d.money(y.m)}</T>
+                <T size={11.5} mute>{d.money(priceOf(y))}</T>
               </Pressable>)}
             </View> : null}
           </View>

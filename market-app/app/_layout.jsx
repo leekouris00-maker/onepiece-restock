@@ -22,6 +22,7 @@ import { FeedbackButton, Tour, useTourStart } from '../src/feedback';
 import { KeyHost } from '../src/palette';
 import { useToolUseCounter } from '../src/shortcuts';
 import { useReferralCapture } from '../src/referral';
+import { OneMatePrices } from '../src/onemateprice';
 import { QuickNav } from '../src/quicknav';
 import { pageTitle } from '../src/pagetitle';
 import { Guard, watchErrors } from '../src/errors';
@@ -70,6 +71,7 @@ function Nav() {
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style="light" />
+      <OneMatePrices />
       {/* computer: the side menu stays beside every page, not just the five tabs (30 Dec 2026) */}
       <View style={{ flex: 1, flexDirection: 'row' }}>
       {wide && !NO_SIDE.test(path) ? <Side /> : null}

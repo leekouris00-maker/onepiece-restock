@@ -13,7 +13,7 @@ import { CardRow } from './rows';
 import { cardsFor, eventsSoon, myNums, niceDate, useGame } from './game';
 import { Lead } from './lead';
 import { daysTo, endsText, eventsLeft, forEveryone, nameParts, promosOwned } from './insight';
-
+import { priceOf } from './shown';
 const prizeCard = (d, e) => (e.prizes || []).flatMap(p => p.cards || []).map(num => cardsFor(d, num)[0]).filter(Boolean)[0];
 
 function EventRow({ e, d, c, own, soon, last }) {
@@ -32,7 +32,7 @@ function EventRow({ e, d, c, own, soon, last }) {
           <T w="semi" size={14.5} numberOfLines={1}>{e.name}</T>
           <T size={12.5} mute numberOfLines={2}><T size={12.5} w="medium" style={{ color: hot ? c.gold : c.ink }}>{when}</T>{gets && !/^participation prize$/i.test(gets) ? ` · Everyone gets ${gets}` : ''}</T>
         </View>
-        {top && top.m ? <View style={{ alignItems: 'flex-end' }}><T w="semi" size={14}>{d.money(top.m)}</T><T mute size={11.5}>top prize</T></View> : null}
+        {top && priceOf(top) ? <View style={{ alignItems: 'flex-end' }}><T w="semi" size={14}>{d.money(priceOf(top))}</T><T mute size={11.5}>top prize</T></View> : null}
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={17} color={c.mute} />
       </Pressable>
       {open ? <View style={{ gap: 8, paddingBottom: 12 }}>
@@ -44,7 +44,7 @@ function EventRow({ e, d, c, own, soon, last }) {
               <Pressable key={x.k} onPress={() => go(x.num)} style={{ flexDirection: 'row', gap: 10, paddingLeft: 10 }}>
                 <T size={13} style={{ flex: 1 }} numberOfLines={1}>{clean(x.n)}</T>
                 {own.has(String(x.num).toUpperCase()) ? <T size={11.5} style={{ color: c.gold }}>you own one</T> : null}
-                <T w="semi" size={13}>{x.m ? d.money(x.m) : '–'}</T>
+                <T w="semi" size={13}>{priceOf(x) ? d.money(priceOf(x)) : '–'}</T>
               </Pressable>
             ))}
           </View>
@@ -84,7 +84,7 @@ export function PromosView({ q0 }) {
   const promos = useMemo(() => {
     const toks = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const l = all.filter(([x, hay]) => (!mine || have.keys.has(x.k)) && (lang === 'all' || (lang === 'jp') === !!x.jp) && toks.every(t => hay.includes(t))).map(p => p[0]);
-    return l.sort((a, b) => (sort === 'price' ? (b.m || 0) - (a.m || 0) : (d.move(b) ?? -999) - (d.move(a) ?? -999)));
+    return l.sort((a, b) => (sort === 'price' ? (priceOf(b) || 0) - (priceOf(a) || 0) : (d.move(b) ?? -999) - (d.move(a) ?? -999)));
   }, [all, q, sort, lang, mine, have]);
   const shown = promos.slice(0, more ? 300 : 20);
   const from = FROM.find(f => f.toLowerCase() === q.trim().toLowerCase()) || '';
@@ -95,7 +95,7 @@ export function PromosView({ q0 }) {
     <View style={{ gap: 14, marginTop: 14 }}>
       {/* what this page is for, in terms of your own cards (src/insight.js) */}
       {have.n ? <Lead card={have.top} title={`Your ${have.n === 1 ? 'promo is' : `${have.n} promos are`} worth ${d.whole(have.usd)}`}
-          sub={have.n > 1 && have.top ? `${nameParts(have.top.n)[0]} leads at ${d.whole(have.top.m)}. Promos come from events, magazines and shops, so check before you trade one.` : 'Promos come from events, magazines and shops, so check before you trade one.'}
+          sub={have.n > 1 && have.top ? `${nameParts(have.top.n)[0]} leads at ${d.whole(priceOf(have.top))}. Promos come from events, magazines and shops, so check before you trade one.` : 'Promos come from events, magazines and shops, so check before you trade one.'}
           action={mine ? 'Show every promo' : 'Show only mine'} onPress={() => { setMine(!mine); setQ(''); setLang('all'); setMore(false); }} />
         : <Lead icon="gift-outline" title="Got a promo? Check it before you trade it" sub="Promos come from events, magazines and shops, not booster packs. Two that look alike can be hundreds of dollars apart, so match yours by where it came from." />}
       {!ready ? <Loading rows={3} /> : null}

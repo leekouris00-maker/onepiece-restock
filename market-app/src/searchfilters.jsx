@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from './theme';
 import { Button, Chip, Sheet, T } from './ui';
-
+import { priceOf } from './shown';
 export const NO_FILT = { rar: [], ver: [], price: 'any', mine: 'all', meta: 'any', lead: '', sort: 'best' };
 const RARITIES = [['L', 'Leader'], ['SEC', 'Secret'], ['SR', 'Super rare'], ['SP', 'SP'], ['R', 'Rare'], ['UC', 'Uncommon'], ['C', 'Common'], ['P', 'Promo'], ['TR', 'Treasure']];
 const VERSIONS = [['regular', 'Regular'], ['alt', 'Alt art / parallel'], ['sp', 'SP'], ['manga', 'Manga'], ['reprint', 'Reprint']];
@@ -75,7 +75,7 @@ export function applyFilters(list, f, d, mi, traded) {
     if (rar.size && !rar.has(rarOf(x))) return false;
     if (ver.size && !ver.has(versionOf(x))) return false;
     if (f.price !== 'any') {
-      const a = x.m != null ? x.m * fx : null;
+      const a = priceOf(x) != null ? priceOf(x) * fx : null;
       if (a == null) return false;
       if (f.price === 'u5' && !(a < 5)) return false;
       if (f.price === '5-50' && !(a >= 5 && a < 50)) return false;
@@ -88,9 +88,9 @@ export function applyFilters(list, f, d, mi, traded) {
     if (f.mine === 'traded' && !(traded && (traded.keys.has(x.k) || traded.nums.has(U(x.num))))) return false;
     return true;
   });
-  if (f.sort === 'high') out.sort((a, b) => (b.m ?? -1) - (a.m ?? -1));
-  else if (f.sort === 'low') out.sort((a, b) => (a.m ?? Infinity) - (b.m ?? Infinity));
-  else if (f.sort === 'played') out.sort((a, b) => (played(b)?.decks || 0) - (played(a)?.decks || 0) || (b.m ?? -1) - (a.m ?? -1));
+  if (f.sort === 'high') out.sort((a, b) => (priceOf(b) ?? -1) - (priceOf(a) ?? -1));
+  else if (f.sort === 'low') out.sort((a, b) => (priceOf(a) ?? Infinity) - (priceOf(b) ?? Infinity));
+  else if (f.sort === 'played') out.sort((a, b) => (played(b)?.decks || 0) - (played(a)?.decks || 0) || (priceOf(b) ?? -1) - (priceOf(a) ?? -1));
   return out;
 }
 

@@ -8,7 +8,7 @@ import { ownImage, tcgImage, useData } from './data';
 import { CARD, R, RAISED, useTheme } from './theme';
 import { CardArt, T } from './ui';
 import { setLink } from './link';
-
+import { priceOf } from './shown';
 // which sealed product shows as the set's picture: its pack, else its box, else a starter deck itself
 const coverRank = n => (/case|display|set of|double pack|bonus|dash|sleeved|don!!/i.test(n) ? 9
   : /booster pack$|edition pack$|- booster pack$/i.test(n) ? 0 : /tournament pack|release event pack/i.test(n) ? 1 : /box$/i.test(n) ? 2 : /^starter deck|deck set$/i.test(n) ? 1 : 5);
@@ -43,12 +43,12 @@ export function useSetInfo() {
       e.n++;
       if (d.ownCount(x.k)) e.own++;
       if (wanted.has(x.k)) e.want.push(x);
-      if (x.m != null) { e.top.push(x); if (e.top.length > 8) { e.top.sort((a, b) => b.m - a.m); e.top.length = 4; } }
+      if (priceOf(x) != null) { e.top.push(x); if (e.top.length > 8) { e.top.sort((a, b) => priceOf(b) - priceOf(a)); e.top.length = 4; } }
     }
     for (const e of m.values()) {
-      e.top.sort((a, b) => b.m - a.m); e.top.length = Math.min(e.top.length, 4);
+      e.top.sort((a, b) => priceOf(b) - priceOf(a)); e.top.length = Math.min(e.top.length, 4);
       // the preview strip: wanted cards first (priciest first), then the set's top cards
-      e.want.sort((a, b) => (b.m || 0) - (a.m || 0));
+      e.want.sort((a, b) => (priceOf(b) || 0) - (priceOf(a) || 0));
       const seen = new Set(e.want.map(x => x.k));
       e.strip = [...e.want, ...e.top.filter(x => !seen.has(x.k))].slice(0, 4);
     }
@@ -112,7 +112,7 @@ export const SetRow = React.memo(function SetRow({ s, info, wide, compact, activ
             </View>
             <T mono mute size={11}>{`${info.own}/${info.n}`}</T>
           </View>
-          : info && info.top.length ? <T mute size={compact ? 11.5 : 12}>{`${info.n} cards · top ${d.money(info.top[0].m)}`}</T>
+          : info && info.top.length ? <T mute size={compact ? 11.5 : 12}>{`${info.n} cards · top ${d.money(priceOf(info.top[0]))}`}</T>
           : info && info.n ? <T mute size={compact ? 11.5 : 12}>{`${info.n} cards`}</T> : null}
       </View>
       <Ionicons name="chevron-forward" size={16} color={c.mute} />

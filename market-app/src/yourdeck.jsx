@@ -15,7 +15,7 @@ import { banInfo, copiesText, deckRows, playableOf, shortLeader } from './game';
 import { useActiveDeck } from './decks';
 import { deckUpgrades } from './upgrades';
 import { toast } from './toast';
-
+import { priceOf } from './shown';
 export const FREE_UPS = 2;
 // the card's plain name: no "(Alternate Art)" or "[Finalist]" tail
 const plain = (d, num) => { const x = playableOf(d, num); return x ? clean(x.n).replace(/\s*[([].*$/, '') || num : num; };
@@ -85,7 +85,7 @@ export function YourDeck({ meta, game, onCard }) {
                   : <T size={12} style={{ color: c.accent }}>{`Your deck is ${up.short} short of 51, so there’s room for it`}</T>}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <T size={13} w="semi">{card && card.m != null ? d.money(card.m) : ''}</T>
+                <T size={13} w="semi">{card && priceOf(card) != null ? d.money(priceOf(card)) : ''}</T>
                 <Ionicons name="chevron-forward" size={14} color={c.mute} />
               </View>
             </Pressable>

@@ -16,6 +16,7 @@ import { parseDeck } from '../src/deckparse';
 import { jpHand } from '../src/extras';
 import { TcgCredit } from '../src/credit';
 import { DeckShops } from '../src/deckshops';
+import { priceOf } from '../src/shown';
 export { parseDeck };
 
 export default function Deck() {
@@ -25,11 +26,11 @@ export default function Deck() {
   const lines = useMemo(() => parseDeck(text), [text]);
   const rows = useMemo(() => lines.map(({ num, n }) => {
     const vs = (d.byNum.get(num) || []).filter(x => !x.mine && x.t === 'card' && !jpHand(x));
-    const priced = vs.filter(x => x.m != null).sort((a, b) => a.m - b.m);
+    const priced = vs.filter(x => priceOf(x) != null).sort((a, b) => priceOf(a) - priceOf(b));
     const cheap = priced[0] || vs[0] || null;
     const have = d.owned.filter(o => o.status !== 'sold' && o.card && String(d.card(o.card)?.num || '').toUpperCase() === num).reduce((s, o) => s + (Number(o.qty) || 1), 0);
     const use = Math.min(have, n), miss = n - use;
-    return { num, n, cheap, have, use, miss, each: cheap?.m ?? null, leader: vs.some(x => x.r === 'L') };
+    return { num, n, cheap, have, use, miss, each: priceOf(cheap), leader: vs.some(x => x.r === 'L') };
   }).sort((a, b) => (b.leader - a.leader) || a.num.localeCompare(b.num, undefined, { numeric: true })), [lines, d.cat, d.owned]);
   const total = rows.reduce((s, r) => s + (r.each || 0) * r.n, 0);
   const finish = rows.reduce((s, r) => s + (r.each || 0) * r.miss, 0);
@@ -78,7 +79,7 @@ export default function Deck() {
         </Panel>
         <DeckShops rows={rows} signedIn={!!d.session} />
         {finish > 0 && Platform.OS === 'web' ? <Button ghost icon="copy-outline" onPress={copy} style={{ marginTop: 14 }}>Copy what I still need</Button> : null}
-        <T mute size={11.5} style={{ marginTop: 12 }}>Priced at the cheapest English version of each card (TCGplayer market). Cards count as yours if any version of that number is in your collection.</T>
+        <T mute size={11.5} style={{ marginTop: 12 }}>Priced at the cheapest English version of each card ({d.omp ? 'OneMate price' : 'TCGplayer market'}). Cards count as yours if any version of that number is in your collection.</T>
         <TcgCredit />
       </> : null}
     </Screen>

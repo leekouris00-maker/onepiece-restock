@@ -10,7 +10,7 @@ import { nameParts } from './insight';
 import { morph } from './morph';
 import { soldNow } from './recent';
 import { cardLink, setLink } from './link';
-
+import { priceOf } from './shown';
 // memo: long result lists don't redraw every row on each letter typed (each row still follows data changes)
 export const CardRow = React.memo(function CardRow({ card, showSet, onOpen, active }) {
   const d = useData(), c = useTheme();
@@ -18,7 +18,7 @@ export const CardRow = React.memo(function CardRow({ card, showSet, onOpen, acti
   const [name, ver] = card.t === 'sealed' ? [clean(card.n), ''] : nameParts(clean(card.n));
   const ebay = last ? d.money(d.toUsd(last.price, last.cur)) : cp ? d.money(soldNow(cp)) : null;
   return (
-    <Pressable accessibilityRole="button" {...cardLink(card.k, e => { onOpen && onOpen(); morph(e, () => router.push({ pathname: '/card/[k]', params: { k: card.k } })); })} accessibilityLabel={`${clean(card.n)}, ${card.num || ''}${own ? `, you own ${own}` : ''}, ${d.money(card.m)}`}
+    <Pressable accessibilityRole="button" {...cardLink(card.k, e => { onOpen && onOpen(); morph(e, () => router.push({ pathname: '/card/[k]', params: { k: card.k } })); })} accessibilityLabel={`${clean(card.n)}, ${card.num || ''}${own ? `, you own ${own}` : ''}, ${d.money(priceOf(card))}`}
       style={({ pressed, hovered }) => ({ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 18, opacity: pressed ? 0.6 : 1,
         borderRadius: 8, backgroundColor: active ? c.soft : hovered ? 'rgba(255,255,255,0.03)' : 'transparent' })}>
       <CardArt k={card.k} photo={d.photoOf(card.k)} num={card.num} width={46} />
@@ -31,10 +31,10 @@ export const CardRow = React.memo(function CardRow({ card, showSet, onOpen, acti
         </T>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 2 }}>
-        <T w="medium" size={15}>{card.mine ? (ebay || '–') : d.money(card.m)}</T>
+        <T w="medium" size={15}>{card.mine ? (ebay || '–') : d.money(priceOf(card))}</T>
         {card.jp ? <T size={12} mute>{card.ms === 'cm' ? 'Cardmarket JP' : card.ms === 'ebay' ? 'eBay JP' : card.ms === 'en' ? 'EN guide' : 'no price yet'}</T>
           : mv != null && Math.abs(mv) >= 0.05 ? <Delta pct={mv} size={12} />
-          : !card.mine && ebay ? <T size={12} mute>eBay {ebay}</T> : null}
+          : !card.mine && ebay && card.p == null ? <T size={12} mute>eBay {ebay}</T> : null}
       </View>
     </Pressable>
   );

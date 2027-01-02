@@ -14,7 +14,7 @@ import { toast } from './toast';
 import { haptic } from './haptic';
 import { ZoomHost, openZoom } from './zoom';
 import { cardsFor, copiesText, deckWon, foundIn, leaderInfo, nameFor, placeText, playableOf, shortLeader, useGame, watchedNum } from './game';
-
+import { priceOf } from './shown';
 const pct = v => `${Math.round((v || 0) * 100)}%`;
 const U = v => String(v || '').toUpperCase();
 const shortDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
@@ -70,7 +70,7 @@ function Head({ show, depth, back, close }) {
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <T mute size={11.5} caps>{isCard ? 'Found in' : 'Leader'}</T>
         <T w="semi" size={17} numberOfLines={2}>{title}</T>
-        <T mute size={12.5} numberOfLines={1}>{isCard ? [num, art && art.m != null ? `from ${d.money(playableOf(d, num)?.m ?? art.m)}` : null].filter(Boolean).join(' · ') : /^[A-Z0-9]+-\d+$/.test(U(num)) ? U(num) : 'Leader deck'}</T>
+        <T mute size={12.5} numberOfLines={1}>{isCard ? [num, art && priceOf(art) != null ? `from ${d.money(priceOf(playableOf(d, num)) ?? priceOf(art))}` : null].filter(Boolean).join(' · ') : /^[A-Z0-9]+-\d+$/.test(U(num)) ? U(num) : 'Leader deck'}</T>
       </View>
       <Pressable onPress={close} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close"
         style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: c.soft }}>
@@ -201,7 +201,7 @@ function CardRows({ list, lists, push, limit }) {
               <T size={13.5} numberOfLines={1}>{card ? clean(card.n).replace(/\s*\(.*$/, '') : x.num}</T>
               <T mute size={11.5} numberOfLines={1}>{[x.num, `${x.n} of ${lists} list${lists === 1 ? '' : 's'}`, copiesText(x.copies)].filter(Boolean).join(' · ')}</T>
             </View>
-            <T size={13} w="semi">{card && card.m != null ? d.money(card.m) : '–'}</T>
+            <T size={13} w="semi">{card && priceOf(card) != null ? d.money(priceOf(card)) : '–'}</T>
             <Ionicons name="chevron-forward" size={14} color={c.mute} />
           </Pressable>
         );

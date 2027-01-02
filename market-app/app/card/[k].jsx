@@ -46,7 +46,7 @@ import { priceAge, priceDay } from '../../src/pricedate';
 import { nameParts } from '../../src/insight';
 import { farOff, newestSale, soldBands, soldFresh, soldNow } from '../../src/recent';
 import { collectionEvidence } from '../../src/printingSafety';
-
+import { priceOf } from '../../src/shown';
 // Let long names wrap after the dots in "Monkey.D.Luffy" (an invisible break point) instead of mid-word
 const breakable = s => s.replace(/\.(?=\S)/g, '.​');
 
@@ -59,7 +59,7 @@ export default function CardScreen() {
   // a hand-added card the official lists have caught up with (src/extras.js): its page is the official card's
   const nowKey = card && card.gone && d.card(card.gone) ? card.gone : null;
   useEffect(() => { if (nowKey) router.replace({ pathname: '/card/[k]', params: { k: nowKey } }); }, [nowKey]);
-  usePageTitle(k ? cardHref(k) : null, card ? nameCard(clean(card.n), card.num, card.mine ? null : d.money(card.m)) : null);
+  usePageTitle(k ? cardHref(k) : null, card ? nameCard(clean(card.n), card.num, card.mine ? null : d.money(priceOf(card))) : null);
   const [msg, setMsg] = useState('');
   const w = d.watchOf(k), sold = useSold(card, d.comps[k]);
   // a Japanese special version's sales from before 13 Dec 2026 mixed in other versions: not shown until looked up again
@@ -98,7 +98,7 @@ export default function CardScreen() {
   // English versions first, then Japanese, each most valuable first
   const numU = String(card.num || '').toUpperCase();
   const versions = [...(d.byNum.get(numU) || []), ...(d.jpByNum.get(numU) || [])].filter(x => x.k !== card.k)
-    .sort((a, b) => (a.jp ? 1 : 0) - (b.jp ? 1 : 0) || (b.m ?? -1) - (a.m ?? -1));
+    .sort((a, b) => (a.jp ? 1 : 0) - (b.jp ? 1 : 0) || (priceOf(b) ?? -1) - (priceOf(a) ?? -1));
   const enOf = card.jp && card.en ? d.card(card.en) : null;      // the English card this Japanese one is priced from
   const jpTwin = d.jpOf(card);                                    // the Japanese regular print of this English card
   const jpSame = d.jpMatch(card);                                 // the Japanese print of this exact version (alt arts too)
@@ -127,7 +127,7 @@ export default function CardScreen() {
   const lab = d.whole;
   // a Japanese copy of an English card goes in as the Japanese card itself when the list has it
   const add = lang => router.push({ pathname: '/item/[id]', params: { id: 'new', card: lang === 'JP' && jpTwin ? jpTwin.k : card.k, ...(card.mine ? {} : { lang: card.jp ? 'JP' : lang }) } });
-  const ring = [card, ...versions].sort((a, b) => (b.m ?? -1) - (a.m ?? -1));
+  const ring = [card, ...versions].sort((a, b) => (priceOf(b) ?? -1) - (priceOf(a) ?? -1));
   const step = by => { if (ring.length < 2) return; const i = ring.findIndex(x => x.k === card.k); const x = ring[(i + by + ring.length) % ring.length]; router.replace({ pathname: '/card/[k]', params: { k: x.k } }); };
   kb.current = {
     star, addEN: () => add(card.jp ? 'JP' : 'EN'), addJP: () => add('JP'), next: () => step(1), prev: () => step(-1),
@@ -216,7 +216,7 @@ export default function CardScreen() {
               <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={40} />
               <View style={{ flexShrink: 1 }}>
                 <T size={14} w="medium" numberOfLines={1}>{versionTag(d.cat, x)}</T>
-                <T size={12} mute>{x.mine ? 'Your card' : d.money(x.m) + (x.jp && x.ms === 'en' ? ' guide' : '')}</T>
+                <T size={12} mute>{x.mine ? 'Your card' : d.money(priceOf(x)) + (x.jp && x.ms === 'en' ? ' guide' : '')}</T>
               </View>
             </Pressable>
           ))}
@@ -613,7 +613,8 @@ function MoreFromSet({ card }) {
 // The price, big, with its 7-day change beside it; under it one ruled strip: what it actually sells for on eBay,
 // the cheapest listing, and how many sales that rests on.
 const leadPrice = (card, cp) => {
-  if (!card || card.mine || card.jp || card.x || !collectionEvidence(cp) || !soldFresh(cp)) return null;
+  // 3 Jan 2027: no OneMate price because its sales are too few or don't agree, so they don't lead the page either (testers)
+  if (!card || card.mixed || card.mine || card.jp || card.x || !collectionEvidence(cp) || !soldFresh(cp)) return null;
   const now = soldNow(cp);
   return now != null && !farOff(now, card.m) ? now : null;
 };

@@ -20,7 +20,7 @@ import { morph } from '../../src/morph';
 import { useKeys, web } from '../../src/keys';
 import { CheckDealRow } from '../../src/checkrow';
 import { cardLink } from '../../src/link';
-
+import { priceOf } from '../../src/shown';
 const WIDE_CELL = { flex: 1, maxWidth: '50%' };
 const ORDER = ['all', 'booster', 'extra', 'premium', 'starter', 'promo', 'event', 'pre-release', 'other', 'jp', 'mine'];
 
@@ -171,12 +171,12 @@ export default gated(Search);
 function MiniCard({ x, onOpen, up }) {
   const d = useData(), c = useTheme(), mv = d.move(x);
   return (
-    <Pressable accessibilityRole="button" {...cardLink(x.k, onOpen)} accessibilityLabel={`${x.n}, ${d.money(x.m)}`}
+    <Pressable accessibilityRole="button" {...cardLink(x.k, onOpen)} accessibilityLabel={`${x.n}, ${d.money(priceOf(x))}`}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, paddingRight: 16, borderRadius: 12, backgroundColor: pressed ? c.fillHi : c.fill, maxWidth: 260 })}>
       <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={40} />
       <View style={{ flexShrink: 1 }}>
         <T size={14} w="medium" numberOfLines={1}>{nameParts(clean(x.n))[0]}</T>
-        <T size={12} mute numberOfLines={1}>{nameParts(clean(x.n))[1] ? nameParts(clean(x.n))[1] + ' · ' : ''}{d.money(x.m)}{up && mv != null ? <T size={12} style={{ color: c.up }}>{`  +${mv.toFixed(0)}%`}</T> : null}</T>
+        <T size={12} mute numberOfLines={1}>{nameParts(clean(x.n))[1] ? nameParts(clean(x.n))[1] + ' · ' : ''}{d.money(priceOf(x))}{up && mv != null ? <T size={12} style={{ color: c.up }}>{`  +${mv.toFixed(0)}%`}</T> : null}</T>
       </View>
     </Pressable>
   );
