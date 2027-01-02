@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, useData } from './data';
-import { useTheme } from './theme';
+import { CARD, useTheme } from './theme';
 import { CardArt, T } from './ui';
 import { Heading } from './screen';
 import { earns, ebaySearch, openBuy, tcgProduct, useSettings } from './earn';
@@ -43,7 +43,7 @@ export function BuyBox({ card, search }) {
   const tcg = tcgProduct(card.k);
   const q = decodeURIComponent(search);
   return (
-    <View style={{ marginTop: 14, borderRadius: 12, padding: 16, paddingBottom: 6, gap: 0, borderWidth: 1, borderColor: c.hair, backgroundColor: c.panel }}>
+    <View style={{ marginTop: 14, ...CARD, padding: 18, paddingBottom: 6, gap: 0 }}>
       <T w="bold" size={16} style={{ marginBottom: 10 }}>Buy this card</T>
       {mine.map(x => (
         <BuyRow key={x.id} lead icon="storefront" label={`In our store · ${[x.cond, x.lang, x.grade].filter(Boolean).join(' · ') || 'Ready to send'}`}

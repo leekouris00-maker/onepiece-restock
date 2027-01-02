@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ownImage, tcgImage, useData } from './data';
-import { useTheme } from './theme';
+import { CARD, R, RAISED, useTheme } from './theme';
 import { CardArt, T } from './ui';
 import { setLink } from './link';
 
@@ -64,7 +64,10 @@ function SetCover({ info, code, w }) {
   const c = useTheme(), [bad, setBad] = useState(0), [ok, setOk] = useState(false);      // white only once the picture is there: it used to flash as an empty white box
   const srcs = info?.cover ? [ownImage(info.cover, false), tcgImage(info.cover, 200)].filter(Boolean) : [];
   React.useEffect(() => setBad(0), [info?.cover]);
-  if (bad >= srcs.length) return <CardArt k={info?.top?.[0]?.k} num={code} width={w} />;
+  // nothing to show yet (an unreleased set): its code on a small plaque, not a broken-picture icon
+  if (bad >= srcs.length) return info?.top?.[0] ? <CardArt k={info.top[0].k} num={code} width={w} />
+    : <View style={{ width: w, height: Math.round(w * 88 / 63), borderRadius: w / 7, backgroundColor: c.soft, borderWidth: 1, borderColor: c.hair, boxShadow: RAISED, alignItems: 'center', justifyContent: 'center' }}>
+        <T mono size={11} numberOfLines={2} style={{ color: c.brand, textAlign: 'center' }}>{String(code || '').split(' ')[0]}</T></View>;
   return (
     <View style={{ width: w, height: Math.round(w * 88 / 63), borderRadius: w / 7, overflow: 'hidden', backgroundColor: ok ? '#fff' : c.soft, padding: w > 50 ? 4 : 3 }}>
       <Image alt="" source={{ uri: srcs[bad] }} style={{ width: '100%', height: '100%' }} contentFit="contain" loading="eager" onLoad={() => setOk(true)} onError={() => setBad(b => b + 1)} />
@@ -78,11 +81,10 @@ export const SetRow = React.memo(function SetRow({ s, info, wide, compact, activ
   const d = useData(), c = useTheme();
   const date = setDate(s.date), pct = info && info.n ? info.own / info.n : 0;
   const want = info ? new Set(info.want.map(x => x.k)) : new Set();
-  const cw = compact ? 44 : 64, tw = compact ? 20 : 26;
+  const cw = compact ? 50 : 68, tw = compact ? 22 : 28;
   return (
     <Pressable accessibilityRole="button" {...setLink(s)} accessibilityLabel={`${s.code || ''} ${s.name}${info && info.want.length ? `, ${info.want.length} on your watchlist` : ''}`}
-      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: compact ? 12 : 14, ...(compact ? { paddingVertical: 9, paddingHorizontal: 18 } : { padding: 12 }), borderRadius: compact ? 8 : 12,
-        borderWidth: compact ? 0 : 1, borderColor: c.line,
+      style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: compact ? 12 : 14, ...(compact ? { paddingVertical: 11, paddingHorizontal: 18, borderRadius: R.md } : { ...CARD, padding: 14 }),
         backgroundColor: pressed || active ? c.raise : hovered ? c.soft : compact ? 'transparent' : c.panel, ...(wide && !compact ? { flexBasis: '45%', flexGrow: 1, maxWidth: '50%' } : null) })}>
       {s.code === '★' ? <View style={{ width: cw, height: Math.round(cw * 88 / 63), borderRadius: cw / 7, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="star" size={16} color={c.accent} /></View>
         : <SetCover info={info} code={s.code} w={cw} />}

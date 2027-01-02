@@ -13,7 +13,7 @@ import { FilterButton, FilterPills, FilterSheet, NO_FILT, applyFilters, filtCoun
 import { useGame } from '../../src/game';
 import { useTraded } from '../../src/traders';
 import { CardArt, Chip, Empty, SearchBar, Skel, SkelRows, T } from '../../src/ui';
-import { BAR_SPACE, ChipRow, Heading, IconBtn, Title, useTop } from '../../src/screen';
+import { BAR_SPACE, ChipRow, Heading, IconBtn, Title, useBar, useTop } from '../../src/screen';
 import { router } from 'expo-router';
 import { useWide } from '../../src/layout';
 import { morph } from '../../src/morph';
@@ -25,7 +25,7 @@ const WIDE_CELL = { flex: 1, maxWidth: '50%' };
 const ORDER = ['all', 'booster', 'extra', 'premium', 'starter', 'promo', 'event', 'pre-release', 'other', 'jp', 'mine'];
 
 function Search() {
-  const d = useData(), top = useTop(), wide = useWide(), px = wide ? 32 : 18;
+  const d = useData(), top = useTop(), barH = useBar(), wide = useWide(), px = wide ? 32 : 18;
   const c = useTheme();
   const [q, setQ] = useState('');
   const [kind, setKind] = useState('all');
@@ -121,7 +121,7 @@ function Search() {
     <FlatList key={wide ? 'wide' : 'phone'} numColumns={wide ? 2 : 1} columnWrapperStyle={wide ? { paddingHorizontal: 14, gap: 12 } : undefined}
       data={data} keyExtractor={x => (searching ? x.k : 'set:' + x.id)} initialNumToRender={14} maxToRenderPerBatch={12} windowSize={7} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       style={{ width: '100%', maxWidth: wide ? 1100 : 900, alignSelf: 'center' }}
-      ListHeaderComponent={<View style={{ paddingTop: top, paddingBottom: 6, gap: 10 }}>
+      ListHeaderComponent={<View style={{ paddingTop: top, paddingBottom: 6, gap: 22 }}>
         <View style={{ paddingHorizontal: px, gap: 10 }}>
           <Title>Search</Title>
           <SearchBar value={q} onChangeText={setQ} placeholder="Sabo, op13 120, chopper re, luffy alt…" inputRef={input} onSubmitEditing={() => (hi >= 0 ? openHi() : remember())} hint={wide && !q ? '/' : null}
@@ -133,11 +133,11 @@ function Search() {
           </View> : null}
         </View>
         {idle && d.session && !d.favsReady && !watched.length ? <View style={{ paddingHorizontal: px, gap: 12, height: 86 }}><Skel w={130} h={17} /><View style={{ flexDirection: 'row', gap: 8, overflow: 'hidden' }}><Skel w={150} h={54} /><Skel w={150} h={54} /></View></View> : null}
-        {watched.length ? <View style={{ gap: 8 }}>
+        {watched.length ? <View style={{ gap: 12 }}>
           <View style={{ paddingHorizontal: px }}><Heading onMore={() => router.push('/watchlist')}>Your watchlist</Heading></View>
           <ChipRow pad={px}>{watched.map(x => <MiniCard key={x.k} x={x} onOpen={e => morph(e, () => router.push({ pathname: '/card/[k]', params: { k: x.k } }))} />)}</ChipRow>
         </View> : null}
-        {trending.length ? <View style={{ gap: 8 }}>
+        {trending.length ? <View style={{ gap: 12 }}>
           <View style={{ paddingHorizontal: px }}><Heading onMore={() => router.push('/movers')} more="Movers">Trending this week</Heading></View>
           <ChipRow pad={px}>{trending.map(x => <MiniCard key={x.k} x={x} up onOpen={e => morph(e, () => router.push({ pathname: '/card/[k]', params: { k: x.k } }))} />)}</ChipRow>
         </View> : null}
@@ -160,7 +160,7 @@ function Search() {
         : searching ? <Empty>{filtCount(filt) ? `Nothing matches “${q}” with these filters. Take one off above.` : kind === 'all' ? `Nothing matches “${q}”. Try a card number like OP05-119, part of a name, or fewer words.` : `Nothing in ${label} matches “${q}”. Try All sets.`}</Empty>
         : <Empty>No sets here yet.</Empty>}
       renderItem={renderItem}
-      contentContainerStyle={{ paddingBottom: BAR_SPACE }} />
+      contentContainerStyle={{ paddingBottom: BAR_SPACE + barH }} />
   );
 }
 
@@ -172,10 +172,10 @@ function MiniCard({ x, onOpen, up }) {
   const d = useData(), c = useTheme(), mv = d.move(x);
   return (
     <Pressable accessibilityRole="button" {...cardLink(x.k, onOpen)} accessibilityLabel={`${x.n}, ${d.money(x.m)}`}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, paddingRight: 12, borderRadius: 8, backgroundColor: pressed ? c.raise : c.soft, maxWidth: 240 })}>
-      <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={30} />
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, paddingRight: 16, borderRadius: 12, backgroundColor: pressed ? c.fillHi : c.fill, maxWidth: 260 })}>
+      <CardArt k={x.k} photo={d.photoOf(x.k)} num={x.num} width={40} />
       <View style={{ flexShrink: 1 }}>
-        <T size={12.5} w="semi" numberOfLines={1}>{nameParts(clean(x.n))[0]}</T>
+        <T size={14} w="medium" numberOfLines={1}>{nameParts(clean(x.n))[0]}</T>
         <T size={12} mute numberOfLines={1}>{nameParts(clean(x.n))[1] ? nameParts(clean(x.n))[1] + ' · ' : ''}{d.money(x.m)}{up && mv != null ? <T size={12} style={{ color: c.up }}>{`  +${mv.toFixed(0)}%`}</T> : null}</T>
       </View>
     </Pressable>

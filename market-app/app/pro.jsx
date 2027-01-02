@@ -7,10 +7,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { track, useData, useTrack } from '../src/data';
 import { useTheme } from '../src/theme';
 import { Button, CardArt, Note, Panel, T } from '../src/ui';
-import { Screen, Title } from '../src/screen';
+import { Screen } from '../src/screen';
 import { RESTOCKS_LIVE } from '../src/soon';
 import { PRO_PERKS, earnRates, leftWords, loadPlan, loadSettings, proCheckout, renewsOn, timesMore, usePlan, useSettings } from '../src/earn';
-import { ProTag } from '../src/buy';
+import { ProCard } from '../src/procard';
 import { scanFree } from '../src/scans';
 import { siteBase } from '../src/ocr';
 import { trialDays, FREE_ALERTS } from '../src/earn';
@@ -62,8 +62,8 @@ const day = t => new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month
 function Perk({ p: [icon, title, sub], c, dim }) {
   return (
     <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center', opacity: dim ? 0.6 : 1 }}>
-      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={20} color={c.accent} />
+      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={20} color={c.brand} />
       </View>
       <View style={{ flex: 1 }}>
         <T w="semi" size={15}>{title}</T>
@@ -104,10 +104,10 @@ function RightNow({ d, member }) {
     <Panel title="Your cards, right now" style={{ marginTop: 18, gap: 14 }}>
       {rows.map(r => { const [a, b] = words(r); return (
         <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <T head size={28} style={{ minWidth: 40, textAlign: 'center' }}>{r.n}</T>
+          <T head size={42} style={{ minWidth: 48, textAlign: 'center', letterSpacing: -1 }}>{r.n}</T>
           <View style={{ flex: 1 }}><T w="medium" size={14.5}>{a}</T><T mute size={12.5}>{b}</T></View>
           {/* the cards themselves are what Pro shows */}
-          {r.items[0] ? (member ? <CardArt k={r.items[0].card} width={32} noZoom /> : <Ionicons name="lock-closed" size={15} color={c.mute} />) : null}
+          {r.items[0] ? (member ? <CardArt k={r.items[0].card} width={42} noZoom /> : <Ionicons name="lock-closed" size={15} color={c.mute} />) : null}
         </View>); })}
       {member ? <Pressable onPress={() => router.push('/report')} accessibilityRole="button" hitSlop={8}><T w="semi" size={13}>See which ones ›</T></Pressable>
         : <T mute size={12.5}>Pro shows you which ones, and tells you the next time it happens.</T>}
@@ -185,9 +185,10 @@ export default function Pro() {
   </View> : null;
   return (
     <Screen max={720}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Title>OneMate</Title><ProTag /></View>
-      <T w="semi" size={20} style={{ lineHeight: 27, marginBottom: 14, maxWidth: 520 }}>A price tells you what a card is worth. Pro tells you when to do something about it.</T>
-      {why && WHY[why] && plan.live && (!plan.member || plan.trial) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, backgroundColor: c.accentDim, marginBottom: 4 }}>
+      <ProCard name={d.session?.user?.email || null} dim={!plan.member}
+        line={plan.live && plan.trial ? `Free trial · ${leftWords(plan.trialLeft)}` : plan.live && plan.member ? (plan.owner && !plan.source ? 'You have Pro (owner)' : 'You have Pro') : plan.live && plan.price ? plan.price : null} />
+      <T head size={28} style={{ lineHeight: 34, marginTop: 30, marginBottom: 20, maxWidth: 560 }} accessibilityRole="header">A price tells you what a card is worth. Pro tells you when to do something about it.</T>
+      {why && WHY[why] && plan.live && (!plan.member || plan.trial) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 12, backgroundColor: c.brandTint, marginBottom: 12 }}>
         <Ionicons name="lock-open-outline" size={18} color={c.accent} /><T w="semi" size={14} style={{ flex: 1 }}>{WHY[why]}</T></View> : null}
       {waiting ? <View style={{ minHeight: 156, alignItems: 'center', justifyContent: 'center' }}><T mute size={13.5}>Loading plans…</T></View> : null}
       {failed ? <Note tone="info" title="Couldn’t load the plans" action="Try again" onAction={() => { setAsked(null); setAgain(n => n + 1); }}>Check your connection. What Pro includes is listed below.</Note> : null}
@@ -197,25 +198,25 @@ export default function Pro() {
           <T w="bold" size={18} style={{ color: c.accent }}>{`Your free Pro trial · ${leftWords(plan.trialLeft)}`}</T>
           <T mute size={13.5}>{`Everything below is yours until ${day(plan.until)}. Then your account goes back to free on its own: no card, nothing to cancel. To keep Pro, pick a plan.`}</T>
         </Panel> : null}
-      {plan.live && plan.member && !plan.trial ? <Panel>
-          <T w="bold" size={18} style={{ color: c.accent }}>{plan.owner && !plan.source ? 'You have Pro (owner)' : 'You have Pro'}</T>
+      {plan.live && plan.member && !plan.trial && plan.source && (plan.until || (plan.portal && plan.source === 'stripe')) ? <Panel>
+          <T w="semi" size={17}>Your membership</T>
           {plan.until && plan.source ? <T mute size={13.5}>{plan.source === 'gift' ? `Gift, until ${day(plan.until)}` : plan.status === 'canceled' ? `Cancelled: Pro until ${day(plan.until)}` : `Renews ${day(renewsOn(plan))}`}</T> : null}
           {plan.portal && plan.source === 'stripe' ? <Button ghost onPress={() => Linking.openURL(plan.portal)}>Manage or cancel</Button> : null}
         </Panel> : null}
       {/* the plans near the top, so the price isn't hidden under the list (and again at the end) */}
       {buy}
       {d.session ? <RightNow d={d} member={plan.member} /> : null}
-      <View style={{ marginTop: 28, gap: 28 }}>
+      <View style={{ marginTop: 40, gap: 36 }}>
         {JOBS.map(([icon, title, items]) => (
-          <View key={title} style={{ gap: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Ionicons name={icon} size={20} color={c.brand} /><T w="semi" size={20}>{title}</T></View>
+          <View key={title} style={{ gap: 16 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Ionicons name={icon} size={22} color={c.brand} /><T w="semi" size={24} accessibilityRole="header">{title}</T></View>
             {items.map(([ic, text]) => { const p = perkOf(ic); return p ? (
-              <View key={ic} style={{ gap: 2, paddingLeft: 30 }}><T w="medium" size={15}>{p[1]}</T><T mute size={13.5} style={{ lineHeight: 19 }}>{text || p[2]}</T></View>
+              <View key={ic} style={{ gap: 3, paddingLeft: 34 }}><T w="medium" size={15}>{p[1]}</T><T mute size={14} style={{ lineHeight: 20 }}>{text || p[2]}</T></View>
             ) : null; })}
           </View>
         ))}
       </View>
-      <Panel title="Why not just look it up?" style={{ marginTop: 28, gap: 14 }}>
+      <Panel title="Why not just look it up?" style={{ marginTop: 40, gap: 16 }}>
         {WHY_NOT.map(([a, b]) => <View key={a} style={{ gap: 2 }}><T w="medium" size={14.5}>{a}</T><T mute size={13.5} style={{ lineHeight: 19 }}>{b}</T></View>)}
       </Panel>
       <Compare rows={[
