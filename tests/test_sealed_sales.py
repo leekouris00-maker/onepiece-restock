@@ -218,6 +218,9 @@ class SealedLookup(unittest.TestCase):
                 items = {}
                 for f in files:
                     items.update(json.load(open(os.path.join(ec.SOLD_DIR, f)))["items"])
+                self.ledger = {}                                   # what this run recorded, in ITS folder
+                for f in os.listdir("market_ledger") if os.path.isdir("market_ledger") else []:
+                    self.ledger.update(json.load(open(os.path.join("market_ledger", f)))["cards"])
                 return calls, items, out.getvalue()
             finally:
                 os.chdir(cwd)
@@ -234,6 +237,10 @@ class SealedLookup(unittest.TestCase):
         self.assertEqual((e["count"], e["median"], e["sv"]), (5, 403.0, ss.CHECK), log)
         self.assertEqual(e["left_out"], {"kind": 14})
         self.assertTrue(all("title" not in s for s in e["sales"]))
+        # 2 Jan 2027: the sales ledger gets every sale that passed, each marked as read, and none that didn't
+        card = self.ledger["t:900"]
+        self.assertEqual(sorted(r[1] for r in card["s"].values()), [401.0, 402.0, 403.0, 404.0, 405.0])
+        self.assertEqual(sorted(card[f"sv{ss.CHECK}"]), sorted(card["s"]))
 
     def test_a_checked_entry_waits_its_turn(self):
         ok = {"t:900": {"q": "one piece Pillars of Strength Booster Box", "at": "2026-12-31T00:00+00:00", "auto": True, "count": 5, "median": 403.0,
