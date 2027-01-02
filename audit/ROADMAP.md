@@ -29,7 +29,13 @@ Status: **Done** tested · **Live data** built, waiting for real runs · **Partl
 
 ## Phases
 - [x] 1. Price trust (`upgrade/price-trust`): merged and live for testers 3 Jan 2027; full test suites on the merged code
-- [ ] 1b. The same price and rating in lists, search, collections, decks and watchlist
+- [x] 1b. The same price in lists, search, sets, collections, decks, scans and watchlist (testers; branch `upgrade/one-price-everywhere`).
+  `onemate_prices.json` (158 KB, 35 KB compressed) is written with the other price files and downloaded by testers only. `src/shown.js` puts
+  the price beside the US price on each card, so members' figures, movers and history don't change. Collection also says how much of its
+  value rests on a price rated moderate or better. The rating itself stays on the card's page, not in lists.
+  Still on the old price: price alerts, weekly pushes and other figures worked out on the server; Japanese, DON!! and sealed products.
+  Before `PRICE_LIVE` goes on for everyone: move the server figures over, and tell members once that totals may drop (`src/pricenote.jsx`).
+  Undo: `git revert -m 1 <the merge>`; no database change. The leftover `onemate_prices.json` is harmless.
 - [ ] 3. Basket optimiser: needs no new data for owned cards, quantities, thresholds people type in, and more shops; stays with testers until 5 is unblocked
 - [ ] 4. Liquidation scenarios and the private sale link (one SQL file)
 - [ ] 5. Deal Hunter categories, one report form (one SQL file)
