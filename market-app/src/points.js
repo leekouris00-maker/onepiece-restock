@@ -59,26 +59,26 @@ export const MILESTONE_TOTAL = MILESTONES.filter(m => !m.rankV).reduce((s, m) =>
 // fill and the look (src/posterart.js). `looks: true` ones only show once that file has been run (pts.looks).
 export const SHOP = [
   // East Blue
-  { id: 'frame_sail', kind: 'digital', tier: 'east', slot: 'frame', val: 'sail', label: 'Poster frame: Sailcloth', sub: 'Canvas and rope frame for your wanted poster', icon: 'image-outline', cost: 150, once: true },
-  { id: 'frame_navy', kind: 'digital', tier: 'east', slot: 'frame', val: 'navy', label: 'Poster frame: Navy Notice', sub: 'Blue-grey notice-board frame for your poster', icon: 'image-outline', cost: 150, once: true },
-  { id: 'holo', kind: 'digital', tier: 'east', slot: 'border', val: 'holo', label: 'Holographic card border', sub: 'A shimmering border on your poster card', icon: 'color-palette-outline', cost: 200, once: true },
+  { id: 'frame_sail', kind: 'digital', tier: 'east', slot: 'frame', val: 'sail', label: 'Sailcloth', sub: 'Hemmed canvas laced to a spar, lettered in deck paint', icon: 'image-outline', cost: 150, once: true },
+  { id: 'frame_navy', kind: 'digital', tier: 'east', slot: 'frame', val: 'navy', label: 'Navy Bond', sub: 'An engraved government bond with a gold seal', icon: 'image-outline', cost: 150, once: true },
+  { id: 'holo', kind: 'digital', tier: 'east', slot: 'border', val: 'holo', label: 'Holographic edge', sub: 'A rainbow edge round the card on your poster', icon: 'color-palette-outline', cost: 200, once: true },
   { id: 'pin_wax', kind: 'digital', tier: 'east', slot: 'pin', val: 'wax', looks: true, label: 'Pin: Wax Seal', sub: 'Red sealing wax pressed with an anchor', icon: 'ellipse', cost: 250, once: true },
   { id: 'stamp_doa', kind: 'digital', tier: 'east', slot: 'stamp', val: 'doa', looks: true, label: 'Stamp: Dead or Alive', sub: 'The classic notice stamp, in red ink', icon: 'document-text-outline', cost: 300, once: true },
   { id: 'paper_salt', kind: 'digital', tier: 'east', slot: 'paper', val: 'salt', looks: true, label: 'Paper: Salt-Stained', sub: 'Bleached by sea spray, tide lines and salt', icon: 'water-outline', cost: 400, once: true },
   // Grand Line
-  { id: 'frame_drift', kind: 'digital', tier: 'grand', slot: 'frame', val: 'drift', looks: true, label: 'Poster frame: Driftwood & Rope', sub: 'Sea-worn planks, lashed with rope', icon: 'image-outline', cost: 600, once: true },
-  { id: 'border_gold', kind: 'digital', tier: 'grand', slot: 'border', val: 'gold', looks: true, label: 'Gold Foil card border', sub: 'Embossed gold edge with corner pieces', icon: 'color-palette-outline', cost: 700, once: true },
+  { id: 'frame_drift', kind: 'digital', tier: 'grand', slot: 'frame', val: 'drift', looks: true, label: 'Driftwood', sub: 'Iron-strapped planks, carved and burnt, bound in rope', icon: 'image-outline', cost: 600, once: true },
+  { id: 'border_gold', kind: 'digital', tier: 'grand', slot: 'border', val: 'gold', looks: true, label: 'Gold Foil edge', sub: 'An embossed gold edge with corner pieces', icon: 'color-palette-outline', cost: 700, once: true },
   { id: 'stamp_most', kind: 'digital', tier: 'grand', slot: 'stamp', val: 'most', looks: true, label: 'Stamp: Most Wanted', sub: 'A bold oval stamp across your portrait', icon: 'document-text-outline', cost: 800, once: true },
   { id: 'pin_dagger', kind: 'digital', tier: 'grand', slot: 'pin', val: 'dagger', looks: true, label: 'Pin: Dagger', sub: 'Your notice, nailed up with a dagger', icon: 'flash-outline', cost: 900, once: true },
-  { id: 'frame_map', kind: 'digital', tier: 'grand', slot: 'frame', val: 'map', looks: true, label: 'Poster frame: Treasure Map', sub: 'Old chart, dotted route, compass rose', icon: 'map-outline', cost: 1000, once: true },
-  { id: 'paper_scorch', kind: 'digital', tier: 'grand', slot: 'paper', val: 'scorch', looks: true, label: 'Paper: Scorched', sub: 'Charred edges and burn holes', icon: 'flame-outline', cost: 1200, once: true },
+  { id: 'frame_map', kind: 'digital', tier: 'grand', slot: 'frame', val: 'map', looks: true, label: 'Treasure Map', sub: 'An old chart with its coasts, soundings and a marked route', icon: 'map-outline', cost: 1000, once: true },
+  { id: 'paper_scorch', kind: 'digital', tier: 'grand', slot: 'paper', val: 'scorch', looks: true, label: 'Scorched', sub: 'Pulled from the fire, its edge still glowing', icon: 'flame-outline', cost: 1200, once: true },
   // New World (Pro members; kept for good once unlocked)
-  { id: 'border_prism', kind: 'digital', tier: 'new', slot: 'border', val: 'prism', looks: true, pro: true, label: 'Prism Foil card border', sub: 'Rainbow foil with a light that runs round it', icon: 'color-palette-outline', cost: 1500, once: true },
+  { id: 'border_prism', kind: 'digital', tier: 'new', slot: 'border', val: 'prism', looks: true, pro: true, label: 'Prism Foil edge', sub: 'Rainbow foil with a light that runs round it', icon: 'color-palette-outline', cost: 1500, once: true },
   { id: 'stamp_seal', kind: 'digital', tier: 'new', slot: 'stamp', val: 'seal', looks: true, pro: true, label: 'Stamp: Emperor’s Seal', sub: 'A pressed gold-foil seal with a crown', icon: 'ribbon-outline', cost: 1500, once: true },
-  { id: 'frame_storm', kind: 'digital', tier: 'new', slot: 'frame', val: 'storm', looks: true, pro: true, label: 'Poster frame: Storm Front', sub: 'Thunderheads and rain; lightning strikes on screen', icon: 'thunderstorm-outline', cost: 2000, once: true },
-  { id: 'frame_seaking', kind: 'digital', tier: 'new', slot: 'frame', val: 'seaking', looks: true, pro: true, label: 'Poster frame: Sea King Scales', sub: 'Iridescent scales with a moving sheen', icon: 'fish-outline', cost: 2000, once: true },
+  { id: 'frame_storm', kind: 'digital', tier: 'new', slot: 'frame', val: 'storm', looks: true, pro: true, label: 'Storm Front', sub: 'Thunderhead slate, silver letters and live lightning', icon: 'thunderstorm-outline', cost: 2000, once: true },
+  { id: 'frame_seaking', kind: 'digital', tier: 'new', slot: 'frame', val: 'seaking', looks: true, pro: true, label: 'Sea King', sub: 'Iridescent scales, pearls and polished silver', icon: 'fish-outline', cost: 2000, once: true },
   { id: 'fx_embers', kind: 'digital', tier: 'new', slot: 'fx', val: 'embers', looks: true, pro: true, label: 'Effect: Drifting Embers', sub: 'Glowing embers rise over your poster', icon: 'bonfire-outline', cost: 2500, once: true },
-  { id: 'paper_black', kind: 'digital', tier: 'new', slot: 'paper', val: 'black', looks: true, pro: true, label: 'Paper: Black Notice', sub: 'Black stock printed in gold', icon: 'moon-outline', cost: 3000, once: true },
+  { id: 'paper_black', kind: 'digital', tier: 'new', slot: 'paper', val: 'black', looks: true, pro: true, label: 'Black Notice', sub: 'Matt black board pressed with gold foil', icon: 'moon-outline', cost: 3000, once: true },
   // Haki (12 Dec 2026, supabase/2026-12-12e-haki-devil-fruits.sql): its own poster slot, round your card. For everyone.
   { id: 'haki_observe', kind: 'digital', tier: 'haki', slot: 'haki', val: 'observe', looks: 2, label: 'Observation Haki', sub: 'Rings of sense ripple out from your card, with a glimpse of what comes next', icon: 'eye-outline', cost: 2000, once: true },
   { id: 'haki_armament', kind: 'digital', tier: 'haki', slot: 'haki', val: 'armament', looks: 2, label: 'Armament Haki', sub: 'Your card hardens to polished black, and the black spreads round it', icon: 'shield-outline', cost: 2800, once: true },
@@ -113,25 +113,33 @@ export const SHOP = [
   { id: 'single50', kind: 'physical', pro: true, label: 'Any single up to A$50', sub: 'With any store order, or posted for A$8.50', icon: 'albums-outline', cost: 37500, aud: 50, withOrder: true, postAlone: true, postFee: 8.5 },
   { id: 'box', kind: 'physical', pro: true, label: 'OP-18 booster box', sub: 'Sealed, posted free', k: 't:712901', cost: 210000, aud: 280, withOrder: true, postAlone: true, postFee: 0 },
 ];
+// 3 Jan 2027: fewer, better looks. Designs are whole posters now, so the small bits that used to dress one up have left the
+// shop. Anyone who owns one keeps it (Customise › Extras). People had until LAST_CHANCE to get them: the terms promise
+// 30 days' notice. Set it to 30 days after the day this goes live. Tier bonuses don't ask for these any more
+// (supabase/2027-01-03-poster-designs.sql has the same list).
+export const RETIRED = new Set(['pin_wax', 'pin_dagger', 'stamp_doa', 'stamp_most', 'stamp_seal', 'paper_salt', 'fx_embers']);
+export const LAST_CHANCE = '2027-02-03';
+const ownedBy = (pts, id) => !!(pts && pts.unlocks && pts.unlocks.has && pts.unlocks.has(id));
+export const lastChance = pts => (pts && pts.looks && dayKey() < LAST_CHANCE ? SHOP.filter(x => RETIRED.has(x.id) && !ownedBy(pts, x.id)) : []);
 // what this account can see in the shop (new looks wait for their database update: looks true = 12d, 2 = 12e)
 const lookLevel = v => (v === true ? 1 : Number(v) || 0);
-export const shopShows = (x, pts) => (!x.looks || (!!pts && (pts.lookLv || (pts.looks ? 1 : 0)) >= lookLevel(x.looks)))
+export const shopShows = (x, pts) => (!RETIRED.has(x.id) || ownedBy(pts, x.id)) && (!x.looks || (!!pts && (pts.lookLv || (pts.looks ? 1 : 0)) >= lookLevel(x.looks)))
   && (!x.rankV || (!!pts && (pts.rankV || 0) >= x.rankV)) && (!x.econV || (!!pts && (pts.econV || 0) >= x.econV))
   && (!x.bindV || (!!pts && (pts.bindV || 0) >= x.bindV));
 export const isPass = x => !!x && (x.id === 'pass7' || x.id === 'pass30' || x.id === 'pass1');
 export const passDays = x => (x && x.id === 'pass30' ? '30 days' : x && x.id === 'pass1' ? '24 hours' : '7 days');
 // The three tiers of poster looks. Own every look in a tier and its bonus unlocks free (it can't be bought).
 export const TIERS = [
-  { id: 'east', n: 'I', label: 'East Blue', color: '#c08a4e', blurb: 'Where every crew starts. First looks for your poster.',
+  { id: 'east', n: 'I', label: 'East Blue', color: '#c08a4e', blurb: 'Where every crew starts.',
     bonus: { id: 'bonus_east', label: 'Compass Rose pin', slot: 'pin', val: 'compass' } },
-  { id: 'grand', n: 'II', label: 'Grand Line', color: '#8fb6e8', blurb: 'Rougher seas, richer looks. For collectors who keep showing up.',
+  { id: 'grand', n: 'II', label: 'Grand Line', color: '#8fb6e8', blurb: 'For collectors who keep showing up.',
     bonus: { id: 'bonus_grand', label: 'Gilded Lettering', slot: 'ink', val: 'gilt' } },
-  { id: 'new', n: 'III', label: 'New World', color: '#e8b85c', pro: true, blurb: 'Moving frames, foil and fire. Pro members unlock these, and they stay yours for good.',
+  { id: 'new', n: 'III', label: 'New World', color: '#e8b85c', pro: true, blurb: 'Silver, storm and black foil. Yours for good, even if Pro ends.',
     bonus: { id: 'bonus_new', label: 'Conqueror’s Aura', slot: 'fx', val: 'aura' } },
   // 12 Dec 2026 (supabase/2026-12-12e-haki-devil-fruits.sql): two collections beside the three seas
-  { id: 'haki', n: '覇', label: 'Haki', things: 'Haki', color: '#e0566a', looks: 2, blurb: 'Willpower you can see. It wraps the card on your poster, and goes with any Devil Fruit.',
+  { id: 'haki', n: '覇', label: 'Haki', things: 'Haki', color: '#e0566a', looks: 2, blurb: 'Willpower round your card. Goes with any design and any Devil Fruit.',
     bonus: { id: 'bonus_haki', label: 'All Three Haki', slot: 'haki', val: 'all' } },
-  { id: 'fruit', n: '実', label: 'Devil Fruits', things: 'Devil Fruits', color: '#a978e8', pro: true, looks: 2, blurb: 'One power round the edge of your poster. Pro members unlock these, and they stay yours for good.',
+  { id: 'fruit', n: '実', label: 'Devil Fruits', things: 'Devil Fruits', color: '#a978e8', pro: true, looks: 2, blurb: 'One power round the edge of your poster. Yours for good, even if Pro ends.',
     bonus: { id: 'bonus_fruit', label: 'Devil Fruit pin', slot: 'pin', val: 'fruit' } },
 ];
 export const tierOf = id => TIERS.find(t => t.id === id) || null;

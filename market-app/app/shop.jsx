@@ -18,17 +18,19 @@ import { useTheme } from '../src/theme';
 import { useWide } from '../src/layout';
 import { Button, CardArt, Chip, Panel, Sheet, T } from '../src/ui';
 import { ChipRow, useBarTitle } from '../src/screen';
-import { BINDER_SLOT_NAME, BUNDLES, BUNDLE_PCT, bundlePrice, dayKey, featured, mondayOf, rarityOf, SHOP, PRICES_SET, isPass, passDays, repairable, SWAP_WAIT_DAYS, TIERS, audOf, nextBonus, niceDay, shopRulesLive, shopShows, shopTerms, swapOpens, tierOf, tierThings, usePoints, withPro } from '../src/points';
+import { BINDER_SLOT_NAME, BUNDLES, BUNDLE_PCT, bundlePrice, dayKey, featured, mondayOf, RETIRED, LAST_CHANCE, lastChance, SHOP, PRICES_SET, isPass, passDays, repairable, SWAP_WAIT_DAYS, TIERS, audOf, nextBonus, niceDay, shopRulesLive, shopShows, shopTerms, swapOpens, tierOf, tierThings, usePoints, withPro } from '../src/points';
 import { slotLooks } from '../src/posterart';
-import { PosterCanvas, Swatch, ownsLook, usePoster } from '../src/posterview';
+import { PosterCanvas, usePoster } from '../src/posterview';
+import { designOf } from '../src/posterplates';
+import { LookPoster } from '../src/lookposter';
 import { earnRates, proCheckout, timesMore, usePlan, useSettings } from '../src/earn';
 import { toast } from '../src/toast';
 import { ChestLine } from '../src/bounty';
 import { refreshScans, useScans } from '../src/scans';
-import { BinderTry, PartArt, partOfItem, wearOnBinder } from '../src/binderstudio';
+import { BinderTile, BinderTry, PartArt, partOfItem, wearOnBinder } from '../src/binderstudio';
 import { useBinders } from '../src/binders';
 
-const slotName = { frame: 'Frame', paper: 'Paper', pin: 'Pin', stamp: 'Stamp', border: 'Card border', ink: 'Lettering', fx: 'Effect', haki: 'Haki' };
+const slotName = { frame: 'Design', paper: 'Design', pin: 'Seal', stamp: 'Stamp', border: 'Card edge', ink: 'Lettering', fx: 'Effect', haki: 'Haki' };
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 const money = n => `A$${Number(n).toFixed(Number.isInteger(Number(n)) ? 0 : 2)}`;
 
@@ -45,8 +47,9 @@ export default function Shop() {
   const [justGot, setJustGot] = useState(null);   // a look just unlocked: the sheet offers to put it on
   const bs = useBinders();
   const [bun, setBun] = useState(null);           // the bundle whose sheet is open
-  useEffect(() => { const x = params.item && items.find(i => i.id === params.item); if (x) setPick(x); }, [params.item, pts.looks]);
+  useEffect(() => { const x = params.item && SHOP.find(i => i.id === params.item && (shopShows(i, pts) || lastChance(pts).includes(i))); if (x) setPick(x); }, [params.item, pts.looks]);
   const tryOn = usePoster(pts, pick && pick.slot && !pick.group ? { slot: pick.slot, val: pick.val } : null);
+  const myPoster = usePoster(pts), myDesign = designOf(myPoster.looks);
   const member = !plan.live || plan.member || plan.owner;
   const nb = nextBonus(pts.streak);
   const [owner, setOwner] = useState(false);
@@ -70,7 +73,7 @@ export default function Shop() {
     : x.id === 'repair' ? (fix ? `Brings back your ${fix.streak}-day streak` : `${2 - Math.min(2, pts.repairs)} left this month`)
     : 'Try everything in Pro for a day');
   const cols = wide ? 3 : 2, gap = 10, w = Math.floor((Math.min(width, 760) - 36 - gap * (cols - 1)) / cols);
-  const lw = Math.floor((Math.min(width, 760) - 36 - 26 - gap * (cols - 1)) / cols);   // look tiles sit inside a tier's box
+  const lw = w;
   const choose = x => { setJustGot(null); setOpt(x.kind === 'physical' && !x.withOrder ? 'post' : x.kind === 'physical' && x.withOrder ? 'order' : null); setPick(x); };
   const postOk = x => x.postAlone || !rules, feeOf = x => (rules ? x.postFee || 0 : 0);
 
@@ -95,6 +98,7 @@ export default function Shop() {
   // put a look on the poster straight from the shop
   const wear = async x => {
     try {
+      if (x.slot === 'frame' && pts.poster && pts.poster.style && pts.poster.style.paper) await pts.setPosterLook('paper', 'parchment');      // a design that began as a paper would hide it
       if (x.slot === 'frame') await pts.setPoster(pts.poster && pts.poster.item ? pts.poster.item : null, x.val);
       else await pts.setPosterLook(x.slot, x.val);
       setPick(null); setJustGot(null); router.push('/poster');
@@ -149,29 +153,17 @@ export default function Shop() {
     );
   };
 
-  // rarity: a small tag for how much a look costs
-  const RarityTag = ({ x }) => { const r = rarityOf(x); return <View style={{ paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, borderWidth: 1, borderColor: r.color + '88' }}><T size={10} w="medium" style={{ color: r.color, letterSpacing: 0.6 }}>{r.label.toUpperCase()}</T></View>; };
   // a look's picture: a poster look's real thumbnail, or a binder part
-  const LookArt = ({ x, size }) => { const it = partOfItem(x); return it ? <PartArt part={it.part} ch={it.ch} size={size} /> : <Swatch slot={x.slot} id={x.val} width={Math.round(size * 1.4)} height={size} radius={8} />; };
-  // a binder look, or any look on the featured shelf
-  const SmallLook = ({ x, width: tw }) => {
-    const got = have(x.id), enough = pts.pts >= x.cost, part = Math.min(1, pts.pts / x.cost);
+  const LookArt = ({ x, size }) => { const it = partOfItem(x); return it ? <PartArt part={it.part} ch={it.ch} size={size} /> : <LookPoster slot={x.slot} val={x.val} card={myPoster.top} d={d} width={Math.round(size * 0.9)} radius={5} />; };
+  // one small part of a binder (a thread, a page colour): its picture, its name and its price
+  const PartTile = ({ x }) => {
+    const got = have(x.id), pw = Math.floor((Math.min(width, 760) - 36 - 12 * 3) / 4), name = x.label.replace(/^[^:]+: /, '');
     return (
-      <Pressable onPress={() => choose(x)} accessibilityRole="button" accessibilityLabel={`${x.label}, ${rarityOf(x).label}, ${x.cost} points${got ? ', unlocked' : ''}`}
-        style={({ pressed, hovered }) => ({ width: tw, padding: 10, gap: 6, borderRadius: 12, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: got ? c.up + '88' : enough ? c.strong : c.line })}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <LookArt x={x} size={46} />
-          <View style={{ flex: 1, alignItems: 'flex-end', gap: 4 }}>
-            <RarityTag x={x} />
-            {got ? <T size={12} w="semi" style={{ color: c.up }}>Yours</T>
-              : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Ionicons name="sparkles" size={12} color={c.accent} /><T w="bold" size={15}>{x.cost.toLocaleString()}</T></View>}
-          </View>
-        </View>
-        <T w="semi" size={13} numberOfLines={2}>{x.label}</T>
-        {got ? null : <>
-          <View style={{ height: 4, borderRadius: 2, backgroundColor: c.soft, overflow: 'hidden' }}><View style={{ width: `${part * 100}%`, height: 4, backgroundColor: enough ? c.brand : c.mute }} /></View>
-          <T size={12} mute>{enough ? 'Tap to try it on' : `${(x.cost - pts.pts).toLocaleString()} to go · try it on`}</T>
-        </>}
+      <Pressable onPress={() => choose(x)} accessibilityRole="button" accessibilityLabel={`${x.label}, ${x.cost} points${got ? ', unlocked' : ''}`}
+        style={({ pressed, hovered }) => ({ width: pw, gap: 6, opacity: pressed ? 0.7 : 1, transform: [{ translateY: hovered && !pressed ? -2 : 0 }] })}>
+        <LookArt x={x} size={Math.min(pw, 96)} />
+        <View><T w="medium" size={12.5} numberOfLines={1}>{name}</T>
+          {got ? <T size={12} style={{ color: c.up }}>Yours</T> : <T mute size={12}>{x.cost.toLocaleString()}</T>}</View>
       </Pressable>
     );
   };
@@ -222,86 +214,75 @@ export default function Shop() {
     );
   };
 
-  // a poster look: its real thumbnail, the tier's colour, and what it takes
-  const LookTile = ({ x, t }) => {
+  // a look in full: your own poster (or binder) wearing it, and what it takes
+  const LookTile = ({ x, t = {}, width: lw = w }) => {
     const got = have(x.id), lock = x.pro && !member, enough = pts.pts >= x.cost, part = Math.min(1, pts.pts / x.cost);
-    const look = slotLooks(x.slot)[x.val] || {};
-    const sw = lw - 18;
+    const bind = x.group === 'binder', look = bind ? { label: x.label.replace(/^[^:]+: /, '') } : slotLooks(x.slot)[x.val] || {}, design = x.slot === 'frame' || x.slot === 'paper' || x.slot === 'b_material';
     return (
-      <Pressable onPress={() => choose(x)} accessibilityRole="button" accessibilityLabel={`${look.label || x.label}, ${t.label}, ${x.cost} points${lock ? ', Pro' : ''}${got ? ', unlocked' : ''}`}
-        style={({ pressed, hovered }) => ({ width: lw, padding: 8, gap: 6, borderRadius: 12, backgroundColor: pressed || hovered ? c.raise : c.panel, borderWidth: 1, borderColor: got ? c.up + '88' : enough && !lock ? t.color : c.line })}>
+      <Pressable onPress={() => choose(x)} accessibilityRole="button" accessibilityLabel={`${look.label || x.label}, ${t.label || BINDER_SLOT_NAME[x.slot] || ''}, ${x.cost} points${lock ? ', Pro' : ''}${got ? ', unlocked' : ''}`}
+        style={({ pressed, hovered }) => ({ width: lw, gap: 8, opacity: pressed ? 0.8 : 1, transform: [{ translateY: hovered && !pressed ? -2 : 0 }] })}>
         <View>
-          <Swatch slot={x.slot} id={x.val} width={sw} height={Math.round(sw * 0.708)} radius={9} color={t.color} />
-          <View style={{ position: 'absolute', left: 6, top: 6, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.7)' }}>
-            <T size={10} w="bold" style={{ color: t.color, letterSpacing: 0.8 }}>{(slotName[x.slot] || x.slot).toUpperCase()}</T>
-          </View>
-          {got ? <View style={{ position: 'absolute', right: 6, top: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: c.up, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="checkmark" size={14} color="#0c0c0d" /></View>
-            : lock ? <View style={{ position: 'absolute', right: 6, top: 6, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.7)' }}>
-                <Ionicons name="lock-closed" size={10} color={c.gold} /><T size={10.5} w="semi" style={{ color: c.gold }}>Pro</T></View> : null}
-          {slotLooks(x.slot)[x.val]?.moving && x.val !== 'holo' ? <View style={{ position: 'absolute', right: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.7)' }}>
-            <Ionicons name="play" size={9} color="#fff" /><T size={10} w="semi" style={{ color: '#fff' }}>Moves</T></View> : null}
+          {bind ? <BinderTile item={x} width={lw} /> : <LookPoster slot={x.slot} val={x.val} base={myDesign} card={myPoster.top} d={d} width={lw} radius={10} />}
+          {got ? <View style={{ position: 'absolute', right: 8, top: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: c.up, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="checkmark" size={15} color="#0c0c0d" /></View>
+            : lock ? <View style={{ position: 'absolute', right: 8, top: 8, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.78)' }}>
+                <Ionicons name="lock-closed" size={10} color={c.gold} /><T size={11} w="semi" style={{ color: c.gold }}>Pro</T></View> : null}
         </View>
-        <View style={{ paddingHorizontal: 4, gap: 4 }}>
-          <T w="bold" size={14} numberOfLines={1}>{look.label || x.label}</T>
-          {got ? <T size={12} w="semi" style={{ color: c.up }}>Yours</T> : <>
+        <View style={{ gap: 4 }}>
+          <T w="semi" size={14.5} numberOfLines={1}>{look.label || x.label}</T>
+          {got ? <T size={12.5} w="medium" style={{ color: c.up }}>Yours</T> : <>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <Ionicons name="sparkles" size={12} color={t.color} />
-              <T w="bold" size={14}>{x.cost.toLocaleString()}</T>
-              {pts.bindV >= 1 ? <T size={10} w="medium" style={{ color: rarityOf(x).color, letterSpacing: 0.6 }}>{rarityOf(x).short}</T> : null}
-              <T mute size={11.5} style={{ flex: 1, textAlign: 'right' }}>{lock ? 'Pro' : enough ? 'Ready' : `${(x.cost - pts.pts).toLocaleString()} to go`}</T>
+              <Ionicons name="sparkles" size={12} color={c.brand} />
+              <T w="semi" size={14}>{x.cost.toLocaleString()}</T>
+              <T mute size={12} numberOfLines={1} style={{ flex: 1, textAlign: 'right' }}>{enough ? (lock ? '' : 'Ready') : design || t.id === 'haki' || t.id === 'fruit' ? `${(x.cost - pts.pts).toLocaleString()} to go` : slotName[x.slot] || BINDER_SLOT_NAME[x.slot]}</T>
             </View>
-            <View style={{ height: 4, borderRadius: 2, backgroundColor: c.soft, overflow: 'hidden' }}>
-              <View style={{ width: `${part * 100}%`, height: 4, backgroundColor: lock ? c.mute : t.color }} />
+            <View style={{ height: 3, borderRadius: 2, backgroundColor: c.soft, overflow: 'hidden' }}>
+              <View style={{ width: `${part * 100}%`, height: 3, backgroundColor: lock ? c.mute : c.brand }} />
             </View>
           </>}
         </View>
       </Pressable>
     );
   };
-  // one tier: its badge, how much of it you own, its bonus, and its looks
-  const TierBlock = ({ t }) => {
-    const list = items.filter(x => x.tier === t.id);
-    if (!list.length) return null;
-    const own = list.filter(x => have(x.id)).length, all = list.length, gotBonus = have(t.bonus.id), full = pts.looks;
-    const left = list.filter(x => !have(x.id)).reduce((a, x) => a + x.cost, 0);
+  // the look you only get by finishing a collection, sitting at the end of it
+  const BonusTile = ({ t, own, all }) => {
+    const got = have(t.bonus.id);
     return (
-      <View style={{ gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: t.color + '55', backgroundColor: c.panel }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: t.color, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color + '1f' }}>
-            <T w="bold" size={t.n.length > 2 ? 13 : 15} style={{ color: t.color, fontFamily: Platform.OS === 'web' ? 'Georgia, serif' : undefined }}>{t.n}</T>
-          </View>
-          <View style={{ flex: 1, gap: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <T w="bold" size={18}>{t.label}</T>
-              {t.pro ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: c.gold + '22' }}>
-                <Ionicons name="sparkles" size={10} color={c.gold} /><T size={10.5} w="bold" style={{ color: c.gold }}>PRO</T></View> : null}
-            </View>
-            <T mute size={12.5}>{t.blurb}</T>
-          </View>
-          {full ? <T w="semi" size={13} style={{ color: own === all ? c.up : t.color }}>{`${own}/${all}`}</T> : null}
+      <View style={{ width: lw, gap: 8 }} accessible accessibilityLabel={`${t.bonus.label}. ${got ? 'Yours' : `Free when you own all ${all}`}`}>
+        <LookPoster slot={t.bonus.slot} val={t.bonus.val} card={myPoster.top} d={d} width={lw} radius={10} dim={got ? 0 : 0.55} locked={!got} color={c.brandHi} />
+        <View style={{ gap: 2 }}>
+          <T w="semi" size={14.5} numberOfLines={1}>{t.bonus.label}</T>
+          <T size={12.5} w="medium" style={{ color: got ? c.up : c.brandHi }}>{got ? 'Yours' : `Free with all ${all} · ${own} so far`}</T>
         </View>
-        {full ? <View style={{ height: 6, borderRadius: 3, backgroundColor: c.soft, overflow: 'hidden' }}>
-          <View style={{ width: `${(own / all) * 100}%`, height: 6, backgroundColor: own === all ? c.up : t.color }} />
-        </View> : null}
-        {full ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: 12, backgroundColor: c.soft }}>
-          <Swatch slot={t.bonus.slot} id={t.bonus.val} width={70} height={50} radius={7} dim={!gotBonus} color={t.color} />
-          <View style={{ flex: 1 }}>
-            <T size={11} w="bold" style={{ color: t.color, letterSpacing: 0.8 }}>TIER BONUS · CAN’T BE BOUGHT</T>
-            <T w="semi" size={14}>{t.bonus.label}</T>
-            <T mute size={12}>{gotBonus ? 'Yours. Put it on in Customise on your poster.' : `Own all ${all} ${tierThings(t)} and it’s yours free${left ? ` (${left.toLocaleString()} points to go)` : ''}.`}</T>
-          </View>
-          <Ionicons name={gotBonus ? 'checkmark-circle' : 'gift-outline'} size={22} color={gotBonus ? c.up : t.color} />
-        </View> : null}
-        {t.pro && !member ? <Pressable onPress={() => router.push('/pro')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: c.gold + '55' }}>
-          <Ionicons name="lock-closed" size={16} color={c.gold} />
-          <T size={13} style={{ flex: 1 }}>{`${tierThings(t)} are for Pro members, and they stay yours for good. Pro also earns ${timesMore(earnRates(s))} the points, so you get here sooner.`}</T>
-          <T w="semi" size={13} style={{ color: c.gold }}>See Pro ›</T>
-        </Pressable> : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{list.map(x => <LookTile key={x.id} x={x} t={t} />)}</View>
       </View>
     );
   };
-  const again = items.filter(x => x.again);
+  // one collection: what it's called, how much of it you own, and its looks
+  const TierBlock = ({ t }) => {
+    const list = items.filter(x => x.tier === t.id && !RETIRED.has(x.id));
+    if (!list.length) return null;
+    const own = list.filter(x => have(x.id)).length, all = list.length;
+    return (
+      <View style={{ gap: 14, marginTop: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <T w="bold" size={22} accessibilityRole="header">{t.label}</T>
+              {t.pro ? <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: c.brandTint }}><T size={11} w="semi" style={{ color: c.brand }}>Pro</T></View> : null}
+            </View>
+            <T mute size={13}>{t.blurb}</T>
+          </View>
+          {pts.looks ? <T w="medium" size={13} mute>{`${own} of ${all}`}</T> : null}
+        </View>
+        {t.pro && !member ? <Pressable onPress={() => router.push('/pro')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+          <Ionicons name="lock-closed" size={15} color={c.gold} />
+          <T size={13} style={{ flex: 1 }}>{`Pro members unlock these. Pro also earns ${timesMore(earnRates(s))} the points, so you get here sooner.`}</T>
+          <T w="semi" size={13} style={{ color: c.gold }}>See Pro ›</T>
+        </Pressable> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: gap, rowGap: 20 }}>{list.map(x => <LookTile key={x.id} x={x} t={t} />)}{pts.looks ? <BonusTile t={t} own={own} all={all} /> : null}</View>
+      </View>
+    );
+  };
+  const again = items.filter(x => x.again), last = lastChance(pts);
   const binderLooks = items.filter(x => x.group === 'binder');
   const feat = pts.bindV >= 1 ? featured(mondayOf(dayKey()), items, pts.unlocks) : [];
   const bundles = pts.bindV >= 1 ? BUNDLES : [];
@@ -322,8 +303,12 @@ export default function Shop() {
         <T mute size={14.5}>Swap the points you earn in Rewards. Points are earned, never bought.</T>
       </View>
 
-      {/* balance */}
-      <Panel>
+      {/* balance: one line on the shelves, the whole picture on For you */}
+      {shelf !== 'now' ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} testID="balance-line">
+        <Ionicons name="sparkles" size={20} color={c.brand} />
+        <T w="bold" size={24}>{pts.pts.toLocaleString()}</T><T mute size={14} style={{ flex: 1 }}>points</T>
+        <Pressable onPress={() => router.navigate('/rewards')} accessibilityRole="link" hitSlop={10} style={{ minHeight: 44, justifyContent: 'center' }}><T w="semi" size={14}>{pts.mode === 'signedout' ? 'Sign in to earn ›' : 'Earn points ›'}</T></Pressable>
+      </View> : <Panel>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: c.accentDim, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="sparkles" size={24} color={c.accent} />
@@ -343,7 +328,7 @@ export default function Shop() {
         </View> : null}
         {pts.mode === 'server' ? <ChestLine pts={pts} /> : null}
         <Button icon="gift-outline" onPress={() => router.navigate('/rewards')}>{pts.mode === 'signedout' ? 'Sign in to earn points' : 'Earn points'}</Button>
-      </Panel>
+      </Panel>}
 
       {/* the 30 days' notice stays on every shelf; its full terms are on the shelf it's about */}
       {!rules && shelf !== 'store' ? <Pressable onPress={() => setShelf('store')} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
@@ -368,7 +353,9 @@ export default function Shop() {
           <T w="bold" size={20}>Featured this week</T>
           <T mute size={12.5}>Four looks to try on. New ones every Monday.</T>
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{feat.map(x => <SmallLook key={x.id} x={x} width={w} />)}</View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 2, gap: 14, alignItems: 'flex-end' }}>
+          {feat.map(x => <LookTile key={x.id} x={x} t={tierOf(x.tier) || {}} width={148} />)}
+        </ScrollView>
       </> : null}
 
       {/* 15 Dec 2026: small things to spend on any week */}
@@ -382,24 +369,29 @@ export default function Shop() {
 
       {/* poster looks, in tiers */}
       {shelf === 'poster' ? <>
-      <View style={{ gap: 2, marginTop: 4 }}>
-        <T w="bold" size={20}>Poster looks</T>
-        <T mute size={12.5}>{pts.looks ? `Dress up your wanted poster, from East Blue to the New World${pts.lookLv >= 2 ? ', then give it Haki and a Devil Fruit' : ''}. Each look is yours for good, and every tier has a bonus look you can only get by finishing it. Tap any look to try it on.` : 'Frames and borders for your wanted poster. Each one once, and it’s yours for good.'}</T>
-      </View>
+      <T mute size={13.5}>Your own poster in every look. Each one is yours for good. Tap one to try it on.</T>
       {TIERS.map(t => <TierBlock key={t.id} t={t} />)}
+      {last.length ? <View style={{ gap: 10, marginTop: 20 }} testID="last-chance">
+        <View style={{ gap: 2 }}>
+          <T w="bold" size={17}>Leaving the shop</T>
+          <T mute size={13}>{`The new designs make these unnecessary, so they go on ${niceDay(new Date(LAST_CHANCE + 'T00:00:00'))}. Anyone who owns one keeps it.`}</T>
+        </View>
+        {last.map(x => <Pressable key={x.id} onPress={() => choose(x)} accessibilityRole="button" accessibilityLabel={`${x.label}, ${x.cost} points, leaving the shop`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, opacity: pressed ? 0.6 : 1 })}>
+          <LookPoster slot={x.slot} val={x.val} width={34} radius={4} />
+          <T size={14} style={{ flex: 1 }} numberOfLines={1}>{x.label}</T>
+          <T mute size={13}>{x.cost.toLocaleString()}</T>
+        </Pressable>)}
+      </View> : null}
       </> : null}
 
       {/* binder looks: every part of a binder, tried on your own binder before you unlock it */}
       {shelf === 'binder' && binderLooks.length ? <>
-        <View style={{ gap: 2, marginTop: 4 }}>
-          <T w="bold" size={20}>Binder looks</T>
-          <T mute size={12.5}>Cover materials, hardware, stitching, page backing, sleeves and crests. For everyone, and yours for good. Tap one to try it on your binder.</T>
-        </View>
+        <T mute size={13.5}>Your own binder in every look. Each one is yours for good. Tap one to try it on.</T>
         {Object.keys(BINDER_SLOT_NAME).map(sl => {
-          const list = binderLooks.filter(x => x.slot === sl);
-          return list.length ? <View key={sl} style={{ gap: 8 }}>
-            <T size={12} w="medium" mute caps>{BINDER_SLOT_NAME[sl]}</T>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{list.map(x => <SmallLook key={x.id} x={x} width={w} />)}</View>
+          const list = binderLooks.filter(x => x.slot === sl), cover = sl === 'b_material';
+          return list.length ? <View key={sl} style={{ gap: 12, marginTop: 12 }}>
+            <T w="bold" size={cover ? 22 : 17} accessibilityRole="header">{cover ? 'Covers' : BINDER_SLOT_NAME[sl]}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: cover ? gap : 12, rowGap: 18 }}>{list.map(x => (cover ? <LookTile key={x.id} x={x} /> : <PartTile key={x.id} x={x} />))}</View>
           </View> : null;
         })}
       </> : null}
@@ -467,11 +459,10 @@ export default function Shop() {
       <Sheet open={!!p} onClose={() => setPick(null)} title={p ? p.label : ''}>
         {p ? <View style={{ gap: 12 }}>
           {p.group === 'binder' ? <BinderTry item={p} /> : null}
-          {p.group === 'binder' ? <View style={{ flexDirection: 'row' }}><RarityTag x={p} /></View> : null}
           {p.slot && !p.group ? <View style={{ alignItems: 'center', gap: 6 }}>
             {Platform.OS === 'web' ? <View style={{ width: '100%', maxWidth: 300 }}>
               <PosterCanvas data={tryOn.data} urls={tryOn.urls} label={`Your poster with ${p.label}`} style={{ borderRadius: 12 }} />
-            </View> : <Swatch slot={p.slot} id={p.val} width={260} height={184} radius={12} />}
+            </View> : <LookPoster slot={p.slot} val={p.val} base={myDesign} card={myPoster.top} d={d} width={250} radius={12} />}
             <T mute size={12}>{have(p.id) ? 'On your poster' : `Try it on: your poster with ${slotLooks(p.slot)[p.val]?.label || p.label}${slotLooks(p.slot)[p.val]?.moving && p.val !== 'holo' ? ' (it moves on screen)' : ''}`}</T>
           </View> : null}
           {p.tier ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf8><body style="margin:0;background:#0a0a09"><script>window.FRAMES_HAVE=['steel','gold','holo','stone','crimson','sail','navy','drift','seaking'];</script><script src="pa.js"></script>
+<script>
+const LAB={rookie:['Rookie','฿185,000,000'],supernova:['Supernova','฿640,000,000'],worstgen:['Worst Generation','฿1,420,000,000'],warlord:['Warlord','฿2,350,000,000'],emperor:['Emperor','฿6,120,000,000'],king:['Pirate King','฿12,480,000,000']};
+async function draw(o,t){ const P=PA; await P.loadPosterFonts(); const rk=o.rankId||'warlord'; const fr=o.frame||P.RANK_FRAME[rk];
+ await P.loadFrameArt(fr); await P.loadRankArt(rk); if(P.loadPlate) await P.loadPlate(P.designOf({...o,frame:fr})); const pic=o.card==='back'?{img:CB}:await P.loadCardPicture([o.card||'/assets/logo-wheel.png']);
+ const d={name:'Lee',rankId:rk,rank:LAB[rk][0],bounty:LAB[rk][1],stats:'A$19,409 collection · 312 cards · 2 sets complete',cardName:'Monkey.D.Luffy',cardValue:'A$32.35',date:'JAN 2027',hasCard:true,...P.DEFAULTS,...o,frame:fr,pic:pic.img,still:t==null};
+ const cv=document.createElement('canvas'); P.paintPoster(cv,d);
+ if(t!=null){ const fx=P.makeFx(d,cv.__omCard?[...cv.__omCard]:null,cv.__omGeo); if(fx){ const o2=document.createElement('canvas');o2.width=540;o2.height=780;const g=o2.getContext('2d'); for(let q=Math.max(0,t-900);q<=t;q+=33){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,540,780);g.setTransform(.5,0,0,.5,0,0);fx(g,q);} cv.getContext('2d').drawImage(o2,0,0,1080,1560);} }
+ return cv; }
+let CB=null;
+// OneMate's own card back: dark board, brass rules, the ship's wheel
+async function back(){ const w=420,h=587,c=document.createElement('canvas'); c.width=w;c.height=h; const g=c.getContext('2d'); const gr=g.createRadialGradient(w/2,h/2,20,w/2,h/2,h*.62); gr.addColorStop(0,'#3a3226');gr.addColorStop(1,'#12100d'); g.fillStyle=gr;g.fillRect(0,0,w,h);
+ g.save();g.translate(w/2,h/2);g.strokeStyle='rgba(226,178,63,.10)';g.lineWidth=1.2;for(let i=0;i<72;i++){g.rotate(Math.PI/36);g.beginPath();g.moveTo(118,0);g.lineTo(520,0);g.stroke();}g.restore();
+ g.strokeStyle='#c99a3a';g.lineWidth=3;g.strokeRect(20,20,w-40,h-40);g.lineWidth=1;g.strokeRect(28,28,w-56,h-56);
+ const im=new Image(); await new Promise(r=>{im.onload=r;im.onerror=r;im.src='/assets/logo-wheel.png';}); const s=250; g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=18;g.shadowOffsetY=8; if(im.width) g.drawImage(im,w/2-s/2,h/2-s/2,s,s*im.height/im.width); CB=c; }
+async function sheet(list,w,cols){ const h=Math.round(w*1560/1080), rows=Math.ceil(list.length/cols), c=document.createElement('canvas'); c.width=cols*(w+10)+10; c.height=rows*(h+34)+10; const g=c.getContext('2d'); g.fillStyle='#0a0a09';g.fillRect(0,0,c.width,c.height); g.imageSmoothingQuality='high'; g.font='16px sans-serif'; 
+ for(let i=0;i<list.length;i++){ const [lab,o,t]=list[i]; const x=10+(i%cols)*(w+10), y=10+Math.floor(i/cols)*(h+34); g.drawImage(await draw(o,t),x,y,w,h); g.fillStyle='#ddd'; g.fillText(lab,x+2,y+h+20);} return c.toDataURL('image/png'); }
+</script>

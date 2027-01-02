@@ -292,6 +292,19 @@ export function BinderTry({ item }) {
     </View>
   );
 }
+// A binder look as a whole binder, for the shop's tiles (3 Jan 2027): your first binder (or a plain one) wearing it
+export function BinderTile({ item, width }) {
+  const d = useData(), bs = useBinders(), c = useTheme(), it = partOfItem(item), b = bs.binders[0] || SAMPLE;
+  const pockets = useMemo(() => (b.id === 'sample' ? [] : binderPockets(d, b, { stack: b.stack === true })), [b, d.owned, d.cat]), have = pockets.filter(p => p && p.have);
+  const samples = useMemo(() => (have.length || !d.cat ? [] : d.cat.list.filter(x => x.t === 'card' && x.m && x.num).sort((p, q) => q.m - p.m).slice(0, 12).map(x => ({ key: 'k:' + x.k, card: x, num: x.num, have: true }))), [have.length, d.cat]);
+  if (!it) return null;
+  const open = it.part === 'backing' || it.part === 'sleeve', shown = it.part === 'crest' ? { ...b, source: { ...(b.source || {}), coverCard: 'none' } } : b;
+  return (
+    <View style={{ width, height: Math.round(width * 1.28), borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel }}>
+      <BinderPreview b={shown} style={withPart(b, styleOf(b), it.part, it.ch.id)} cards={have.length ? pockets.slice(0, 12) : samples} d={d} mode={open ? 'open' : 'closed'} width={open ? width - 12 : Math.round(width * 0.86)} />
+    </View>
+  );
+}
 // put an unlocked look on a binder (the first one if none is given); returns the binder, or null if there is none
 export async function wearOnBinder(bs, item, binder) {
   const it = partOfItem(item), b = binder || bs.binders[0];

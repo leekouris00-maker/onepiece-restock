@@ -2,12 +2,13 @@
 // The design is our own (no One Piece artwork); the "photo" is your most valuable card.
 // 8 Dec 2026: on the web the poster is drawn on a canvas (src/posterart.js), so the screen shows exactly what's shared.
 import React, { useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { clean, track, useData, useTrack } from '../src/data';
-import { FRAMES, RANK_FRAME, SLOTS, loadRankArt, paintPoster, posterBlob } from '../src/posterart';
-import { PosterCanvas, Swatch, ownsLook, usePoster } from '../src/posterview';
+import { BORDERS, EFFECTS, FRAMES, HAKIS, INKS, PAPERS, PINS, RANK_FRAME, STAMPS, designOf, loadPlate, loadRankArt, paintPoster, posterBlob } from '../src/posterart';
+import { PosterCanvas, ownsLook, usePoster } from '../src/posterview';
+import { LookPoster } from '../src/lookposter';
 import { useTheme } from '../src/theme';
 import { Button, CardArt, Chip, Panel, T } from '../src/ui';
 import { usePref } from '../src/prefs';
@@ -17,6 +18,16 @@ import { RankPanel, RankUpHost } from '../src/ranks';
 import { refUrl, useMyReferral } from '../src/referral';
 import { ChipRow } from '../src/screen';
 
+// 3 Jan 2027: what you can change, four things instead of eight. A design is the whole poster: it lives in the frame slot,
+// except the two that began as papers. Extras only shows for people who own something from before.
+const of = (slot, looks, keep = () => true) => Object.entries(looks).filter(([id, f]) => keep(id, f)).map(([id, f]) => ({ slot, id, f }));
+const CHOICES = [
+  { id: 'design', label: 'Design', list: [...of('frame', FRAMES), ...of('paper', PAPERS, id => id === 'scorch' || id === 'black')] },
+  { id: 'border', label: 'Card edge', list: of('border', BORDERS) },
+  { id: 'haki', label: 'Haki', list: of('haki', HAKIS) },
+  { id: 'fx', label: 'Devil Fruit', list: of('fx', EFFECTS, id => id !== 'embers') },
+  { id: 'extra', label: 'Extras', list: [...of('pin', PINS, id => id !== 'tack'), ...of('stamp', STAMPS, id => id !== 'verified'), ...of('ink', INKS, id => id !== 'ink'), ...of('paper', PAPERS, id => id === 'salt'), ...of('fx', EFFECTS, id => id === 'embers')] },
+];
 const INK = '#3b2a1a', PAPER = '#ead7aa', PAPER2 = '#d9c08a';
 const SERIF = Platform.OS === 'web' ? 'Georgia, "Times New Roman", serif' : undefined;
 
@@ -30,14 +41,25 @@ export default function Poster() {
   const P = usePoster(pts);
   const { shown, top, chosen, ranked, topName, looks } = P;
   const b = P.bounty, r = rankOf(b);
-  const [pickCard, setPickCard] = useState(false);
-  const [slot, setSlot] = useState('frame');
+  const [pickCard, setPickCard] = useState(false), [rankOpen, setRankOpen] = useState(null);
+  const [slot, setSlot] = useState('design');
+  const { width: winW } = useWindowDimensions(), tile = Math.floor((Math.min(winW, 520) - 36 - 40 - 20) / 3);
   const save = (item, fr) => pts.setPoster(item, fr).catch(e => toast(/set_poster|schema cache|does not exist/i.test(e.message) ? 'Needs the 12 Dec database update' : e.message));
-  // 12 Dec 2026: every slot of the poster (frames keep their own call, with the card)
-  const applyLook = (sl, id) => {
-    if (sl === 'frame') return save(top && chosen ? top.id : null, id === RANK_FRAME[r.id] ? null : id);
-    return pts.setPosterLook(sl, id).catch(e => toast(/set_poster_look|schema cache|does not exist/i.test(e.message) ? 'Needs the poster looks database update' : e.message));
+  const design = designOf(looks);
+  const wearing = x => (x.slot === 'frame' ? designOf({ frame: x.id }) === design : looks[x.slot] === x.id);
+  const applyLook = async x => {
+    try {
+      if (x.slot === 'frame') {
+        if (looks.paper !== 'parchment') await pts.setPosterLook('paper', 'parchment');
+        await save(top && chosen ? top.id : null, x.id === RANK_FRAME[r.id] ? null : x.id);
+      } else if (slot === 'extra' && looks[x.slot] === x.id) await pts.setPosterLook(x.slot, { pin: 'tack', stamp: 'verified', ink: 'ink', paper: 'parchment', fx: 'none' }[x.slot]);      // tap an extra again to take it off
+      else await pts.setPosterLook(x.slot, x.id);
+    } catch (e) { toast(/set_poster_look|schema cache|does not exist/i.test(e.message) ? 'Needs the poster looks database update' : e.message); }
   };
+  const mine = x => ownsLook(pts, x.slot, x.id, b);
+  const choices = CHOICES.map(x => ({ ...x, list: x.list.filter(y => (x.id === 'extra' ? mine(y) : (y.slot === 'frame' && y.f.rank) || lookShows(pts, y.slot, y.id))) }))
+    .filter(x => (x.id === 'extra' ? x.list.length : x.id === 'design' || (pts.looks && (x.id !== 'haki' || pts.lookLv >= 2))));
+  const choice = choices.find(x => x.id === slot) || choices[0];
   const { r: myRef } = useMyReferral(!!d.session);
   const posterData = P.data;
 
@@ -47,7 +69,7 @@ export default function Poster() {
     if (Platform.OS !== 'web' || !canvasRef.current) { toast('Sharing the poster works in the web app for now'); return; }
     setBusy(true);
     try {
-      await loadRankArt(posterData.rankId);      // the medal and name plate belong on the shared picture too
+      await Promise.all([loadPlate(designOf(posterData)), loadRankArt(posterData.rankId)]);      // the design, medal and name plate belong on the shared picture too
       let blob = clean_.current ? await posterBlob(paintPoster(document.createElement('canvas'), { ...posterData, pic: picRef.current, still: true })) : null;
       if (!blob) {          // the card picture's server didn't allow it into a saved picture: share without it
         const tmp = paintPoster(document.createElement('canvas'), { ...posterData, pic: null, still: true });
@@ -106,38 +128,28 @@ export default function Poster() {
           style={{ color: c.ink, backgroundColor: c.soft, borderRadius: 12, paddingHorizontal: 14, minHeight: 46, fontSize: 16 }} />
       </Panel> : null}
 
-      {/* 12 Dec 2026: every look on the poster, slot by slot. Locked looks show what they cost and where they come from. */}
-      {looksOpen && pts.mode === 'server' ? <Panel title="Customise" right={<Pressable onPress={() => router.push('/shop')} hitSlop={8}><T w="semi" size={13} style={{ color: c.accent }}>Points shop ›</T></Pressable>}>
-        <ChipRow>
-          {SLOTS.filter(x => x.id === 'frame' || (pts.looks && (x.id !== 'haki' || pts.lookLv >= 2))).map(x => <Chip key={x.id} on={slot === x.id} onPress={() => setSlot(x.id)}>{x.label}</Chip>)}
-        </ChipRow>
+      {looksOpen && pts.mode === 'server' ? <Panel title="Customise" right={<Pressable onPress={() => router.push({ pathname: '/shop', params: { shelf: 'poster' } })} hitSlop={8}><T w="semi" size={13} style={{ color: c.accent }}>Points shop ›</T></Pressable>}>
+        <ChipRow>{choices.map(x => <Chip key={x.id} on={choice.id === x.id} onPress={() => setSlot(x.id)}>{x.label}</Chip>)}</ChipRow>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {Object.entries(SLOTS.find(x => x.id === slot).looks).filter(([id, f]) => {
-            if (slot === 'frame' && f.rank) return true;
-            return lookShows(pts, slot, id);
-          }).map(([id, f]) => {
-            const mine = ownsLook(pts, slot, id, b), on = looks[slot] === id;
-            const u = unlockFor(slot, id), t = u ? tierOf(u.tier) : null;
-            const why = mine ? (on ? 'On your poster' : 'Tap to use')
-              : slot === 'frame' && f.rank ? `Reach ${RANKS.find(x => x.id === f.rank)?.label}`
-              : u && u.bonus ? `${t.label} bonus` : u ? `${u.item.cost.toLocaleString()} pts · ${t ? t.label : 'Shop'}` : '';
+          {choice.list.map(x => {
+            const own = mine(x), on = wearing(x), u = unlockFor(x.slot, x.id), t = u ? tierOf(u.tier) : null;
+            const why = own ? (on ? 'On your poster' : 'Tap to use')
+              : x.slot === 'frame' && x.f.rank ? RANKS.find(y => y.id === x.f.rank)?.label
+              : u && u.bonus ? `${t.label} bonus` : u ? `${u.item.cost.toLocaleString()} pts` : '';
             return (
-              <Pressable key={id} accessibilityRole="button" accessibilityLabel={`${f.label}. ${why}`}
-                onPress={() => (mine ? (on ? null : applyLook(slot, id)) : router.push({ pathname: '/shop', params: u && !u.bonus ? { item: u.id } : {} }))}
-                style={{ width: 104, gap: 4 }}>
-                <View style={{ borderRadius: 8, borderWidth: 2, borderColor: on ? c.accent : 'transparent', padding: 1 }}>
-                  <Swatch slot={slot} id={id} width={98} height={69} dim={!mine} color={t ? t.color : c.gold} />
-                  {!mine ? <View style={{ position: 'absolute', top: 5, right: 5, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="lock-closed" size={12} color={t ? t.color : c.mute} />
-                  </View> : null}
+              <Pressable key={x.slot + x.id} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${x.f.label}. ${why}`}
+                onPress={() => (own ? (on && choice.id !== 'extra' ? null : applyLook(x)) : x.slot === 'frame' && x.f.rank ? setRankOpen(x.f.rank) : router.push({ pathname: '/shop', params: u && !u.bonus ? { item: u.id } : { shelf: 'poster' } }))}
+                style={{ width: tile, gap: 5 }}>
+                <View style={{ borderRadius: 10, borderWidth: 2, borderColor: on ? c.brand : 'transparent', padding: 1, marginHorizontal: -3 }}>
+                  <LookPoster slot={x.slot} val={x.id} base={design} card={top} d={d} width={tile} locked={!own} dim={!own ? 0.28 : 0} color={t ? t.color : c.label} />
                 </View>
-                <T size={12} w={on ? 'bold' : 'semi'} numberOfLines={1}>{f.label}</T>
-                <T size={11} mute numberOfLines={1} style={!mine && t ? { color: t.color } : null}>{why}</T>
+                <View><T size={12.5} w={on ? 'bold' : 'medium'} numberOfLines={1}>{x.f.label}</T>
+                  <T size={11.5} mute numberOfLines={1}>{why}</T></View>
               </Pressable>
             );
           })}
         </View>
-        <T mute size={12}>{slot === 'frame' ? `Each rank has its own frame. ${r.next ? `${r.next.label} unlocks ${FRAMES[RANK_FRAME[r.next.id]]?.label}.` : 'You have every rank frame.'}` : 'Moving looks move on screen; the picture you share is a still of them.'}</T>
+        {choice.id === 'extra' ? <T mute size={12}>Yours from before. Tap one to put it on, and again to take it off.</T> : choice.id === 'design' ? null : <T mute size={12}>These move on screen. The picture you share is a still.</T>}
       </Panel> : null}
       {looksOpen && pts.mode === 'server' && ranked.length > 1 ? <Panel title="Card on your poster" right={<Pressable onPress={() => setPickCard(p => !p)} hitSlop={8}><T w="semi" size={13} style={{ color: c.accent }}>{pickCard ? 'Done' : 'Change'}</T></Pressable>}>
         <T mute size={12.5}>{chosen ? `You picked ${topName}.` : `Your most valuable card, ${topName}. Pick another here or with “Showcase on my poster” on any card in your collection.`}</T>
@@ -151,8 +163,8 @@ export default function Poster() {
         </View> : null}
       </Panel> : null}
 
-      {/* 27 Dec 2026: the ranks sit straight under the poster; the looks open from Customise */}
-      {pts.bounty != null ? <RankPanel pts={pts} /> : null}
+      {/* the ranks sit straight under the poster, each as your own poster at that rank; the looks open from Customise */}
+      {pts.bounty != null ? <RankPanel pts={pts} poster={P} d={d} open={rankOpen} setOpen={setRankOpen} /> : null}
       <RankUpHost pts={pts} onPosterPage />
       <Pressable onPress={() => router.push('/rewards')} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}>
         <T w="semi" style={{ color: c.accent }}>Earn more bounty ›</T>

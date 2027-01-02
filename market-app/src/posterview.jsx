@@ -2,16 +2,14 @@
 //   usePoster(pts, tryOn)  everything the poster shows (name, bounty, card, looks), optionally with one look swapped in
 //   PosterCanvas           the canvas (web), with the moving parts (storm, scales, prism, embers, aura, Devil Fruits, Haki)
 //                          drawn over it
-//   Swatch                 a small picture of one look, for the shop and the poster's pickers
+//   (small pictures of one look: src/lookposter.jsx)
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Platform, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Platform, View } from 'react-native';
 import { clean, ownImage, tcgImage, useData } from './data';
-import { DEFAULTS, FRAMES, RANK_FRAME, loadCardPicture, loadFrameArt, loadPosterFonts, loadRankArt, makeFx, paintPoster, paintSwatch } from './posterart';
+import { DEFAULTS, FRAMES, RANK_FRAME, loadCardPicture, designOf, loadFrameArt, loadPlate, loadPosterFonts, loadRankArt, makeFx, paintPoster } from './posterart';
 import { RANKS, berries, rankOf, unlockFor } from './points';
 import { T } from './ui';
 import { usePref } from './prefs';
-import THUMBS from './lookthumbs';
 import { Medal } from './medal';
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -53,7 +51,8 @@ export function usePoster(pts, tryOn) {
   const chosen = pts.poster && pts.poster.item ? ranked.find(o => o.id === pts.poster.item) : null;
   const top = chosen || ranked[0] || null;
   const { looks, frames, rank } = posterLooks(pts, b);
-  const use = tryOn ? { ...looks, [tryOn.slot]: tryOn.val } : looks;
+  // a whole-poster design lives in two slots (the two that began as papers win), so trying on a frame clears the paper
+  const use = tryOn ? { ...looks, ...(tryOn.slot === 'frame' ? { paper: DEFAULTS.paper } : {}), [tryOn.slot]: tryOn.val } : looks;
   const topName = top ? clean(d.card(top.card)?.name || top.name || '') : '';
   const topValue = top && d.unitAt(top, 0) ? d.aud(d.unitAt(top, 0)) : '';
   const done = [...(pts.sets || [])].filter(k => k.endsWith(':100')).length;
@@ -115,16 +114,18 @@ export function PosterCanvas({ data, urls, canvasRef, cleanRef, picRef, label, s
   }, [key]);
   const sig = JSON.stringify(data);
   // the frame's rendered picture: drawn the old way until it has loaded, then once more with it
-  const [art, setArt] = useState(0);
-  useEffect(() => { let alive = true; loadFrameArt(data.frame).then(im => { if (alive && im) setArt(n => n + 1); }); return () => { alive = false; }; }, [data.frame]);
+  const [art, setArt] = useState(0), [plate, setPlate] = useState(null);      // plate: the design whose picture has arrived (or can't)
+  const design = designOf(data);
+  useEffect(() => { let alive = true; loadPlate(design).then(im => { if (alive) { setPlate(design); if (im) setArt(n => n + 1); } }); return () => { alive = false; }; }, [design]);
+  useEffect(() => { let alive = true; if (data.paper === 'salt') loadFrameArt(data.frame).then(im => { if (alive && im) setArt(n => n + 1); }); return () => { alive = false; }; }, [data.frame, data.paper]);
   useEffect(() => { let alive = true; loadRankArt(data.rankId).then(a => { if (alive && a) setArt(n => n + 1); }); return () => { alive = false; }; }, [data.rankId]);   // the rank's medal and plate, the same way
   useEffect(() => {
-    if (!ready || !cv.current) return;
+    if (!ready || !cv.current || plate !== design) return;
     paintPoster(cv.current, { ...data, pic, still });
     setCard(cv.current.__omCard ? [...cv.current.__omCard] : null);
     setGeo(cv.current.__omGeo || null);
-  }, [ready, pic, sig, art]);
-  const moving = !still && (FRAMES[data.frame]?.moving === 'shimmer');
+  }, [ready, pic, sig, art, plate]);
+  const moving = !still && design === 'king';
   return (
     <View accessibilityRole="image" accessibilityLabel={label} style={[{ width: '100%', aspectRatio: 1080 / 1560, borderRadius: 10, overflow: 'hidden', backgroundColor: '#0b0908' }, style]}>
       {React.createElement('canvas', { ref: cv, width: 1080, height: 1560, style: { width: '100%', height: '100%', display: 'block' } })}
@@ -137,7 +138,7 @@ export function PosterCanvas({ data, urls, canvasRef, cleanRef, picRef, label, s
 // the moving parts, at half size and about 30 frames a second; paused when the page is hidden
 function FxLayer({ data, card, geo }) {
   const ref = useRef(null);
-  const sig = JSON.stringify([data.frame, data.border, data.fx, data.haki, data.name, card, geo]);
+  const sig = JSON.stringify([data.frame, data.paper, data.border, data.fx, data.haki, data.name, card, geo]);
   const on = !!makeFx(data, card, geo);
   useEffect(() => {
     const cv = ref.current; if (!cv) return;
@@ -166,37 +167,11 @@ function Shimmer() {
       + '@media (prefers-reduced-motion: reduce){.om-shimmer{animation:none!important}}';
     document.head.appendChild(st);
   }, []);
-  const band = '3.15%';
+  const band = '5.3%';
   return React.createElement('div', { className: 'om-shimmer', 'aria-hidden': true, style: {
     position: 'absolute', inset: 0, pointerEvents: 'none', mixBlendMode: 'screen', opacity: 0.75, padding: band, boxSizing: 'border-box',
     background: 'linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,240,190,0.9) 45%, rgba(255,140,220,0.55) 50%, rgba(140,220,255,0.55) 55%, rgba(255,255,255,0) 70%)',
     backgroundSize: '200% 100%', animation: 'omShimmer 3.2s linear infinite',
     WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)', WebkitMaskComposite: 'xor',
     mask: 'linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)' } });
-}
-
-// one look, drawn small (web); an icon elsewhere
-const SLOT_ICON = { frame: 'image-outline', paper: 'document-outline', pin: 'pin-outline', stamp: 'document-text-outline', border: 'color-palette-outline', ink: 'text-outline', fx: 'sparkles-outline', haki: 'flash-outline' };
-export function Swatch({ slot, id, width = 120, height = 85, radius = 8, color = '#e8b85c', dim }) {
-  const ref = useRef(null);
-  const [ready, setReady] = useState(false);
-  useEffect(() => { let alive = true; loadPosterFonts().then(() => alive && setReady(true)); return () => { alive = false; }; }, []);
-  const [art, setArt] = useState(0);
-  useEffect(() => { let alive = true; if (slot === 'frame') loadFrameArt(id).then(im => { if (alive && im) setArt(n => n + 1); }); return () => { alive = false; }; }, [slot, id]);
-  useEffect(() => { if (ready && ref.current) paintSwatch(ref.current, slot, id); }, [ready, slot, id, art]);
-  if (Platform.OS !== 'web' && THUMBS[`${slot}-${id}`]) return (
-    <View style={{ width, height, borderRadius: radius, overflow: 'hidden', backgroundColor: '#0d0b09', opacity: dim ? 0.55 : 1 }}>
-      <Image source={THUMBS[`${slot}-${id}`]} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
-    </View>
-  );
-  if (Platform.OS !== 'web') return (
-    <View style={{ width, height, borderRadius: radius, backgroundColor: '#17120d', alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={SLOT_ICON[slot] || 'image-outline'} size={28} color={color} />
-    </View>
-  );
-  return (
-    <View style={{ width, height, borderRadius: radius, overflow: 'hidden', backgroundColor: '#0d0b09', opacity: dim ? 0.55 : 1 }}>
-      {React.createElement('canvas', { ref, width: 240, height: 170, 'aria-hidden': true, style: { width: '100%', height: '100%', display: 'block' } })}
-    </View>
-  );
 }

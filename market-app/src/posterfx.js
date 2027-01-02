@@ -21,9 +21,10 @@ const hasDoc = () => typeof document !== 'undefined';
 //      dark (the paper is black), fruit (a Devil Fruit is worn too, so Haki keeps off the frame) }
 const PW_ = 1080, PH_ = 1560;
 const HOLES = [[PW_ / 2 - 300, 80, 600, 42], [PW_ / 2 - 112, 1466, 224, 32], [PW_ / 2 - 34, 26, 68, 80]];   // the header line, onemate.au and the pin
+const PLATE_HOLES = [[240, 1425, 600, 60]];      // the small print on the whole-poster designs
 const DEFAULT_P = [140, 400, 800, 556];
 export function posterGeo(sc, geo) {
-  return { W: PW_, H: PH_, M: 34, sc, P: (geo && geo.P) || DEFAULT_P, C: (geo && geo.C) || null, holes: HOLES, dark: !!(geo && geo.dark), fruit: !!(geo && geo.fruit) };
+  return { W: PW_, H: PH_, M: 34, sc, P: (geo && geo.P) || DEFAULT_P, C: (geo && geo.C) || null, holes: geo && geo.plate ? PLATE_HOLES : HOLES, dark: !!(geo && geo.dark), fruit: !!(geo && geo.fruit) };
 }
 // where the card is (or would be, when the poster has no card yet)
 function cardOf(G) {

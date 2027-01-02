@@ -42,7 +42,6 @@ export const rarityOf = x => RARITY.find(r => (Number(x && x.cost) || 0) <= r.up
 export const BUNDLE_PCT = 20;
 export const BUNDLES = [
   { id: 'bundle_navy', label: 'Grand Line Navy set', sub: 'Poster and binder in navy', items: ['frame_navy', 'bm_canvas', 'bp_navy'] },
-  { id: 'bundle_wanted', label: 'Wanted set', sub: 'Dead or Alive stamp, parchment cover, cream pages', items: ['stamp_doa', 'bm_parchment', 'bp_cream'] },
   { id: 'bundle_gilded', label: 'Gilded set', sub: 'Gold foil border, gold hardware, stitching and sleeves', items: ['border_gold', 'bh_gold', 'bs_gold', 'bv_gold'] },
 ];
 // what a bundle costs this account: full = every look left at its own price, price = that less the discount (rounded

@@ -8,11 +8,13 @@
 // border, lettering and effect. Rank frames come with your bounty; the rest are unlocked in the points shop or as a
 // tier's completion bonus. Every look is our own drawing (sea, ships, maps, wax and foil), nothing copied.
 import { siteBase } from './ocr';
-import { frameArtUrl } from './posterassets';
+import { frameArtUrl, plateUrl } from './posterassets';
 import { rankArtUrls } from './rankassets';
 import { bolt, rng, roundRect } from './posterkit';
+import { DESIGNS, designOf, paintOnPlate } from './posterplates';
 import { FRUIT_FX, HAKI_FX, STILL_T, drawFruit, drawHaki, posterGeo } from './posterfx';
 
+export { DESIGNS, designOf } from './posterplates';
 export const POSTER_W = 1080, POSTER_H = 1560;
 const INK = '#2a1b0c', RED = '#8a2a18';
 const HEAD = '"PosterHead", "Playfair Display", Georgia, serif';
@@ -159,17 +161,17 @@ export function loadRankArt(id) {
 // Frames: each rank has its own frame around the paper; the rest are unlocked with points (or a tier bonus).
 // `moving` frames animate on screen (app/poster.jsx); the shared picture is a still of them.
 export const FRAMES = {
-  parchment: { label: 'Weathered Parchment', rank: 'rookie' },
-  stone: { label: 'Cracked Stone & Iron', rank: 'supernova', trim: '#3c3f44', hi: '#8c9096' },
+  parchment: { label: 'Weathered Notice', rank: 'rookie' },
+  stone: { label: 'Bolted Iron', rank: 'supernova', trim: '#3c3f44', hi: '#8c9096' },
   steel: { label: 'Brushed Steel', rank: 'worstgen', trim: '#6f757c', hi: '#e6ebef' },
-  gold: { label: 'Gold Leaf', rank: 'warlord', trim: '#8a6420', hi: '#ffe7a3' },
-  crimson: { label: 'Crimson & Charcoal Foil', rank: 'emperor', trim: '#5a1414', hi: '#ff8a7a' },
-  holo: { label: 'Holographic Gold', rank: 'king', trim: '#a07a28', hi: '#fff6c8', moving: 'shimmer' },
+  gold: { label: 'Navy & Gold', rank: 'warlord', trim: '#8a6420', hi: '#ffe7a3' },
+  crimson: { label: 'Crimson & Gold', rank: 'emperor', trim: '#5a1414', hi: '#ff8a7a' },
+  holo: { label: 'Crown & Jewels', rank: 'king', trim: '#a07a28', hi: '#fff6c8', moving: 'shimmer' },
   sail: { label: 'Sailcloth', unlock: 'frame_sail', trim: '#6b5434', hi: '#f2e6cc' },
-  navy: { label: 'Navy Notice', unlock: 'frame_navy', trim: '#2b3a4e', hi: '#b9c7d8' },
-  drift: { label: 'Driftwood & Rope', unlock: 'frame_drift', trim: '#4a3c2e', hi: '#d9c6a4' },
+  navy: { label: 'Navy Bond', unlock: 'frame_navy', trim: '#2b3a4e', hi: '#b9c7d8' },
+  drift: { label: 'Driftwood', unlock: 'frame_drift', trim: '#4a3c2e', hi: '#d9c6a4' },
   map: { label: 'Treasure Map', unlock: 'frame_map', trim: '#6e4f26', hi: '#f1dcaa' },
-  seaking: { label: 'Sea King Scales', unlock: 'frame_seaking', trim: '#0f4a4f', hi: '#9ff5e6', moving: 'scales' },
+  seaking: { label: 'Sea King', unlock: 'frame_seaking', trim: '#0f4a4f', hi: '#9ff5e6', moving: 'scales' },
   storm: { label: 'Storm Front', unlock: 'frame_storm', trim: '#1c2633', hi: '#c9e4ff', moving: 'storm' },
 };
 export const RANK_FRAME = { rookie: 'parchment', supernova: 'stone', worstgen: 'steel', warlord: 'gold', emperor: 'crimson', king: 'holo' };
@@ -194,9 +196,9 @@ export const STAMPS = {
 };
 export const BORDERS = {
   none: { label: 'Plain' },
-  holo: { label: 'Holographic', unlock: 'holo' },
-  gold: { label: 'Gold Foil', unlock: 'border_gold' },
-  prism: { label: 'Prism Foil', unlock: 'border_prism', moving: 'prism' },
+  holo: { label: 'Holographic edge', unlock: 'holo' },
+  gold: { label: 'Gold Foil edge', unlock: 'border_gold' },
+  prism: { label: 'Prism Foil edge', unlock: 'border_prism', moving: 'prism' },
 };
 export const INKS = {
   ink: { label: 'Printer’s Ink' },
@@ -257,6 +259,15 @@ export function loadFrameArt(id) {
   const p = new Promise(res => { const im = new Image(); im.onload = () => { frameArt[id] = im; res(im); }; im.onerror = () => { frameArt[id] = null; res(null); }; im.src = url; });
   frameArt[id] = p; return p;
 }
+// 3 Jan 2027: the design's whole poster. Until it has loaded (or with no signal) the poster is drawn the old way.
+const plateArt = {};
+export function loadPlate(id, src) {
+  if (!id || typeof Image === 'undefined') return Promise.resolve(null);
+  if (plateArt[id]) return Promise.resolve(plateArt[id]);
+  const url = src || plateUrl(id); if (!url) return Promise.resolve(null);
+  return (plateArt[id] = new Promise(res => { const im = new Image(); im.onload = () => { plateArt[id] = im; res(im); }; im.onerror = () => { delete plateArt[id]; res(null); }; im.src = url; }));
+}
+const plateFor = d => { const p = d.paper === 'salt' ? null : plateArt[designOf(d)]; return p && !p.then ? p : null; };      // salt-stained paper keeps the old drawing
 // lay the frame picture round a W × H area whose band is M wide: corners as they are, edges cut (not stretched) to fit
 function drawFrameArt(g, im, W, H, M) {
   const k = M / 34, SW = im.naturalWidth || im.width, SH = im.naturalHeight || im.height;
@@ -775,6 +786,8 @@ function auraStill(g, W, H, M, r, strength = 1) {
 // d: { name, bounty, rank, stats, cardName, cardValue, pic (Image|null), date, frame, paper, pin, stamp, border, ink, fx,
 //      holo (old: true = holographic border), still (false = leave out what the screen animates) }
 export function paintPoster(cv, d) {
+  const plate = plateFor(d);
+  if (plate) return paintNew(cv, d, plate);
   const W = POSTER_W, H = POSTER_H;
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
@@ -947,21 +960,48 @@ export function paintPoster(cv, d) {
   return cv;
 }
 
+// the poster on its design's plate, with whatever else this person wears: a card finish, a seal, a stamp, Haki, a Devil Fruit
+function paintNew(cv, d, plate) {
+  const border = d.border || (d.holo ? 'holo' : 'none'), worn = (g, c) => { if (border !== 'none') paintBorder(g, border, c[0], c[1], c[2], c[3], c[4], rng(`border|${d.name}`)); };
+  const { card, geo } = paintOnPlate(cv, d, plate, rankPics[d.rankId] || null, worn);
+  const g = cv.getContext('2d'), W = POSTER_W, H = POSTER_H, [ix, iy, iw, ih] = geo.P, r = rng(`${d.name}|${d.bounty}`);
+  if (d.stamp && d.stamp !== 'verified') {      // a stamp they bought: pressed over the corner of the case, printed light so it reads
+    const sa = stampArt(d.stamp, LOOK.parchment, d.date, r), lt = document.createElement('canvas'); lt.width = sa.w; lt.height = sa.h;
+    const q = lt.getContext('2d'); q.drawImage(sa.cv, 0, 0); if (d.stamp !== 'seal') { q.globalCompositeOperation = 'source-in'; q.fillStyle = '#ffb49a'; q.fillRect(0, 0, sa.w, sa.h); }
+    g.save(); const z = d.stamp === 'seal' ? 0.66 : d.stamp === 'doa' ? 0.4 : 0.48; g.translate(ix + iw - 92, iy + ih - (d.stamp === 'seal' ? 86 : 70)); g.rotate(sa.rot); g.scale(z, z); g.drawImage(lt, -sa.w / 2, -sa.h / 2); g.restore();
+  }
+  if (d.pin && d.pin !== 'tack') {
+    g.save();
+    if (d.pin === 'dagger') { g.translate(ix - 30, iy - 26); paintPin(g, 'dagger', 0, 0, W, 22, 30, r); }
+    else { g.translate(ix + 2, iy + ih + 2); g.scale(1.25, 1.25); paintPin(g, d.pin, 0, 0, W, 0, 0, r); }
+    g.restore();
+  }
+  if (d.still !== false) {
+    if (d.fx === 'embers') embersStill(g, W, H, rng(`embers|${d.name}`));
+    if (d.fx === 'aura') auraStill(g, W, H, 34, rng(`aura|${d.name}`));
+    if (FRUIT_FX[d.fx]) drawFruit(g, d.fx, posterGeo(1, geo), STILL_T);
+    if (HAKI_FX[d.haki]) { drawHaki(g, d.haki, posterGeo(1, geo), STILL_T); if (card) worn(g, card); }
+  } else if (d.fx === 'aura') auraStill(g, W, H, 34, rng(`aura|${d.name}`), 0.35);
+  cv.__omCard = card; cv.__omGeo = { ...geo, fruit: !!FRUIT_FX[d.fx] };
+  return cv;
+}
+
 // ---------- the moving parts (screen only) ----------
 // A small overlay canvas over the poster. Returns null if nothing moves. d: the poster's data, card: [x,y,w,h,rr].
 // geo: { P, C } from the poster (cv.__omGeo), for the Devil Fruit and Haki effects.
 export function makeFx(d, card, geo) {
   const parts = [];
-  const W = POSTER_W, H = POSTER_H, M = 34;
+  const W = POSTER_W, H = POSTER_H, M = (geo && geo.band) || 34;
   const band = g => { g.beginPath(); g.rect(0, 0, W, H); g.rect(M, M + 6, W - 2 * M, H - 2 * M - 6); g.clip('evenodd'); };
-  if (d.frame === 'seaking') parts.push((g, t) => {
+  const design = designOf(d);
+  if (design === 'seaking') parts.push((g, t) => {
     g.save(); band(g);
     const p = ((t / 4200) % 1) * 2.4 - 0.7, gr = g.createLinearGradient(0, 0, W, H), at = q => Math.min(1, Math.max(0, q));
     gr.addColorStop(at(p - 0.12), 'rgba(0,0,0,0)'); gr.addColorStop(at(p), 'rgba(150,255,230,0.55)');
     gr.addColorStop(at(p + 0.05), 'rgba(210,160,255,0.5)'); gr.addColorStop(at(p + 0.16), 'rgba(0,0,0,0)');
     g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(0, 0, W, H); g.restore();
   });
-  if (d.frame === 'storm') {
+  if (design === 'storm') {
     let next = 1200, start = -1, seed = 1;
     parts.push((g, t) => {
       if (start < 0 && t > next) { start = t; seed++; }
@@ -1017,7 +1057,7 @@ export function makeFx(d, card, geo) {
     parts.push((g, t) => {
       if (t - at > 95) { at = t; seed++; }
       const pulse = 0.7 + 0.3 * Math.sin(t / 380);
-      auraStill(g, W, H, M, rng(`aura-live${seed % 23}`), 0.45 + 0.35 * pulse);
+      auraStill(g, W, H, 34, rng(`aura-live${seed % 23}`), 0.45 + 0.35 * pulse);
     });
   }
   if (FRUIT_FX[d.fx]) parts.push((g, t) => drawFruit(g, d.fx, posterGeo(g.canvas.width / W, geo), t));
@@ -1038,91 +1078,6 @@ export function makeFx(d, card, geo) {
   return (g, t) => { for (const p of parts) p(g, t); };
 }
 
-// ---------- shop thumbnails ----------
-// A small picture of one look, for the points shop and the poster's pickers. cv: any canvas (e.g. 240×170).
-export function paintSwatch(cv, slot, id) {
-  const W = cv.width, H = cv.height, g = cv.getContext('2d');
-  g.clearRect(0, 0, W, H);
-  const bg = g.createRadialGradient(W / 2, H * 0.4, 10, W / 2, H / 2, W * 0.8);
-  bg.addColorStop(0, '#221b15'); bg.addColorStop(1, '#0d0b09'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  const r = rng(`sw|${slot}|${id}`);
-  const paperBox = (L, x, y, w, h) => {
-    paintPaper(g, L, x, y, w, h, () => rng(`swp|${id}`), rng(`swpr|${id}`), W, H);
-    if (slot === 'paper' && id === 'scorch') burnHoles(g, x, y, w, h, rng('swh'));
-  };
-  const miniWanted = (L, x, y, w, gilt) => {
-    const s = Math.round(w * 0.19);
-    g.save(); g.textAlign = 'center'; g.font = `900 ${s}px ${HEAD}`;
-    if (gilt) { g.fillStyle = 'rgba(60,34,6,0.5)'; g.fillText('WANTED', x + w / 2 + 1.5, y + 2); g.fillStyle = goldGrad(g, 0, y - s, 0, y); }
-    else g.fillStyle = L.ink;
-    g.fillText('WANTED', x + w / 2, y); g.restore();
-  };
-  if (slot === 'frame') {
-    const M = Math.round(W * 0.075);
-    paintFrame(g, id, W, H, M, r);
-    paperBox(LOOK.parchment, M, M + 2, W - 2 * M, H - 2 * M - 2);
-    frameTop(g, id, W, H, M);
-    miniWanted(LOOK.parchment, M, H * 0.47, W - 2 * M);
-    if (FRAMES[id] && FRAMES[id].moving === 'storm') { g.save(); g.globalCompositeOperation = 'lighter'; g.shadowColor = 'rgba(170,210,255,1)'; g.shadowBlur = 10; g.strokeStyle = '#eef6ff'; g.lineWidth = 2; bolt(g, W * 0.82, 0, W * 0.9, M * 1.6, r, 8, 1); g.restore(); }
-  } else if (slot === 'paper' || slot === 'ink') {
-    const L = slot === 'paper' ? (LOOK[id] || LOOK.parchment) : LOOK.parchment;
-    const px = W * 0.12, py = H * 0.1, pw = W * 0.76, ph = H * 0.8;
-    paperBox(L, px, py, pw, ph);
-    miniWanted(L, px, py + ph * 0.42, pw, slot === 'ink' && id === 'gilt');
-    g.save(); g.fillStyle = L.ink; g.globalAlpha = 0.8; g.fillRect(px + pw * 0.2, py + ph * 0.52, pw * 0.6, 1.5);
-    g.font = `${Math.round(pw * 0.1)}px ${NUM}`; g.textAlign = 'center';
-    if (slot === 'ink' && id === 'gilt') g.fillStyle = goldGrad(g, 0, py + ph * 0.6, 0, py + ph * 0.75);
-    g.globalAlpha = 1; g.fillText('฿1,500,000', px + pw / 2, py + ph * 0.74); g.restore();
-  } else if (slot === 'pin') {
-    const L = LOOK.parchment, px = W * 0.16, py = H * 0.24, pw = W * 0.68, ph = H * 0.9;
-    paperBox(L, px, py, pw, ph);
-    miniWanted(L, px, py + ph * 0.6, pw);
-    g.save();
-    if (id === 'dagger') { g.translate(px + 4, py + 2); g.scale(0.42, 0.42); paintPin(g, id, 0, 0, W, 0, 0, r); }
-    else { g.translate(W / 2, py + H * 0.02); g.scale(0.95, 0.95); paintPin(g, id, 0, 0, W, 0, 0, r); }
-    g.restore();
-  } else if (slot === 'stamp') {
-    const L = LOOK.parchment;
-    paperBox(L, W * 0.06, H * 0.08, W * 0.88, H * 0.84);
-    const sa = stampArt(id, L, 'DEC 2026', r), s = Math.min((W * 0.78) / sa.w, (H * 0.72) / sa.h);
-    g.save(); g.translate(W / 2, H / 2); g.rotate(sa.rot); g.scale(s, s); g.globalAlpha = sa.alpha; g.drawImage(sa.cv, -sa.w / 2, -sa.h / 2); g.restore();
-  } else if (slot === 'border') {
-    const ch = H * 0.72, cw = ch * 0.716, x = W / 2 - cw / 2, y = H * 0.14;
-    const cg = g.createLinearGradient(x, y, x + cw, y + ch); cg.addColorStop(0, '#5b4a7a'); cg.addColorStop(0.5, '#2a3d5c'); cg.addColorStop(1, '#1a2230');
-    g.save(); roundRect(g, x, y, cw, ch, 6); g.fillStyle = cg; g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(x + cw * 0.1, y + ch * 0.62, cw * 0.8, ch * 0.28); g.restore();
-    g.save(); const k = ch / 500; g.translate(x, y); g.scale(k, k);
-    paintBorder(g, id === 'none' ? '' : id, -6, -6, cw / k + 12, ch / k + 12, 14, r); g.restore();
-  } else if (slot === 'fx') {
-    const M = Math.round(W * 0.06);
-    paperBox(LOOK.parchment, M, M, W - 2 * M, H - 2 * M);
-    miniWanted(LOOK.parchment, M, H * 0.5, W - 2 * M);
-    if (id === 'embers') {
-      g.save(); const gl = g.createLinearGradient(0, H, 0, H * 0.45); gl.addColorStop(0, 'rgba(255,110,20,0.4)'); gl.addColorStop(1, 'rgba(255,110,20,0)');
-      g.globalCompositeOperation = 'screen'; g.fillStyle = gl; g.fillRect(0, H * 0.45, W, H * 0.55);
-      for (let i = 0; i < 26; i++) ember(g, r() * W, H * (0.25 + Math.pow(r(), 0.6) * 0.75), 1 + r() * 2, 0.6 + r() * 0.4);
-      g.restore();
-    }
-    if (id === 'aura') auraStill(g, W, H, M, r, 1.1);
-    // Devil Fruits: drawn at about the size they are on a phone's poster
-    if (FRUIT_FX[id]) { const sc = 0.42; drawFruit(g, id, { W: W / sc, H: H / sc, M: M / sc, sc, P: [0, 0, 1, 1], C: null, holes: [] }, STILL_T); }
-  } else if (slot === 'haki') {
-    const M = Math.round(W * 0.06);
-    paperBox(LOOK.parchment, M, M, W - 2 * M, H - 2 * M);
-    // a portrait window with a card in it, at about the size they are on a phone's poster
-    const sc = 0.4, VW = W / sc, VH = H / sc, P = [VW * 0.16, VH * 0.11, VW * 0.68, VH * 0.78];
-    const ch = P[3] - 44, cw = ch * 0.716, C = [VW / 2 - cw / 2, P[1] + 22, cw, ch, 12];
-    g.save(); g.scale(sc, sc);
-    const ph = g.createLinearGradient(P[0], P[1], P[0] + P[2], P[1] + P[3]); ph.addColorStop(0, '#4a3520'); ph.addColorStop(1, '#1d140b');
-    g.fillStyle = ph; g.fillRect(P[0], P[1], P[2], P[3]);
-    g.strokeStyle = INK; g.lineWidth = 6; g.strokeRect(P[0] - 8, P[1] - 8, P[2] + 16, P[3] + 16);
-    const cg = g.createLinearGradient(C[0], C[1], C[0] + C[2], C[1] + C[3]); cg.addColorStop(0, '#5b4a7a'); cg.addColorStop(0.5, '#2a3d5c'); cg.addColorStop(1, '#1a2230');
-    roundRect(g, C[0], C[1], C[2], C[3], C[4]); g.fillStyle = cg; g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(C[0] + C[2] * 0.1, C[1] + C[3] * 0.62, C[2] * 0.8, C[3] * 0.28);
-    g.restore();
-    if (HAKI_FX[id]) drawHaki(g, id, { W: VW, H: VH, M: M / sc, sc, P, C, holes: [] }, STILL_T);
-  }
-}
 
 // the finished picture as a PNG; null if the browser won't allow it (a card picture without CORS)
 export function posterBlob(cv) {

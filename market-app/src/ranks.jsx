@@ -1,9 +1,9 @@
 // The bounty ranks on screen (27 Dec 2026):
-//   RankPanel    your rank, how far to the next, where your bounty comes from, and the ladder of all six (poster page)
-//   RankSheet    one rank close up: its medal, what it needs, its poster frame and its rank-up points
+//   RankPanel    your rank, how far to the next, and the ladder: your own poster at each of the six ranks (poster page)
+//   RankSheet    one rank close up: your poster as it will look there, what it needs and its rank-up points
 //   RankUpHost   the full-screen moment when your bounty first passes a rank (kept per account on this device)
-import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg, { G, Path } from 'react-native-svg';
@@ -15,7 +15,9 @@ import { Medal } from './medal';
 import { celebrate } from './fxkit';
 import { haptic } from './haptic';
 import { getPref, setPref } from './prefs';
-import { FRAMES, RANK_FRAME } from './posterart';
+import { DEFAULTS, FRAMES, RANK_FRAME } from './posterart';
+import { PosterCanvas } from './posterview';
+import { LookPoster } from './lookposter';
 import { RANKS, berries, rankOf } from './points';
 import { pressed } from './a11y';
 
@@ -28,10 +30,12 @@ const TINT = {
   warlord: ['#152740', '#d9a536'], emperor: ['#3c0b10', '#c8323c'], king: ['#221a52', '#8f7cf0'],
 };
 
-export function RankPanel({ pts }) {
-  const c = useTheme();
-  const b = pts.bounty || 0, r = rankOf(b);
-  const [open, setOpen] = useState(null);
+const STEP = 128;      // one rung of the ladder: a poster and the gap after it
+export function RankPanel({ pts, poster, d, open, setOpen }) {
+  const c = useTheme(), rail = useRef(null), [w, setW] = useState(0);
+  const b = pts.bounty || 0, r = rankOf(b), card = poster ? poster.top : null;
+  // opens with the rank you're on at the left and the next one beside it
+  useEffect(() => { if (w && rail.current) rail.current.scrollTo({ x: Math.max(0, Math.min(r.i * STEP - 20, RANKS.length * STEP - w)), animated: false }); }, [w, r.i]);
   return (
     <Panel>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -52,30 +56,29 @@ export function RankPanel({ pts }) {
           <T mute size={13}>{berries(r.next.at, true)}</T>
         </View>
       </View> : <T mute size={13}>Top rank. Your bounty keeps growing.</T>}
-      <BountyBreakdown pts={pts} />
-      <View>
-        {[...RANKS].reverse().map((x, n) => {
-          const i = RANKS.length - 1 - n, got = b >= x.at, on = x.id === r.id, next = r.next && r.next.id === x.id;
-          return (
-            <Pressable key={x.id} onPress={() => setOpen(x.id)} accessibilityRole="button"
-              accessibilityLabel={`${x.label}, ${x.at ? berries(x.at, true) : 'starting rank'}. ${on ? 'You’re here' : got ? 'Reached' : 'Not reached yet'}. ${frameOf(x.id)} frame`}
-              style={({ pressed, hovered }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, height: 66, borderRadius: 8, backgroundColor: pressed || hovered ? c.soft : 'transparent' })}>
-              {/* the line joining the medals: gold up to where you are */}
-              {i > 0 ? <View style={{ position: 'absolute', left: 25, top: 58, height: 16, width: 2, backgroundColor: i <= r.i ? c.gold : c.edge }} /> : null}
-              <Medal id={x.id} size={52} locked={!got} />
-              <View style={{ flex: 1 }}>
-                <T w={on ? 'bold' : 'semi'} size={15} style={{ color: got || next ? c.ink : c.label }}>{x.label}</T>
-                <T mute size={12} numberOfLines={1}>{`${next ? 'Next: ' : ''}${frameOf(x.id)}`}</T>
-              </View>
-              {on ? <View style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4, borderWidth: 1, borderColor: c.strong, backgroundColor: c.soft }}><T w="semi" size={12}>You’re here</T></View>
-                : got ? <Ionicons name="checkmark" size={19} color={c.label} style={{ marginRight: 4 }} />
-                : <T size={15} style={{ color: next ? c.ink : c.label }}>{berries(x.at, true)}</T>}
-            </Pressable>
-          );
-        })}
+      {/* your poster at every rank: what you've reached in full light, what's ahead waiting in the dark */}
+      <View onLayout={e => setW(Math.round(e.nativeEvent.layout.width))} style={{ marginHorizontal: -16, marginTop: 4 }} testID="rank-ladder">
+        <ScrollView ref={rail} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 6, gap: 12 }}>
+          {RANKS.map((x, i) => {
+            const got = b >= x.at, on = i === r.i, next = i === r.i + 1;
+            return (
+              <Pressable key={x.id} onPress={() => setOpen(x.id)} accessibilityRole="button" style={({ pressed: p }) => ({ width: STEP - 12, gap: 7, opacity: p ? 0.75 : 1 })}
+                accessibilityLabel={`Your poster as ${x.label}, ${x.at ? berries(x.at, true) : 'starting rank'}. ${on ? 'You’re here' : got ? 'Reached' : 'Not reached yet'}. ${frameOf(x.id)}`}>
+                <View style={{ borderRadius: 10, borderWidth: 2, borderColor: on ? c.brand : 'transparent', padding: 2, margin: -4, alignSelf: 'flex-start' }}>
+                  <LookPoster slot="rank" val={x.id} card={card} d={d} width={STEP - 12} dim={got ? 0 : next ? 0.3 : 0.62} locked={!got} color={next ? c.brandHi : c.label} />
+                </View>
+                <View>
+                  <T w={on || next ? 'semi' : 'medium'} size={13} numberOfLines={1} style={{ color: got || next ? c.ink : c.label }}>{x.label}</T>
+                  <T size={12} mute numberOfLines={1} style={next ? { color: c.brandHi } : null}>{on ? 'You’re here' : got ? 'Reached' : next ? `${berries(x.at - b, true)} to go` : berries(x.at, true)}</T>
+                </View>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       </View>
-      <T mute size={12}>Spending points never lowers your bounty, and you keep every frame you reach.</T>
-      <RankSheet pts={pts} id={open} onPick={setOpen} onClose={() => setOpen(null)} />
+      <BountyBreakdown pts={pts} />
+      <T mute size={12}>Spending points never lowers your bounty, and you keep every poster you reach.</T>
+      <RankSheet pts={pts} poster={poster} d={d} id={open} onPick={setOpen} onClose={() => setOpen(null)} />
     </Panel>
   );
 }
@@ -90,7 +93,7 @@ function Row({ label, value, last }) {
   );
 }
 
-export function RankSheet({ pts, id, onPick, onClose }) {
+export function RankSheet({ pts, poster, d, id, onPick, onClose }) {
   const c = useTheme();
   // keep the last rank while the sheet closes, so it doesn't jump
   const [last, setLast] = useState(id);
@@ -115,15 +118,19 @@ export function RankSheet({ pts, id, onPick, onClose }) {
         })}
       </View>
       <View style={{ alignItems: 'center', gap: 2, paddingTop: 6 }}>
-        <Medal id={x.id} size={190} label={`${x.label} medal`} />
-        <T mute size={13} style={{ marginTop: 6 }}>{rankNo(i)}</T>
+        {/* your own poster, as it is the day you get there */}
+        {poster && Platform.OS === 'web' ? <View style={{ width: '100%', maxWidth: 290 }}>
+          <PosterCanvas key={x.id} data={{ ...poster.data, ...DEFAULTS, border: poster.data.border, haki: poster.data.haki, frame: RANK_FRAME[x.id], rank: x.label, rankId: x.id, bounty: berries(Math.max(x.at, got ? b : x.at)) }}
+            urls={poster.urls} label={`Your poster as ${x.label}`} style={{ borderRadius: 12 }} />
+        </View> : poster ? <LookPoster slot="rank" val={x.id} card={poster.top} d={d} width={250} radius={12} /> : <Medal id={x.id} size={190} label={`${x.label} medal`} />}
+        <T mute size={13} style={{ marginTop: 10 }}>{rankNo(i)}</T>
         <T w="bold" size={24}>{x.label}</T>
         <T size={15} style={{ color: c.label }}>{status}</T>
       </View>
       {!got ? <Bar frac={prev && b > prev.at ? (b - prev.at) / (x.at - prev.at) : 0} h={10} color={TINT[x.id][1]} /> : null}
       <View style={{ marginTop: 4 }}>
         <Row label="Bounty needed" value={x.at ? berries(x.at, true) : 'None'} />
-        <Row label="Poster frame" value={frameOf(x.id)} last={!pays} />
+        <Row label="Poster design" value={frameOf(x.id)} last={!pays} />
         {pays ? <Row label="Rank-up points" value={`+${x.reward.toLocaleString()}${claimed ? ' (claimed)' : ready ? ' (ready to claim)' : ''}`} last /> : null}
       </View>
       {pays && !claimed ? <T mute size={13}>{`Rank-up points count your activity bounty: check-ins, streaks, milestones and weekly bounties. Yours is ${berries(pts.act, true)}.`}</T> : null}
@@ -150,7 +157,7 @@ function RankUp({ rank, bounty, onClose, onPoster }) {
           <T size={15} style={{ color: c.label, marginTop: 14 }}>New rank</T>
           <T w="bold" size={42} accessibilityRole="header" style={{ textAlign: 'center' }}>{rank.label}</T>
           <T size={17} style={{ textAlign: 'center' }}>{`Your bounty is ${berries(bounty)}`}</T>
-          <T size={15} style={{ color: c.label, textAlign: 'center', marginTop: 18, maxWidth: 320 }}>{`Your wanted poster has a new medal, name plate and frame: ${frameOf(rank.id)}.`}</T>
+          <T size={15} style={{ color: c.label, textAlign: 'center', marginTop: 18, maxWidth: 320 }}>{`Your wanted poster has been made again: ${frameOf(rank.id)}.`}</T>
           <View style={{ width: '100%', maxWidth: 360, gap: 8, marginTop: 26 }}>
             <Button onPress={onPoster}>See my poster</Button>
             <Button ghost onPress={onClose}>Not now</Button>

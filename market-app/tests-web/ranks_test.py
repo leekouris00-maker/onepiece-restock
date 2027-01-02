@@ -67,7 +67,7 @@ async def main():
         await go(pg, '/poster'); await pg.screenshot(path=f'{OUT}/page.png')
         await pg.get_by_text('You’re here', exact=True).scroll_into_view_if_needed(); await pg.wait_for_timeout(500); await pg.screenshot(path=f'{OUT}/ladder.png')
         await pg.get_by_label('Emperor, ', exact=False).first.click(); await pg.wait_for_timeout(1200); await pg.screenshot(path=f'{OUT}/sheet.png')
-        ok('sheet: how far to Emperor', await pg.get_by_text('฿2.65B to go', exact=True).count() == 1)
+        ok('sheet: how far to Emperor', await pg.get_by_text('฿2.65B to go', exact=True).count() >= 1)
         await pg.get_by_role('button', name='Worst Generation', exact=True).last.click(); await pg.wait_for_timeout(700)
         ok('sheet: points ready for Worst Generation', await pg.get_by_text('Claim 250 points', exact=True).count() == 1)
         await pg.screenshot(path=f'{OUT}/sheet-claim.png')

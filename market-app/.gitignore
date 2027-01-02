@@ -7,3 +7,6 @@ web-build/
 .env.local
 my-data*.sql
 web-dist
+
+scripts/posterart/preview/pa.js
+__pycache__/
