@@ -424,6 +424,7 @@ class Result:
 
     def __init__(self):
         self.finds, self.listings, self.sections, self.problem = [], {}, [], None
+        self.skipped, self.waiting = set(), set()    # v2.35.1: read earlier in this round / had to wait for room
 
     @property
     def ok_pairs(self):
@@ -609,8 +610,9 @@ def _woo(tb, pc, shop, section):
     return out if ok else None
 
 
-def check(cfg, tb, only=None):
-    """Search every shop for every watched release (or just the slugs in `only`). Never raises."""
+def check(cfg, tb, only=None, done=()):
+    """Search every shop for every watched release (or just the slugs in `only`). Never raises.
+    done: "shop|slug" already read this round, left out now (v2.35.1: a round can take several checks)."""
     res = Result()
     try:
         pc = settings(cfg)
@@ -620,8 +622,13 @@ def check(cfg, tb, only=None):
         res.sections = [s["slug"] for s in sections]
         shop_list = shops(cfg, tb, pc)
         jobs = [(shop, s) for shop in shop_list for s in sections]
+        res.skipped = {(shop["name"], s["slug"]) for shop, s in jobs if f"{shop['name']}|{s['slug']}" in done}
+        jobs = [(shop, s) for shop, s in jobs if (shop["name"], s["slug"]) not in res.skipped]
+        asked = {shop["name"] for shop, _ in jobs}
+        held = getattr(tb.HTTP, "no_room", set())
+        held.clear()
         feeds = {}                       # collection-feed shops: read each feed once, for every release
-        feed_shops = [shop for shop in shop_list if shop["kind"] == "collection"] if sections else []
+        feed_shops = [shop for shop in shop_list if shop["kind"] == "collection" and shop["name"] in asked] if sections else []
         for shop, got in tb.pmap(lambda sh: (sh, _read_feeds(tb, sh)), feed_shops, leaf=False):
             feeds[shop["name"]] = got
 
@@ -633,6 +640,8 @@ def check(cfg, tb, only=None):
 
         for (shop, s), listings in tb.pmap(run, jobs, leaf=False):
             res.listings[(shop["name"], s["slug"])] = listings
+            if listings is None and urllib.parse.urlsplit(shop["base"]).hostname in held:
+                res.waiting.add((shop["name"], s["slug"]))
             for l in listings or []:
                 if l["available"] and 0 < l["price"] <= l["max"]:
                     res.finds.append(_find_from(l))
@@ -649,7 +658,9 @@ def check(cfg, tb, only=None):
     n_ok = len(res.ok_pairs)
     if res.sections:
         print(f"   (Pokémon: {len(res.finds)} buyable within your max, {len(res.all_listings())} listing(s) seen, "
-              f"{n_ok}/{len(res.listings)} shop searches answered)")
+              f"{n_ok}/{len(res.listings)} shop searches answered"
+              + (f", {len(res.skipped)} read earlier" if res.skipped else "")
+              + (f", {len(res.waiting)} waiting for the next check" if res.waiting else "") + ")")
     return res
 
 

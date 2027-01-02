@@ -20,9 +20,11 @@ Only titles that say "card game", "TCG" or "trading card" count, so One Piece Bl
 figures are left out. Everything then goes through the same rules as every other shop (booster boxes
 at or under your max, your sealed watch list, new sealed listings, English only).
 
-How often: every 10 minutes, and every 2 minutes inside a drop window. Between those the bot reuses
-what it read last, so nothing alerts twice and nothing "sells out" just because it wasn't re-read.
-If JB can't be read, the last reading is kept for up to 3 hours.
+How often (v2.35.1): 12 products each check, taking turns, and 24 every 2 minutes in a drop window. New
+products go first, and booster boxes come round three times as often as the rest. Each product keeps its own
+last reading for up to 3 hours, so nothing alerts twice and nothing "sells out" just because it wasn't re-read.
+(Before, one reading was all ~85 products or nothing. On 2 Jan 2027 that no longer fitted in the shops' shared
+5-minute allowance, so it started again every check, never finished, and left nothing for singles or Pokémon.)
 
 Settings (config.json, optional): "chain_shops": false switches this off (so does the environment
 variable BOT_CHAIN_SHOPS=off). "pause_shops" works for
@@ -48,8 +50,9 @@ STATE_NAME = "chain_state.json"
 REFRESH = 10 * 60               # read JB again this often...
 FAST_REFRESH = 100              # ...or this often when the release-code sweep runs (every 2 min in a drop window)
 STALE = 3 * 3600                # JB can't be read: keep the last reading this long
-MAX_LIVE = 60                   # most products to read stock for in one round
-MAX_NEW = 25                    # most never-seen-before products to look at in one round
+ROUND = 270                     # ...while products are still waiting for their turn: the next check carries on
+PER_ROUND = 12                  # most products to read in one round (twice that in a drop window)
+MAX_NEW = 6                     # most never-seen-before products to look at in one round
 BACKFILL_FILES = 2              # sitemap files read per round
 GONE_AFTER = 3                  # a product that answers "not found" this many rounds running is dropped
 
@@ -220,8 +223,33 @@ def _rows(tb, p, max_price, watch):
     return find, listing
 
 
-def _replay(cache):
-    return [dict(f) for f in cache.get("finds") or []], [dict(l) for l in cache.get("listings") or []]
+def _handle(listing):
+    return str(listing.get("id") or "").rsplit("|", 1)[-1]
+
+
+def _replay(prod, now, just_read=()):
+    """(finds, listings) from each product's own last reading, leaving out any older than STALE. Listings not read
+    this round are quiet, so nothing is announced twice."""
+    finds, listings = [], []
+    for h, e in prod.items():
+        if now - float(e.get("t") or 0) > STALE or not e.get("l"):
+            continue
+        listings.append(dict(e["l"]) if h in just_read else dict(e["l"], quiet=True))
+        if e.get("f"):
+            finds.append(dict(e["f"]))
+    return finds, listings
+
+
+def _turn(handles, prod, now, fast):
+    """Who is read this round, and how many more are waiting: never-seen products first, then the longest unread.
+    A booster box or something buyable at your max counts as waiting three times as long."""
+    after = (FAST_REFRESH if fast else REFRESH) - 30
+    fresh = [h for h, e in handles.items() if "ok" not in e]
+    age = {h: now - float((prod.get(h) or {}).get("t") or 0) for h, e in handles.items() if e.get("ok")}
+    hot = {h for h in age if (prod.get(h) or {}).get("f") or ((prod.get(h) or {}).get("l") or {}).get("group") == "box"}
+    due = sorted((h for h in age if age[h] >= after), key=lambda h: -age[h] * (3 if h in hot else 1))
+    todo = (fresh[:MAX_NEW] + due)[:PER_ROUND * (2 if fast else 1)]
+    return todo, len(fresh) + len(due) - len(todo)
 
 
 def jb_boxes(tb, max_price, watch, fast=False, now=None):
@@ -231,39 +259,43 @@ def jb_boxes(tb, max_price, watch, fast=False, now=None):
     all_st = load_state(tb)
     st = all_st.setdefault(JB_NAME, {})
     handles = st.setdefault("handles", {})
-    cache = st.get("cache") if isinstance(st.get("cache"), dict) else None
     ts = float(st.get("ts") or 0)
-    if cache and now - ts < (FAST_REFRESH if fast else REFRESH):
-        return _replay(cache)
+    if "prod" not in st:                             # before v2.35.1 there was one reading for all products together
+        old = st.pop("cache", None) or {}
+        finds = {f.get("id", "").rsplit("|", 1)[-1]: f for f in old.get("finds") or []}
+        st["prod"] = {_handle(l): {"t": ts, "l": l, "f": finds.get(_handle(l))} for l in old.get("listings") or []}
+    prod = st["prod"]
+    gap = FAST_REFRESH if fast else ROUND if st.get("left") else REFRESH
+    if ts and now - ts < gap:
+        return _replay(prod, now)
 
     first = not ts
     for h in JB_SEEDS:
         handles.setdefault(h, {"q": 1})
-    feed_ok = _discover(tb, st, handles, first, now)
+    feed_ok = True
+    if now - float(st.get("feed_ts") or 0) >= (FAST_REFRESH if fast else REFRESH - 30):
+        feed_ok = _discover(tb, st, handles, first, now)
+        if feed_ok:
+            st["feed_ts"] = round(now)
 
-    live = [h for h, e in handles.items() if e.get("ok")][:MAX_LIVE]
-    fresh = [h for h, e in handles.items() if "ok" not in e][:MAX_NEW]
-    todo = live + fresh
+    todo, left = _turn(handles, prod, now, fast)
     results = dict(zip(todo, tb.pmap(lambda h: _product(tb, h), todo)))
-
-    if any(results[h][0] == "fail" for h in live) or (not feed_ok and not any(r[0] == "ok" for r in results.values())):
-        save_state(tb, all_st)                       # keep what was discovered; the reading itself isn't replaced
-        if cache and now - ts < STALE:
-            print(f"   ! {JB_NAME} didn't answer fully; using its reading from {int((now - ts) // 60)} min ago")
-            return _replay(cache)
-        return [], None
-
-    finds, listings = [], []
+    read, lost = set(), False
     for h in todo:
         state, p = results[h]
         e = handles[h]
         if state == "gone":
+            prod.pop(h, None)
             e["miss"] = int(e.get("miss") or 0) + 1
             if e["miss"] >= GONE_AFTER:
                 handles[h] = {"ok": False}
+            read.add(h)
             continue
-        if state != "ok":
-            continue                                 # a never-seen product that didn't load: look again next round
+        if state != "ok":                            # its last reading stands; it's first in line next round
+            left += 1
+            lost = lost or ("ok" in e and now - float((prod.get(h) or {}).get("t") or 0) > STALE)
+            continue
+        read.add(h)
         e.pop("miss", None)
         find, listing = _rows(tb, p, max_price, watch)
         if "ok" not in e:
@@ -272,13 +304,21 @@ def jb_boxes(tb, max_price, watch, fast=False, now=None):
                 e.pop("q", None)
                 continue
         if listing is None:
-            continue                                 # e.g. taken off the watch list
+            prod.pop(h, None)                        # e.g. taken off the watch list
+            continue
         if e.pop("q", None):
             listing["quiet"] = True                  # found in the back catalogue: remember it, don't announce it
-        listings.append(listing)
-        if find:
-            finds.append(find)
-    st["ts"] = round(now)
-    st["cache"] = {"finds": finds, "listings": [dict(l, quiet=True) for l in listings]}
-    save_state(tb, all_st)
-    return finds, listings
+        prod[h] = {"t": round(now), "l": listing, "f": find}
+    st["left"] = left
+    if read or (not todo and feed_ok):
+        st["ts"] = round(now)
+    save_state(tb, all_st)                           # what was read counts, even when the rest has to wait
+    if not read and (lost or not feed_ok):
+        finds, listings = _replay(prod, now)
+        if not listings:
+            return [], None
+        print(f"   ! {JB_NAME} didn't answer; using its last reading")
+        return finds, listings
+    if lost:
+        return [], None
+    return _replay(prod, now, read)

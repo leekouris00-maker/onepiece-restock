@@ -211,7 +211,7 @@ except ImportError:
     netguard = None
 
 # 2.28 to 2.33 were written on the PC and never pushed; 2.35 is those plus the shop changes marked "v2.35".
-VERSION = "2.35.0"
+VERSION = "2.35.1"
 POKE = "pokemon"
 ONE_PIECE = "onepiece"
 
@@ -697,6 +697,7 @@ class _Http:
         self.cond_bytes = 0
         self.refused = {}                   # (host, first path part) -> (until, HttpError)
         self.cool = {}                    # host -> [until, strikes]: shops that said 429, left alone
+        self.no_room = set()              # v2.35.1: shops a search that can wait had to leave for the next check
         self.long_refused = set()         # v2.30: shops refusing every try for hours: a longer wait between tries
         self.long_wait = REFUSED_RETRY_MIN * 60
         self.next_at = {}                 # host -> earliest time for its next request (HOST_GAP)
@@ -1134,6 +1135,8 @@ class _Http:
                  "platform_budget": "Shopify's 5-minute allowance is used"}.get(why, "shop asked us to slow down")
         err = HttpError(429, f"Too Many Requests - {words}, trying again in {int(left) // 60 + 1} min", left)
         err.own = why.startswith("platform")
+        if err.own and can_wait():
+            self.no_room.add(host)          # v2.35.1: the Pokémon round comes back for it next check
         raise err
 
     def _cooling(self, host):
@@ -2601,7 +2604,8 @@ def sweep_jobs(cfg, max_price, watch, window=None):
             jobs.append((sweep_shopify, shop["name"], base, max_price, watch, queries))
     for shop in woo:
         jobs.append((sweep_woo, shop["name"], shop["url"], max_price, watch, queries))
-    return jobs
+    k = _SWEEP_ROUND[0] * (len(jobs) // 3) % max(1, len(jobs))      # v2.35.1: start with other shops each time, so
+    return jobs[k:] + jobs[:k]                                      # the same ones don't always miss out on the allowance
 
 
 def chain_boxes(shop_name, max_price, watch, fast):
@@ -3136,6 +3140,7 @@ DROPS_KEEP_HOURS = 8 * 24       # price changes older than this are let go (the 
 DROPS_FORGET_DAYS = 14          # a single that's been off its shop's list this long is forgotten
 DROPS_RESUME = 45 * 60          # v2.35: a list read half way carries on from there for this long, then starts again
 DROPS_FAILED_GAP = 30 * 60      # v2.35: a list that couldn't be read is tried again after this, not every check
+LISTS_FIRST = 0.7               # v2.35.1: while a singles list waits for room, searches that can wait stop at this share
 DROPS_FRESH = 15 * 60           # just before a post, a shop list read longer ago than this is read again
 CARD_NUM_RE = re.compile(r"\b(?:(?:OP|EB|ST|PRB)\d{2}|P)-\d{3}\b", re.I)
 
@@ -3493,6 +3498,7 @@ def run_price_drops(cfg, status, show_all=False, role=None, pc_on=False, now=Non
     due = [sh for sh in s["shops"] if now - float(scans.get(sh["name"], 0) or 0) >= gap
            and (post_due or own or now >= float(later.get(sh["name"], 0) or 0) - 30)]
     store, guard = None, HTTP.guard
+    status["drops_waiting"] = False                  # v2.35.1: a list our own allowance cut off goes on next check
     if due:
         store = load_drops_store()
         read = False
@@ -3515,6 +3521,7 @@ def run_price_drops(cfg, status, show_all=False, role=None, pc_on=False, now=Non
             if products is None:
                 print(f"   ! price drops: couldn't read {sh['name']}'s singles list; trying again next check")
                 later[sh["name"]] = round(now + (0 if held else DROPS_FAILED_GAP))
+                status["drops_waiting"] = status["drops_waiting"] or held
                 if guard:
                     guard.scan(host, catalogue.FAILED, method="Shopify list")
                 continue
@@ -3526,6 +3533,8 @@ def run_price_drops(cfg, status, show_all=False, role=None, pc_on=False, now=Non
                 exact = exact_printings(products)
                 guard.scan(host, last["s"], len(products), matched=exact, quarantined=None if exact is None else len(products) - exact,
                            reason=last.get("why", ""), pages=PAGE_HINTS.get(sh["url"], 0), method="Shopify list")
+            if last["s"] == catalogue.PARTIAL and held:
+                status["drops_waiting"] = True
             if last["s"] == catalogue.PARTIAL:       # the rest as soon as there's room, or in half an hour if the shop stopped us
                 later[sh["name"]] = round(now + (0 if held else DROPS_FAILED_GAP))
             else:
@@ -3589,14 +3598,22 @@ def run_checks(cfg, sealed=True, singles=True):
     return s, g
 
 
-def run_checks_all(cfg, sealed=True, singles=True, pokemon=True, poke_only=None, sweep=False):
+def _after(first, fn, *a, **kw):
+    """fn(*a, **kw) once `first` (a Future or None) is finished, however it went."""
+    if first is not None:
+        first.exception()
+    return fn(*a, **kw)
+
+
+def run_checks_all(cfg, sealed=True, singles=True, pokemon=True, poke_only=None, sweep=False, poke_done=()):
     """Boxes, singles and Pokémon at the same time (sweep: the release-code sweep along with the boxes).
     -> ((finds, by_shop) | None, singles | None, pokemon_watch.Result | None)"""
     ex = _pool("phases", 4)
     fs = (ex.submit(check_sealed, cfg, True) if sweep else ex.submit(check_sealed, cfg)) if sealed else None
     fg = ex.submit(_in_lane, True, check_singles, cfg) if singles else None      # v2.19.4: background lane
     poke = (pokemon_watch.check, cfg, _me(), poke_only) if (pokemon and pokemon_watch) else None
-    fp = (ex.submit(_low, *poke) if poke_only is None else ex.submit(*poke)) if poke else None      # v2.35: boxes go first
+    # v2.35: boxes go first. v2.35.1: properly first, so they never lose their share of the 5-minute allowance
+    fp = (ex.submit(_low, _after, fs, *poke, poke_done) if poke_only is None else ex.submit(*poke)) if poke else None
     return (fs.result() if fs else None), (fg.result() if fg else None), (fp.result() if fp else None)
 
 
@@ -5081,6 +5098,8 @@ def run_once(cfg, args, drop=None):
     stamp = datetime.now().strftime("%a %d %b %Y %I:%M:%S %p")
     status = load_status()
     begin_check(cfg, status, drop, skip_down=not args.all)
+    if HTTP.guard:
+        HTTP.guard.shares["low"] = LISTS_FIRST if status.get("drops_waiting") and not drop else retailer_guard.SHARES["low"]
     tag = f" [DROP MODE: {drop['name']}]" if drop else ""
     print(f"\n=== One Piece restock check - {stamp}{tag} ===")
     loop = getattr(args, "loop", None)
@@ -5098,9 +5117,11 @@ def run_once(cfg, args, drop=None):
         if time.time() - float(status.get("singles_ts", 0) or 0) < every * 60 - 20:
             do_singles = False         # boxes this time; singles when they're due
     poke_on = bool(pokemon_watch) and not args.sealed and not args.singles and pokemon_watch.enabled(cfg)
-    poke_only = None
+    poke_only, poke_more = None, False
     if poke_on and loop and not args.all:
-        due = time.time() - float(status.get("pokemon_ts", 0) or 0) >= pokemon_watch.every_minutes(cfg) * 60 - 20
+        # v2.35.1: a round that didn't fit in one check's allowance carries on in the next, before a new one starts
+        poke_more = bool(status.get("pokemon_left")) and not drop
+        due = poke_more or time.time() - float(status.get("pokemon_ts", 0) or 0) >= pokemon_watch.every_minutes(cfg) * 60 - 20
         if drop and POKE in games:
             if not due and drop.get("sections"):
                 poke_only = set(drop["sections"])      # the releases out today every minute; the rest when due
@@ -5111,6 +5132,8 @@ def run_once(cfg, args, drop=None):
         gap = _num(cfg.get("sweep_every_minutes"))
         gap = SWEEP_DROP_EVERY if op_drop else (SWEEP_EVERY_DEFAULT if gap is None else gap)
         do_sweep = args.all or time.time() - float(status.get("sweep_ts", 0) or 0) >= gap * 60 - 20
+    if do_sweep and poke_more:
+        poke_on = False                 # half a round is waiting: the sweep goes now and the rest next check
     if sweep_waits(do_sweep, poke_on and poke_only is None, loop, drop, args.all):
         do_sweep = False
     if do_sealed:
@@ -5119,8 +5142,10 @@ def run_once(cfg, args, drop=None):
         print(" checking singles...")
     if poke_on:
         print(" checking Pokémon..." + (f" ({', '.join(sorted(poke_only))})" if poke_only else ""))
-    sealed_res, singles, poke = (run_checks_all(cfg, do_sealed, do_singles, poke_on, poke_only, sweep=True) if do_sweep
-                                 else run_checks_all(cfg, do_sealed, do_singles, poke_on, poke_only))
+    extra = {"sweep": True} if do_sweep else {}
+    if poke_more and poke_on:
+        extra["poke_done"] = set(status.get("pokemon_done") or ())
+    sealed_res, singles, poke = run_checks_all(cfg, do_sealed, do_singles, poke_on, poke_only, **extra)
     finds, listed, known = [], [], None
     box_finds, by_shop = sealed_res if sealed_res else ([], {})
     finds += box_finds
@@ -5145,13 +5170,17 @@ def run_once(cfg, args, drop=None):
     if poke is not None and not poke.problem:
         poke_ok = poke.ok_pairs
         poke_secs = set(poke.sections)
-        poke_shops = {shop for shop, _ in poke.listings}    # every shop asked, whether it answered or not
+        poke_shops = {shop for shop, _ in set(poke.listings) | poke.skipped}    # every shop asked, answered or not
         finds += poke.finds
         if cfg.get("new_listings", True):
             known = load_known() if known is None else known
             listed += pokemon_watch.new_listings(poke, known, {f["id"] for f in poke.finds})
         if loop and poke_only is None:
-            status["pokemon_ts"] = round(time.time())
+            if not poke_more:
+                status["pokemon_ts"] = round(time.time())
+            status["pokemon_left"] = len(poke.waiting)
+            status["pokemon_done"] = sorted(f"{a}|{b}" for a, b in (set(poke.listings) | poke.skipped) - poke.waiting) \
+                if poke.waiting else []
         if not args.all:
             # a release channel that's just been set up gets one post listing everything the shops have,
             # instead of a separate alert for each of them (by the PC copy; the cloud copy just notes it)
@@ -5283,7 +5312,7 @@ def run_once(cfg, args, drop=None):
             post_status(cfg, msg, color)
     if CONFIG_WARNINGS:
         print("   ! config.json: " + "; ".join(CONFIG_WARNINGS))
-    if do_singles:
+    if do_singles or (status.get("drops_waiting") and loop and not drop and not only_poke):
         try:            # the 6-hourly price drops: never let them get in the way of restock alerts
             drops = run_price_drops(cfg, status, show_all=args.all, role=role, pc_on=pc_on)
             if args.all and drops is not None:

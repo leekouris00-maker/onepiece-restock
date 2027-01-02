@@ -264,6 +264,12 @@ New in v2.15: SECURITY (all off until you switch it on - nothing changes for the
   - Without Docker you can still switch the checks on with "security": {"enabled": true} in config.json.
   Everything is explained in SECURITY.md.
 
+New in v2.35.1 (2 Jan 2027): EVERYTHING GETS ITS TURN.
+  - JB Hi-Fi is read 12 products at a time, taking turns, instead of ~85 at once. In v2.35 that one reading never fitted in
+    the shops' shared 5-minute allowance, so it started again every check and left no room for singles or Pokémon.
+  - A Pokémon round that doesn't fit in one check carries on in the next ("read earlier", "waiting for the next check").
+  - A singles list that is due goes before Pokémon, and carries on next check if it has to wait.
+
 New in v2.35 (2 Jan 2027): SLOWER AND STEADIER, AND IT REMEMBERS.
   - When a shop says "come back in two hours", nobody asks it again for two hours: not after a restart, not in a drop
     window, not from the other copy. It used to be 30 minutes at most, and a restart forgot it.
