@@ -1,6 +1,7 @@
 // Open or keep sealed? Expected value of the cards in one booster box vs the sealed box price.
 // Bandai publishes no odds: the hits per box below are community estimates for a standard English
 // 24-pack box (Nov 2026) and can be changed. Commons and uncommons aren't counted.
+import { Unfold } from './fx';
 import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -71,7 +72,7 @@ export function BoxEV({ setId, compact }) {
   return (
     <Panel style={{ gap: 10 }}>
       {compact ? <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open}>{head}</Pressable> : head}
-      {open ? <>
+      <Unfold style={{ gap: 10 }}>{open ? <>
         <T size={13.5}>{good
           ? `On average a box’s cards are worth ${d.money(diff)} more than the sealed box. That’s before selling fees, and most boxes land below average: a few big pulls carry the average.`
           : `On average a box’s cards are worth ${d.money(-diff)} less than the sealed box, so sealed holds more value unless you want the cards.`}</T>
@@ -95,7 +96,7 @@ export function BoxEV({ setId, compact }) {
         <T mute size={11.5}>Hits per box are community estimates for a 24-pack English box (Bandai doesn’t publish odds); tap a number to change it. Extra and premium boosters pack differently. Commons and uncommons aren’t counted.</T>
         <TcgCredit style={{ marginTop: 0 }} extra="market price" />
         {compact ? <T size={13} w="semi" style={{ color: c.link }} onPress={() => router.push({ pathname: '/card/[k]', params: { k: box.k } })}>Open the box’s price page</T> : null}
-      </> : null}
+      </> : null}</Unfold>
     </Panel>
   );
 }

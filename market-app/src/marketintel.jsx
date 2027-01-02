@@ -8,6 +8,7 @@
 // Pro adds the range, the score and its reasons, activity, movement, the sales themselves and the buying guide.
 // Accuracy warnings (wrong printing, few sales, odd prices, old data) are never locked.
 // Amounts are A$ (converted once with the rate saved in the file) and say so.
+import { Unfold } from './fx';
 import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -133,7 +134,7 @@ export function MarketIntel({ card, lead = false, head = null }) {
       {!pro && v.locked.length ? <ProNote>{`Pro adds ${v.locked.map(l => l.label.toLowerCase()).join(', ')}${v.state === 'ok' ? `, the sales ${lead ? 'themselves' : 'behind the value'} and a buying guide` : ''}.`}</ProNote> : null}
       {ev ? <>
         <More open={open} onPress={() => setOpen(o => !o)}>{open ? 'Hide the evidence' : 'See the evidence'}</More>
-        {open ? <Evidence ev={ev} e={e} money={money} lead={lead} /> : null}
+        <Unfold>{open ? <Evidence ev={ev} e={e} money={money} lead={lead} /> : null}</Unfold>
       </> : null}
       {pro && v.state === 'ok' && sc ? <><Rule /><BuyingGuide sc={sc} fx={fx} />
         {sc.around ? <T mute size={12} testID="guide-around">{`Resale prices here are this card’s own spread of sales, set around the ${head.src} (${aud(head.usd * fx)}).`}</T> : null}</> : null}
@@ -217,7 +218,7 @@ export function BuyingGuide({ sc, fx = 1, buy, title = 'Buying guide', testID = 
         {few ? <Warn text={`Only ${sc.n} sales: conservative and optimistic are the lowest and highest of them, not a typical spread.`} /> : null}
       </> : <Warn text={bad[0] || 'Enter your costs to see a buying price.'} />}
       <More open={open} onPress={() => setOpen(o => !o)}>{open ? 'Hide the working' : 'Change fees, postage and margin'}</More>
-      {open ? <View style={{ gap: 10 }}>
+      <Unfold>{open ? <View style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <Field label="Profit margin you want (%)" value={String(a.margin)} onChangeText={x => set('margin', x)} keyboardType="decimal-pad" style={{ flexBasis: 150 }} />
           <Field label="Postage you pay (A$)" value={String(a.postage)} onChangeText={x => set('postage', x)} keyboardType="decimal-pad" style={{ flexBasis: 150 }} />
@@ -243,7 +244,7 @@ export function BuyingGuide({ sc, fx = 1, buy, title = 'Buying guide', testID = 
           </View>)}
         </View> : null}
         <T mute size={12}>“You keep” is the sale price less the selling fee, postage, packaging and other costs. Margin is profit as a share of the sale price; ROI is profit as a share of what you paid, so the same deal always shows a higher ROI than margin. Scenarios are the lower quartile, middle and upper quartile of real sales, where there are enough of them.</T>
-      </View> : null}
+      </View> : null}</Unfold>
     </View>
   );
 }

@@ -5,8 +5,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { KINDS, useData, gated } from '../../src/data';
 import { useLater } from '../../src/later';
 import { SetRow, useSetInfo } from '../../src/setlist';
-import { R, RAISED, useTheme } from '../../src/theme';
-import { Chip, Empty, Panel, Skel, T } from '../../src/ui';
+import { R, useTheme } from '../../src/theme';
+import { Segmented, Chip, Empty, Panel, Skel, T } from '../../src/ui';
 import { ChipRow, Heading, Screen, TileRail, Title } from '../../src/screen';
 import { useTiles } from '../../src/layout';
 import { HScroll } from '../../src/hscroll';
@@ -72,19 +72,7 @@ function Rail({ title, cards, onMore, right, href }) {
 
 const SHORT = { booster: 'Boosters', extra: 'Extra boosters', premium: 'Premium', starter: 'Starter decks', promo: 'Promos', event: 'Release events', 'pre-release': 'Pre-release', other: 'Deck sets', mine: 'My cards' };
 // Two or three choices, small and to the right of a heading (EN | JP, Rising | Falling)
-function Switch2({ value, onChange, options, label }) {
-  const c = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', padding: 3, borderRadius: R.md, backgroundColor: c.fill }} accessibilityRole="tablist" accessibilityLabel={label}>
-      {options.map(([v, l, a11y]) => (
-        <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" aria-selected={value === v} accessibilityLabel={a11y || l}
-          hitSlop={4} style={{ minWidth: 44, minHeight: 30, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: value === v ? c.raise : 'transparent', boxShadow: value === v ? RAISED : 'none' }}>
-          <T w="semi" size={12.5} style={{ color: value === v ? c.ink : c.mute }}>{l}</T>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
+const Switch2 = p => <Segmented height={30} {...p} />;
 
 function Market() {
   const d = useData(), c = useTheme(), wide = useTiles().wide;

@@ -23,7 +23,7 @@ function Wheel({ size, color }) {
 // name: who it belongs to. line: what they have ("Member · renews 3 Feb"). dim: not theirs yet.
 export function ProCard({ name, line, dim, style }) {
   const c = useTheme(), box = useRef(null), [w, setW] = useState(0);
-  useTilt(box, true);
+  useTilt(box, true, 'pan');
   return (
     <View ref={box} onLayout={e => setW(Math.round(e.nativeEvent.layout.width))} testID="pro-card" accessible accessibilityLabel={`OneMate Pro membership card${name ? `, ${name}` : ''}${line ? `, ${line}` : ''}`}
       style={[{ width: '100%', maxWidth: 400, aspectRatio: 1.62, borderRadius: 20, overflow: 'hidden', alignSelf: 'center', padding: 22, justifyContent: 'space-between', backgroundColor: '#12110f', borderWidth: 1, borderColor: 'rgba(226,178,63,0.38)',
