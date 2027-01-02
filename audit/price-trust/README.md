@@ -57,9 +57,11 @@ assumes a sale was known the day it happened; in practice a card is looked up ev
 Tested and left out because it didn't help: how closely price guides agree with the sales, price level, printings sharing a number,
 share of photo-matched sales. The Australian share of sales couldn't be tested: about 1 in 15 raw sales has a known place.
 
-## Worth a look by hand
-Gold DON!! cards (Law, Ace, Kaido, Chopper, Doflamingo), the plain "DON!! Card (Red / Blue / Green)" and Red Bull Double DON!! each
-have sales at least 3 times apart, some 20 times or more. They probably hold two different cards' sales. They get no OneMate price now; the cause isn't fixed.
+## DON!! cards (3 Jan 2027)
+Their sales were 3 to 20 times apart because the title check (`ebay_comps.don_sale_why`) let in Japanese copies that don't say so,
+other DON!! cards with the same character, "Don Krieg" decks, shoes and sets that come with a DON!!, and Chinese copies. Read from 192
+real titles on 18 cards; the rules and the reasons are above `DON_CHECK` in `ebay_comps.py`, the titles in `tests/test_don_sold.py`.
+The ledger counts a DON!! sale only when its title passed the rules in force.
 
 ## Run it
     python onemate_price.py --dry                  # the whole report, writes nothing

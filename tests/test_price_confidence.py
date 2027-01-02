@@ -207,7 +207,7 @@ class SealedLedgerTest(unittest.TestCase):
         self.assertEqual(len(L.rows(self.KEY)), 3)
         self.assertEqual(L.eligible_rows(self.KEY), ([], 0))
         stats = mi.build(self.tmp.name, dt.date(2026, 12, 1), ledger=L, log=lambda *a: None)
-        self.assertEqual((stats["cards"], stats["sealed_unread"]), (0, 1))                  # not "rarely traded": nothing is known
+        self.assertEqual((stats["cards"], stats["unread"]), (0, 1))                  # not "rarely traded": nothing is known
 
     def test_a_checked_sale_counts_and_the_old_figures_go(self):
         L = self.ledger(self.entry([298.0, 305.0, 310.0], sv=ss.CHECK))

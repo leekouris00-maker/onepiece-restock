@@ -14,7 +14,7 @@ Status: **Done** tested · **Live data** built, waiting for real runs · **Partl
 ## Inventory
 | Brief | Status | What there is | Gap |
 |---|---|---|---|
-| 2 Printing safety | Done | `printing_identity.py` (one rule for every reader), photo proof, quarantine, `sealed_sales.py`, `market_intel.resolved`, `src/printingSafety.js`, `tests/test_audit_card_matching.py` | DON!! cards with no name or number: see `price-trust/README.md` |
+| 2 Printing safety | Done | `printing_identity.py` (one rule for every reader), photo proof, quarantine, `sealed_sales.py`, `market_intel.resolved`, `src/printingSafety.js`, `tests/test_audit_card_matching.py` | DON!! cards go by title alone (`DON_CHECK` 4, 3 Jan 2027) |
 | 3 Market price | Live data | `onemate_price.py` v2, testers only | Lists, search, collections and decks still use the older figure. Australian middle exists only for the ~300 cards looked up |
 | 4 Confidence | Live data | `price_confidence.py`: card page, Deal Checker | Collection, watchlist, trades, Deal Hunter, movers, grading, set cost. They follow once they use the OneMate price |
 | 5 Retailers | Blocked | `shop_prices.py`, `retailer_guard.py`, `catalogue.py`, `src/shopprices.js`, `src/deckshops.jsx` (owner), restock board (testers) | Shops' permission before members see their prices. Postage, pickup, state and quantity aren't in the data |
