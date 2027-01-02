@@ -9,6 +9,8 @@ export const BINDER_SCAN_LIVE = false;
 // Store restocks: off at launch (7–8 Dec 2026) while the restock bot isn't working yet. Market › Restocks
 // shows "coming soon" (the owner can still open the feed), Home's Today strip has no restock tile, and the
 // Pro perk is marked coming soon. Set true to bring it all back.
+// 2 Jan 2027: the bot is back and feeds the board again. Testers see it (Market › Deals › Store restocks, and Home's
+// Today strip); everyone else still gets "coming soon". Before setting this true: a week of steady posts, and the shops asked.
 export const RESTOCKS_LIVE = false;
 
 // Card shops on a deck's "Buy the cards" (16 Dec 2026): off. Only one shop can be read (Elemental Arcade), only from

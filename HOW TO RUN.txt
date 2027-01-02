@@ -264,6 +264,11 @@ New in v2.15: SECURITY (all off until you switch it on - nothing changes for the
   - Without Docker you can still switch the checks on with "security": {"enabled": true} in config.json.
   Everything is explained in SECURITY.md.
 
+New in v2.36 (2 Jan 2027): THE APP'S RESTOCK BOARD.
+  - Only what can be bought right now goes to the app. Sold-out listings used to go out as restocks.
+  - The bot tells the app what is still in stock and what has sold out, so posts come down by themselves. This part needs
+    2027-01-02b-restock-sync.sql run once in Supabase; until then the bot posts as before.
+
 New in v2.35.1 (2 Jan 2027): EVERYTHING GETS ITS TURN.
   - JB Hi-Fi is read 12 products at a time, taking turns, instead of ~85 at once. In v2.35 that one reading never fitted in
     the shops' shared 5-minute allowance, so it started again every check and left no room for singles or Pokémon.

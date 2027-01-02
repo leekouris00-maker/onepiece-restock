@@ -211,7 +211,7 @@ except ImportError:
     netguard = None
 
 # 2.28 to 2.33 were written on the PC and never pushed; 2.35 is those plus the shop changes marked "v2.35".
-VERSION = "2.35.1"
+VERSION = "2.36.0"
 POKE = "pokemon"
 ONE_PIECE = "onepiece"
 
@@ -5407,11 +5407,17 @@ def run_once(cfg, args, drop=None):
             outgoing = [f for f in deliver if f["id"] not in undelivered and f.get("game") != POKE
                         and urllib.parse.urlsplit(str(f.get("url") or "")).hostname not in refused_hosts]
             if outgoing:
+                feed_post.remember(status.setdefault("feed_live", {}), feed_post.rows_for(outgoing), time.time())   # v2.36
+
                 def _to_app(items=outgoing):
                     n = feed_post.post(cfg, items, ())
                     if n:
                         print(f"   app feed: {n} restock(s) posted")
                 threading.Thread(target=_to_app, daemon=True).start()
+    if feed_post and do_sealed and by_shop and role != "listen" and not DRY_RUN[0]:
+        n = feed_post.sync(cfg, status, by_shop, time.time())       # v2.36: what's still there, and what has sold out
+        if n:
+            print(f"   app feed: {n} post(s) brought up to date")
     if role == "send":
         send_heartbeat(cfg, force=(bool(deliver) and not undelivered) or bool(poke_posted) or bool(op_posted),
                        status=status)

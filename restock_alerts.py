@@ -21,6 +21,7 @@ import urllib.parse
 from push_alerts import SITE, sb, send
 
 LOOKBACK_HOURS = 3
+MANY = 3                # more new posts than this for one person at once: one notification that sums them up
 SOURCE_WORDS = {"sighting": "seen by a collector", "shop": "posted by the shop", "bot": "found by our watcher"}
 
 
@@ -30,9 +31,16 @@ def message(p):
     return {
         "title": f"{p['title']}{price}",
         "body": f"{where} · {SOURCE_WORDS.get(p.get('source'), 'restock')}",
-        "url": SITE + "market?tab=restocks",
+        "url": SITE + "market?tab=restocks&part=live",
         "tag": "restock-" + p["id"],
     }
+
+
+def summary(posts):
+    """One notification for a burst (the bot can find 20 things in its first check after a break)."""
+    first = posts[0]
+    return {"title": f"{len(posts)} new restocks", "body": f"{first['title']} and {len(posts) - 1} more",
+            "url": SITE + "market?tab=restocks&part=live", "tag": "restock-many-" + first["id"]}
 
 
 def new_posts(now=None):
@@ -228,24 +236,32 @@ def meet_alerts(pem, dry=False):
 
 def run_once(pem, dry=False):
     sent = store_request_alerts(pem, dry) + trade_request_alerts(pem, dry) + meet_alerts(pem, dry) + trade_report_alerts(pem, dry) + binder_photo_alerts(pem, dry)
+    mine = {}                                 # user -> the new posts they asked to hear about
     for p in new_posts():
         if dry:
             print("  post", p["id"][:8], p["title"])
             continue
         users = [r["user_id"] for r in (sb("POST", "rpc/restock_targets", {"pid": p["id"]}) or [])]
-        if not users:
-            continue
-        subs = sb("GET", "push_subs?select=endpoint,user_id,sub&user_id=in.(" + ",".join(users) + ")") or []
-        payload = message(p)
-        for s in subs:
+        for u in users:
+            mine.setdefault(u, []).append(p)
+        if users:
+            print(f"  {p['title']}: {len(users)} people")
+    if not mine:
+        return sent
+    subs = sb("GET", "push_subs?select=endpoint,user_id,sub&user_id=in.(" + ",".join(sorted(mine)) + ")") or []
+    for s in subs:
+        posts, dead = mine.get(s["user_id"]) or [], False
+        for payload in [summary(posts)] if len(posts) > MANY else [message(p) for p in posts]:
+            if dead:
+                break
             res = send(pem, s["sub"], payload)
             if res == "gone":
                 sb("DELETE", "push_subs?endpoint=eq." + urllib.parse.quote(s["endpoint"], safe=""))
+                dead = True
             elif res == "ok":
                 sent += 1
             else:
                 print("  ", res)
-        print(f"  {p['title']}: {len(users)} people")
     return sent
 
 

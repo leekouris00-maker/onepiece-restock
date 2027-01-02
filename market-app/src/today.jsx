@@ -71,18 +71,18 @@ function useMover() {
 }
 
 // newest restock posts for your state (the same feed as Market › Restocks), checked when Home opens, at most once a minute
-function useLatestRestock() {
+function useLatestRestock(tester) {
   const [state] = usePref('restockState', 'ALL');
   const [post, setPost] = useState(null);
   const last = useRef(0);
   useFocusEffect(useCallback(() => {
-    if (!RESTOCKS_LIVE || !supabase || Date.now() - last.current < 60000) return;   // switched off at launch (src/soon.js)
+    if (!(RESTOCKS_LIVE || tester) || !supabase || Date.now() - last.current < 60000) return;   // switched off at launch (src/soon.js)
     last.current = Date.now();
     supabase.rpc('restock_feed', { st: state === 'ALL' ? null : state, lim: 5 }).then(r => {
       const p = !r.error && (r.data || []).find(x => x && x.created_at && Date.now() - new Date(x.created_at).getTime() < 2 * 864e5);
       setPost(p || null);
     }, () => {});
-  }, [state]));
+  }, [state, tester]));
   return post;
 }
 
@@ -90,14 +90,13 @@ export function TodayStrip({ style }) {
   const d = useData(), c = useTheme(), wide = useWide();
   const pts = usePoints();
   const mover = useMover();
-  const restock = useLatestRestock();
   const { list: deals } = useDeals();
   const { pick: dealPick, board, suggest, queue, suggestQueue, approval } = usePick();
   // 14 Dec 2026: the suggested pick shows when there's no deal; 15 Dec: the best solid value listing comes before it
   const pick = dealPick || board[0] || suggest;      // 15 Dec (late): the best row of the deals board
   const waiting = [...queue, ...suggestQueue], pending = waiting[0];
   const plan = usePlan(d.session), locked = lockedFor(plan);
-  const tester = useTester(d.session);      // 17 Dec 2026: picks and the Deal Checker are for testers only (src/beta.jsx)
+  const tester = useTester(d.session), restock = useLatestRestock(tester);      // 17 Dec 2026: picks and the Deal Checker are for testers only (src/beta.jsx)
   const newDeals = (deals || []).filter(x => Date.now() - new Date(x.found_at).getTime() < 3 * 864e5);
 
   const tiles = [];

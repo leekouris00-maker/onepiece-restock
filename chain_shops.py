@@ -229,12 +229,12 @@ def _handle(listing):
 
 def _replay(prod, now, just_read=()):
     """(finds, listings) from each product's own last reading, leaving out any older than STALE. Listings not read
-    this round are quiet, so nothing is announced twice."""
+    this round are quiet, so nothing is announced twice; the ones read this round say so ("now")."""
     finds, listings = [], []
     for h, e in prod.items():
         if now - float(e.get("t") or 0) > STALE or not e.get("l"):
             continue
-        listings.append(dict(e["l"]) if h in just_read else dict(e["l"], quiet=True))
+        listings.append(dict(e["l"], now=True) if h in just_read else dict(e["l"], quiet=True))
         if e.get("f"):
             finds.append(dict(e["f"]))
     return finds, listings
@@ -298,7 +298,8 @@ def jb_boxes(tb, max_price, watch, fast=False, now=None):
         read.add(h)
         e.pop("miss", None)
         find, listing = _rows(tb, p, max_price, watch)
-        if "ok" not in e:
+        known = "ok" in e                            # only a product JB has just added is news (v2.36)
+        if not known:
             e["ok"] = listing is not None
             if listing is None:
                 e.pop("q", None)
@@ -306,8 +307,8 @@ def jb_boxes(tb, max_price, watch, fast=False, now=None):
         if listing is None:
             prod.pop(h, None)                        # e.g. taken off the watch list
             continue
-        if e.pop("q", None):
-            listing["quiet"] = True                  # found in the back catalogue: remember it, don't announce it
+        if e.pop("q", None) or known:
+            listing["quiet"] = True                  # from the back catalogue, or read before: never announced as new
         prod[h] = {"t": round(now), "l": listing, "f": find}
     st["left"] = left
     if read or (not todo and feed_ok):

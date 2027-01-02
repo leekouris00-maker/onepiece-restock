@@ -65,6 +65,15 @@ class JbTurns(unittest.TestCase):
         self.assertGreater(min(box), 2 * (sum(deck) / len(deck)))
         self.assertGreaterEqual(min(deck), 4)               # and nobody is forgotten: under 3 hours each
 
+    def test_products_it_already_knew_are_never_news(self):
+        known = {}
+        tb.new_listings({"JB Hi-Fi": self.checks(1)[1]}, known, [])                # the first check remembers 12 of them
+        for i in range(1, 12):
+            self.room = 15
+            finds, listings = cs.jb_boxes(tb, 260, tb.DEFAULT_SEALED_WATCH, now=100000 + i * 300)
+            self.assertEqual(tb.new_listings({"JB Hi-Fi": listings}, known, finds), [])
+            self.assertTrue(any(l.get("now") for l in listings))                   # but the app hears they were read just now
+
     def test_what_was_read_is_kept_when_the_rest_has_to_wait(self):
         self.price["op-3"] = 20000
         self.checks(12)
