@@ -109,8 +109,10 @@ class BlendTest(unittest.TestCase):
         thin = op.predict({"sold": sold(10.0, days=1), "tcg": {"v": 100.0}}, "en", self.model, CFG)
         self.assertIsNone(thin["p"])
         self.assertEqual(thin["flags"], ["sources_disagree"])
-        solid = op.predict({"sold": sold(10.0, days=4), "tcg": {"v": 100.0}}, "en", self.model, CFG)
-        self.assertEqual(solid["p"], 10.0)                                             # its own sales stand alone
+        few = op.predict({"sold": dict(sold(10.0, days=4), spread=0.1), "tcg": {"v": 100.0}}, "en", self.model, CFG)
+        self.assertEqual((few["p"], few["flags"]), (None, ["sources_disagree"]))         # 2 Jan 2027: four sale days don't outweigh every guide
+        solid = op.predict({"sold": dict(sold(10.0, days=12), spread=0.1), "tcg": {"v": 100.0}}, "en", self.model, CFG)
+        self.assertEqual(solid["p"], 10.0)                                             # many that agree stand alone
         self.assertEqual([p[0] for p in solid["parts"]], ["sold"])
         self.assertIn("guides_far_from_sales", solid["flags"])
 
@@ -168,22 +170,19 @@ class WalkForwardTest(unittest.TestCase):
 
 
 class ConfidenceTest(unittest.TestCase):
-    def test_labels_come_from_measured_error_and_never_improve_as_the_blend_loosens(self):
-        res = []
-        for i in range(300):
-            s = 0.1 + i / 1000
-            off = 1.05 if i < 100 else (1.5 if i < 200 else 1.15)                      # the loosest third happens to do better
-            res.append({"row": {"lang": "en", "actual": 100.0}, "blend": {"p": 100.0 * off, "s": s}})
-        cuts = op.calibrate(res, CFG)["en"]
-        labels = [c[1] for c in cuts]
-        self.assertEqual(labels[0], "high")
-        self.assertEqual(labels[-1], "low")                                            # not "moderate": a tighter group did worse
-        self.assertEqual(op.confidence(0.1, cuts), "high")
-        self.assertEqual(op.confidence(9.9, cuts), "low")
-        self.assertIsNone(op.confidence(0.1, None))
+    """The words themselves are tested in test_price_confidence.py; here: what the engine hands over to be learnt from."""
 
-    def test_too_few_checkpoints_is_no_label(self):
-        self.assertEqual(op.calibrate([], CFG), {})
+    def test_only_prices_resting_on_sales_are_learnt_from(self):
+        res = [{"row": {"lang": "en", "day": D0 + i // 20, "actual": 100.0, "sold": dict(sold(100.0, 5 + i % 9), spread=0.1)},
+                "blend": {"p": 100.0 * (1.1 if i % 2 else 0.95)}} for i in range(600)]
+        res += [{"row": {"lang": "en", "day": D0, "actual": 1.0}, "blend": {"p": 900.0}},                     # no sales: an estimate
+                {"row": {"lang": "en", "day": D0, "actual": 1.0, "sold": sold(9.0)}, "blend": {"p": None}}]       # no price was given
+        m = op.confidence(res, CFG)
+        self.assertEqual(list(m), ["en"])
+        self.assertLess(max(g["far"] for g in m["en"]["groups"]), 11)
+
+    def test_too_few_checkpoints_is_no_rating(self):
+        self.assertEqual(op.confidence([], CFG), {})
 
 
 def fake_data(here, today):
@@ -192,7 +191,7 @@ def fake_data(here, today):
     t = today.toordinal()
     d.cat = {"meta": {"fx": 1.5}, "cards": []}
     d.jp = {}
-    d.sales, d.tcg, d.buckets = {}, {}, {}
+    d.sales, d.tcg, d.buckets, d.seen, d.where, d.au_asked = {}, {}, {}, {}, {}, {}
     for i in range(30):                                            # thirty cards selling every other day near half their guide
         key = f"t:{i}"
         v = 40.0 + i
@@ -222,7 +221,7 @@ class BuildTest(unittest.TestCase):
             self.assertNotIn("cm", rep["in_use"]["en"])                                # whatever it measures, it waits for its log
             with open(os.path.join(tmp, "onemate_price", "100.json")) as f:
                 out = json.load(f)
-            self.assertEqual((out["v"], out["built"], out["fx"]), (1, "2027-01-01", 1.5))
+            self.assertEqual((out["v"], out["built"], out["fx"]), (2, "2027-01-01", 1.5))
             a = out["items"]["t:0"]
             self.assertEqual(a["b"], "sales")
             self.assertAlmostEqual(a["p"], 40.0, delta=2.0)
@@ -233,7 +232,12 @@ class BuildTest(unittest.TestCase):
             self.assertAlmostEqual(est["p"], 100.0, delta=8.0)                         # the guide's 200 at eBay's level
             self.assertEqual([p[0] for p in est["src"]], ["tcg"])                      # Cardmarket is waiting: not used
             self.assertNotIn("t:gone", out["items"])
-            self.assertFalse(os.path.exists(os.path.join(tmp, "onemate_price", "200.json")))   # its one card had no price
+            with open(os.path.join(tmp, "onemate_price", "200.json")) as f:                     # no price, and it says why
+                self.assertEqual(json.load(f)["items"], {"t:odd": {"p": None, "no": "sources_disagree", "ev": [1, 1, 1, None]}})
+            with open(os.path.join(tmp, "onemate_price_log", "2027-01.json")) as f:
+                log = json.load(f)
+            self.assertEqual((log["days"], log["fields"]), (["2027-01-01"], ["price", "confidence"]))
+            self.assertEqual(sorted(log["items"]), sorted(f"t:{i}" for i in range(30)))          # estimates aren't logged as prices
             self.assertEqual(rep["counts"]["en:sources_disagree"], 1)
             with open(os.path.join(tmp, "onemate_price_model.json")) as f:
                 model = json.load(f)
@@ -269,7 +273,7 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(w["walk"]["as_it_is"]["n"], w["walk"]["without"]["n"])      # scored on the same checkpoints
             self.assertEqual(w["priced"].get("estimate", 0), 0)
             self.assertGreaterEqual(w["lost"], 1)                                        # t:none has only its guide
-            self.assertEqual(w["priced"]["sales"] + w["lost"], rep["counts"]["en:sales"] + rep["counts"]["en:estimate"] + rep["counts"]["en:sources_disagree"])
+            self.assertEqual(w["priced"]["sales"] + w["lost"], rep["counts"]["en:sales"] + rep["counts"]["en:estimate"])
             with open(os.path.join(tmp, "onemate_price", "100.json")) as f:
                 self.assertEqual([p[0] for p in json.load(f)["items"]["t:0"]["src"]], ["sold", "tcg"])     # the price itself is as it was
 
@@ -337,7 +341,7 @@ class OutageTest(unittest.TestCase):
             self.assertNotIn("ln", items["t:0"])
 
     def test_it_is_never_as_sure_as_before(self):
-        self.assertEqual([op.STEP_DOWN[c] for c in ("high", "moderate", "limited", "low")], ["moderate", "limited", "low", "low"])
+        self.assertEqual([op.STEP_DOWN[c] for c in ("very_high", "high", "moderate", "low", "insufficient")], ["high", "moderate", "low", "low", "insufficient"])
 
     def test_bridge(self):
         cfg, day = CFG, self.DAY
@@ -378,14 +382,14 @@ class OffersTest(unittest.TestCase):
 
     def test_off_is_firm_sales_only(self):
         d, t = self.data(False)
-        self.assertEqual(d.comps("t:1", t)["sold"], {"v": 100.0, "days": 5, "age": 1})
+        self.assertEqual(d.comps("t:1", t)["sold"], {"v": 100.0, "days": 5, "age": 1, "n": 5, "spread": 0.0})
         self.assertEqual((d.seen, d.offer_count), ({}, 0))
 
     def test_on_counts_them_beside_firm_sales_and_keeps_the_firm_figure(self):
         d, t = self.data(True)
         s = d.comps("t:1", t)["sold"]
         self.assertEqual((s["v"], s["days"]), (60.0, 5))                               # each day: 100, 60, 60 -> 60
-        self.assertEqual(s["firm"], {"v": 100.0, "days": 5, "age": 1})
+        self.assertEqual(s["firm"], {"v": 100.0, "days": 5, "age": 1, "n": 5, "spread": 0.0})
         self.assertEqual(op.todays_display({"sold": s}, "en", CFG), 100.0)             # the page still shows firm sales
         self.assertEqual(d.sales["t:1"], sorted((t - i, 100.0) for i in range(1, 6)))  # what figures are scored against: firm only
         self.assertEqual(op.outcome(d.sales["t:1"], t - 5, CFG), 100.0)

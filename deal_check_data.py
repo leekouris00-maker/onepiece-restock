@@ -31,6 +31,7 @@ looks a row up.
 
 Run:  python deal_check_data.py          (after ebay_value.py; writes deal_check.json)
 """
+import glob
 import json
 import os
 import re
@@ -263,6 +264,25 @@ def sealed_table(cat, items, now):
     return out
 
 
+def shaky(here=HERE):
+    """card key -> 1 or 2, from the OneMate price's own rating (onemate_price.py, price_confidence.py), for cards whose sales
+    can't carry a firm verdict. 2: no price at all, its sales are too far apart or contradicted by every guide. 1: low
+    confidence, or sales on fewer than three days. A card that isn't here is fine, or isn't rated (sealed, slabs)."""
+    out = {}
+    for path in glob.glob(os.path.join(here, "onemate_price", "*.json")):
+        try:
+            with open(path, encoding="utf-8") as f:
+                items = json.load(f).get("items") or {}
+        except (OSError, ValueError):
+            continue
+        for k, e in items.items():
+            if e.get("no") in ("sales_disagree", "sources_disagree"):
+                out[k] = 2
+            elif e.get("no") or e.get("cf") in ("low", "insufficient"):
+                out[k] = 1
+    return dict(sorted(out.items()))
+
+
 def build(here=HERE, now=None):
     now = now or time.time()
 
@@ -276,6 +296,7 @@ def build(here=HERE, now=None):
     comps = tp.load_comps(here)
     cards = table(cat, comps, tp.load_checks(here), feed, ev.jp_names(os.path.join(here, "jp_catalog.json")), now, jp=load("jp_catalog.json"))
     return {"printingSchema": 2, "algo": pid.ALGO, "updated": int(now), "feed": feed.get("updated"), "rules": rules(fx), "cards": cards,
+            "trust": shaky(here),
             "sealed": sealed_table(cat, comps.get("items") or {}, now)}
 
 

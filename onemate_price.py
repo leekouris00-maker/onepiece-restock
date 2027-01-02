@@ -41,8 +41,18 @@ What it will not do:
   - A source is used only when the history has MIN_ROWS checkpoints for it and, for a logged source, when
     source_log.py says it is ready (collected for WAIT_DAYS). Until then it is measured and reported, not used.
 
-The confidence shown is measured, not assumed: the blend's own past errors, grouped by how tight the blend said it
-was, decide which group is "high", "moderate", "limited" or "low" (CONF_LIMITS, median absolute error).
+The confidence shown is measured, not assumed: price_confidence.py, from how far apart the card's own sales are, on how
+many days it sold and how old the newest is, checked against what past prices like it missed by. That file also decides
+when there is no price at all: sales too far apart to be one thing, or contradicted by every guide. A price whose own
+sales fall on fewer than three days is rated "insufficient", and with no guide beside them those sales are shown as they
+are, without a price.
+
+Beside the price (2 Jan 2027), all from the same confirmed sales, all left out when there is too little to go on:
+  where     the middle of its Australian sales and of its overseas ones, 90 days, 3+ each. A sale counts as Australian only
+            when eBay Australia's own results listed it (au_sales.py), and as overseas only when eBay said it was sold on the
+            US site or a lookup of eBay Australia came after it and didn't have it. Neither figure changes the price.
+  change    over 7, 30 and 90 days: the same method, the same sources, on what was known then (change()).
+  log       onemate_price_log/<YYYY-MM>.json keeps what was published each day, so later the change can be read off the record.
 
 Pure Python, no network. market_config.json › onemate_price overrides the constants below.
 """
@@ -61,10 +71,15 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import price_confidence as pc  # noqa: E402
 import source_log  # noqa: E402
 
-VERSION = 1
+VERSION = 2                # 2 (2 Jan 2027): "cf", "r", "ev", "au", "os", "ch", and entries with no price that say why. "c" is kept for older apps
 OUT_DIR, MODEL_FILE = "onemate_price", "onemate_price_model.json"
+LOG_DIR = "onemate_price_log"
+CHANGES = (7, 30, 90)      # days
+WHERE_MIN = 3              # sales a place needs for a middle of its own
+THIN_MOVE = (25.0, 5)      # a change this big (%) on fewer sales than this is marked as unreliable
 
 DEFAULTS = {
     "horizon_days": 14,        # a checkpoint's outcome: the sales of the next this many days
@@ -98,7 +113,6 @@ DEFAULTS = {
     "bulk": 2.0,               # US$: under this a guide is not corrected towards eBay
     "disagree": 2.5,           # corrected sources further apart than this (dearest / cheapest) are not blended
     "scatter_floor": 0.06,     # no source is treated as tighter than this (log units, about 6%)
-    "conf_limits": {"high": 10, "moderate": 20, "limited": 35},   # median absolute error, %, measured
     "display_min_days": 3,     # today's card page: own sales lead from this many sale days ...
     "display_max_age": 30,     # ... when the newest is at most this old ...
     "display_max_ratio": 4.0,  # ... and not this far from TCGplayer
@@ -149,7 +163,8 @@ def sold_view(sales, asof, cfg):
         return None
     p = [x[1] for x in dm]
     v = statistics.median(p[-5:]) if len(p) >= 3 else statistics.median(p)
-    return {"v": round(v, 2), "days": len(p), "age": asof - dm[-1][0]}
+    used = [q for d, q in sales if asof - cfg["sales_window_days"] < d <= asof]
+    return {"v": round(v, 2), "days": len(p), "age": asof - dm[-1][0], "n": len(used), "spread": pc.spread(used)}
 
 
 def outcome(sales, asof, cfg):
@@ -297,12 +312,17 @@ def predict(comps, lang, model, cfg, allowed=SOURCES):
         return None
     sold = comps.get("sold") if any(p[0] == "sold" for p in parts) else None
     vals = [p[2] for p in parts]
-    if len(parts) > 1 and max(vals) / min(vals) > cfg["disagree"]:
-        if sold and sold["days"] >= cfg["display_min_days"]:
-            parts = [p for p in parts if p[0] == "sold"]
-            flags.append("guides_far_from_sales")
-        else:
-            return {"p": None, "flags": ["sources_disagree"], "parts": [[p[0], round(p[1], 2), round(p[2], 2), 0] for p in parts]}
+    far = len(parts) > 1 and max(vals) / min(vals) > cfg["disagree"]
+    # 2 Jan 2027: a card's own sales used to stand alone against every guide from three sale days up, however far apart
+    # they were. Those prices missed by 66% (six cards, 16 checkpoints). Now the sales have to agree with each other.
+    no = pc.agree(sold, guides_far=far) if sold else ("sources_disagree" if far else None)
+    if sold and len(parts) == 1 and sold["days"] < pc.MIN_DAYS:
+        no = no or "too_few_sales"                   # one or two sale days and nothing beside them is evidence, not a price
+    if no:
+        return {"p": None, "flags": [no], "parts": [[p[0], round(p[1], 2), round(p[2], 2), 0] for p in parts]}
+    if far:
+        parts = [p for p in parts if p[0] == "sold"]
+        flags.append("guides_far_from_sales")
     total = sum(p[3] for p in parts)
     logp = sum(math.log(p[2]) * p[3] for p in parts) / total
     if sold and sold["age"] > 30:
@@ -343,6 +363,13 @@ class Data:
         # sales: firm sales only, what every figure is scored against. seen: what a card's own figure is made from,
         # the same plus accepted offers when they are counted (only for a card that has firm sales).
         self.sales, self.seen, self.offer_count = {}, {}, 0
+        self.where = {}                              # {key: [(day, price, "AU" | "US" | "INT" | None)]}, firm sales
+        self.au_asked = {}                           # {key: day eBay Australia alone was last looked up for it}
+        for k, v in ((_load(os.path.join(here, "au_lookups.json"), {}) or {}).get("cards") or {}).items():
+            try:
+                self.au_asked[k] = dt.date.fromisoformat(str(v.get("at"))[:10]).toordinal()
+            except (ValueError, AttributeError):
+                continue
         for key, rows in keep.items():
             if "|" in key or lang_of(key) is None:
                 continue
@@ -350,6 +377,7 @@ class Data:
             good = [(r["day"].toordinal(), float(r["price"])) for r in ok if not r.get("offer")]
             if good:
                 self.sales[key] = sorted(good)
+                self.where[key] = [(r["day"].toordinal(), float(r["price"]), r.get("region")) for r in ok if not r.get("offer")]
                 if self.offers:
                     more = [(r["day"].toordinal(), float(r["price"])) for r in ok if r.get("offer")]
                     if more:
@@ -461,7 +489,8 @@ class Data:
                     continue
                 comps = self.comps(key, asof)
                 if comps:
-                    rows.append(dict(comps, key=key, lang=lang, day=asof, actual=actual))
+                    later = [p for d, p in sales if asof < d <= asof + cfg["horizon_days"]]
+                    rows.append(dict(comps, key=key, lang=lang, day=asof, actual=actual, later=later))
         return rows
 
     def level_rows(self, cfg):
@@ -502,7 +531,11 @@ class Data:
 
 
 CFG = dict(DEFAULTS)
-STEP_DOWN = {"high": "moderate", "moderate": "limited", "limited": "low", "low": "low"}
+STEP_DOWN = {"very_high": "high", "high": "moderate", "moderate": "low", "low": "low", "insufficient": "insufficient"}
+
+
+def rated(conf):
+    return bool(conf) and conf["level"] != "insufficient"
 
 
 def fresh_guides(comps, data, key, cfg):
@@ -580,6 +613,18 @@ def score(pairs):
             "over": round(100 * sum(1 for e in errs if e > 0) / len(errs))}
 
 
+def bargains(rows):
+    """[(price, checkpoint row)] -> if every later sale had been a listing, how often would 10% or more under this price
+    have been called a bargain, and how often was it none at all (it sold for no less than the card's sales did)?"""
+    called = false = 0
+    for p, r in rows:
+        for q in r.get("later") or []:
+            if q <= 0.9 * p:
+                called += 1
+                false += q >= r["actual"] - 1e-9
+    return {"called": called, "false_pct": round(100 * false / called, 1) if called else None}
+
+
 def fold(key, k=5):
     return int(hashlib.md5(str(key).encode()).hexdigest(), 16) % k
 
@@ -627,6 +672,9 @@ def report_walk(results, lang):
             "sold_alone": score([(x["row"]["sold"]["v"], a(x)) for x in priced if x["row"].get("sold")]),
             "tcg_alone": score([(x["row"]["tcg"]["v"], a(x)) for x in priced if x["row"].get("tcg")]),
             "not_priced": len(items) - len(priced),
+            "bargains": {"onemate": bargains([(x["blend"]["p"], x["row"]) for x in priced]),
+                         "today": bargains([(x["display"], x["row"]) for x in priced if x["display"]]),
+                         "tcg_alone": bargains([(x["row"]["tcg"]["v"], x["row"]) for x in priced if x["row"].get("tcg")])},
         }
     rep["all"] = block(res)
     for name in ("1-2 sale days", "3+ sale days"):
@@ -683,34 +731,66 @@ def cardmarket_test(data, levels, rows, cfg):
     return out
 
 
-def calibrate(results, cfg):
-    """Confidence from the blend's own record: checkpoints sorted by how tight the blend said it was, cut into groups,
-    each group's real median absolute error decides its label. Returns [[tightness up to, label, error %, n], ...]."""
+def confidence(results, cfg):
+    """{language: {"weights", "groups", "check"}} (price_confidence.py), learnt from the walk-forward's own prices."""
     out = {}
     for lang in ("en", "ja"):
-        items = sorted(((x["blend"]["s"], abs(_err(x["blend"]["p"], x["row"]["actual"])))
-                        for x in results if x["row"]["lang"] == lang and x["blend"] and x["blend"].get("p")))
-        if len(items) < 100:
-            continue
-        cuts, k = [], min(6, len(items) // 50)
-        worst = 0.0
-        for i in range(k):
-            chunk = items[i * len(items) // k:(i + 1) * len(items) // k]
-            err = statistics.median(e for _s, e in chunk)
-            worst = max(worst, err)                     # a looser group is never labelled better than a tighter one
-            label = next((name for name, lim in cfg["conf_limits"].items() if worst <= lim), "low")
-            cuts.append([round(chunk[-1][0], 4), label, round(err, 1), len(chunk)])
-        out[lang] = cuts
+        rows = [(x["row"]["day"], x["row"]["day"] + cfg["horizon_days"], x["row"]["sold"], x["row"]["actual"] / x["blend"]["p"])
+                for x in results if x["row"]["lang"] == lang and x["blend"] and x["blend"].get("p") and x["row"].get("sold")]
+        m = pc.learn(rows)
+        if m["weights"] and m["groups"]:
+            out[lang] = {"weights": m["weights"], "groups": m["groups"], "check": pc.check(m["rated"])}
     return out
 
 
-def confidence(s, cuts):
-    if not cuts:
+# ------------------------------------------------------------------------------------------------- beside the price
+def places(data, key, asof, cfg):
+    """{"au": [middle, sales, days since the newest], "os": the same for overseas} from firm sales in the window, each only
+    with WHERE_MIN sales whose place is known (see the top of this file)."""
+    asked, got = data.au_asked.get(key), {"au": [], "os": []}
+    for d, p, region in data.where.get(key) or []:
+        if not asof - cfg["sales_window_days"] < d <= asof:
+            continue
+        if region == "AU":
+            got["au"].append((d, p))
+        elif region == "US" or (asked is not None and d < asked):
+            got["os"].append((d, p))
+    return {k: [round(statistics.median(p for _d, p in v), 2), len(v), asof - max(d for d, _p in v)]
+            for k, v in got.items() if len(v) >= WHERE_MIN}
+
+
+def change(data, key, asof, back, lang, model, cfg, use, now):
+    """The price now against the price this method would have given `back` days ago: [%, sales in between], or None.
+    Like for like: the same sources on both days, so a source joining or leaving is never a market move. The card has to
+    have sold on MIN_DAYS different days since, and its figure then has to rest on as many."""
+    then = {s: c for s, c in data.comps(key, asof - back).items() if s in {p[0] for p in now["parts"] if p[3]}}
+    if (then.get("sold") or {}).get("days", 0) < pc.MIN_DAYS:
         return None
-    for upto, label, _err_pct, _n in cuts:
-        if s <= upto:
-            return label
-    return cuts[-1][1] if cuts[-1][1] == "low" else "low"
+    days = {d for d, _p in data.seen.get(key) or data.sales.get(key) or [] if asof - back < d <= asof}
+    if len(days) < pc.MIN_DAYS:
+        return None
+    was = predict(then, lang, model, cfg, allowed=use)
+    if not was or not was.get("p") or {p[0] for p in was["parts"] if p[3]} != {p[0] for p in now["parts"] if p[3]}:
+        return None
+    n = sum(1 for d, _p in data.seen.get(key) or data.sales.get(key) or [] if asof - back < d <= asof)
+    return [round((now["p"] / was["p"] - 1) * 100, 1), n]
+
+
+def observed(data, key, asof, cfg, most=2):
+    """A card's newest firm sales as they are, [[day, US$]], for a card with too few for a price."""
+    rows = [(d, p) for d, p in data.sales.get(key) or [] if asof - cfg["sales_window_days"] < d <= asof]
+    return [[dt.date.fromordinal(d).isoformat(), p] for d, p in sorted(rows, reverse=True)[:most]]
+
+
+def record(here, day, files):
+    """Adds the day's published prices that rest on a card's own sales to the log (source_log.py's format: changes only)."""
+    path = os.path.join(here, LOG_DIR, day[:7] + ".json")
+    log = source_log.load(path) or {"source": "onemate", "month": day[:7], "currency": "USD", "fields": ["price", "confidence"], "days": [], "items": {}}
+    got = {k: (e["p"], pc.LEVELS.index(e["cf"])) for items in files.values() for k, e in items.items() if e.get("p") and e.get("b") == "sales"}
+    n = source_log.add_day(log, day, got)
+    if n:
+        source_log.save(path, log)
+    return n
 
 
 # --------------------------------------------------------------------------------------------------------------- the run
@@ -790,7 +870,7 @@ def build(here=HERE, today=None, write=True, log=print, data=None):
     # scored with the sources the price may use: a guide switched off in the config is out of the test as well
     may = tuple(s for s in ("sold", "tcg") if s in ((cfg.get("sources") or {}).get("en") or SOURCES))
     results = walk_forward(levels, rows, cfg, allowed=may)
-    cuts = calibrate(results, cfg)
+    trust = confidence(results, cfg)
     use, why = allowed_sources(data, model, cfg)
     asof = data.today.toordinal()
     without = without_each(data, model, levels, rows, results, use, asof, cfg)
@@ -813,19 +893,41 @@ def build(here=HERE, today=None, write=True, log=print, data=None):
         if not got:
             counts[f"{lang}:no_source_in_use"] += 1
             continue
+        sold = comps.get("sold") or {}
         if not got.get("p"):
-            counts[f"{lang}:sources_disagree"] += 1
+            counts[f"{lang}:{got['flags'][0]}"] += 1
+            entry = {"p": None, "no": got["flags"][0]}
+            if sold:
+                entry["ev"] = [sold["n"], sold["days"], sold["age"], sold["spread"]]
+            if got["flags"][0] == "too_few_sales":
+                entry["obs"] = observed(data, key, asof, cfg)
+            files[data.buckets[key]][key] = entry
             continue
-        conf = confidence(got["s"], cuts.get(lang)) if got["basis"] == "sales" else None
+        conf = pc.rate(sold, trust.get(lang)) if got["basis"] == "sales" else None
         ln = bridge(got, before.get(key), built, data.today, cfg) if guard and built else None
         if ln:
             got["flags"].append("source_missing")
-            conf = STEP_DOWN.get(conf, conf)          # fewer sources than it had: never as sure as it was
+            if conf:                                  # fewer sources than it had: never as sure as it was
+                conf = dict(conf, level=STEP_DOWN[conf["level"]])
             counts[f"{lang}:source_missing"] += 1
-        sold = comps.get("sold") or {}
-        entry = {"p": got["p"], "b": got["basis"], "c": conf, "src": got["parts"]}
+        # "c" is the word the app knew before 2 Jan 2027 (the iPhone app in the shop reads it); "cf" is the one that counts
+        entry = {"p": got["p"], "b": got["basis"], "c": pc.OLD_WORD[conf["level"]] if conf else None, "src": got["parts"]}
         if sold:
             entry["sold"] = [sold["days"], sold["age"]]
+            entry["ev"] = [sold["n"], sold["days"], sold["age"], sold["spread"]]
+        if conf:
+            entry["cf"] = conf["level"]
+            counts[f"{lang}:cf:{conf['level']}"] += 1
+            if conf["lo"]:
+                entry["r"] = [round(got["p"] * conf["lo"], 2), round(got["p"] * conf["hi"], 2)]
+                entry["ms"] = conf["miss"]
+            entry.update(places(data, key, asof, cfg))
+            ch = {str(n): change(data, key, asof, n, lang, model, cfg, use.get(lang, ()), got) for n in CHANGES} if rated(conf) and not ln else {}
+            ch = {n: v for n, v in ch.items() if v}
+            if ch:
+                entry["ch"] = ch
+                if any(abs(v[0]) >= THIN_MOVE[0] and v[1] < THIN_MOVE[1] for v in ch.values()):
+                    got["flags"].append("thin_move")
         if got["flags"]:
             entry["f"] = got["flags"]
         if ln:
@@ -837,7 +939,9 @@ def build(here=HERE, today=None, write=True, log=print, data=None):
               "offers": {"counted": bool(getattr(data, "offers", False)), "n": getattr(data, "offer_count", 0)},
               "walk_forward": {lang: report_walk(results, lang) for lang in ("en", "ja")},
               "cardmarket": cardmarket_test(data, levels, rows, cfg),
-              "confidence": cuts,
+              "trust": {"limits": pc.LIMITS, "min_days": pc.MIN_DAYS, "proven": {lang: pc.proven(t) for lang, t in trust.items()}, **trust},
+              # the list older app versions read: [risk up to, word, typical miss, how many]
+              "confidence": {lang: [[g["to"], pc.OLD_WORD[g["level"]], g["miss"], g["n"]] for g in t["groups"]] for lang, t in trust.items() if pc.proven(t)},
               "sources": {lang: model.get(lang) or {} for lang in ("en", "ja")}}
     if write:
         import market_intel as mi
@@ -848,6 +952,7 @@ def build(here=HERE, today=None, write=True, log=print, data=None):
                 f.write('{"v": %d, "built": %s, "fx": %s, "items": {\n' % (VERSION, json.dumps(report["built"]), json.dumps(fx)))
                 f.write(",\n".join(f" {json.dumps(k)}: {json.dumps(v, separators=(',', ':'))}" for k, v in sorted(items.items())))
                 f.write("\n}}\n")
+        record(here, report["built"], files)
         with open(os.path.join(here, MODEL_FILE), "w", encoding="utf-8") as f:
             json.dump(report, f, indent=1, sort_keys=True)
             f.write("\n")
@@ -872,6 +977,9 @@ def show(report, log=print):
             log(f"    {title} (not priced: {blk['not_priced']})")
             for name in ("onemate", "today", "sold_alone", "tcg_alone"):
                 line(name, blk[name])
+        for name, b in w["all"]["bargains"].items():
+            if b["called"]:
+                log(f"      10%+ under by {name:<10} {b['called']} later sales, {b['false_pct']}% of them no saving at all")
         log("    own sales hidden (an estimate for a card with none)")
         for name in ("onemate", "tcg_alone"):
             line(name, w["estimate"][name])
@@ -885,7 +993,13 @@ def show(report, log=print):
             f"({w['walk']['priced_as_it_is']} as it is); on the ones both price: as it is {a.get('mae')}% off, without {b.get('mae')}% "
             f"(n={b.get('n', 0)}). Cards priced today without it: {w['priced']}; losing their price: {w['lost']}")
     log(f"  Cardmarket: {json.dumps(report['cardmarket'])}")
-    log(f"  confidence groups: {json.dumps(report['confidence'])}")
+    for lang in ("en", "ja"):
+        t = report["trust"].get(lang)
+        if t:
+            log(f"  confidence {lang}: weights {t['weights']}")
+            for g in t["groups"]:
+                log(f"      {g['level']:<10} risk to {g['to']:.3f}: typically {g['miss']}% off, 8 in 10 within {g['far']}% (n={g['n']})")
+            log("      would it have been right: " + ", ".join(f"{k} {v['miss']}% off, {v['in_range']}% in its range (n={v['n']})" for k, v in t["check"].items()))
 
 
 def main():
